@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.82+98 | Auto update checks are no longer throttled to 6 hours: the app checks on open/resume at most every 15 minutes and the WorkManager periodic check runs hourly, so new releases surface without pressing "Cek update". |
 | 2026-11-28 | 0.12.81+97 | Google map tiles use `apistyle=s.t:2|p.v:off` so Google's built-in POI badge icons are hidden while roads and street labels remain. |
 | 2026-11-28 | 0.12.80+96 | Update badge now appears without closing the app: `queued` status is persisted, `UpdateService` polls it while the app is open and, after ~15s on Wi-Fi, downloads in-app (with progress) if WorkManager is delayed; status also refreshes on every resume. Settings shows download progress. |
 | 2026-11-28 | 0.12.79+95 | Settings shows the installed app version/build so update state is easy to verify; no functional change to the updater (version-name comparison from 0.12.78). |

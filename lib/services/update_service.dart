@@ -32,6 +32,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   static const String _oneOffTask = 'sekitarin-update-download';
   static const String _periodicTask = 'sekitarin-update-periodic';
   static const String _installerChannel = 'sekitarin/installer';
+  static const Duration _autoCheckInterval = Duration(minutes: 15);
 
   SharedPreferences? _prefs;
   Timer? _poll;
@@ -92,7 +93,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
     await Workmanager().registerPeriodicTask(
       _periodicTask,
       'sekitarin-update-check',
-      frequency: const Duration(hours: 6),
+      frequency: const Duration(hours: 1),
       constraints: Constraints(networkType: NetworkType.unmetered),
       existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
       backoffPolicy: BackoffPolicy.exponential,
@@ -477,8 +478,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     final last = await lastCheckedAt();
-    if (last != null &&
-        DateTime.now().difference(last) < const Duration(hours: 6)) {
+    if (last != null && DateTime.now().difference(last) < _autoCheckInterval) {
       return;
     }
     await checkForUpdate();
