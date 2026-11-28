@@ -463,6 +463,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.android, size: 20),
+                title: const Text('Versi aplikasi',
+                    style: TextStyle(fontSize: 13)),
+                subtitle: Text(
+                  '${UpdateService.instance.installedVersion} '
+                  '(build ${UpdateService.instance.installedBuild})',
+                  style: const TextStyle(fontSize: 11),
+                ),
+              ),
               // Custom row instead of ListTile: the "Pasang" button used to
               // squeeze the title and push "Cek update" downwards on narrow
               // screens.

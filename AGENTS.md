@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.79+95 | Settings shows the installed app version/build so update state is easy to verify; no functional change to the updater (version-name comparison from 0.12.78). |
 | 2026-11-28 | 0.12.78+94 | Fix update detection: split APKs add 1000×ABI to `versionCode` (arm64 = +2000) so `PackageInfo.buildNumber` cannot be compared with the manifest's base build; updates are now decided by version name (`isNewerVersion`). Manifest build for this release is `2094` (2000+94) so already-installed 0.12.76/0.12.77 clients, which still compare versionCode, also see the update. |
 | 2026-11-28 | 0.12.77+93 | All maps use Google road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) through the shared `ThemeMapTileLayer`; dark mode still inverts the tiles. |
 | 2026-11-28 | 0.12.76+92 | Automatic background updates: `UpdateService` checks `/app/latest` on start/resume and enqueues a **WorkManager** download constrained to Wi-Fi (continues when the app is closed), verifies the APK SHA-256/size and stores it in app support; a Badge update icon appears in the header only when the APK is ready (tap → Pasang), Settings uses the same service with background status, and the installer asks for "install unknown apps" once. Manifest now carries `sha256`/`size`. |

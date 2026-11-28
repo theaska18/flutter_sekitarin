@@ -44,6 +44,8 @@ class UpdateService extends ChangeNotifier {
   String? filePath;
   String? sha256;
   int? fileSize;
+  String installedVersion = '';
+  String installedBuild = '';
 
   bool get ready => phase == UpdatePhase.ready && filePath != null;
   bool get busy => phase == UpdatePhase.checking || phase == UpdatePhase.queued;
@@ -53,6 +55,11 @@ class UpdateService extends ChangeNotifier {
   Future<void> init() async {
     if (!Platform.isAndroid) return;
     _prefs = await SharedPreferences.getInstance();
+    try {
+      final info = await PackageInfo.fromPlatform();
+      installedVersion = info.version;
+      installedBuild = info.buildNumber;
+    } catch (_) {}
     try {
       await Workmanager().initialize(updateCallbackDispatcher);
       await _registerPeriodic();
