@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.81+97 | Google map tiles use `apistyle=s.t:2|p.v:off` so Google's built-in POI badge icons are hidden while roads and street labels remain. |
 | 2026-11-28 | 0.12.80+96 | Update badge now appears without closing the app: `queued` status is persisted, `UpdateService` polls it while the app is open and, after ~15s on Wi-Fi, downloads in-app (with progress) if WorkManager is delayed; status also refreshes on every resume. Settings shows download progress. |
 | 2026-11-28 | 0.12.79+95 | Settings shows the installed app version/build so update state is easy to verify; no functional change to the updater (version-name comparison from 0.12.78). |
 | 2026-11-28 | 0.12.78+94 | Fix update detection: split APKs add 1000×ABI to `versionCode` (arm64 = +2000) so `PackageInfo.buildNumber` cannot be compared with the manifest's base build; updates are now decided by version name (`isNewerVersion`). Manifest build for this release is `2094` (2000+94) so already-installed 0.12.76/0.12.77 clients, which still compare versionCode, also see the update. |
@@ -240,7 +241,8 @@ the manifest and downloads/installs the APK.
   (Git-ignored) or `--dart-define`; never hardcode credentials. Push must stay
   optional so the app runs without Firebase config; FCM token
   registration/logout is handled in `AuthStore`.
-- **Maps:** use the shared `ThemeMapTileLayer`. It now uses the public Google
-  road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) and inverts them in
-  dark mode. Keep all map screens on this widget so the provider can be swapped
-  in one place.
+- **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
+  road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
+  `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons, and inverts the
+  tiles in dark mode. Keep all map screens on this widget so the provider can
+  be swapped in one place.

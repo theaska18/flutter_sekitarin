@@ -8,8 +8,11 @@ import 'package:flutter_map/flutter_map.dart';
 class ThemeMapTileLayer extends StatelessWidget {
   const ThemeMapTileLayer({super.key});
 
+  // `apistyle=s.t:2|p.v:off` hides Google's built-in POI badge icons while
+  // keeping the road map and street labels.
   static const _url =
-      'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=id';
+      'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=id'
+      '&apistyle=s.t%3A2%7Cp.v%3Aoff';
   static const _subdomains = ['0', '1', '2', '3'];
 
   @override
