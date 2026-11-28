@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/update_service.dart';
 import '../../state/auth_store.dart';
+import '../../state/theme_controller.dart';
 import '../common.dart';
 import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
@@ -263,6 +264,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(fontSize: 10)),
                     onPressed: () {},
                   ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const _SectionTitle('Tampilan'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Tema aplikasi', style: TextStyle(fontSize: 13)),
+                const SizedBox(height: 8),
+                AnimatedBuilder(
+                  animation: ThemeController.instance,
+                  builder: (context, _) => SegmentedButton<ThemeMode>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    segments: const [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        label: Text('Sistem'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        label: Text('Terang'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        label: Text('Gelap'),
+                      ),
+                    ],
+                    selected: {ThemeController.instance.mode},
+                    onSelectionChanged: (values) =>
+                        ThemeController.instance.setMode(values.first),
+                  ),
+                ),
               ],
             ),
           ),

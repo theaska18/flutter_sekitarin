@@ -10,11 +10,13 @@ import 'services/push_service.dart';
 import 'services/update_service.dart';
 import 'state/auth_store.dart';
 import 'state/chat_cache.dart';
+import 'state/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await PushService.initialize();
   await ChatCache.init();
+  await ThemeController.instance.init();
   await UpdateService.instance.init();
   final api = ApiClient();
   final store = await TokenStore.create();

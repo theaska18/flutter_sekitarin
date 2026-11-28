@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.85+101 | Theme setting in Settings (Sistem / Terang / Gelap), persisted in SharedPreferences via `ThemeController` and applied to `MaterialApp.themeMode` immediately; maps stay light regardless. |
 | 2026-11-28 | 0.12.84+100 | Contacts list is full-bleed (no side padding, no card radius, compact rows with dividers). Single-column (phone portrait) feed posts are full-bleed too: no card radius, edge-to-edge images, reduced padding. |
 | 2026-11-28 | 0.12.83+99 | Maps stay light in both themes (Google tiles are no longer inverted in dark mode); POI badges remain hidden via `apistyle`. |
 | 2026-11-28 | 0.12.82+98 | Auto update checks are no longer throttled to 6 hours: the app checks on open/resume at most every 15 minutes and the WorkManager periodic check runs hourly, so new releases surface without pressing "Cek update". |
