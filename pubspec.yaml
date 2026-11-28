@@ -1,7 +1,7 @@
 name: sekitar_app
 description: Sekitar mobile client for iOS and Android.
 publish_to: none
-version: 0.12.75+91
+version: 0.12.76+92
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -34,6 +34,7 @@ dependencies:
   ed25519_edwards: ^0.3.1
   permission_handler: ^11.3.1
   flutter_callkit_incoming: ^3.1.6
+  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_test:

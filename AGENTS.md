@@ -31,7 +31,8 @@ Every user-visible change must ship as a documented app update:
 4. Copy `build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk` to
    `../cms_sekitarin/web/data/app/sekitar.apk` (server, readable by `www-data`).
 5. Update `../cms_sekitarin/web/data/app/latest.json` with `version`, `build`,
-   `notes`, `url` (`/api/v1/app/download`), `published_at`.
+   `notes`, `url` (`/api/v1/app/download`), `published_at`, plus `size` (bytes)
+   and `sha256` of the APK (the app verifies the hash before offering install).
 6. Verify `GET /api/v1/app/latest` shows the new version and
    `"available": true`.
 7. Add a row to the changelog below and update `README.md`.
@@ -43,6 +44,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.76+92 | Automatic background updates: `UpdateService` checks `/app/latest` on start/resume and enqueues a **WorkManager** download constrained to Wi-Fi (continues when the app is closed), verifies the APK SHA-256/size and stores it in app support; a Badge update icon appears in the header only when the APK is ready (tap → Pasang), Settings uses the same service with background status, and the installer asks for "install unknown apps" once. Manifest now carries `sha256`/`size`. |
 | 2026-11-28 | 0.12.75+91 | Member picker, new-chat and add-contact now accept **personal accounts only**; plain text filters the saved contacts, while username search requires a leading `@` and is an exact handle lookup (`@aska` never returns `askam`). Reactions have no border/background at all. |
 | 2026-11-28 | 0.12.74+90 | Reaction chips lose the outer pill border/background (only the blue selected outline remains); group add-member opens a sheet with saved contacts plus live username search for non-contacts; forwarding uses a dedicated picker (recent chats + contacts + username search, no "Buat grup") and a WhatsApp-style mirrored reply icon. |
 | 2026-11-28 | 0.12.73+89 | Chat list: pin icon is blue and mute is red, the unread badge sits beside the three-dot menu (same centre line). Chat: long-press → Teruskan forwards text/location/media to any chat (media is downloaded and re-uploaded as a private copy). Server: new `POST /conversations/{id}/delivered` lets the receiver mark messages delivered as soon as they arrive over WebSocket (not only when the thread is opened), so one/two/blue ticks update live; the chat list also refreshes its preview when the last message is deleted. |

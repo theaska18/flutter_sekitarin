@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
 import '../../services/push_service.dart';
+import '../../services/update_service.dart';
 import '../calls/call_log_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../chat/chat_room_screen.dart';
@@ -37,6 +38,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _startBadgePoll();
     PushService.conversationToOpen.addListener(_openPushedConversation);
+    UpdateService.instance.maybeAutoCheck();
     if (PushService.conversationToOpen.value != null) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _openPushedConversation(),
@@ -93,6 +95,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _startBadgePoll();
       chatListRefreshTick.value++;
       context.read<AuthStore>().refresh();
+      UpdateService.instance.maybeAutoCheck();
     }
   }
 
@@ -212,6 +215,41 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _showUpdateReady() async {
+    final update = UpdateService.instance;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Update ${update.version ?? ''} siap dipasang'),
+        content: Text(
+          '${update.notes?.isNotEmpty == true ? update.notes : 'Perbaikan dan fitur baru.'}\n\n'
+          'APK sudah diunduh. Tekan Pasang untuk membuka installer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Nanti'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Pasang'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final opened = await update.install();
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
@@ -246,6 +284,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ],
         ),
         actions: [
+          AnimatedBuilder(
+            animation: UpdateService.instance,
+            builder: (context, _) {
+              if (!UpdateService.instance.ready) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                tooltip: 'Update siap dipasang',
+                icon: const Badge(
+                  smallSize: 8,
+                  child: Icon(Icons.system_update),
+                ),
+                onPressed: _showUpdateReady,
+              );
+            },
+          ),
           if (_index == 0)
             IconButton(
               icon: const Icon(Icons.contacts_outlined),
