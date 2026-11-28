@@ -80,6 +80,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _loadingOlder = false;
   bool _initialScrollDone = false;
   bool _userInteracted = false;
+  bool _autoStickBottom = true;
 
   @override
   void initState() {
@@ -969,7 +970,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         // Images and lazily built slivers can grow after the first frame;
         // jump again a couple of times so the chat really starts at the
         // newest message. Stop as soon as the user scrolls.
-        if (attempt < 3 && !_userInteracted) {
+        if (attempt < 10 && !_userInteracted) {
           Future.delayed(const Duration(milliseconds: 120), () {
             if (!mounted || _userInteracted) return;
             _scrollAttempt(force: true, animate: false, attempt: attempt + 1);
@@ -980,6 +981,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         return;
       }
       if (!force && !_nearBottom) return;
+      if (force) _autoStickBottom = true;
       if (animate) {
         _scroll.animateTo(
           target,
@@ -993,6 +995,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   void _onScroll() {
+    if (_scroll.hasClients) _autoStickBottom = _nearBottom;
     if (!_initialScrollDone) return;
     if (!_hasMore || _loadingOlder) return;
     if (!_scroll.hasClients) return;
@@ -1481,37 +1484,51 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ? const Center(child: CircularProgressIndicator())
                 : _messages.isEmpty
                     ? const Center(child: Text('Belum ada pesan'))
-                    : NotificationListener<UserScrollNotification>(
+                    : NotificationListener<ScrollMetricsNotification>(
                         onNotification: (notification) {
-                          if (notification.direction != ScrollDirection.idle) {
-                            _userInteracted = true;
+                          if (_autoStickBottom &&
+                              !_userInteracted &&
+                              _scroll.hasClients) {
+                            final target = _scroll.position.maxScrollExtent;
+                            if ((target - _scroll.position.pixels).abs() > 1) {
+                              _scroll.jumpTo(target);
+                            }
                           }
                           return false;
                         },
-                        child: CustomScrollView(
-                          controller: _scroll,
-                          slivers: [
-                            if (_loadingOlder)
-                              const SliverToBoxAdapter(
-                                child: Padding(
-                                  padding: EdgeInsets.all(10),
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                        child: NotificationListener<UserScrollNotification>(
+                          onNotification: (notification) {
+                            if (notification.direction !=
+                                ScrollDirection.idle) {
+                              _userInteracted = true;
+                            }
+                            return false;
+                          },
+                          child: CustomScrollView(
+                            controller: _scroll,
+                            slivers: [
+                              if (_loadingOlder)
+                                const SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(10),
+                                    child: Center(
+                                      child: SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
+                              ..._buildMessageSlivers(
+                                context,
+                                myId,
+                                auth.api.accessToken,
                               ),
-                            ..._buildMessageSlivers(
-                              context,
-                              myId,
-                              auth.api.accessToken,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
           ),

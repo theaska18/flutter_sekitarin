@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.86+102 | Chat initial scroll keeps sticking to the bottom through late image/sliver changes until the user scrolls (10 retries + ScrollMetrics listener). Profile uses an explicit themed background (no transparent black in light mode). Feed: own posts hide distance and badge, contact source is icon-only, tablet grid hides source/distance, cards have equal height, edge-to-edge images without radius, and image width fills the card. |
 | 2026-11-28 | 0.12.85+101 | Theme setting in Settings (Sistem / Terang / Gelap), persisted in SharedPreferences via `ThemeController` and applied to `MaterialApp.themeMode` immediately; maps stay light regardless. |
 | 2026-11-28 | 0.12.84+100 | Contacts list is full-bleed (no side padding, no card radius, compact rows with dividers). Single-column (phone portrait) feed posts are full-bleed too: no card radius, edge-to-edge images, reduced padding. |
 | 2026-11-28 | 0.12.83+99 | Maps stay light in both themes (Google tiles are no longer inverted in dark mode); POI badges remain hidden via `apistyle`. |

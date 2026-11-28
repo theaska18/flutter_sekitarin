@@ -217,11 +217,17 @@ class _FeedScreenState extends State<FeedScreen> {
     if (created == true && mounted) _load();
   }
 
-  Widget _buildPostCard(Map<String, dynamic> post, {bool fullBleed = false}) {
+  Widget _buildPostCard(
+    Map<String, dynamic> post, {
+    bool fullBleed = false,
+    bool grid = false,
+  }) {
     final own = _isOwnPost(post);
     return _PostCard(
       post: post,
       fullBleed: fullBleed,
+      grid: grid,
+      own: own,
       onLike: () => _toggleLike(post),
       onComments: () => _openComments(post),
       onOpen: () => _openDetail(post),
@@ -299,30 +305,22 @@ class _FeedScreenState extends State<FeedScreen> {
           }
           const spacing = 10.0;
           final contentWidth = constraints.maxWidth.clamp(0.0, 1240.0);
-          final cardWidth =
-              (contentWidth - 20 - spacing * (columns - 1)) / columns;
+          final cardWidth = (contentWidth - spacing * (columns - 1)) / columns;
+          final cardHeight = cardWidth * 3 / 4 + 154;
           return RefreshIndicator(
             onRefresh: _load,
-            child: SingleChildScrollView(
+            child: GridView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 92),
-              child: Center(
-                child: SizedBox(
-                  width: contentWidth,
-                  child: Wrap(
-                    spacing: spacing,
-                    runSpacing: spacing,
-                    crossAxisAlignment: WrapCrossAlignment.start,
-                    children: [
-                      for (final post in _posts)
-                        SizedBox(
-                          width: cardWidth,
-                          child: _buildPostCard(post),
-                        ),
-                    ],
-                  ),
-                ),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 92),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: spacing,
+                mainAxisSpacing: spacing,
+                mainAxisExtent: cardHeight,
               ),
+              itemCount: _posts.length,
+              itemBuilder: (context, index) =>
+                  _buildPostCard(_posts[index], grid: true),
             ),
           );
         },
@@ -335,6 +333,8 @@ class _PostCard extends StatelessWidget {
   const _PostCard({
     required this.post,
     this.fullBleed = false,
+    this.grid = false,
+    this.own = false,
     required this.onLike,
     required this.onComments,
     required this.onOpen,
@@ -345,6 +345,8 @@ class _PostCard extends StatelessWidget {
 
   final Map<String, dynamic> post;
   final bool fullBleed;
+  final bool grid;
+  final bool own;
   final VoidCallback onLike;
   final VoidCallback onComments;
   final VoidCallback onOpen;
@@ -365,17 +367,21 @@ class _PostCard extends StatelessWidget {
     final liked = post['liked'] == true;
     final type = account['type_code'] as String?;
     final source = post['feed_source'] as String?;
+    final isOwnSource = own || source == 'own';
     final distance = post['distance_m'];
     final distanceLabel = formatDistance(distance);
+    final showDistance = !isOwnSource && !grid;
+    final showSourceBadge = source != null && !isOwnSource && !grid;
+    final bleed = fullBleed || grid;
     final content = Padding(
-      padding: fullBleed
+      padding: bleed
           ? const EdgeInsets.fromLTRB(0, 8, 0, 4)
           : const EdgeInsets.fromLTRB(12, 10, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: fullBleed ? 10 : 0),
+            padding: EdgeInsets.symmetric(horizontal: bleed ? 10 : 0),
             child: Row(
               children: [
                 GestureDetector(
@@ -408,7 +414,7 @@ class _PostCard extends StatelessWidget {
                         ),
                         Text(
                           '@${account['handle'] ?? ''}'
-                          '${distanceLabel.isNotEmpty ? ' · $distanceLabel dari kamu' : ''}'
+                          '${showDistance && distanceLabel.isNotEmpty ? ' · $distanceLabel dari kamu' : ''}'
                           ' · ${timeAgo(post['created_at'])}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -422,7 +428,7 @@ class _PostCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (source != null)
+                if (showSourceBadge)
                   _FeedSourceBadge(source: source, distance: distance as int?),
                 if (onEdit != null || onDelete != null)
                   PopupMenuButton<String>(
@@ -452,7 +458,7 @@ class _PostCard extends StatelessWidget {
           if ('${post['caption'] ?? ''}'.isNotEmpty) ...[
             const SizedBox(height: 7),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: fullBleed ? 10 : 0),
+              padding: EdgeInsets.symmetric(horizontal: bleed ? 10 : 0),
               child: GestureDetector(
                 onTap: onOpen,
                 child: Text(
@@ -467,7 +473,7 @@ class _PostCard extends StatelessWidget {
             GestureDetector(
               onTap: onOpen,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(fullBleed ? 0 : 12),
+                borderRadius: BorderRadius.circular(bleed ? 0 : 12),
                 child: AspectRatio(
                   aspectRatio: 4 / 3,
                   child: Image.network(
@@ -482,7 +488,7 @@ class _PostCard extends StatelessWidget {
                 ),
               ),
             ),
-            if (media.length > 1)
+            if (media.length > 1 && !grid)
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   fullBleed ? 10 : 0,
@@ -494,9 +500,10 @@ class _PostCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelSmall),
               ),
           ],
+          if (grid) const Spacer(),
           const SizedBox(height: 2),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: fullBleed ? 10 : 0),
+            padding: EdgeInsets.symmetric(horizontal: bleed ? 10 : 0),
             child: Row(
               children: [
                 _ActionButton(
@@ -517,7 +524,7 @@ class _PostCard extends StatelessWidget {
         ],
       ),
     );
-    return fullBleed
+    return bleed
         ? Material(
             color: Theme.of(context).colorScheme.surface,
             child: content,
@@ -541,8 +548,16 @@ class _FeedSourceBadge extends StatelessWidget {
       label = shown.isEmpty ? 'Sekitar' : 'Sekitar $shown';
       color = Theme.of(context).colorScheme.primary;
     } else if (source == 'own') {
-      label = 'Akunmu';
-      color = const Color(0xFFB45309);
+      return const SizedBox.shrink();
+    } else if (source == 'contact') {
+      return Tooltip(
+        message: 'Kontak',
+        child: Icon(
+          Icons.people_outline,
+          size: 15,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      );
     } else if (source == 'recent') {
       label = 'Terbaru';
       color = const Color(0xFF475569);
