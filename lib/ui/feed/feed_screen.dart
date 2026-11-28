@@ -217,10 +217,11 @@ class _FeedScreenState extends State<FeedScreen> {
     if (created == true && mounted) _load();
   }
 
-  Widget _buildPostCard(Map<String, dynamic> post) {
+  Widget _buildPostCard(Map<String, dynamic> post, {bool fullBleed = false}) {
     final own = _isOwnPost(post);
     return _PostCard(
       post: post,
+      fullBleed: fullBleed,
       onLike: () => _toggleLike(post),
       onComments: () => _openComments(post),
       onOpen: () => _openDetail(post),
@@ -285,17 +286,14 @@ class _FeedScreenState extends State<FeedScreen> {
             );
           }
           if (columns == 1) {
-            return ReadableWidth(
-              maxWidth: 760,
-              child: RefreshIndicator(
-                onRefresh: _load,
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 92),
-                  itemCount: _posts.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) =>
-                      _buildPostCard(_posts[index]),
-                ),
+            return RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.separated(
+                padding: const EdgeInsets.only(bottom: 92),
+                itemCount: _posts.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) =>
+                    _buildPostCard(_posts[index], fullBleed: true),
               ),
             );
           }
@@ -336,6 +334,7 @@ class _FeedScreenState extends State<FeedScreen> {
 class _PostCard extends StatelessWidget {
   const _PostCard({
     required this.post,
+    this.fullBleed = false,
     required this.onLike,
     required this.onComments,
     required this.onOpen,
@@ -345,6 +344,7 @@ class _PostCard extends StatelessWidget {
   });
 
   final Map<String, dynamic> post;
+  final bool fullBleed;
   final VoidCallback onLike;
   final VoidCallback onComments;
   final VoidCallback onOpen;
@@ -367,13 +367,16 @@ class _PostCard extends StatelessWidget {
     final source = post['feed_source'] as String?;
     final distance = post['distance_m'];
     final distanceLabel = formatDistance(distance);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final content = Padding(
+      padding: fullBleed
+          ? const EdgeInsets.fromLTRB(0, 8, 0, 4)
+          : const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: fullBleed ? 10 : 0),
+            child: Row(
               children: [
                 GestureDetector(
                   onTap: onProfile,
@@ -445,45 +448,56 @@ class _PostCard extends StatelessWidget {
                   ),
               ],
             ),
-            if ('${post['caption'] ?? ''}'.isNotEmpty) ...[
-              const SizedBox(height: 7),
-              GestureDetector(
+          ),
+          if ('${post['caption'] ?? ''}'.isNotEmpty) ...[
+            const SizedBox(height: 7),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: fullBleed ? 10 : 0),
+              child: GestureDetector(
                 onTap: onOpen,
                 child: Text(
                   '${post['caption']}',
                   style: const TextStyle(fontSize: 14, height: 1.35),
                 ),
               ),
-            ],
-            if (media.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: onOpen,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: AspectRatio(
-                    aspectRatio: 4 / 3,
-                    child: Image.network(
-                      AppConfig.absoluteUrl('${media.first['url'] ?? ''}'),
-                      headers: headers,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: Colors.black12,
-                        child: const Center(child: Icon(Icons.broken_image)),
-                      ),
+            ),
+          ],
+          if (media.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: onOpen,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(fullBleed ? 0 : 12),
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Image.network(
+                    AppConfig.absoluteUrl('${media.first['url'] ?? ''}'),
+                    headers: headers,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.black12,
+                      child: const Center(child: Icon(Icons.broken_image)),
                     ),
                   ),
                 ),
               ),
-              if (media.length > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text('+${media.length - 1} foto',
-                      style: Theme.of(context).textTheme.labelSmall),
+            ),
+            if (media.length > 1)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  fullBleed ? 10 : 0,
+                  4,
+                  fullBleed ? 10 : 0,
+                  0,
                 ),
-            ],
-            const SizedBox(height: 2),
-            Row(
+                child: Text('+${media.length - 1} foto',
+                    style: Theme.of(context).textTheme.labelSmall),
+              ),
+          ],
+          const SizedBox(height: 2),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: fullBleed ? 10 : 0),
+            child: Row(
               children: [
                 _ActionButton(
                   icon: liked ? Icons.favorite : Icons.favorite_border,
@@ -499,10 +513,16 @@ class _PostCard extends StatelessWidget {
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+    return fullBleed
+        ? Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: content,
+          )
+        : Card(child: content);
   }
 }
 

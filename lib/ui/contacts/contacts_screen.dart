@@ -286,21 +286,23 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                 ],
                               )
                             : ListView.separated(
-                                padding:
-                                    const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                                padding: const EdgeInsets.only(bottom: 96),
                                 itemCount: contacts.length,
                                 separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 6),
+                                    const Divider(height: 1, thickness: 0.5),
                                 itemBuilder: (context, index) {
                                   final account = contacts[index];
                                   final type = account['type_code'] as String?;
                                   final alias = '${account['alias'] ?? ''}';
-                                  return Card(
+                                  return Material(
+                                    color:
+                                        Theme.of(context).colorScheme.surface,
                                     child: ListTile(
                                       contentPadding: const EdgeInsets.only(
                                         left: 12,
                                         right: 4,
                                       ),
+                                      visualDensity: VisualDensity.compact,
                                       onTap: () => _open(account),
                                       leading: AccountTypeAvatar(
                                         account: account,
