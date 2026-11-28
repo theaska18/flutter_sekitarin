@@ -44,6 +44,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.77+93 | All maps use Google road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) through the shared `ThemeMapTileLayer`; dark mode still inverts the tiles. |
 | 2026-11-28 | 0.12.76+92 | Automatic background updates: `UpdateService` checks `/app/latest` on start/resume and enqueues a **WorkManager** download constrained to Wi-Fi (continues when the app is closed), verifies the APK SHA-256/size and stores it in app support; a Badge update icon appears in the header only when the APK is ready (tap → Pasang), Settings uses the same service with background status, and the installer asks for "install unknown apps" once. Manifest now carries `sha256`/`size`. |
 | 2026-11-28 | 0.12.75+91 | Member picker, new-chat and add-contact now accept **personal accounts only**; plain text filters the saved contacts, while username search requires a leading `@` and is an exact handle lookup (`@aska` never returns `askam`). Reactions have no border/background at all. |
 | 2026-11-28 | 0.12.74+90 | Reaction chips lose the outer pill border/background (only the blue selected outline remains); group add-member opens a sheet with saved contacts plus live username search for non-contacts; forwarding uses a dedicated picker (recent chats + contacts + username search, no "Buat grup") and a WhatsApp-style mirrored reply icon. |
@@ -234,5 +235,7 @@ the manifest and downloads/installs the APK.
   (Git-ignored) or `--dart-define`; never hardcode credentials. Push must stay
   optional so the app runs without Firebase config; FCM token
   registration/logout is handled in `AuthStore`.
-- **Maps:** use the shared `ThemeMapTileLayer` (light OSM). CARTO dark tiles
-  require an API key now; do not re-enable keyless dark tiles.
+- **Maps:** use the shared `ThemeMapTileLayer`. It now uses the public Google
+  road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) and inverts them in
+  dark mode. Keep all map screens on this widget so the provider can be swapped
+  in one place.
