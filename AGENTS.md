@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.83+99 | Maps stay light in both themes (Google tiles are no longer inverted in dark mode); POI badges remain hidden via `apistyle`. |
 | 2026-11-28 | 0.12.82+98 | Auto update checks are no longer throttled to 6 hours: the app checks on open/resume at most every 15 minutes and the WorkManager periodic check runs hourly, so new releases surface without pressing "Cek update". |
 | 2026-11-28 | 0.12.81+97 | Google map tiles use `apistyle=s.t:2|p.v:off` so Google's built-in POI badge icons are hidden while roads and street labels remain. |
 | 2026-11-28 | 0.12.80+96 | Update badge now appears without closing the app: `queued` status is persisted, `UpdateService` polls it while the app is open and, after ~15s on Wi-Fi, downloads in-app (with progress) if WorkManager is delayed; status also refreshes on every resume. Settings shows download progress. |
@@ -244,6 +245,6 @@ the manifest and downloads/installs the APK.
   registration/logout is handled in `AuthStore`.
 - **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
   road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
-  `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons, and inverts the
-  tiles in dark mode. Keep all map screens on this widget so the provider can
-  be swapped in one place.
+  `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The map stays
+  light in dark mode; do not re-add the inversion. Keep all map screens on this
+  widget so the provider can be swapped in one place.
