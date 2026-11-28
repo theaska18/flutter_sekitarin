@@ -106,6 +106,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return 'Memeriksa update…';
       case UpdatePhase.queued:
         return 'Mengunduh update di latar belakang (Wi-Fi)…';
+      case UpdatePhase.downloading:
+        final percent = ((update.progress ?? 0) * 100).round();
+        return 'Mengunduh update… $percent%';
       case UpdatePhase.ready:
         return 'Siap dipasang • v${update.version ?? ''}';
       case UpdatePhase.error:
@@ -119,6 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final update = UpdateService.instance;
     switch (update.phase) {
       case UpdatePhase.queued:
+      case UpdatePhase.downloading:
         return TextButton(
           onPressed: update.cancelDownload,
           child: const Text('Batal'),
@@ -489,11 +493,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Row(
                     children: [
-                      if (UpdateService.instance.phase == UpdatePhase.queued)
-                        const SizedBox(
+                      if (UpdateService.instance.phase == UpdatePhase.queued ||
+                          UpdateService.instance.phase ==
+                              UpdatePhase.downloading)
+                        SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            value: UpdateService.instance.phase ==
+                                    UpdatePhase.downloading
+                                ? UpdateService.instance.progress
+                                : null,
+                          ),
                         )
                       else
                         const Icon(Icons.system_update_alt, size: 20),
@@ -530,10 +542,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              if (UpdateService.instance.phase == UpdatePhase.queued)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  child: LinearProgressIndicator(),
+              if (UpdateService.instance.phase == UpdatePhase.queued ||
+                  UpdateService.instance.phase == UpdatePhase.downloading)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                  child: LinearProgressIndicator(
+                    value:
+                        UpdateService.instance.phase == UpdatePhase.downloading
+                            ? UpdateService.instance.progress
+                            : null,
+                  ),
                 ),
               const Divider(height: 1),
               ListTile(

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -16,12 +17,12 @@ import 'package:workmanager/workmanager.dart';
 
 import '../config.dart';
 
-enum UpdatePhase { idle, checking, queued, ready, error }
+enum UpdatePhase { idle, checking, queued, downloading, ready, error }
 
 /// Automatically checks for and downloads APK updates in the background
 /// (WorkManager, Wi-Fi only). When the APK is ready the header shows a badge
 /// and the user only has to run the installer.
-class UpdateService extends ChangeNotifier {
+class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   UpdateService._();
 
   static final UpdateService instance = UpdateService._();
@@ -35,6 +36,12 @@ class UpdateService extends ChangeNotifier {
   SharedPreferences? _prefs;
   Timer? _poll;
   int _pollTicks = 0;
+  int _queuedTicks = 0;
+  bool _foreground = true;
+  bool _cancelRequested = false;
+  HttpClient? _foregroundClient;
+  String? downloadUrl;
+  double? progress;
 
   UpdatePhase phase = UpdatePhase.idle;
   String? version;
@@ -55,6 +62,7 @@ class UpdateService extends ChangeNotifier {
   Future<void> init() async {
     if (!Platform.isAndroid) return;
     _prefs = await SharedPreferences.getInstance();
+    WidgetsBinding.instance.addObserver(this);
     try {
       final info = await PackageInfo.fromPlatform();
       installedVersion = info.version;
@@ -67,6 +75,17 @@ class UpdateService extends ChangeNotifier {
       // Background scheduling is best-effort; manual update still works.
     }
     await refreshStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _foreground = true;
+      refreshStatus(silent: true);
+      maybeAutoCheck();
+    } else {
+      _foreground = false;
+    }
   }
 
   Future<void> _registerPeriodic() async {
@@ -121,6 +140,9 @@ class UpdateService extends ChangeNotifier {
       notes = '${remote['notes'] ?? ''}';
       sha256 = '${remote['sha256'] ?? ''}';
       fileSize = int.tryParse('${remote['size'] ?? ''}');
+      downloadUrl = AppConfig.absoluteUrl(
+        '${remote['url'] ?? '/api/v1/app/download'}',
+      );
       final existing = await _apkFile(remoteBuild);
       if (existing != null && await verifyApk(existing, sha256 ?? '')) {
         filePath = existing.path;
@@ -129,8 +151,8 @@ class UpdateService extends ChangeNotifier {
         await _persistStatus();
         return 'ready';
       }
-      await _persistStatus();
       phase = UpdatePhase.queued;
+      await _persistStatus();
       notifyListeners();
       await Workmanager().registerOneOffTask(
         _oneOffTask,
@@ -138,9 +160,7 @@ class UpdateService extends ChangeNotifier {
         inputData: {
           'version': version,
           'build': remoteBuild,
-          'url': AppConfig.absoluteUrl(
-            '${remote['url'] ?? '/api/v1/app/download'}',
-          ),
+          'url': downloadUrl,
           'sha256': sha256,
           'size': fileSize,
           'notes': notes,
@@ -176,23 +196,42 @@ class UpdateService extends ChangeNotifier {
   }
 
   void _startPolling() {
-    _poll?.cancel();
+    if (_poll != null) return;
     _pollTicks = 0;
+    _queuedTicks = 0;
     _poll = Timer.periodic(const Duration(seconds: 3), (_) async {
       _pollTicks++;
       await refreshStatus(silent: true);
-      if (phase == UpdatePhase.ready ||
-          phase == UpdatePhase.error ||
-          _pollTicks > 400) {
-        _poll?.cancel();
-        _poll = null;
-        if (_pollTicks > 400 && phase == UpdatePhase.queued) {
-          phase = UpdatePhase.error;
-          error = 'Unduhan background belum selesai. Coba lagi.';
-          notifyListeners();
+      if (phase == UpdatePhase.queued) {
+        _queuedTicks++;
+        // WorkManager may be delayed by OEM battery rules while the app is
+        // open; download in-app after ~15s on Wi-Fi so the badge appears
+        // without closing the app.
+        if (_foreground && _queuedTicks >= 5 && !_cancelRequested) {
+          if (await _onWifi()) await _foregroundDownload();
         }
       }
+      if (phase == UpdatePhase.ready || phase == UpdatePhase.error) {
+        _poll?.cancel();
+        _poll = null;
+      } else if (_pollTicks > 800 && phase == UpdatePhase.queued) {
+        _poll?.cancel();
+        _poll = null;
+        phase = UpdatePhase.error;
+        error = 'Unduhan background belum selesai. Coba lagi.';
+        notifyListeners();
+      }
     });
+  }
+
+  Future<bool> _onWifi() async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      return results.contains(ConnectivityResult.wifi) ||
+          results.contains(ConnectivityResult.ethernet);
+    } catch (_) {
+      return true;
+    }
   }
 
   Future<void> refreshStatus({bool silent = false}) async {
@@ -200,7 +239,9 @@ class UpdateService extends ChangeNotifier {
     _prefs ??= await SharedPreferences.getInstance();
     final raw = _prefs?.getString(_statusKey);
     if (raw == null) {
-      if (phase == UpdatePhase.queued) return;
+      if (phase == UpdatePhase.queued || phase == UpdatePhase.downloading) {
+        return;
+      }
       if (phase != UpdatePhase.ready) phase = UpdatePhase.idle;
       if (!silent) notifyListeners();
       return;
@@ -213,35 +254,114 @@ class UpdateService extends ChangeNotifier {
       final info = await PackageInfo.fromPlatform();
       final path = '${data['path'] ?? ''}';
       final file = path.isEmpty ? null : File(path);
-      if (!isNewerVersion(storedVersion, info.version) ||
-          file == null ||
-          !file.existsSync()) {
+      if (!isNewerVersion(storedVersion, info.version)) {
         await clearStatus(deleteFile: false);
         return;
       }
-      final storedSha = '${data['sha256'] ?? ''}';
-      if (storedSha.isNotEmpty && !await verifyApk(file, storedSha)) {
-        await clearStatus();
-        phase = UpdatePhase.error;
-        error = 'File update rusak. Coba unduh ulang.';
+      version = storedVersion;
+      build = storedBuild;
+      notes = '${data['notes'] ?? ''}';
+      sha256 = '${data['sha256'] ?? ''}';
+      downloadUrl = '${data['url'] ?? downloadUrl ?? ''}';
+      if (file != null && file.existsSync()) {
+        final storedSha = sha256 ?? '';
+        if (storedSha.isNotEmpty && !await verifyApk(file, storedSha)) {
+          await clearStatus();
+          phase = UpdatePhase.error;
+          error = 'File update rusak. Coba unduh ulang.';
+          notifyListeners();
+          return;
+        }
+        filePath = path;
+        phase = UpdatePhase.ready;
+        error = null;
         notifyListeners();
         return;
       }
-      version = '${data['version'] ?? ''}';
-      build = storedBuild;
-      notes = '${data['notes'] ?? ''}';
-      sha256 = storedSha;
-      filePath = path;
-      phase = UpdatePhase.ready;
+      if (phase == UpdatePhase.downloading) return;
+      phase = UpdatePhase.queued;
       error = null;
       notifyListeners();
+      _startPolling();
     } catch (_) {
       // Ignore malformed status.
     }
   }
 
+  Future<void> _foregroundDownload() async {
+    if (phase == UpdatePhase.downloading || ready) return;
+    final url = downloadUrl;
+    if (url == null || url.isEmpty) return;
+    try {
+      await Workmanager().cancelByUniqueName(_oneOffTask);
+    } catch (_) {}
+    _cancelRequested = false;
+    phase = UpdatePhase.downloading;
+    progress = 0;
+    error = null;
+    notifyListeners();
+    final dir = Directory(
+      '${(await getApplicationSupportDirectory()).path}/updates',
+    );
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    final part = File('${dir.path}/sekitar-${build ?? 0}.apk.part');
+    final apk = File('${dir.path}/sekitar-${build ?? 0}.apk');
+    final client = HttpClient();
+    _foregroundClient = client;
+    try {
+      final request = await client.getUrl(Uri.parse(url));
+      final response = await request.close();
+      if (response.statusCode != 200) {
+        throw Exception('Server membalas ${response.statusCode}.');
+      }
+      final total = response.contentLength;
+      var received = 0;
+      var lastNotified = 0;
+      final sink = part.openWrite();
+      await for (final chunk in response) {
+        if (_cancelRequested) throw Exception('cancelled');
+        sink.add(chunk);
+        received += chunk.length;
+        if (total > 0 && received - lastNotified > 262144) {
+          lastNotified = received;
+          progress = received / total;
+          notifyListeners();
+        }
+      }
+      await sink.flush();
+      await sink.close();
+      if (!await verifyApk(part, sha256 ?? '')) {
+        throw Exception('Hash APK tidak cocok.');
+      }
+      if (await apk.exists()) await apk.delete();
+      await part.rename(apk.path);
+      filePath = apk.path;
+      progress = 1;
+      phase = UpdatePhase.ready;
+      await _persistStatus();
+      notifyListeners();
+    } catch (e) {
+      try {
+        if (await part.exists()) await part.delete();
+      } catch (_) {}
+      if (_cancelRequested) {
+        phase = UpdatePhase.idle;
+      } else {
+        phase = UpdatePhase.error;
+        error = 'Unduhan gagal. Akan dicoba lagi lewat background.';
+      }
+      notifyListeners();
+    } finally {
+      client.close(force: true);
+      _foregroundClient = null;
+    }
+  }
+
   Future<void> cancelDownload() async {
     if (!Platform.isAndroid) return;
+    _cancelRequested = true;
+    _foregroundClient?.close(force: true);
+    _foregroundClient = null;
     try {
       await Workmanager().cancelByUniqueName(_oneOffTask);
     } catch (_) {}
@@ -250,6 +370,7 @@ class UpdateService extends ChangeNotifier {
     await clearStatus();
     phase = UpdatePhase.idle;
     error = null;
+    progress = null;
     notifyListeners();
   }
 
@@ -261,33 +382,46 @@ class UpdateService extends ChangeNotifier {
         if (await file.exists()) await file.delete();
       } catch (_) {}
     }
+    if (deleteFile && build != null) {
+      try {
+        final dir = Directory(
+          '${(await getApplicationSupportDirectory()).path}/updates',
+        );
+        final part = File('${dir.path}/sekitar-${build!}.apk.part');
+        if (await part.exists()) await part.delete();
+      } catch (_) {}
+    }
     await _prefs?.remove(_statusKey);
     filePath = null;
     version = null;
     build = null;
     sha256 = null;
     fileSize = null;
-    if (phase == UpdatePhase.ready) phase = UpdatePhase.idle;
+    progress = null;
+    if (phase == UpdatePhase.ready || phase == UpdatePhase.downloading) {
+      phase = UpdatePhase.idle;
+    }
     notifyListeners();
   }
 
   Future<void> _persistStatus() async {
-    if (phase != UpdatePhase.ready || filePath == null) return;
     _prefs ??= await SharedPreferences.getInstance();
+    final ready = phase == UpdatePhase.ready && filePath != null;
     await _prefs?.setString(
       _statusKey,
       jsonEncode({
+        'state': ready ? 'ready' : 'queued',
         'version': version,
         'build': build,
-        'path': filePath,
+        'path': ready ? filePath : null,
         'sha256': sha256,
+        'url': downloadUrl,
         'notes': notes,
+        'queued_at': DateTime.now().millisecondsSinceEpoch,
       }),
     );
   }
 
-  /// Opens the installer, asking for the "install unknown apps" permission
-  /// first when needed.
   Future<bool> install() async {
     final path = filePath;
     if (path == null) return false;
@@ -337,7 +471,11 @@ class UpdateService extends ChangeNotifier {
   Future<void> maybeAutoCheck() async {
     if (!Platform.isAndroid) return;
     await refreshStatus(silent: true);
-    if (ready || phase == UpdatePhase.queued) return;
+    if (ready ||
+        phase == UpdatePhase.queued ||
+        phase == UpdatePhase.downloading) {
+      return;
+    }
     final last = await lastCheckedAt();
     if (last != null &&
         DateTime.now().difference(last) < const Duration(hours: 6)) {
@@ -433,11 +571,13 @@ void updateCallbackDispatcher() {
       await prefs.setString(
         'sekitar_update_status',
         jsonEncode({
+          'state': 'ready',
           'version': version,
           'build': build,
           'path': apk.path,
           'sha256': expectedSha,
           'notes': notes,
+          'url': url,
         }),
       );
       return true;
