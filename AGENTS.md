@@ -33,6 +33,8 @@ Every user-visible change must ship as a documented app update:
 5. Update `../cms_sekitarin/web/data/app/latest.json` with `version`, `build`,
    `notes`, `url` (`/api/v1/app/download`), `published_at`, plus `size` (bytes)
    and `sha256` of the APK (the app verifies the hash before offering install).
+   For the split arm64 APK use `build` = 2000 + `pubspec` build number (ABI
+   versionCode offset) so legacy clients that compare versionCode still see it.
 6. Verify `GET /api/v1/app/latest` shows the new version and
    `"available": true`.
 7. Add a row to the changelog below and update `README.md`.
@@ -44,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-28 | 0.12.78+94 | Fix update detection: split APKs add 1000×ABI to `versionCode` (arm64 = +2000) so `PackageInfo.buildNumber` cannot be compared with the manifest's base build; updates are now decided by version name (`isNewerVersion`). Manifest build for this release is `2094` (2000+94) so already-installed 0.12.76/0.12.77 clients, which still compare versionCode, also see the update. |
 | 2026-11-28 | 0.12.77+93 | All maps use Google road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) through the shared `ThemeMapTileLayer`; dark mode still inverts the tiles. |
 | 2026-11-28 | 0.12.76+92 | Automatic background updates: `UpdateService` checks `/app/latest` on start/resume and enqueues a **WorkManager** download constrained to Wi-Fi (continues when the app is closed), verifies the APK SHA-256/size and stores it in app support; a Badge update icon appears in the header only when the APK is ready (tap → Pasang), Settings uses the same service with background status, and the installer asks for "install unknown apps" once. Manifest now carries `sha256`/`size`. |
 | 2026-11-28 | 0.12.75+91 | Member picker, new-chat and add-contact now accept **personal accounts only**; plain text filters the saved contacts, while username search requires a leading `@` and is an exact handle lookup (`@aska` never returns `askam`). Reactions have no border/background at all. |

@@ -93,13 +93,15 @@ class UpdateService extends ChangeNotifier {
       final remote = await fetchLatestManifest();
       if (remote == null) throw Exception('Manifest update tidak tersedia.');
       final info = await PackageInfo.fromPlatform();
-      final currentBuild = int.tryParse(info.buildNumber) ?? 0;
       final remoteBuild = int.tryParse('${remote['build']}') ?? 0;
       await _prefs?.setString(
         _checkedAtKey,
         DateTime.now().toIso8601String(),
       );
-      if (remoteBuild <= currentBuild) {
+      // Split-per-ABI APKs get 1000*ABI added to versionCode (arm64 = +2000),
+      // so PackageInfo.buildNumber is not comparable to the manifest's base
+      // build number. Version names are the reliable comparison.
+      if (!isNewerVersion('${remote['version'] ?? ''}', info.version)) {
         phase = UpdatePhase.idle;
         version = null;
         build = null;
@@ -200,11 +202,13 @@ class UpdateService extends ChangeNotifier {
       final data = jsonDecode(raw);
       if (data is! Map) return;
       final storedBuild = int.tryParse('${data['build'] ?? ''}') ?? 0;
+      final storedVersion = '${data['version'] ?? ''}';
       final info = await PackageInfo.fromPlatform();
-      final currentBuild = int.tryParse(info.buildNumber) ?? 0;
       final path = '${data['path'] ?? ''}';
       final file = path.isEmpty ? null : File(path);
-      if (storedBuild <= currentBuild || file == null || !file.existsSync()) {
+      if (!isNewerVersion(storedVersion, info.version) ||
+          file == null ||
+          !file.existsSync()) {
         await clearStatus(deleteFile: false);
         return;
       }
@@ -336,6 +340,19 @@ class UpdateService extends ChangeNotifier {
   }
 }
 
+/// Compares dotted version names (e.g. 0.12.78 > 0.12.77).
+bool isNewerVersion(String remote, String current) {
+  final a = remote.trim().split('.');
+  final b = current.trim().split('.');
+  final length = a.length > b.length ? a.length : b.length;
+  for (var i = 0; i < length; i++) {
+    final left = i < a.length ? int.tryParse(a[i]) ?? 0 : 0;
+    final right = i < b.length ? int.tryParse(b[i]) ?? 0 : 0;
+    if (left != right) return left > right;
+  }
+  return false;
+}
+
 Future<bool> verifyApk(File file, String expectedSha) async {
   if (expectedSha.isEmpty) {
     return await file.length() > 100000;
@@ -356,7 +373,6 @@ void updateCallbackDispatcher() {
     try {
       final prefs = await SharedPreferences.getInstance();
       final info = await PackageInfo.fromPlatform();
-      final currentBuild = int.tryParse(info.buildNumber) ?? 0;
       Map<String, dynamic>? remote;
       if (inputData != null && inputData['url'] != null) {
         remote = inputData;
@@ -365,8 +381,8 @@ void updateCallbackDispatcher() {
       }
       if (remote == null) return false;
       final build = int.tryParse('${remote['build']}') ?? 0;
-      if (build <= currentBuild) return true;
       final version = '${remote['version'] ?? ''}';
+      if (!isNewerVersion(version, info.version)) return true;
       final url = '${remote['url'] ?? ''}';
       final expectedSha = '${remote['sha256'] ?? ''}';
       final notes = '${remote['notes'] ?? ''}';
