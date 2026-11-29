@@ -297,7 +297,8 @@ class _FeedScreenState extends State<FeedScreen> {
               child: ListView.separated(
                 padding: const EdgeInsets.only(bottom: 92),
                 itemCount: _posts.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) =>
+                    const Divider(height: 1, thickness: 0.5),
                 itemBuilder: (context, index) =>
                     _buildPostCard(_posts[index], fullBleed: true),
               ),
@@ -306,21 +307,28 @@ class _FeedScreenState extends State<FeedScreen> {
           const spacing = 10.0;
           final contentWidth = constraints.maxWidth.clamp(0.0, 1240.0);
           final cardWidth = (contentWidth - spacing * (columns - 1)) / columns;
-          final cardHeight = cardWidth * 3 / 4 + 154;
           return RefreshIndicator(
             onRefresh: _load,
-            child: GridView.builder(
+            child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 92),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-                mainAxisExtent: cardHeight,
+              child: Center(
+                child: SizedBox(
+                  width: contentWidth,
+                  child: Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    crossAxisAlignment: WrapCrossAlignment.start,
+                    children: [
+                      for (final post in _posts)
+                        SizedBox(
+                          width: cardWidth,
+                          child: _buildPostCard(post, grid: true),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-              itemCount: _posts.length,
-              itemBuilder: (context, index) =>
-                  _buildPostCard(_posts[index], grid: true),
             ),
           );
         },
@@ -370,7 +378,7 @@ class _PostCard extends StatelessWidget {
     final isOwnSource = own || source == 'own';
     final distance = post['distance_m'];
     final distanceLabel = formatDistance(distance);
-    final showDistance = !isOwnSource && !grid;
+    final showDistance = !isOwnSource;
     final showSourceBadge = source != null && !isOwnSource && !grid;
     final bleed = fullBleed || grid;
     final content = Padding(
@@ -500,7 +508,6 @@ class _PostCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelSmall),
               ),
           ],
-          if (grid) const Spacer(),
           const SizedBox(height: 2),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: bleed ? 10 : 0),
@@ -526,7 +533,9 @@ class _PostCard extends StatelessWidget {
     );
     return bleed
         ? Material(
-            color: Theme.of(context).colorScheme.surface,
+            color: grid
+                ? Theme.of(context).colorScheme.surfaceContainerHigh
+                : Theme.of(context).colorScheme.surface,
             child: content,
           )
         : Card(child: content);
