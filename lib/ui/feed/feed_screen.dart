@@ -279,9 +279,11 @@ class _FeedScreenState extends State<FeedScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           // Tablets in landscape show the feed as a grid of columns and rows.
-          final columns = constraints.maxWidth >= 1180
+          // The shell leaves room for the tablet navigation rail, so use
+          // lower breakpoints than the raw screen width.
+          final columns = constraints.maxWidth >= 1100
               ? 3
-              : (constraints.maxWidth >= 760 ? 2 : 1);
+              : (constraints.maxWidth >= 680 ? 2 : 1);
           if (_posts.isEmpty) {
             return ReadableWidth(
               maxWidth: 760,
@@ -531,11 +533,22 @@ class _PostCard extends StatelessWidget {
         ],
       ),
     );
-    return bleed
+    if (grid) {
+      final scheme = Theme.of(context).colorScheme;
+      return Card(
+        elevation: 3,
+        color: scheme.surfaceContainerHigh,
+        shadowColor: Colors.black.withValues(alpha: 0.28),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: content,
+      );
+    }
+    return fullBleed
         ? Material(
-            color: grid
-                ? Theme.of(context).colorScheme.surfaceContainerHigh
-                : Theme.of(context).colorScheme.surface,
+            color: Theme.of(context).colorScheme.surface,
             child: content,
           )
         : Card(child: content);
