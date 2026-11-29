@@ -7,7 +7,7 @@ import '../common.dart';
 import '../feed/post_detail_screen.dart';
 import '../orders/orders_screen.dart';
 import '../settings/settings_screen.dart';
-import '../widgets/account_avatar.dart';
+import '../widgets/account_type_avatar.dart';
 import 'business_location_screen.dart';
 import 'edit_profile_screen.dart';
 
@@ -129,6 +129,91 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _openProfilePhoto(
+    Map<String, dynamic>? account,
+    String? token,
+  ) async {
+    final mediaId = account?['avatar_media_id'];
+    final type = account?['type_code'] as String?;
+    if (mediaId is! int) {
+      if (type == 'personal') {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+        );
+        if (mounted) {
+          _loadedAccountId = null;
+          didChangeDependencies();
+        }
+      }
+      return;
+    }
+    final headers = token == null || token.isEmpty
+        ? null
+        : <String, String>{'Authorization': 'Bearer $token'};
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(8),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white),
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                height: MediaQuery.sizeOf(dialogContext).height * 0.7,
+                child: InteractiveViewer(
+                  minScale: 0.5,
+                  maxScale: 4,
+                  child: Image.network(
+                    AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+                    headers: headers,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'Foto tidak dapat dimuat.',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (type == 'personal')
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 12),
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      Navigator.of(dialogContext).pop();
+                      final changed = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => const EditProfileScreen(),
+                        ),
+                      );
+                      if (changed == true && mounted) {
+                        _loadedAccountId = null;
+                        didChangeDependencies();
+                      }
+                    },
+                    icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                    label: const Text('Ganti foto'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
@@ -142,6 +227,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: const Text('Profil'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.switch_account_outlined),
+            tooltip: 'Ganti akun',
+            onPressed: _switchAccount,
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Setelan',
@@ -163,9 +253,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           await _load(auth.activeAccount?['account_id'] as int?);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
             Card(
+              margin: EdgeInsets.zero,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.zero,
+              ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
                 child: Column(
@@ -174,28 +268,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AccountAvatar(
-                          account: account,
-                          radius: 32,
-                          token: token,
-                          fallbackIcon: typeIcon(type),
-                          backgroundColor:
-                              typeColor(type).withValues(alpha: 0.15),
-                          foregroundColor: typeColor(type),
+                        GestureDetector(
+                          onTap: () => _openProfilePhoto(account, token),
+                          child: AccountTypeAvatar(
+                            account: account,
+                            radius: 32,
+                            token: token,
+                            showBadge: true,
+                            backgroundColor:
+                                typeColor(type).withValues(alpha: 0.15),
+                            foregroundColor: typeColor(type),
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                accountName(account),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      accountName(account),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  if (account?['verified'] == true) ...[
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.verified,
+                                      size: 15,
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                    ),
+                                  ],
+                                ],
                               ),
                               Text(
                                 '@${account?['handle'] ?? ''}',
@@ -205,29 +317,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       .colorScheme
                                       .onSurfaceVariant,
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Text(
-                                    '${account?['type_label'] ?? ''}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                                  ),
-                                  if (account?['verified'] == true) ...[
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      Icons.verified,
-                                      size: 13,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                    ),
-                                  ],
-                                ],
                               ),
                             ],
                           ),
@@ -266,15 +355,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        ActionChip(
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          avatar: const Icon(Icons.switch_account, size: 16),
-                          label: const Text('Ganti akun'),
-                          labelStyle: const TextStyle(fontSize: 12),
-                          onPressed: _switchAccount,
-                        ),
                         if (type != 'personal')
                           ActionChip(
                             visualDensity: VisualDensity.compact,

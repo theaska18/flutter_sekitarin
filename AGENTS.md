@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-29 | 0.12.90+106 | Own profile: switch-account button moves to the AppBar beside Settings, account type text is removed, business accounts show a type badge on the avatar, the profile panel is full-bleed with square corners, and tapping the photo opens a zoomable viewer with a "Ganti foto" action for personal accounts. |
 | 2026-11-29 | 0.12.89+105 | Tablet feed switches to two columns from 520 dp of content width (three from 1000 dp) so 7–8" tablets and split-screen also get columns, and the rounded panel has an outline border. |
 | 2026-11-29 | 0.12.88+104 | Tablet feed uses a two-column grid from 680 dp of content width (tablet portrait with the nav rail now gets two columns) and each post is a rounded (16 px) panel with elevation/shadow and clipped edges. |
 | 2026-11-29 | 0.12.87+103 | Tablet feed: distance is shown again, card heights vary (Wrap instead of fixed grid extent), cards use a distinct `surfaceContainerHigh` panel colour, and portrait posts are separated by a divider. |
