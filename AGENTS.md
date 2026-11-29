@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-29 | 0.12.89+105 | Tablet feed switches to two columns from 520 dp of content width (three from 1000 dp) so 7–8" tablets and split-screen also get columns, and the rounded panel has an outline border. |
 | 2026-11-29 | 0.12.88+104 | Tablet feed uses a two-column grid from 680 dp of content width (tablet portrait with the nav rail now gets two columns) and each post is a rounded (16 px) panel with elevation/shadow and clipped edges. |
 | 2026-11-29 | 0.12.87+103 | Tablet feed: distance is shown again, card heights vary (Wrap instead of fixed grid extent), cards use a distinct `surfaceContainerHigh` panel colour, and portrait posts are separated by a divider. |
 | 2026-11-28 | 0.12.86+102 | Chat initial scroll keeps sticking to the bottom through late image/sliver changes until the user scrolls (10 retries + ScrollMetrics listener). Profile uses an explicit themed background (no transparent black in light mode). Feed: own posts hide distance and badge, contact source is icon-only, tablet grid hides source/distance, cards have equal height, edge-to-edge images without radius, and image width fills the card. |

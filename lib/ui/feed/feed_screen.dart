@@ -281,9 +281,9 @@ class _FeedScreenState extends State<FeedScreen> {
           // Tablets in landscape show the feed as a grid of columns and rows.
           // The shell leaves room for the tablet navigation rail, so use
           // lower breakpoints than the raw screen width.
-          final columns = constraints.maxWidth >= 1100
+          final columns = constraints.maxWidth >= 1000
               ? 3
-              : (constraints.maxWidth >= 680 ? 2 : 1);
+              : (constraints.maxWidth >= 520 ? 2 : 1);
           if (_posts.isEmpty) {
             return ReadableWidth(
               maxWidth: 760,
@@ -542,6 +542,7 @@ class _PostCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant, width: 0.8),
         ),
         child: content,
       );
