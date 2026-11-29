@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-29 | 0.12.91+107 | Profile polish: name/handle vertically centred with the avatar, the lower profile content has 12 px side padding while the profile panel stays full-bleed, the switch-account sheet shows each account avatar with a business-type badge, and the photo viewer is extracted to `showPhotoViewer` (no action buttons). |
 | 2026-11-29 | 0.12.90+106 | Own profile: switch-account button moves to the AppBar beside Settings, account type text is removed, business accounts show a type badge on the avatar, the profile panel is full-bleed with square corners, and tapping the photo opens a zoomable viewer with a "Ganti foto" action for personal accounts. |
 | 2026-11-29 | 0.12.89+105 | Tablet feed switches to two columns from 520 dp of content width (three from 1000 dp) so 7–8" tablets and split-screen also get columns, and the rounded panel has an outline border. |
 | 2026-11-29 | 0.12.88+104 | Tablet feed uses a two-column grid from 680 dp of content width (tablet portrait with the nav rail now gets two columns) and each post is a rounded (16 px) panel with elevation/shadow and clipped edges. |
@@ -222,6 +223,9 @@ the manifest and downloads/installs the APK.
 - **Clear vs delete:** “Bersihkan pesan” is per-user (`cleared_before_message_id`)
   and never deletes for other members. Direct “Hapus percakapan” and group
   “Keluar grup” use the existing conversation DELETE/leave endpoint.
+- **Photo viewer:** use `showPhotoViewer` (`lib/ui/widgets/photo_viewer.dart`)
+  for every in-app photo preview: black backdrop, pinch zoom 0.5×–4×, close
+  button, and no extra action buttons inside the viewer.
 - **Profile edit:** show the Edit button only for the personal account. Business
   accounts change name/photo/location from the business settings screen, not
   from the Profile edit sheet.

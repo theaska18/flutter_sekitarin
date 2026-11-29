@@ -8,6 +8,7 @@ import '../feed/post_detail_screen.dart';
 import '../orders/orders_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/photo_viewer.dart';
 import 'business_location_screen.dart';
 import 'edit_profile_screen.dart';
 
@@ -80,7 +81,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             for (final account in auth.accounts)
               ListTile(
-                leading: Icon(typeIcon(account['type_code'] as String?)),
+                leading: AccountTypeAvatar(
+                  account: account,
+                  radius: 20,
+                  token: auth.api.accessToken,
+                  showBadge: true,
+                ),
                 title: Text('${account['display_name'] ?? ''}'),
                 subtitle: Text('@${account['handle'] ?? ''}'),
                 trailing: account['account_id'] == auth.activeAccountId
@@ -134,83 +140,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String? token,
   ) async {
     final mediaId = account?['avatar_media_id'];
-    final type = account?['type_code'] as String?;
-    if (mediaId is! int) {
-      if (type == 'personal') {
-        await Navigator.of(context).push<bool>(
-          MaterialPageRoute(builder: (_) => const EditProfileScreen()),
-        );
-        if (mounted) {
-          _loadedAccountId = null;
-          didChangeDependencies();
-        }
-      }
-      return;
-    }
+    if (mediaId is! int) return;
     final headers = token == null || token.isEmpty
         ? null
         : <String, String>{'Authorization': 'Bearer $token'};
-    await showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.black,
-        insetPadding: const EdgeInsets.all(8),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.topRight,
-                child: IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                height: MediaQuery.sizeOf(dialogContext).height * 0.7,
-                child: InteractiveViewer(
-                  minScale: 0.5,
-                  maxScale: 4,
-                  child: Image.network(
-                    AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
-                    headers: headers,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'Foto tidak dapat dimuat.',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (type == 'personal')
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 12),
-                  child: FilledButton.icon(
-                    onPressed: () async {
-                      Navigator.of(dialogContext).pop();
-                      final changed = await Navigator.of(context).push<bool>(
-                        MaterialPageRoute(
-                          builder: (_) => const EditProfileScreen(),
-                        ),
-                      );
-                      if (changed == true && mounted) {
-                        _loadedAccountId = null;
-                        didChangeDependencies();
-                      }
-                    },
-                    icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                    label: const Text('Ganti foto'),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    await showPhotoViewer(
+      context,
+      url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+      headers: headers,
     );
   }
 
@@ -266,7 +203,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         GestureDetector(
                           onTap: () => _openProfilePhoto(account, token),
@@ -386,117 +323,130 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Card(
-              child: Row(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.receipt_long_outlined,
-                      label: 'Pesanan saya',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const OrdersScreen(initialRole: 'customer'),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _QuickAction(
+                            icon: Icons.receipt_long_outlined,
+                            label: 'Pesanan saya',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    const OrdersScreen(initialRole: 'customer'),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        Container(
+                          width: 1,
+                          height: 30,
+                          color: Theme.of(context)
+                              .dividerColor
+                              .withValues(alpha: 0.4),
+                        ),
+                        Expanded(
+                          child: _QuickAction(
+                            icon: Icons.storefront_outlined,
+                            label: 'Pesanan masuk',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    const OrdersScreen(initialRole: 'provider'),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Container(
-                    width: 1,
-                    height: 30,
-                    color:
-                        Theme.of(context).dividerColor.withValues(alpha: 0.4),
-                  ),
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.storefront_outlined,
-                      label: 'Pesanan masuk',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const OrdersScreen(initialRole: 'provider'),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Text(
+                        'Post',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${_posts.length} post',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    ),
+                    ],
                   ),
+                  const SizedBox(height: 6),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_posts.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: Text('Belum ada post')),
+                    )
+                  else
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 2,
+                        mainAxisSpacing: 2,
+                      ),
+                      itemCount: _posts.length,
+                      itemBuilder: (context, index) {
+                        final post = _posts[index];
+                        final media = post['media'];
+                        final first = media is List && media.isNotEmpty
+                            ? media.first
+                            : null;
+                        return InkWell(
+                          onTap: () => _openPost(post),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: first is Map
+                                ? Image.network(
+                                    AppConfig.absoluteUrl(
+                                        '${first['url'] ?? ''}'),
+                                    headers: headers,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      color: Colors.black12,
+                                      child:
+                                          const Icon(Icons.image_not_supported),
+                                    ),
+                                  )
+                                : Container(
+                                    color: Colors.black12,
+                                    padding: const EdgeInsets.all(6),
+                                    child: Text(
+                                      '${post['caption'] ?? ''}',
+                                      maxLines: 4,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                  ),
+                          ),
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text(
-                  'Post',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const Spacer(),
-                Text(
-                  '${_posts.length} post',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_posts.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: Text('Belum ada post')),
-              )
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 2,
-                  mainAxisSpacing: 2,
-                ),
-                itemCount: _posts.length,
-                itemBuilder: (context, index) {
-                  final post = _posts[index];
-                  final media = post['media'];
-                  final first =
-                      media is List && media.isNotEmpty ? media.first : null;
-                  return InkWell(
-                    onTap: () => _openPost(post),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: first is Map
-                          ? Image.network(
-                              AppConfig.absoluteUrl('${first['url'] ?? ''}'),
-                              headers: headers,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                color: Colors.black12,
-                                child: const Icon(Icons.image_not_supported),
-                              ),
-                            )
-                          : Container(
-                              color: Colors.black12,
-                              padding: const EdgeInsets.all(6),
-                              child: Text(
-                                '${post['caption'] ?? ''}',
-                                maxLines: 4,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 10),
-                              ),
-                            ),
-                    ),
-                  );
-                },
-              ),
           ],
         ),
       ),
