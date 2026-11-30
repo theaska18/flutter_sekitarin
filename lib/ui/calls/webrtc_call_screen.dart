@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../services/call_service.dart';
@@ -107,6 +106,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   JitsiCallClient get _client => _session.client!;
   bool _connected = false;
   bool _closing = false;
+  bool _popped = false;
   String? _error;
   bool _muted = false;
   bool _cameraOff = true;
@@ -120,7 +120,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   bool _swapped = false;
   _CallLayout _layout = _CallLayout.auto;
   String? _pinnedOwner;
-  bool _showStats = false;
   bool _pipSupported = false;
 
   final List<_PendingReaction> _reactions = [];
@@ -190,7 +189,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       _speaker = _client.speakerOn;
     });
     if (!wasConnected && _connected) {
-      unawaited(PipService.setAutoEnter(true));
       if (!widget.video) unawaited(_syncProximity());
       _startHideTimer();
       widget.onConnected?.call();
@@ -211,7 +209,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   }
 
   void _onSessionEnded() {
-    if (!mounted || _closing) return;
+    if (!mounted || _popped) return;
+    _popped = true;
     _closing = true;
     Navigator.of(context).pop(CallScreenClose.ended);
   }
@@ -230,7 +229,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     if (!mounted || _closing) return;
     if (CallService.instance.endSignal.value != widget.callId) return;
     CallService.instance.endSignal.value = null;
-    _closing = true;
     unawaited(_session.end());
   }
 
@@ -242,7 +240,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _speakerOverlay = null;
     _endOverlay?.remove();
     _endOverlay = null;
-    unawaited(PipService.setAutoEnter(false));
     unawaited(ProximityService.setEnabled(false));
     CallService.instance.endSignal.removeListener(_onRemoteEnd);
     CallService.instance.markCallScreenClosed(widget.callId);
@@ -264,7 +261,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   /// Back / chevron: keep the call running in the floating mini window and
   /// return to the page the user came from (chat, feed, ...).
   void _minimizeCall() {
-    if (_closing) return;
+    if (_closing || _popped) return;
     if (_session.client == null) {
       _closing = true;
       Navigator.of(context).pop(CallScreenClose.ended);
@@ -466,7 +463,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               ? name
               : (index < names.length ? names[index] : 'Peserta ${index + 1}'),
           audioMuted: _client.audioMutedFor(owner),
-          videoMuted: renderer.srcObject == null,
+          videoMuted:
+              _client.videoMutedFor(owner) || renderer.srcObject == null,
         ),
       );
       index++;
@@ -477,7 +475,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   String _initials(String name) {
     final cleaned = name.trim();
     if (cleaned.isEmpty) return '?';
-    return cleaned.characters.first.toUpperCase();
+    final words =
+        cleaned.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
+    if (words.length >= 2) {
+      return (words[0].characters.first + words[1].characters.first)
+          .toUpperCase();
+    }
+    final chars = cleaned.characters;
+    return chars.take(2).toString().toUpperCase();
   }
 
   // ------------------------------------------------------------------ build
@@ -629,13 +634,10 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 14),
-              GestureDetector(
-                onTap: _showDiagnostics,
-                child: _pill(
-                  icon: Icons.error_outline,
-                  color: _danger,
-                  text: _error!,
-                ),
+              _pill(
+                icon: Icons.error_outline,
+                color: _danger,
+                text: _error!,
               ),
             ],
           ],
@@ -1131,10 +1133,13 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           children: [
             if (showVideo)
               RepaintBoundary(
-                child: RTCVideoView(
-                  renderer,
-                  objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                  mirror: isSelf,
+                child: Transform.scale(
+                  scale: 1.04,
+                  child: RTCVideoView(
+                    renderer,
+                    objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                    mirror: isSelf,
+                  ),
                 ),
               )
             else
@@ -1410,13 +1415,10 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             left: 16,
             right: 16,
             child: Center(
-              child: GestureDetector(
-                onTap: _showDiagnostics,
-                child: _pill(
-                  icon: Icons.error_outline,
-                  color: _danger,
-                  text: _error!,
-                ),
+              child: _pill(
+                icon: Icons.error_outline,
+                color: _danger,
+                text: _error!,
               ),
             ),
           ),
@@ -1430,27 +1432,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 icon: Icons.info_outline,
                 color: Colors.white70,
                 text: _tooltip!,
-              ),
-            ),
-          ),
-        if (_showStats && _connected)
-          Positioned(
-            left: 12,
-            top: top + (_error != null ? 126 : 84),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white12),
-              ),
-              child: Text(
-                _client.debugInfo,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 10,
-                  height: 1.4,
-                ),
               ),
             ),
           ),
@@ -2039,36 +2020,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     color: Colors.white12, height: 16, thickness: 0.5),
                 ListTile(
                   leading: Icon(
-                    _showStats ? Icons.insights : Icons.insights_outlined,
-                    color: Colors.white70,
-                  ),
-                  title: Text(
-                    _showStats
-                        ? 'Sembunyikan statistik'
-                        : 'Tampilkan statistik',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  onTap: () {
-                    setState(() => _showStats = !_showStats);
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.bug_report_outlined,
-                    color: Colors.white70,
-                  ),
-                  title: const Text(
-                    'Diagnostik panggilan',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _showDiagnostics();
-                  },
-                ),
-                ListTile(
-                  leading: Icon(
                     _layout == _CallLayout.grid
                         ? Icons.check_circle
                         : Icons.grid_view,
@@ -2255,60 +2206,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             videoMuted ? Icons.videocam_off : Icons.videocam,
             color: videoMuted ? _danger : Colors.white54,
             size: 18,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --------------------------------------------------------- diagnostics
-
-  void _showDiagnostics() {
-    _showControls();
-    final report = [
-      'Status: ${_connected ? 'terhubung' : 'menghubungkan'}',
-      'Tahap: ${_client.stage}',
-      if (_client.error != null) 'Error: ${_client.error}',
-      '',
-      _client.debugInfo,
-      '',
-      ..._client.diagnostics,
-    ].join('\n');
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF16181D),
-        title: const Text(
-          'Diagnostik panggilan',
-          style: TextStyle(color: Colors.white, fontSize: 16),
-        ),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              report,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: report));
-              if (dialogContext.mounted) {
-                Navigator.of(dialogContext).pop();
-                _showTooltip('Diagnostik disalin');
-              }
-            },
-            child: const Text('Salin'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Tutup'),
           ),
         ],
       ),

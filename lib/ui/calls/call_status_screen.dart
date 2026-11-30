@@ -109,6 +109,7 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                 AccountTypeAvatar(
                   account: peer,
                   radius: 52,
+                  token: CallService.instance.accessToken,
                   showStatusDot: false,
                 ),
                 const SizedBox(height: 22),

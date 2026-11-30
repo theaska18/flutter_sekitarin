@@ -1148,11 +1148,13 @@ class JitsiCallClient implements JitsiSessionView {
         track.enabled = !audioMuted;
       }
     }
+    _sendPresence();
     _notify();
   }
 
   Future<void> toggleVideo() async {
     videoMuted = !videoMuted;
+    _sendPresence();
     final stream = localStream;
     if (stream != null) {
       final tracks = stream.getVideoTracks();

@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
@@ -125,7 +126,9 @@ class MainActivity : FlutterActivity() {
                         autoPip = call.argument<Boolean>("enabled") ?: false
                         if (supportsPip() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             try {
-                                setPictureInPictureParams(buildPipParams())
+                                val landscape = resources.configuration.orientation ==
+                                    Configuration.ORIENTATION_LANDSCAPE
+                                setPictureInPictureParams(buildPipParams(landscape))
                             } catch (_: Exception) {
                             }
                         }
@@ -134,6 +137,15 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onUserLeaveHint() {
+        if (autoPip && supportsPip() && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            val landscape = resources.configuration.orientation ==
+                Configuration.ORIENTATION_LANDSCAPE
+            enterPip(landscape)
+        }
+        super.onUserLeaveHint()
     }
 
     override fun onDestroy() {

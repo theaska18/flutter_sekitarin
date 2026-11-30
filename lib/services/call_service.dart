@@ -94,6 +94,8 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _callScreenCallId = null;
   }
 
+  String? get accessToken => _auth?.api.accessToken;
+
   Map<String, dynamic>? get incomingCall => _incoming;
   Map<String, dynamic>? get outgoingCall => _outgoing;
   Map<String, dynamic>? get activeCall => _active;
@@ -305,6 +307,12 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       _activeMeetCallId = null;
       _mediaReadyCalls.remove(callId);
       endSignal.value = callId;
+      // Close the live session too: when the call was minimised there is no
+      // call screen listening to endSignal, and waiting for Jicofo's
+      // single-participant timeout left a black window for ~20 s.
+      if (CallSession.instance.client != null) {
+        unawaited(CallSession.instance.end());
+      }
     }
     if (data['active_call'] == null) {
       final conversationId = _asInt(data['conversation_id']);

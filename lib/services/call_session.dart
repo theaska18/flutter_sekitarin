@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../ui/calls/mini_call_screen.dart';
 import '../ui/calls/webrtc_call_screen.dart';
 import 'call_service.dart';
+import 'pip_service.dart';
 import 'jitsi/jitsi_call_client.dart';
 
 /// Where the call screen was closed: ended (hang up) or minimised into the
@@ -95,6 +98,7 @@ class CallSession extends ChangeNotifier {
     );
     client = created;
     created.connect();
+    unawaited(PipService.setAutoEnter(true));
     return created;
   }
 
@@ -106,6 +110,7 @@ class CallSession extends ChangeNotifier {
     client = null;
     args = null;
     minimized = false;
+    unawaited(PipService.setAutoEnter(false));
     CallService.instance.endCallFromSession(callId);
     endedTick.value++;
     notifyListeners();
