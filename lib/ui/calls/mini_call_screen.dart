@@ -3,6 +3,9 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import '../widgets/account_avatar.dart';
+
+import '../../services/call_service.dart';
 import '../../services/call_session.dart';
 
 /// Small floating call window shown over the rest of the app after the call
@@ -45,7 +48,7 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
   Size get _size {
     final media = MediaQuery.of(context);
     final portrait = media.size.height >= media.size.width;
-    return portrait ? const Size(148, 206) : const Size(212, 148);
+    return portrait ? const Size(168, 232) : const Size(238, 166);
   }
 
   Offset _defaultPosition() {
@@ -139,32 +142,18 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
               children: [
                 if (renderer != null)
                   RepaintBoundary(
-                    child: Transform.scale(
-                      scale: 1.04,
-                      child: RTCVideoView(
-                        renderer,
-                        objectFit:
-                            RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                        mirror: showLocal,
-                      ),
+                    child: RTCVideoView(
+                      renderer,
+                      objectFit:
+                          RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                      mirror: showLocal,
                     ),
                   )
                 else
                   Container(
                     color: _surface,
                     alignment: Alignment.center,
-                    child: CircleAvatar(
-                      radius: 30,
-                      backgroundColor: _accent.withValues(alpha: 0.25),
-                      child: Text(
-                        _initials(_peerName),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                    child: _avatar(),
                   ),
                 Positioned(
                   left: 0,
@@ -246,6 +235,30 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _avatar() {
+    final peer = _session.args?.peer;
+    final avatarId = peer?['avatar_media_id'];
+    if (avatarId is int) {
+      return AccountAvatar(
+        account: peer,
+        token: CallService.instance.accessToken,
+        radius: 32,
+      );
+    }
+    return CircleAvatar(
+      radius: 30,
+      backgroundColor: _accent.withValues(alpha: 0.25),
+      child: Text(
+        _initials(_peerName),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 26,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

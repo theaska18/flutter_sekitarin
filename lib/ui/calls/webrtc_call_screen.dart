@@ -9,6 +9,7 @@ import '../../services/jitsi/jitsi_call_client.dart';
 import '../../services/call_session.dart';
 import '../../services/pip_service.dart';
 import '../../services/proximity_service.dart';
+import '../widgets/account_avatar.dart';
 import '../widgets/fit_video_view.dart';
 
 /// Custom in-call screen backed by flutter_webrtc + Jitsi XMPP signaling.
@@ -29,6 +30,7 @@ class WebrtcCallScreen extends StatefulWidget {
     required this.displayName,
     required this.title,
     required this.video,
+    this.peer,
     this.callId,
     this.onConnected,
     this.onDebug,
@@ -42,6 +44,7 @@ class WebrtcCallScreen extends StatefulWidget {
   final String displayName;
   final String title;
   final bool video;
+  final Map<String, dynamic>? peer;
   final int? callId;
   final VoidCallback? onConnected;
   final void Function(String stage, String payload)? onDebug;
@@ -156,6 +159,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _error = _client.error;
     CallService.instance.endSignal.addListener(_onRemoteEnd);
     CallService.instance.markCallScreenVisible(widget.callId);
+    PipService.ensureListening();
+    PipService.inPip.addListener(_onPipChanged);
     PipService.isSupported().then((value) {
       if (mounted) setState(() => _pipSupported = value);
     });
@@ -175,8 +180,13 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         displayName: widget.displayName,
         title: widget.title,
         video: widget.video,
+        peer: widget.peer,
         callId: widget.callId,
       );
+
+  void _onPipChanged() {
+    if (mounted) setState(() {});
+  }
 
   void _onSessionUpdate() {
     if (!mounted || _session.client == null) return;
@@ -243,6 +253,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     unawaited(ProximityService.setEnabled(false));
     CallService.instance.endSignal.removeListener(_onRemoteEnd);
     CallService.instance.markCallScreenClosed(widget.callId);
+    PipService.inPip.removeListener(_onPipChanged);
     _session.removeListener(_onSessionUpdate);
     _session.endedTick.removeListener(_onSessionEnded);
     if (!_session.minimized && _session.client != null) {
@@ -509,10 +520,12 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   child: _buildStage(),
                 ),
               ),
-              _buildReactionOverlay(),
-              _buildTopBar(context),
-              _buildStatusOverlays(context),
-              _buildControlDock(context),
+              if (!PipService.inPip.value) ...[
+                _buildReactionOverlay(),
+                _buildTopBar(context),
+                _buildStatusOverlays(context),
+                _buildControlDock(context),
+              ],
             ],
           ),
         ),
@@ -730,7 +743,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _initialsAvatar(_initials(_peerName), 52),
+              _avatarFor(_peerName, 52),
               const SizedBox(height: 16),
               Text(
                 _peerName,
@@ -802,7 +815,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   ),
           ),
         ),
-        if (!(mainIsLocal ? remote.videoMuted : _cameraOff))
+        if (!PipService.inPip.value &&
+            !(mainIsLocal ? remote.videoMuted : _cameraOff))
           AnimatedPositioned(
             duration: _pipDragging
                 ? Duration.zero
@@ -1048,10 +1062,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             children: [
               if (showVideo)
                 RepaintBoundary(
-                  child: FitVideoView(renderer: renderer, mirror: isSelf),
+                  child: FitVideoView(
+                    renderer: renderer,
+                    mirror: isSelf,
+                    mirrorFill: !PipService.inPip.value,
+                  ),
                 )
               else
-                Center(child: _initialsAvatar(_initials(name), 34)),
+                Center(child: _avatarFor(name, 34)),
               Positioned(
                 left: 8,
                 bottom: 8,
@@ -1089,10 +1107,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           children: [
             if (showVideo)
               RepaintBoundary(
-                child: FitVideoView(renderer: renderer, mirror: isSelf),
+                child: FitVideoView(
+                  renderer: renderer,
+                  mirror: isSelf,
+                  mirrorFill: !PipService.inPip.value,
+                ),
               )
             else
-              Center(child: _initialsAvatar(_initials(name), 48)),
+              Center(child: _avatarFor(name, 48)),
           ],
         ),
       ),
@@ -1145,7 +1167,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 ),
               )
             else
-              Center(child: _initialsAvatar(_initials(name), 24)),
+              Center(child: _avatarFor(name, 24)),
             Positioned(
               left: 6,
               bottom: 6,
@@ -1189,6 +1211,21 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         ),
       ),
     );
+  }
+
+  /// Peer profile photo when known (1:1 calls), initials otherwise.
+  Widget _avatarFor(String name, double radius) {
+    final peer = widget.peer ?? _session.args?.peer;
+    final avatarId = peer?['avatar_media_id'];
+    final isKnownPeer = _remoteViews.length <= 1 && name == _peerName;
+    if (avatarId is int && isKnownPeer) {
+      return AccountAvatar(
+        account: peer,
+        token: CallService.instance.accessToken,
+        radius: radius,
+      );
+    }
+    return _initialsAvatar(_initials(name), radius);
   }
 
   Widget _initialsAvatar(String initials, double radius) {

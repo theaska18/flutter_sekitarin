@@ -23,6 +23,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var autoPip = false
     private var proximityWakeLock: PowerManager.WakeLock? = null
+    private var pipChannel: MethodChannel? = null
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun buildPipParams(landscape: Boolean = false): PictureInPictureParams {
@@ -77,7 +78,11 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sekitarin/picture_in_picture")
+        pipChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "sekitarin/picture_in_picture"
+        )
+        pipChannel!!
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isSupported" -> result.success(supportsPip())
@@ -149,6 +154,14 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipChannel?.invokeMethod("pipModeChanged", isInPictureInPictureMode)
     }
 
     override fun onUserLeaveHint() {

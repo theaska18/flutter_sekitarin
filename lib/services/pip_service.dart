@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Android picture-in-picture helper used by the in-call screen so the back
@@ -7,6 +8,22 @@ class PipService {
 
   static const MethodChannel _channel =
       MethodChannel('sekitarin/picture_in_picture');
+
+  /// True while the activity is rendered in the Android PiP window.
+  static final ValueNotifier<bool> inPip = ValueNotifier<bool>(false);
+
+  static bool _listening = false;
+
+  static void ensureListening() {
+    if (_listening) return;
+    _listening = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'pipModeChanged') {
+        inPip.value = call.arguments == true;
+      }
+      return null;
+    });
+  }
 
   static Future<bool> isSupported() async {
     try {

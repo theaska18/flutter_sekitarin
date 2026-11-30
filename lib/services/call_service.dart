@@ -96,6 +96,37 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   String? get accessToken => _auth?.api.accessToken;
 
+  /// Display name of the other participant for a direct call, from the call
+  /// payload (the Jitsi presence nick is not always available yet).
+  String _peerDisplayName(int? callId) {
+    for (final source in [_active, _outgoing, _incoming]) {
+      if (source == null) continue;
+      if (callId != null && _asInt(source['call_id']) != callId) continue;
+      final peer = source['peer'];
+      if (peer is Map) {
+        final name = '${peer['display_name'] ?? ''}'.trim();
+        if (name.isNotEmpty) return name;
+      }
+      final caller = source['caller'];
+      if (caller is Map) {
+        final name = '${caller['display_name'] ?? ''}'.trim();
+        if (name.isNotEmpty) return name;
+      }
+    }
+    return '';
+  }
+
+  Map<String, dynamic>? _peerAccount(int? callId) {
+    for (final source in [_active, _outgoing, _incoming]) {
+      if (source == null) continue;
+      if (callId != null && _asInt(source['call_id']) != callId) continue;
+      if (source['peer'] is Map) {
+        return Map<String, dynamic>.from(source['peer'] as Map);
+      }
+    }
+    return null;
+  }
+
   Map<String, dynamic>? get incomingCall => _incoming;
   Map<String, dynamic>? get outgoingCall => _outgoing;
   Map<String, dynamic>? get activeCall => _active;
@@ -445,6 +476,8 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         supportsGrouping: false,
       ),
     );
+    unawaited(_uploadDebug('callkit-avatar', '${call['room'] ?? ''}',
+        'incoming;avatar=${avatarUrl ?? '-'};id=$avatarId'));
     try {
       await FlutterCallkitIncoming.showCallkitIncoming(params);
     } catch (error) {
@@ -626,6 +659,11 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           : <String, dynamic>{};
       try {
         final peerAvatarId = _asInt(peer['avatar_media_id']);
+        unawaited(_uploadDebug(
+          'callkit-avatar',
+          '${call['room'] ?? ''}',
+          'outgoing;avatar=${peerAvatarId ?? 0}',
+        ));
         await FlutterCallkitIncoming.startCall(
           CallKitParams(
             id: 'call-$callId',
@@ -903,6 +941,8 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     final auth = _auth;
     final displayName =
         '${auth?.user?['display_name'] ?? auth?.user?['username'] ?? 'Sekitarin'}';
+    final peerName = _peerDisplayName(callId);
+    final peer = _peerAccount(callId);
     unawaited(() async {
       try {
         await _auth?.api.post(
@@ -924,8 +964,11 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           room: room,
           token: token,
           displayName: displayName,
-          title: kind == 'video' ? 'Panggilan video' : 'Panggilan suara',
+          title: peerName.isNotEmpty
+              ? peerName
+              : (kind == 'video' ? 'Panggilan video' : 'Panggilan suara'),
           video: kind == 'video',
+          peer: peer,
           callId: callId,
           onConnected: () async {
             if (callId == null) return;
@@ -949,6 +992,15 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       ),
     );
     return result ?? CallScreenClose.ended;
+  }
+
+  Future<void> _uploadDebug(String stage, String room, String payload) async {
+    try {
+      await _auth?.api.post(
+        'me/call-debug',
+        {'stage': stage, 'room': room, 'payload': payload},
+      );
+    } catch (_) {}
   }
 
   /// Profile avatars are served by an authenticated endpoint, so the native

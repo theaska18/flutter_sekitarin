@@ -24,6 +24,7 @@ class CallArgs {
     required this.displayName,
     required this.title,
     required this.video,
+    this.peer,
     this.callId,
   });
 
@@ -35,6 +36,7 @@ class CallArgs {
   final String displayName;
   final String title;
   final bool video;
+  final Map<String, dynamic>? peer;
   final int? callId;
 }
 
@@ -165,6 +167,7 @@ class CallSession extends ChangeNotifier {
           displayName: a.displayName,
           title: a.title,
           video: a.video,
+          peer: a.peer,
           callId: a.callId,
           onDebug: _onDebug,
         ),
