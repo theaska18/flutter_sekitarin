@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.92+108 | Feed: business-type badge on avatars, tap photo opens the standard zoom viewer, multi-photo posts render as a swipeable PageView with dot pagination, post creation allows up to 5 photos with drag-to-reorder (upload order preserved), comment rows show time-ago and a heart like button (new `POST /comments/{id}/like` + migration), and the post three-dot menu sits slightly further right. |
 | 2026-11-29 | 0.12.91+107 | Profile polish: name/handle vertically centred with the avatar, the lower profile content has 12 px side padding while the profile panel stays full-bleed, the switch-account sheet shows each account avatar with a business-type badge, and the photo viewer is extracted to `showPhotoViewer` (no action buttons). |
 | 2026-11-29 | 0.12.90+106 | Own profile: switch-account button moves to the AppBar beside Settings, account type text is removed, business accounts show a type badge on the avatar, the profile panel is full-bleed with square corners, and tapping the photo opens a zoomable viewer with a "Ganti foto" action for personal accounts. |
 | 2026-11-29 | 0.12.89+105 | Tablet feed switches to two columns from 520 dp of content width (three from 1000 dp) so 7–8" tablets and split-screen also get columns, and the rounded panel has an outline border. |

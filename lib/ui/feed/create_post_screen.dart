@@ -16,7 +16,7 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final _caption = TextEditingController();
-  XFile? _image;
+  final List<XFile> _images = [];
   bool _busy = false;
 
   @override
@@ -26,17 +26,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _pick() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+    if (_images.length >= 5) return;
+    final picked = await ImagePicker().pickMultiImage(
       imageQuality: 85,
       maxWidth: 1600,
     );
-    if (picked != null) setState(() => _image = picked);
+    if (picked.isEmpty) return;
+    setState(() {
+      _images.addAll(picked.take(5 - _images.length));
+    });
   }
 
   Future<void> _submit() async {
     final caption = _caption.text.trim();
-    if (caption.isEmpty && _image == null) {
+    if (caption.isEmpty && _images.isEmpty) {
       showErrorSnack(context, 'Isi caption atau pilih foto.');
       return;
     }
@@ -44,10 +47,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final api = context.read<AuthStore>().api;
     try {
       final mediaIds = <int>[];
-      if (_image != null) {
+      for (final image in _images) {
         final media = await api.uploadFile(
           'media',
-          filePath: _image!.path,
+          filePath: image.path,
           purpose: 'post',
         );
         final payload = media['media'];
@@ -103,25 +106,85 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (_image != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.file(
-                File(_image!.path),
-                height: 220,
-                width: double.infinity,
-                fit: BoxFit.cover,
+          if (_images.isNotEmpty)
+            SizedBox(
+              height: 118,
+              child: ReorderableListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: _images.length,
+                onReorder: (oldIndex, newIndex) {
+                  setState(() {
+                    if (newIndex > oldIndex) newIndex--;
+                    final image = _images.removeAt(oldIndex);
+                    _images.insert(newIndex, image);
+                  });
+                },
+                itemBuilder: (context, index) {
+                  final image = _images[index];
+                  return Padding(
+                    key: ValueKey(image.path),
+                    padding: const EdgeInsets.only(right: 8, top: 8),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            File(image.path),
+                            width: 100,
+                            height: 110,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          left: 4,
+                          top: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${index + 1}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: -6,
+                          top: -6,
+                          child: IconButton(
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 18,
+                            icon: const Icon(Icons.cancel, color: Colors.red),
+                            tooltip: 'Hapus foto',
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() => _images.removeAt(index)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _busy ? null : _pick,
             icon: const Icon(Icons.photo_library_outlined),
-            label: Text(_image == null ? 'Pilih foto' : 'Ganti foto'),
+            label: Text(_images.isEmpty ? 'Pilih foto' : 'Tambah foto'),
           ),
           const SizedBox(height: 8),
           Text(
-            'Maksimal 1 foto pada versi awal. Post tampil untuk kontak dan akun dalam radius 500 m.',
+            'Maksimal 5 foto. Tahan & geser thumbnail untuk mengatur urutan. '
+            'Post tampil untuk kontak dan akun dalam radius 2 km.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

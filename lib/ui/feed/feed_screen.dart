@@ -6,7 +6,8 @@ import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../profile/account_profile_route.dart';
-import '../widgets/account_avatar.dart';
+import '../widgets/account_type_avatar.dart';
+import '../widgets/photo_viewer.dart';
 import 'comments_sheet.dart';
 import 'create_post_screen.dart';
 import 'post_detail_screen.dart';
@@ -396,11 +397,11 @@ class _PostCard extends StatelessWidget {
               children: [
                 GestureDetector(
                   onTap: onProfile,
-                  child: AccountAvatar(
+                  child: AccountTypeAvatar(
                     account: account,
                     radius: 17,
                     token: token,
-                    fallbackIcon: typeIcon(type),
+                    showBadge: true,
                     backgroundColor: typeColor(type).withValues(alpha: 0.15),
                     foregroundColor: typeColor(type),
                   ),
@@ -441,26 +442,29 @@ class _PostCard extends StatelessWidget {
                 if (showSourceBadge)
                   _FeedSourceBadge(source: source, distance: distance as int?),
                 if (onEdit != null || onDelete != null)
-                  PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    iconSize: 18,
-                    tooltip: 'Aksi post',
-                    onSelected: (value) {
-                      if (value == 'edit') onEdit?.call();
-                      if (value == 'delete') onDelete?.call();
-                    },
-                    itemBuilder: (context) => [
-                      if (onEdit != null)
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Edit caption'),
-                        ),
-                      if (onDelete != null)
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Hapus post'),
-                        ),
-                    ],
+                  Transform.translate(
+                    offset: const Offset(6, 0),
+                    child: PopupMenuButton<String>(
+                      padding: EdgeInsets.zero,
+                      iconSize: 18,
+                      tooltip: 'Aksi post',
+                      onSelected: (value) {
+                        if (value == 'edit') onEdit?.call();
+                        if (value == 'delete') onDelete?.call();
+                      },
+                      itemBuilder: (context) => [
+                        if (onEdit != null)
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Edit caption'),
+                          ),
+                        if (onDelete != null)
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Hapus post'),
+                          ),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -480,35 +484,7 @@ class _PostCard extends StatelessWidget {
           ],
           if (media.isNotEmpty) ...[
             const SizedBox(height: 8),
-            GestureDetector(
-              onTap: onOpen,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(bleed ? 0 : 12),
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: Image.network(
-                    AppConfig.absoluteUrl('${media.first['url'] ?? ''}'),
-                    headers: headers,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: Colors.black12,
-                      child: const Center(child: Icon(Icons.broken_image)),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (media.length > 1 && !grid)
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  fullBleed ? 10 : 0,
-                  4,
-                  fullBleed ? 10 : 0,
-                  0,
-                ),
-                child: Text('+${media.length - 1} foto',
-                    style: Theme.of(context).textTheme.labelSmall),
-              ),
+            _PostMediaCarousel(media: media, headers: headers),
           ],
           const SizedBox(height: 2),
           Padding(
@@ -553,6 +529,89 @@ class _PostCard extends StatelessWidget {
             child: content,
           )
         : Card(child: content);
+  }
+}
+
+class _PostMediaCarousel extends StatefulWidget {
+  const _PostMediaCarousel({required this.media, required this.headers});
+
+  final List media;
+  final Map<String, String>? headers;
+
+  @override
+  State<_PostMediaCarousel> createState() => _PostMediaCarouselState();
+}
+
+class _PostMediaCarouselState extends State<_PostMediaCarousel> {
+  final PageController _controller = PageController();
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = widget.media;
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        AspectRatio(
+          aspectRatio: 4 / 3,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: media.length,
+            onPageChanged: (index) => setState(() => _index = index),
+            itemBuilder: (context, index) {
+              final item = media[index];
+              final url = item is Map ? '${item['url'] ?? ''}' : '';
+              return GestureDetector(
+                onTap: () => showPhotoViewer(
+                  context,
+                  url: AppConfig.absoluteUrl(url),
+                  headers: widget.headers,
+                ),
+                child: Image.network(
+                  AppConfig.absoluteUrl(url),
+                  headers: widget.headers,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: Colors.black12,
+                    child: const Center(child: Icon(Icons.broken_image)),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (media.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < media.length; i++)
+                  Container(
+                    width: i == _index ? 7 : 6,
+                    height: i == _index ? 7 : 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                    decoration: BoxDecoration(
+                      color: i == _index
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: 0.55),
+                      shape: BoxShape.circle,
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black26, blurRadius: 2),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }
 

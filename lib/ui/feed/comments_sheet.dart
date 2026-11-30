@@ -74,6 +74,22 @@ class _CommentsSheetState extends State<CommentsSheet> {
     }
   }
 
+  Future<void> _toggleLike(Map<String, dynamic> comment) async {
+    final id = comment['comment_id'];
+    if (id is! int) return;
+    try {
+      final data =
+          await context.read<AuthStore>().api.post('comments/$id/like');
+      if (!mounted) return;
+      setState(() {
+        comment['liked'] = data['liked'] == true;
+        comment['like_count'] = data['like_count'] ?? 0;
+      });
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
@@ -122,9 +138,65 @@ class _CommentsSheetState extends State<CommentsSheet> {
                               title: Text('${comment['display_name'] ?? ''}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w600)),
-                              subtitle: Text('${comment['body'] ?? ''}'),
-                              trailing: mine
-                                  ? PopupMenuButton<String>(
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${comment['body'] ?? ''}'),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    timeAgo(comment['created_at']),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(20),
+                                    onTap: () => _toggleLike(comment),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 4,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            comment['liked'] == true
+                                                ? Icons.favorite
+                                                : Icons.favorite_border,
+                                            size: 18,
+                                            color: comment['liked'] == true
+                                                ? Colors.red
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                          ),
+                                          if ((comment['like_count'] as int? ??
+                                                  0) >
+                                              0) ...[
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              '${comment['like_count']}',
+                                              style:
+                                                  const TextStyle(fontSize: 11),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (mine)
+                                    PopupMenuButton<String>(
                                       iconSize: 18,
                                       onSelected: (_) async {
                                         await context
@@ -141,8 +213,9 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                           child: Text('Hapus komentar'),
                                         ),
                                       ],
-                                    )
-                                  : null,
+                                    ),
+                                ],
+                              ),
                             );
                           },
                         ),
