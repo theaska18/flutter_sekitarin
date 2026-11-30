@@ -558,7 +558,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
           children: [
             const ThemeMapTileLayer(),
+            // Counter-rotate markers so icons/labels stay upright when the
+            // map is rotated (heading-up navigation).
             MarkerLayer(
+              rotate: true,
               markers: [
                 if (consent && _userLocation != null)
                   Marker(

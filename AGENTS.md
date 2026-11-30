@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.127+143 | Map markers (and the directions page markers) use `MarkerLayer(rotate: true)` so icons, badges and business names stay upright when the map is rotated for heading-up navigation instead of appearing upside down. |
 | 2026-11-30 | 0.12.126+142 | Map markers follow Google Maps: the original account-type glyph with a white halo (no circular chip), a small own/verified badge, and the **business name** as a label under the icon; the old distance chip is gone (distance stays in the bottom sheet). |
 | 2026-11-30 | 0.12.125+141 | Map shows **active businesses even when the owner's personal account is offline** (business availability = subscription active; location stays at its configured/last pin), and navigation survives leaving the route page: "Mulai" stays active when reopened from the app header, and the map rotates heading-up so the route/destination is always above the user. |
 | 2026-11-30 | 0.12.124+140 | Directions navigation: "Mulai" on the route page starts guidance (map zooms to 18 and follows the user), an instruction card shows the next maneuver (turn/roundabout/arrive) with distance, and the app header shows a pulsing directions icon while a route is active that opens the route page. |
@@ -346,7 +347,8 @@ the manifest and downloads/installs the APK.
   `DirectionService.navigating`, so reopening the page keeps guidance active
   (no second "Mulai") and the map stays heading-up (rotated so the route ahead
   is above the user).
-- **Map markers:** Google-Maps style — use the original `typeIcon` glyph with a
+- **Map markers:** use `MarkerLayer(rotate: true)` so labels/icons stay upright
+  when the map is rotated. Google-Maps style — use the original `typeIcon` glyph with a
   white/black halo instead of a coloured circle, keep the own/verified badge
   small (~13 px), and show the business **name** under the icon (dark grey with
   a white halo) from zoom 15.5. Do not put a distance chip on the marker; the

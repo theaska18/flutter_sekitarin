@@ -432,7 +432,10 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                     ),
                   ],
                 ),
+              // Keep the destination/user labels upright while the map is
+              // rotated for heading-up navigation.
               MarkerLayer(
+                rotate: true,
                 markers: [
                   if (_user != null)
                     Marker(
