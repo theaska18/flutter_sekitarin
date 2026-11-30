@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.93+109 | Instagram-style comment replies (one-level threading, `parent_comment_id`), comment like buttons with time-ago in the comments sheet, and aggregated notifications: one unread row per post/comment target with "Asep Kamaludin dan N lainnya …" for post likes/comments and comment likes/replies; tapping a notification opens the post and highlights the related comment. |
 | 2026-11-30 | 0.12.92+108 | Feed: business-type badge on avatars, tap photo opens the standard zoom viewer, multi-photo posts render as a swipeable PageView with dot pagination, post creation allows up to 5 photos with drag-to-reorder (upload order preserved), comment rows show time-ago and a heart like button (new `POST /comments/{id}/like` + migration), and the post three-dot menu sits slightly further right. |
 | 2026-11-29 | 0.12.91+107 | Profile polish: name/handle vertically centred with the avatar, the lower profile content has 12 px side padding while the profile panel stays full-bleed, the switch-account sheet shows each account avatar with a business-type badge, and the photo viewer is extracted to `showPhotoViewer` (no action buttons). |
 | 2026-11-29 | 0.12.90+106 | Own profile: switch-account button moves to the AppBar beside Settings, account type text is removed, business accounts show a type badge on the avatar, the profile panel is full-bleed with square corners, and tapping the photo opens a zoomable viewer with a "Ganti foto" action for personal accounts. |
@@ -224,6 +225,10 @@ the manifest and downloads/installs the APK.
 - **Clear vs delete:** “Bersihkan pesan” is per-user (`cleared_before_message_id`)
   and never deletes for other members. Direct “Hapus percakapan” and group
   “Keluar grup” use the existing conversation DELETE/leave endpoint.
+- **Notifications:** social notifications are aggregated per target while unread
+  (`Sek_notifier::notify_aggregated`, sentence “<actor> dan N lainnya …”).
+  `data_json` carries `post_id`/`comment_id`; tapping opens the post and
+  highlights the comment. Do not create one row per like/comment.
 - **Photo viewer:** use `showPhotoViewer` (`lib/ui/widgets/photo_viewer.dart`)
   for every in-app photo preview: black backdrop, pinch zoom 0.5×–4×, close
   button, and no extra action buttons inside the viewer.

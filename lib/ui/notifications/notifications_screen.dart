@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../feed/post_detail_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -61,6 +62,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     if (!mounted) return;
     final data = item['data'];
+    if (data is Map && data['post_id'] is int) {
+      final commentId = data['comment_id'];
+      final navigator = Navigator.of(context);
+      navigator.pop();
+      await navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => PostDetailScreen(
+            postId: data['post_id'] as int,
+            focusCommentId: commentId is int ? commentId : null,
+          ),
+        ),
+      );
+      return;
+    }
     if (data is Map && data['conversation_id'] != null) {
       Navigator.of(context).pop();
       return;

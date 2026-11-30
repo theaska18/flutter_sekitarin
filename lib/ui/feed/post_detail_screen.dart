@@ -12,10 +12,12 @@ class PostDetailScreen extends StatefulWidget {
     super.key,
     required this.postId,
     this.initial,
+    this.focusCommentId,
   });
 
   final int postId;
   final Map<String, dynamic>? initial;
+  final int? focusCommentId;
 
   @override
   State<PostDetailScreen> createState() => _PostDetailScreenState();
@@ -27,6 +29,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   List<Map<String, dynamic>> _comments = [];
   bool _loading = true;
   bool _sending = false;
+  final GlobalKey _focusKey = GlobalKey();
 
   @override
   void initState() {
@@ -69,6 +72,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 .toList()
             : [];
       });
+      if (widget.focusCommentId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = _focusKey.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(
+              target,
+              duration: const Duration(milliseconds: 250),
+              alignment: 0.3,
+            );
+          }
+        });
+      }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -359,44 +374,96 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   )
                 else
                   for (final comment in _comments)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      onTap: comment['account_id'] is int
-                          ? () => openAccountProfile(
-                                context,
-                                comment['account_id'] as int,
-                                initialName: '${comment['display_name'] ?? ''}',
-                              )
+                    Container(
+                      key: comment['comment_id'] == widget.focusCommentId
+                          ? _focusKey
                           : null,
-                      leading: AccountAvatar(
-                        account: {
-                          'avatar_media_id': comment['avatar_media_id'],
-                        },
-                        radius: 15,
-                        token: token,
-                      ),
-                      title: Text(
-                        '${comment['display_name'] ?? ''}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                      color: comment['comment_id'] == widget.focusCommentId
+                          ? Theme.of(context)
+                              .colorScheme
+                              .primary
+                              .withValues(alpha: 0.08)
+                          : null,
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        onTap: comment['account_id'] is int
+                            ? () => openAccountProfile(
+                                  context,
+                                  comment['account_id'] as int,
+                                  initialName:
+                                      '${comment['display_name'] ?? ''}',
+                                )
+                            : null,
+                        leading: AccountAvatar(
+                          account: {
+                            'avatar_media_id': comment['avatar_media_id'],
+                          },
+                          radius: 15,
+                          token: token,
+                        ),
+                        title: Text(
+                          '${comment['display_name'] ?? ''}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${comment['body'] ?? ''}',
+                                style: const TextStyle(fontSize: 13)),
+                            const SizedBox(height: 1),
+                            Text(
+                              timeAgo(comment['created_at']),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              comment['liked'] == true
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              size: 16,
+                              color: comment['liked'] == true
+                                  ? Colors.red
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                            ),
+                            if ((comment['like_count'] as int? ?? 0) > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 2),
+                                child: Text(
+                                  '${comment['like_count']}',
+                                  style: const TextStyle(fontSize: 10),
+                                ),
+                              ),
+                            if (comment['user_id'] == myUserId)
+                              PopupMenuButton<String>(
+                                iconSize: 17,
+                                onSelected: (_) => _deleteComment(comment),
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Hapus komentar'),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
                       ),
-                      subtitle: Text('${comment['body'] ?? ''}',
-                          style: const TextStyle(fontSize: 13)),
-                      trailing: comment['user_id'] == myUserId
-                          ? PopupMenuButton<String>(
-                              iconSize: 17,
-                              onSelected: (_) => _deleteComment(comment),
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text('Hapus komentar'),
-                                ),
-                              ],
-                            )
-                          : null,
                     ),
               ],
             ),
