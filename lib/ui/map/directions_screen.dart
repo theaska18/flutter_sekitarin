@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -10,8 +11,24 @@ import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
-/// In-app route to a business: current position, destination, OSRM route line,
-/// distance and estimated time. Only one route can be active at a time.
+class _RouteStep {
+  _RouteStep({
+    required this.instruction,
+    required this.icon,
+    required this.point,
+    required this.distance,
+    required this.type,
+  });
+
+  final String instruction;
+  final IconData icon;
+  final LatLng point;
+  final double distance;
+  final String type;
+}
+
+/// In-app route to a business: current position, destination, OSRM route,
+/// distance/eta and turn-by-turn guidance once navigation is started.
 class DirectionsScreen extends StatefulWidget {
   const DirectionsScreen({super.key, required this.target});
 
@@ -27,6 +44,8 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
 
   LatLng? _user;
   List<LatLng> _route = const [];
+  List<_RouteStep> _steps = const [];
+  List<int> _stepIndexes = const [];
   double _meters = 0;
   double _seconds = 0;
   bool _loading = true;
@@ -34,6 +53,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   String? _error;
   Timer? _poll;
   bool _fitted = false;
+  bool _navigating = false;
 
   LatLng get _target => LatLng(widget.target.lat, widget.target.lng);
 
@@ -41,7 +61,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   void initState() {
     super.initState();
     _refreshPosition();
-    _poll = Timer.periodic(const Duration(seconds: 15), (_) {
+    _poll = Timer.periodic(const Duration(seconds: 6), (_) {
       _refreshPosition();
     });
   }
@@ -64,11 +84,14 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       return;
     }
     final moved =
-        _user == null || _distance.as(LengthUnit.Meter, _user!, position) > 25;
+        _user == null || _distance.as(LengthUnit.Meter, _user!, position) > 20;
     setState(() {
       _user = position;
       _loading = false;
     });
+    if (_navigating) {
+      _map.move(position, 18);
+    }
     if (moved || _route.isEmpty) {
       await _fetchRoute(position);
     }
@@ -81,7 +104,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       final uri = Uri.parse(
         'https://router.project-osrm.org/route/v1/driving/'
         '${from.longitude},${from.latitude};${_target.longitude},${_target.latitude}'
-        '?overview=full&geometries=geojson',
+        '?overview=full&geometries=geojson&steps=true',
       );
       final response = await http.get(uri).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) throw Exception('route');
@@ -103,27 +126,169 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
             ),
       ];
       if (points.isEmpty) throw Exception('route');
+      final steps = _parseSteps(first);
       if (!mounted) return;
       setState(() {
         _route = points;
+        _steps = steps;
+        _stepIndexes = [
+          for (final step in steps) _nearestIndex(points, step.point),
+        ];
         _meters = (first['distance'] as num?)?.toDouble() ?? 0;
         _seconds = (first['duration'] as num?)?.toDouble() ?? 0;
         _error = null;
       });
-      _fitRoute();
+      if (!_navigating) _fitRoute();
     } catch (_) {
       if (!mounted) return;
-      // Fallback: straight line so the destination is still reachable.
       setState(() {
         _route = [from, _target];
+        _steps = const [];
+        _stepIndexes = const [];
         _meters = _distance.as(LengthUnit.Meter, from, _target);
         _seconds = 0;
         _error = null;
       });
-      _fitRoute();
+      if (!_navigating) _fitRoute();
     } finally {
       _routing = false;
     }
+  }
+
+  List<_RouteStep> _parseSteps(Map route) {
+    final legs = route['legs'];
+    if (legs is! List || legs.isEmpty) return const [];
+    final first = legs.first;
+    final rawSteps = first is Map ? first['steps'] : null;
+    if (rawSteps is! List) return const [];
+    final steps = <_RouteStep>[];
+    for (final item in rawSteps) {
+      if (item is! Map) continue;
+      final maneuver = item['maneuver'];
+      final location = maneuver is Map ? maneuver['location'] : null;
+      if (location is! List || location.length < 2) continue;
+      final type = maneuver is Map ? '${maneuver['type'] ?? ''}' : '';
+      final modifier = maneuver is Map ? '${maneuver['modifier'] ?? ''}' : '';
+      final name = '${item['name'] ?? ''}'.trim();
+      final exit = maneuver is Map ? maneuver['exit'] : null;
+      steps.add(
+        _RouteStep(
+          instruction: _stepText(type, modifier, name, exit),
+          icon: _stepIcon(type, modifier),
+          point: LatLng(
+            (location[1] as num).toDouble(),
+            (location[0] as num).toDouble(),
+          ),
+          distance: (item['distance'] as num?)?.toDouble() ?? 0,
+          type: type,
+        ),
+      );
+    }
+    return steps;
+  }
+
+  String _stepText(String type, String modifier, String name, dynamic exit) {
+    final street = name.isEmpty ? 'jalan ini' : name;
+    switch (type) {
+      case 'depart':
+        return 'Mulai dari $street';
+      case 'arrive':
+        return 'Anda tiba di tujuan';
+      case 'roundabout':
+      case 'rotary':
+        final number = exit is num ? exit.toInt() : null;
+        return number != null
+            ? 'Masuk bundaran, ambil jalan keluar $number ke $street'
+            : 'Masuk bundaran ke $street';
+      case 'merge':
+        return 'Gabung ke $street';
+      case 'fork':
+        return 'Ambil cabang ${_modifierText(modifier)} ke $street';
+      case 'on ramp':
+        return 'Masuk jalan ${_modifierText(modifier)} ke $street';
+      case 'off ramp':
+        return 'Keluar ${_modifierText(modifier)} ke $street';
+      case 'end of road':
+        return 'Di ujung jalan, ${_modifierText(modifier)} ke $street';
+      case 'continue':
+      case 'new name':
+        return 'Lanjutkan ke $street';
+      default:
+        if (modifier.isEmpty || modifier == 'straight') {
+          return 'Lurus terus ke $street';
+        }
+        return '${_modifierText(modifier).replaceFirst('ke', 'ke arah')} $street';
+    }
+  }
+
+  String _modifierText(String modifier) {
+    switch (modifier) {
+      case 'left':
+        return 'belok kiri';
+      case 'right':
+        return 'belok kanan';
+      case 'slight left':
+        return 'agak ke kiri';
+      case 'slight right':
+        return 'agak ke kanan';
+      case 'sharp left':
+        return 'tajam ke kiri';
+      case 'sharp right':
+        return 'tajam ke kanan';
+      case 'uturn':
+        return 'putar balik';
+      case 'straight':
+        return 'lurus';
+      default:
+        return 'lurus';
+    }
+  }
+
+  IconData _stepIcon(String type, String modifier) {
+    if (type == 'arrive') return Icons.flag;
+    if (type == 'roundabout' || type == 'rotary') {
+      return Icons.roundabout_left;
+    }
+    if (modifier.contains('left')) return Icons.turn_left;
+    if (modifier.contains('right')) return Icons.turn_right;
+    if (modifier.contains('uturn')) return Icons.u_turn_left;
+    return Icons.straight;
+  }
+
+  int _nearestIndex(List<LatLng> points, LatLng point) {
+    var best = 0;
+    var bestDistance = double.infinity;
+    for (var i = 0; i < points.length; i++) {
+      final d = _distance.as(LengthUnit.Meter, points[i], point);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  int get _routeIndex {
+    final user = _user;
+    if (user == null || _route.isEmpty) return 0;
+    return _nearestIndex(_route, user);
+  }
+
+  _RouteStep? get _nextStep {
+    if (_steps.isEmpty) return null;
+    final index = _routeIndex;
+    for (var i = 0; i < _steps.length; i++) {
+      if (i < _stepIndexes.length && _stepIndexes[i] >= index - 1) {
+        return _steps[i];
+      }
+    }
+    return _steps.last;
+  }
+
+  double _stepDistance(_RouteStep step) {
+    final user = _user;
+    if (user == null) return step.distance;
+    return _distance.as(LengthUnit.Meter, user, step.point);
   }
 
   void _fitRoute() {
@@ -135,17 +300,26 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
         _map.fitCamera(
           CameraFit.bounds(
             bounds: LatLngBounds.fromPoints(_route),
-            padding: const EdgeInsets.fromLTRB(40, 130, 40, 170),
+            padding: const EdgeInsets.fromLTRB(40, 150, 40, 190),
           ),
         );
       } catch (_) {}
     });
   }
 
-  String get _distanceLabel {
-    if (_meters >= 1000) return '${(_meters / 1000).toStringAsFixed(1)} km';
-    return '${_meters.round()} m';
+  void _startNavigation() {
+    setState(() => _navigating = true);
+    final user = _user;
+    if (user != null) {
+      _map.move(user, 18);
+    } else {
+      _map.move(_target, 18);
+    }
   }
+
+  String get _distanceLabel => _meters >= 1000
+      ? '${(_meters / 1000).toStringAsFixed(1)} km'
+      : '${_meters.round()} m';
 
   String get _etaLabel {
     if (_seconds <= 0) return '—';
@@ -155,7 +329,16 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     return '$hours jam ${minutes % 60} mnt';
   }
 
+  String _shortDistance(double meters) {
+    if (meters >= 1000) return '${(meters / 1000).toStringAsFixed(1)} km';
+    return '${math.max(1, meters.round())} m';
+  }
+
   void _recenter() {
+    if (_navigating && _user != null) {
+      _map.move(_user!, 18);
+      return;
+    }
     if (_route.isEmpty) {
       _map.move(_target, 16);
       return;
@@ -163,7 +346,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     _map.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(_route),
-        padding: const EdgeInsets.fromLTRB(40, 130, 40, 170),
+        padding: const EdgeInsets.fromLTRB(40, 150, 40, 190),
       ),
     );
   }
@@ -176,6 +359,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final step = _nextStep;
     return Scaffold(
       backgroundColor: scheme.surface,
       body: Stack(
@@ -184,7 +368,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
             mapController: _map,
             options: MapOptions(
               initialCenter: _user ?? _target,
-              initialZoom: 15,
+              initialZoom: _navigating ? 18 : 15,
               minZoom: 10,
               maxZoom: 19,
             ),
@@ -214,7 +398,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                         size: 30,
                         color: scheme.primary,
                         shadows: const [
-                          Shadow(color: Colors.white, blurRadius: 4)
+                          Shadow(color: Colors.white, blurRadius: 4),
                         ],
                       ),
                     ),
@@ -272,10 +456,12 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                                 ),
                               ),
                               Text(
-                                'Rute aktif',
+                                _navigating ? 'Navigasi aktif' : 'Rute aktif',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: scheme.primary,
+                                  color: _navigating
+                                      ? const Color(0xFF16A34A)
+                                      : scheme.primary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -322,9 +508,82 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
               ),
             ),
           ),
+          if (_navigating && step != null)
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 20,
+              child: Material(
+                elevation: 6,
+                borderRadius: BorderRadius.circular(18),
+                color: const Color(0xFF111214),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(step.icon, color: Colors.white, size: 28),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _shortDistance(_stepDistance(step)),
+                              style: const TextStyle(
+                                color: Color(0xFF44D483),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              step.instruction,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Hentikan navigasi',
+                        onPressed: _stop,
+                        color: const Color(0xFFE5484D),
+                        icon: const Icon(Icons.stop_circle),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 20,
+              child: FilledButton.icon(
+                onPressed: _loading ? null : _startNavigation,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                icon: const Icon(Icons.navigation),
+                label: const Text('Mulai'),
+              ),
+            ),
           Positioned(
             right: 14,
-            bottom: 18,
+            bottom: _navigating ? 104 : 86,
             child: FloatingActionButton.small(
               heroTag: 'directions-recenter',
               onPressed: _recenter,
@@ -344,13 +603,17 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
         Text(
           label,
           style: TextStyle(
-              fontSize: 10,
-              color: Theme.of(context).colorScheme.onSurfaceVariant),
+            fontSize: 10,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         Text(
           value,
           style: TextStyle(
-              fontSize: 16, fontWeight: FontWeight.w700, color: color),
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
         ),
       ],
     );

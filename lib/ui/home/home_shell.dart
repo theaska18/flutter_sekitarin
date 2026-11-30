@@ -11,6 +11,7 @@ import '../chat/chat_list_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../contacts/contacts_screen.dart';
 import '../feed/feed_screen.dart';
+import '../map/active_direction_button.dart';
 import '../map/map_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
@@ -284,6 +285,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ],
         ),
         actions: [
+          const ActiveDirectionButton(),
           AnimatedBuilder(
             animation: UpdateService.instance,
             builder: (context, _) {
