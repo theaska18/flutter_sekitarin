@@ -53,6 +53,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   String? _error;
   Timer? _poll;
   bool _fitted = false;
+  bool _mapReady = false;
   bool _navigating = false;
 
   LatLng get _target => LatLng(widget.target.lat, widget.target.lng);
@@ -60,7 +61,12 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   @override
   void initState() {
     super.initState();
+    _navigating = DirectionService.instance.navigating;
     _refreshPosition();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _mapReady = true;
+      if (_navigating) _followUser();
+    });
     _poll = Timer.periodic(const Duration(seconds: 6), (_) {
       _refreshPosition();
     });
@@ -90,7 +96,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _loading = false;
     });
     if (_navigating) {
-      _map.move(position, 18);
+      _followUser();
     }
     if (moved || _route.isEmpty) {
       await _fetchRoute(position);
@@ -309,12 +315,52 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
 
   void _startNavigation() {
     setState(() => _navigating = true);
-    final user = _user;
-    if (user != null) {
-      _map.move(user, 18);
-    } else {
-      _map.move(_target, 18);
+    DirectionService.instance.setNavigating(true);
+    if (_mapReady) {
+      _followUser();
     }
+  }
+
+  /// Keeps the route ahead on top: centers on the user, zooms in and rotates
+  /// the map so the travel direction points up.
+  void _followUser() {
+    final user = _user;
+    if (!_mapReady || user == null) return;
+    final ahead = _lookAhead(user);
+    final rotation = ahead != null ? -_bearing(user, ahead) : 0.0;
+    try {
+      _map.move(user, 18);
+      _map.rotate(_normalizeRotation(rotation));
+    } catch (_) {}
+  }
+
+  LatLng? _lookAhead(LatLng user) {
+    if (_route.isEmpty) return _target;
+    var index = _nearestIndex(_route, user);
+    for (var i = index + 1; i < _route.length; i++) {
+      if (_distance.as(LengthUnit.Meter, user, _route[i]) >= 18) {
+        return _route[i];
+      }
+      index = i;
+    }
+    return _route.last;
+  }
+
+  double _bearing(LatLng from, LatLng to) {
+    final lat1 = from.latitude * math.pi / 180;
+    final lat2 = to.latitude * math.pi / 180;
+    final delta = (to.longitude - from.longitude) * math.pi / 180;
+    final y = math.sin(delta) * math.cos(lat2);
+    final x = math.cos(lat1) * math.sin(lat2) -
+        math.sin(lat1) * math.cos(lat2) * math.cos(delta);
+    return math.atan2(y, x) * 180 / math.pi;
+  }
+
+  double _normalizeRotation(double value) {
+    var rotation = value % 360;
+    if (rotation > 180) rotation -= 360;
+    if (rotation < -180) rotation += 360;
+    return rotation;
   }
 
   String get _distanceLabel => _meters >= 1000
@@ -394,7 +440,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                       width: 38,
                       height: 38,
                       child: Icon(
-                        Icons.my_location,
+                        _navigating ? Icons.navigation : Icons.my_location,
                         size: 30,
                         color: scheme.primary,
                         shadows: const [

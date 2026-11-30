@@ -23,19 +23,31 @@ class DirectionService extends ChangeNotifier {
   static final DirectionService instance = DirectionService._();
 
   DirectionTarget? _active;
+  bool _navigating = false;
 
   DirectionTarget? get active => _active;
 
   bool get hasActive => _active != null;
+
+  /// True once "Mulai" was pressed; stays true when the page is closed and
+  /// reopened from the app header.
+  bool get navigating => _navigating;
 
   void start(DirectionTarget target) {
     _active = target;
     notifyListeners();
   }
 
+  void setNavigating(bool value) {
+    if (_navigating == value) return;
+    _navigating = value;
+    notifyListeners();
+  }
+
   void stop() {
-    if (_active == null) return;
+    if (_active == null && !_navigating) return;
     _active = null;
+    _navigating = false;
     notifyListeners();
   }
 }

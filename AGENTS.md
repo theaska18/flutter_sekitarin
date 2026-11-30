@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.125+141 | Map shows **active businesses even when the owner's personal account is offline** (business availability = subscription active; location stays at its configured/last pin), and navigation survives leaving the route page: "Mulai" stays active when reopened from the app header, and the map rotates heading-up so the route/destination is always above the user. |
 | 2026-11-30 | 0.12.124+140 | Directions navigation: "Mulai" on the route page starts guidance (map zooms to 18 and follows the user), an instruction card shows the next maneuver (turn/roundabout/arrive) with distance, and the app header shows a pulsing directions icon while a route is active that opens the route page. |
 | 2026-11-30 | 0.12.123+139 | Map directions: a business sheet (accounts that are not yours) has **Rute ke sini**, opening `DirectionsScreen` (OSRM route on the shared Google tiles, current position, distance/ETA, recenter, straight-line fallback). The map header shows a directions icon while a route is active (tap reopens it). Only one route can be active: starting another asks for confirmation and replaces the old one. |
 | 2026-11-30 | 0.12.122+138 | Fix saved-account sign-in: a repeated password login used to return no `login_key` (only its hash was stored), so the saved entry had an empty key and switch failed with "perlu masuk dengan password". Every password login now rotates and returns a fresh key, and `/auth/login-key` rotates too. |
@@ -184,6 +185,10 @@ the manifest and downloads/installs the APK.
   or black backgrounds so dark mode keeps working.
 - Business account state is per active account (`activeAccountId`); business
   handles live in the `business` scope and must not be used to log in.
+- **Business availability = the business account is active** (`is_active`,
+  subscription/period). It no longer depends on the owner's personal account
+  being online: active businesses stay on the map at their configured/last
+  known location (fixed pin, or live presence when `location_mode=realtime`).
 - Location sharing requires the `me/consents/location` consent; group map and
   live location only render members who granted it.
 - Times from the API are UTC; display relative labels with helpers in
@@ -336,7 +341,10 @@ the manifest and downloads/installs the APK.
   has a **Mulai** button: navigation zooms to 18, follows the user and shows the
   next OSRM maneuver ("Belok kanan ke …", "120 m") in a bottom card. While a
   route is active the **app header** (HomeShell) shows a pulsing directions icon
-  (`ActiveDirectionButton`) that reopens the route page.
+  (`ActiveDirectionButton`) that reopens the route page. Navigation state lives in
+  `DirectionService.navigating`, so reopening the page keeps guidance active
+  (no second "Mulai") and the map stays heading-up (rotated so the route ahead
+  is above the user).
 - **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
   road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
   `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The map stays
