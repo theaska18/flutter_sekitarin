@@ -747,7 +747,9 @@ class JitsiCallClient implements JitsiSessionView {
       callDuration = '$m:$s';
       _notify();
     });
-    Helper.setSpeakerphoneOn(true);
+    // Video calls start on the speaker, voice calls on the earpiece.
+    speakerOn = startWithVideo;
+    Helper.setSpeakerphoneOn(speakerOn);
     _startStats();
     _sendReceiverVideoConstraints(force: true);
     unawaited(_refreshConstraintsLater());

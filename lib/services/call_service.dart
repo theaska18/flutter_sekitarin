@@ -498,9 +498,10 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _programmaticCallKitEnds.add(callId);
     try {
       await FlutterCallkitIncoming.endCall('call-$callId');
-      // Also finish any CallKit full-screen activity left open (the user may
-      // have opened it from the notification without answering).
-      await Future.delayed(const Duration(milliseconds: 600));
+      // Finish any CallKit full-screen page left open (the user may have
+      // opened it from the notification without answering).
+      await PipService.dismissCallkitPage();
+      await Future.delayed(const Duration(milliseconds: 400));
       await FlutterCallkitIncoming.endAllCalls();
     } catch (_) {
       // Ignore: the call may already be gone.

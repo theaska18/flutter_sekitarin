@@ -58,6 +58,13 @@ class PipService {
     }
   }
 
+  /// Finishes the native CallKit incoming-call page if it is open.
+  static Future<void> dismissCallkitPage() async {
+    try {
+      await _channel.invokeMethod<bool>('dismissCallkitPage');
+    } catch (_) {}
+  }
+
   /// Finishes the activity when it is running in picture-in-picture so the
   /// mini window disappears as soon as the call ends.
   static Future<void> closeIfInPip() async {

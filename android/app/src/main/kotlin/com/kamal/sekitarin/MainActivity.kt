@@ -16,6 +16,7 @@ import android.os.PowerManager
 import android.util.Rational
 import androidx.annotation.RequiresApi
 import android.provider.Settings
+import com.hiennv.flutter_callkit_incoming.CallkitIncomingActivity
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -89,6 +90,14 @@ class MainActivity : FlutterActivity() {
                     "enter" -> {
                         val landscape = call.argument<Boolean>("landscape") ?: false
                         result.success(enterPip(landscape))
+                    }
+                    "dismissCallkitPage" -> {
+                        try {
+                            CallkitIncomingActivity.finishIfOpen()
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
                     }
                     "closeIfInPip" -> {
                         try {

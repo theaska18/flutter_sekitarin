@@ -47,6 +47,26 @@ class CallkitIncomingActivity : Activity() {
         private const val ACTION_ENDED_CALL_INCOMING =
             "com.hiennv.flutter_callkit_incoming.ACTION_ENDED_CALL_INCOMING"
 
+        @Volatile
+        private var current: java.lang.ref.WeakReference<CallkitIncomingActivity>? = null
+
+        /// Finishes the incoming-call page if it is currently open. Called by
+        /// the host app when the call is declined/cancelled/ended so the page
+        /// never stays behind without a call.
+        @JvmStatic
+        fun finishIfOpen() {
+            val activity = current?.get() ?: return
+            activity.runOnUiThread {
+                if (!activity.isFinishing) {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                        activity.finishAndRemoveTask()
+                    } else {
+                        activity.finish()
+                    }
+                }
+            }
+        }
+
         fun getIntent(context: Context, data: Bundle) =
             Intent(CallkitConstants.ACTION_CALL_INCOMING).apply {
                 setClassName(context.packageName, "com.hiennv.flutter_callkit_incoming.CallkitIncomingActivity")
@@ -103,6 +123,7 @@ class CallkitIncomingActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        current = java.lang.ref.WeakReference(this)
         requestedOrientation = if (!Utils.isTablet(this@CallkitIncomingActivity)) {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         } else {
@@ -416,6 +437,7 @@ class CallkitIncomingActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (current?.get() === this) current = null
         releaseWakeLock()
         try {
             unregisterReceiver(endedCallkitIncomingBroadcastReceiver)
