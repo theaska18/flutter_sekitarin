@@ -199,66 +199,39 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     return const Distance().as(LengthUnit.Meter, from, point).round();
   }
 
-  bool _isDriverType(String? type) {
-    return type == 'driver_mobil' ||
-        type == 'driver_motor' ||
-        type == 'kurir_makanan';
-  }
-
   /// Icons shrink as the map zooms out so they do not cover the map or pile up
   /// on top of each other.
   double get _markerScale => (0.5 + (_zoom - 14.5) * 0.16).clamp(0.5, 1.0);
 
+  /// Google-Maps style POI: the original type glyph (no circular chip) with a
+  /// soft white halo so it stays readable on any tile.
   Widget _placeMarkerIcon(Map<String, dynamic> place, double scale) {
     final type = place['type_code'] as String?;
     final color =
         place['is_active'] == false ? Colors.blueGrey : typeColor(type);
-    if (_isDriverType(type)) {
-      // Drivers use a bare vehicle icon instead of a circular badge.
-      return Icon(
-        typeIcon(type),
-        size: (38 * scale).clamp(16, 38),
-        color: color,
-        shadows: const [
-          Shadow(color: Colors.white, blurRadius: 4),
-          Shadow(color: Colors.black45, blurRadius: 6),
-        ],
-      );
-    }
-    final size = (42 * scale).clamp(20, 42).toDouble();
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color:
-              place['is_own'] == true ? const Color(0xFFF59E0B) : Colors.white,
-          width: place['is_own'] == true ? 3 : 2,
-        ),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 6),
-        ],
-      ),
-      child: Icon(
-        typeIcon(type),
-        color: Colors.white,
-        size: (21 * scale).clamp(11, 21),
-      ),
+    return Icon(
+      typeIcon(type),
+      size: (34 * scale).clamp(19, 34),
+      color: color,
+      shadows: const [
+        Shadow(color: Colors.white, blurRadius: 4),
+        Shadow(color: Colors.white, blurRadius: 2),
+        Shadow(color: Colors.black38, blurRadius: 6),
+      ],
     );
   }
 
   Marker _placeMarker(Map<String, dynamic> place) {
     final scale = _markerScale;
-    final showLabel = _zoom >= 16;
-    final iconSize = (42 * scale).clamp(20, 42).toDouble();
+    final showLabel = _zoom >= 15.5;
+    final iconSize = (34 * scale).clamp(19, 34).toDouble();
+    final name = '${place['display_name'] ?? ''}'.trim();
     final width = showLabel
-        ? (80 * scale).clamp(56, 80).toDouble()
-        : (iconSize + 12).clamp(28, 52).toDouble();
+        ? (132 * scale).clamp(92, 132).toDouble()
+        : (iconSize + 16).clamp(30, 54).toDouble();
     final height = showLabel
-        ? (70 * scale).clamp(48, 70).toDouble()
-        : (iconSize + 10).clamp(28, 50).toDouble();
+        ? (iconSize + 24).clamp(44, 62).toDouble()
+        : (iconSize + 12).clamp(30, 52).toDouble();
     return Marker(
       point: LatLng(
         (place['lat'] as num).toDouble(),
@@ -272,29 +245,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (showLabel)
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: (7 * scale).clamp(4, 7).toDouble(),
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: const [
-                    BoxShadow(color: Colors.black26, blurRadius: 4),
-                  ],
-                ),
-                child: Text(
-                  _distanceLabel(_distanceTo(place)),
-                  style: TextStyle(
-                    fontSize: (9.5 * scale).clamp(7.5, 9.5),
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-              ),
-            if (showLabel) const SizedBox(height: 2),
             Stack(
               clipBehavior: Clip.none,
               children: [
@@ -302,25 +252,62 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 if (place['is_own'] == true)
                   Positioned(
                     right: -3,
-                    top: -3,
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF59E0B),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.star,
-                        size: (12 * scale).clamp(8, 12),
-                        color: Colors.white,
-                      ),
+                    top: -2,
+                    child: _markerBadge(
+                      Icons.star,
+                      const Color(0xFFF59E0B),
+                      scale,
+                    ),
+                  )
+                else if (place['verified'] == true)
+                  Positioned(
+                    right: -3,
+                    top: -2,
+                    child: _markerBadge(
+                      Icons.check,
+                      const Color(0xFF1D4ED8),
+                      scale,
                     ),
                   ),
               ],
             ),
+            if (showLabel && name.isNotEmpty) ...[
+              const SizedBox(height: 1),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: (10.5 * scale).clamp(8, 10.5),
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF202124),
+                  height: 1.15,
+                  shadows: const [
+                    Shadow(color: Colors.white, blurRadius: 4),
+                    Shadow(color: Colors.white, blurRadius: 2),
+                    Shadow(color: Colors.black26, blurRadius: 5),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _markerBadge(IconData icon, Color color, double scale) {
+    final size = (13 * scale).clamp(9, 13).toDouble();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 1),
+      ),
+      child: Icon(icon, size: size * 0.68, color: Colors.white),
     );
   }
 
