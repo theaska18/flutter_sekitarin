@@ -1292,7 +1292,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           pinned: true,
           delegate: _ChatDayHeaderDelegate(
             label: chatDateLabel(day.toIso8601String()),
-            background: Colors.transparent,
+            background: Theme.of(context).scaffoldBackgroundColor,
             foreground: scheme.onSurfaceVariant,
             chip: scheme.surfaceContainerHighest,
           ),
@@ -1874,21 +1874,26 @@ class _ChatDayHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
+    // Only the chip area is opaque: the rest of the header stays transparent,
+    // but the opaque backing hides the previous pinned date chip underneath.
     return Container(
-      color: background,
       alignment: Alignment.center,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: chip,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: foreground,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        color: background,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: chip,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: foreground,
+            ),
           ),
         ),
       ),
