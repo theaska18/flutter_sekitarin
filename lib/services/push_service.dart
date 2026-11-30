@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -89,6 +91,31 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
     ),
   );
   await FlutterCallkitIncoming.showCallkitIncoming(params);
+  unawaited(_ackRinging(callId, data['ring_token']));
+}
+
+/// Tells the backend that the incoming notification is actually visible on
+/// this device (the caller then shows "Berdering"). Runs in the background
+/// isolate, so it uses the per-call token instead of the API session.
+Future<void> _ackRinging(dynamic callId, dynamic ringToken) async {
+  final id = int.tryParse('$callId');
+  final token = '${ringToken ?? ''}';
+  if (id == null || token.isEmpty) return;
+  HttpClient? client;
+  try {
+    client = HttpClient();
+    final request = await client.postUrl(
+      Uri.parse(AppConfig.absoluteUrl('/api/v1/calls/$id/ringing')),
+    );
+    request.headers.contentType = ContentType.json;
+    request.write(jsonEncode({'ring_token': token}));
+    final response = await request.close();
+    await response.drain<void>();
+  } catch (_) {
+    // Best effort.
+  } finally {
+    client?.close(force: true);
+  }
 }
 
 /// FCM setup. When Firebase build-time values are absent the service is a

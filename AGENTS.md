@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.121+137 | "Berdering" now means the callee's incoming notification is actually visible: the eager online-based marking was removed, every call carries a `ring_token`, and both the foreground and the FCM background handler ack `POST /calls/{id}/ringing` with it after CallKit is shown. Status stays "Memanggil…" until that ack. |
 | 2026-11-30 | 0.12.120+136 | Call ringing feedback: the call row records `delivered_at` when the callee is reachable (or acks `POST /calls/{id}/ringing` from its device), the backend publishes `call.ringing`, and the caller's calling screen + CallKit notification switch from "Memanggil…" to green "Berdering". |
 | 2026-11-30 | 0.12.119+135 | Logout now drops every pushed page (`AuthGate` pops to the first route) so the login screen is visible immediately; the call log refreshes its online dots every 15 s while the tab is active (the API now returns `is_online`/`is_active` in the call peer summary); and consecutive missed/declined/cancelled calls with the same peer on the same day collapse into one row, e.g. "Masuk · Suara · Tidak terjawab 5×". |
 | 2026-11-30 | 0.12.118+134 | Saved accounts also work for sessions created before the feature: the app fetches a `login_key` for the current session on start (`POST /auth/login-key`) so the account appears in the sign-in list right after updating. |

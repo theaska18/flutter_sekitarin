@@ -433,13 +433,14 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         'type_code': data['caller_type_code'] ?? 'personal',
       },
       'token': data['token'],
+      'ring_token': data['ring_token'],
       'ring_timeout': _asInt(data['ring_timeout']) ?? 45,
     };
   }
 
   Future<void> _showCallKit(Map<String, dynamic> call) async {
     final callId = call['call_id'];
-    unawaited(_ackRinging(callId));
+    unawaited(_ackRinging(callId, '${call['ring_token'] ?? ''}'));
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active.any((item) => item.id == 'call-$callId')) return;
@@ -508,11 +509,13 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _ackRinging(dynamic callId) async {
+  Future<void> _ackRinging(dynamic callId, [String? ringToken]) async {
     final id = _asInt(callId);
     if (id == null) return;
     try {
-      await _auth?.api.post('calls/$id/ringing');
+      await _auth?.api.post('calls/$id/ringing', {
+        if (ringToken != null && ringToken.isNotEmpty) 'ring_token': ringToken,
+      });
     } catch (_) {}
   }
 
