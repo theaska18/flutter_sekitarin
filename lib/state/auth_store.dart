@@ -382,6 +382,7 @@ class AuthStore extends ChangeNotifier {
     _lastRefreshAt = DateTime.now();
     ws.connect(_accessToken ?? '');
     await _loadMe();
+    await _ensureLoginKey();
     await _upsertSavedSession();
     _startRealtimeTracking();
     await _registerPushToken();
