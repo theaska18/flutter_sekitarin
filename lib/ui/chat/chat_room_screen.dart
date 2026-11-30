@@ -1290,10 +1290,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     groups.forEach((day, messages) {
       slivers.add(
         SliverPersistentHeader(
-          pinned: true,
+          pinned: false,
           delegate: _ChatDayHeaderDelegate(
             label: chatDateLabel(day.toIso8601String()),
-            background: Theme.of(context).scaffoldBackgroundColor,
             foreground: scheme.onSurfaceVariant,
             chip: scheme.surfaceContainerHighest,
           ),
@@ -1858,13 +1857,11 @@ class _MessageBubble extends StatelessWidget {
 class _ChatDayHeaderDelegate extends SliverPersistentHeaderDelegate {
   _ChatDayHeaderDelegate({
     required this.label,
-    required this.background,
     required this.foreground,
     required this.chip,
   });
 
   final String label;
-  final Color background;
   final Color foreground;
   final Color chip;
 
@@ -1880,26 +1877,20 @@ class _ChatDayHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    // Only the chip area is opaque: the rest of the header stays transparent,
-    // but the opaque backing hides the previous pinned date chip underneath.
     return Container(
       alignment: Alignment.center,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        color: background,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(
-            color: chip,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: foreground,
-            ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: chip,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: foreground,
           ),
         ),
       ),
@@ -1909,7 +1900,6 @@ class _ChatDayHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant _ChatDayHeaderDelegate oldDelegate) {
     return oldDelegate.label != label ||
-        oldDelegate.background != background ||
         oldDelegate.foreground != foreground ||
         oldDelegate.chip != chip;
   }
