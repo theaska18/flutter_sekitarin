@@ -191,6 +191,8 @@ class AuthStore extends ChangeNotifier {
         api.accessToken = _accessToken;
         api.activeAccountId = activeAccountId;
         await _loadMe();
+        await _ensureLoginKey();
+        await _upsertSavedSession();
         ws.connect(_accessToken!);
         _startRealtimeTracking();
         _registerPushToken();
@@ -383,6 +385,18 @@ class AuthStore extends ChangeNotifier {
     await _upsertSavedSession();
     _startRealtimeTracking();
     await _registerPushToken();
+  }
+
+  /// Older installs have a session but no saved-account key yet; fetch one so
+  /// the account appears in the sign-in list immediately after upgrading.
+  Future<void> _ensureLoginKey() async {
+    if (_loginKey != null && _loginKey!.isNotEmpty) return;
+    if (_accessToken == null || _accessToken!.isEmpty) return;
+    try {
+      final data = await api.post('auth/login-key', const {});
+      final key = '${(data as Map)['login_key'] ?? ''}';
+      if (key.isNotEmpty) _loginKey = key;
+    } catch (_) {}
   }
 
   Future<void> _loadSavedSessions() async {
