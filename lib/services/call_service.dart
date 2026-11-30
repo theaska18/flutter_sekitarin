@@ -741,11 +741,32 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     required String kind,
     int? callId,
   }) async {
-    final nav = navigatorKey.currentState;
-    if (nav == null || host.isEmpty) return false;
+    if (host.isEmpty) return false;
+    // The callee can accept from CallKit while the process is still starting,
+    // so wait for the root navigator instead of failing the first call.
+    NavigatorState? nav = navigatorKey.currentState;
+    var waited = 0;
+    while (nav == null && waited < 15000) {
+      await Future.delayed(const Duration(milliseconds: 200));
+      waited += 200;
+      nav = navigatorKey.currentState;
+    }
+    if (nav == null) return false;
     final auth = _auth;
     final displayName =
         '${auth?.user?['display_name'] ?? auth?.user?['username'] ?? 'Sekitarin'}';
+    unawaited(() async {
+      try {
+        await _auth?.api.post(
+          'me/call-debug',
+          {
+            'stage': 'call-screen-open',
+            'room': room,
+            'payload': 'waited=$waited ms'
+          },
+        );
+      } catch (_) {}
+    }());
     final result = await nav.push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => WebrtcCallScreen(

@@ -1,0 +1,40 @@
+import 'package:flutter/services.dart';
+
+/// Android picture-in-picture helper used by the in-call screen so the back
+/// button can shrink the call into the system mini window.
+class PipService {
+  PipService._();
+
+  static const MethodChannel _channel =
+      MethodChannel('sekitarin/picture_in_picture');
+
+  static Future<bool> isSupported() async {
+    try {
+      final value = await _channel.invokeMethod<bool>('isSupported');
+      return value ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Shrinks the app into picture-in-picture. Returns false when the platform
+  /// does not support it (iOS, older Android) or the call is not allowed.
+  static Future<bool> enter({bool landscape = false}) async {
+    try {
+      final value = await _channel.invokeMethod<bool>('enter', {
+        'landscape': landscape,
+      });
+      return value ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// When enabled, swiping home or locking the phone during a call moves the
+  /// app into the mini call window automatically (Android 12+).
+  static Future<void> setAutoEnter(bool enabled) async {
+    try {
+      await _channel.invokeMethod<void>('setAutoEnter', {'enabled': enabled});
+    } catch (_) {}
+  }
+}

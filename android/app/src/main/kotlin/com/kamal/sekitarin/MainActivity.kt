@@ -2,18 +2,50 @@ package com.kamal.sekitarin
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PictureInPictureParams
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Rational
+import androidx.annotation.RequiresApi
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var autoPip = false
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun buildPipParams(landscape: Boolean = false): PictureInPictureParams {
+        val ratio = if (landscape) Rational(16, 9) else Rational(9, 16)
+        val builder = PictureInPictureParams.Builder().setAspectRatio(ratio)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(autoPip)
+            builder.setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun supportsPip(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun enterPip(landscape: Boolean): Boolean {
+        if (!supportsPip()) return false
+        return try {
+            enterPictureInPictureMode(buildPipParams(landscape))
+        } catch (error: Exception) {
+            false
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sekitarin/installer")
@@ -37,6 +69,27 @@ class MainActivity : FlutterActivity() {
                             )
                         }
                         result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sekitarin/picture_in_picture")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isSupported" -> result.success(supportsPip())
+                    "enter" -> {
+                        val landscape = call.argument<Boolean>("landscape") ?: false
+                        result.success(enterPip(landscape))
+                    }
+                    "setAutoEnter" -> {
+                        autoPip = call.argument<Boolean>("enabled") ?: false
+                        if (supportsPip() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            try {
+                                setPictureInPictureParams(buildPipParams())
+                            } catch (_: Exception) {
+                            }
+                        }
+                        result.success(null)
                     }
                     else -> result.notImplemented()
                 }

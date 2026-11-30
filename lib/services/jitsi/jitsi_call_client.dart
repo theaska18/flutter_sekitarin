@@ -33,6 +33,7 @@ class JitsiCallClient implements JitsiSessionView {
     this.onEnded,
     this.onFailed,
     this.onDebug,
+    this.onReaction,
   });
 
   final String serverUrl;
@@ -48,6 +49,10 @@ class JitsiCallClient implements JitsiSessionView {
   final VoidCallback? onEnded;
   final void Function(String message)? onFailed;
   final void Function(String stage, String payload)? onDebug;
+
+  /// Called with the endpoint id and reaction keys whenever someone (local or
+  /// remote) sends a Jitsi endpoint reaction.
+  final void Function(String owner, List<String> reactions)? onReaction;
 
   final Uuid _uuid = const Uuid();
   late final JitsiSdpHelper _sdp = JitsiSdpHelper(this);
@@ -99,8 +104,34 @@ class JitsiCallClient implements JitsiSessionView {
   final List<String> diagnostics = [];
   String debugInfo = '';
   Timer? _statsTimer;
+  Timer? _keepAliveTimer;
+  int _pingSeq = 0;
   int remoteVideoTracks = 0;
   int remoteAudioTracks = 0;
+
+  /// Endpoint id of the current dominant speaker as reported by the bridge.
+  String dominantSpeakerOwner = '';
+  final Map<String, String> _syntheticSourceNames = {};
+  final Map<String, String> _syntheticOwners = {};
+  final Map<String, bool> _peerAudioMuted = {};
+  final Map<String, bool> _peerVideoMuted = {};
+
+  /// Synthetic msid (`remote-video-N`) to endpoint id, for mapping renderers to
+  /// participants.
+  Map<String, String> get rendererOwners => Map.unmodifiable(_syntheticOwners);
+
+  bool audioMutedFor(String owner) => _peerAudioMuted[owner] ?? false;
+
+  bool videoMutedFor(String owner) => _peerVideoMuted[owner] ?? false;
+
+  /// Display name of the participant that owns [owner] (endpoint id).
+  String nameForOwner(String owner) {
+    if (owner.isEmpty) return '';
+    for (final participant in participants) {
+      if (participant.jid.endsWith('/$owner')) return participant.nickName;
+    }
+    return '';
+  }
 
   /// Remote video renderers that currently carry a stream, in arrival order.
   ///
@@ -182,6 +213,16 @@ class JitsiCallClient implements JitsiSessionView {
         },
         onDone: () {
           _diag('WS ditutup server');
+          _keepAliveTimer?.cancel();
+          // Without the signaling socket Jicofo removes this participant and
+          // the bridge stops forwarding media, so end instead of freezing.
+          if (connected && !closed) {
+            onDebug?.call('ws-closed', 'socket closed while connected');
+            error = 'Koneksi sinyal terputus.';
+            _notify();
+            onFailed?.call(error!);
+            return;
+          }
           _transportClosed('closed');
         },
       );
@@ -309,7 +350,19 @@ class JitsiCallClient implements JitsiSessionView {
     } catch (_) {}
   }
 
+  void _startKeepAlive() {
+    _keepAliveTimer?.cancel();
+    _keepAliveTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (closed) return;
+      _send(
+        '<iq id="ping-${++_pingSeq}" to="$xmppDomain" type="get" xmlns="jabber:client">'
+        '<ping xmlns="urn:xmpp:ping"/></iq>',
+      );
+    });
+  }
+
   void _afterBind() {
+    _startKeepAlive();
     _discoId = _iqId();
     _send(
       '<iq id="$_discoId" to="$xmppDomain" type="get" xmlns="jabber:client"><services xmlns="urn:xmpp:extdisco:2"/></iq>',
@@ -422,10 +475,37 @@ class JitsiCallClient implements JitsiSessionView {
                 namespace: 'http://jabber.org/protocol/nick')
             .firstOrNull;
         final name = nickElement?.innerText ?? endpoint;
+        final audioText = doc
+            .findAllElements('audiomuted')
+            .firstOrNull
+            ?.innerText
+            .toLowerCase();
+        final videoText = doc
+            .findAllElements('videomuted')
+            .firstOrNull
+            ?.innerText
+            .toLowerCase();
+        final audioMuted = audioText == 'true' || audioText == '1';
+        final videoMuted = videoText == 'true' || videoText == '1';
+        _peerAudioMuted[endpoint] = audioMuted;
+        _peerVideoMuted[endpoint] = videoMuted;
         final existing = participants.indexWhere((p) => p.jid == from);
         if (existing < 0) {
-          participants.add(JitsiParticipant(jid: from, nickName: name));
+          participants.add(
+            JitsiParticipant(
+              jid: from,
+              nickName: name,
+              audioMute: audioMuted,
+              videoMute: videoMuted,
+            ),
+          );
           _diag('Peserta masuk: $endpoint');
+        } else {
+          participants[existing] = participants[existing].copyWith(
+            nickName: name,
+            audioMute: audioMuted,
+            videoMute: videoMuted,
+          );
         }
         _peerEndpoints.add(endpoint);
         _sendReceiverVideoConstraints(force: true);
@@ -788,6 +868,20 @@ class JitsiCallClient implements JitsiSessionView {
     );
   }
 
+  /// Sends a Jitsi endpoint reaction (`like`, `clap`, `laugh`, ...).
+  void sendReaction(String key) {
+    _sendData({
+      'colibriClass': 'EndpointMessage',
+      'to': '',
+      'msg': {
+        'name': 'endpoint-reaction',
+        'reactions': [key],
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+      },
+    });
+    onReaction?.call(nick, [key]);
+  }
+
   void _sendData(Map<String, dynamic> data) {
     final channel = _dataChannel;
     if (channel == null ||
@@ -849,8 +943,27 @@ class JitsiCallClient implements JitsiSessionView {
         _onSources(decoded['mappedSources'] ?? decoded['sources'], 'video');
       } else if (cls == 'AudioSourcesMap') {
         _onSources(decoded['mappedSources'] ?? decoded['sources'], 'audio');
-      } else if (cls == 'EndpointMessage' ||
-          cls == 'ReceiverVideoConstraints') {
+      } else if (cls == 'DominantSpeakerEndpointChangeEvent') {
+        final owner = '${decoded['dominantSpeakerEndpoint'] ?? ''}';
+        if (owner.isNotEmpty && owner != dominantSpeakerOwner) {
+          dominantSpeakerOwner = owner;
+          _notify();
+        }
+      } else if (cls == 'EndpointMessage') {
+        final msg = decoded['msg'];
+        if (msg is Map && '${msg['name']}' == 'endpoint-reaction') {
+          final list = msg['reactions'];
+          final keys = list is List
+              ? list
+                  .map((item) => '$item')
+                  .where((item) => item.isNotEmpty)
+                  .toList()
+              : <String>[];
+          if (keys.isNotEmpty) {
+            onReaction?.call('${decoded['from'] ?? ''}', keys);
+          }
+        }
+      } else if (cls == 'ReceiverVideoConstraints') {
         // Not required for basic media.
       }
     } catch (_) {}
@@ -883,6 +996,8 @@ class JitsiCallClient implements JitsiSessionView {
       final synthetic = sourceType == 'video'
           ? 'remote-video-${++_remoteVideoSourceCount}'
           : 'remote-audio-${++_remoteAudioSourceCount}';
+      _syntheticSourceNames[sourceName] = synthetic;
+      _syntheticOwners[synthetic] = ownerId;
       final ssrcLines = <String>[
         'a=ssrc:$ssrc msid:$synthetic $synthetic',
       ];
@@ -1183,6 +1298,7 @@ class JitsiCallClient implements JitsiSessionView {
     closed = true;
     _connectTimer?.cancel();
     _durationTimer?.cancel();
+    _keepAliveTimer?.cancel();
     try {
       _send(
           '<presence type="unavailable" to="$_roomJid/$nick" xmlns="jabber:client"/>');

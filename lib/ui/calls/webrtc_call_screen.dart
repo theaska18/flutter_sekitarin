@@ -7,12 +7,15 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../services/call_service.dart';
 import '../../services/jitsi/jitsi_call_client.dart';
+import '../../services/pip_service.dart';
 
 /// Custom in-call screen backed by flutter_webrtc + Jitsi XMPP signaling.
 ///
-/// Layout and controls follow the InfinityOne Flutter call UI: full-screen
-/// stage with a draggable picture-in-picture preview, auto-hiding top bar and
-/// control dock, speaker/end popups, participants sheet and call diagnostics.
+/// The layout follows the InfinityOne Flutter call UI: one-to-one stage with a
+/// draggable picture-in-picture, grid/spotlight modes, animated layout
+/// switches, auto-hiding top bar and dock, reaction menu, speaker/end popups,
+/// participants sheet, call diagnostics and Android picture-in-picture when
+/// the back button is pressed.
 class WebrtcCallScreen extends StatefulWidget {
   const WebrtcCallScreen({
     super.key,
@@ -45,12 +48,57 @@ class WebrtcCallScreen extends StatefulWidget {
   State<WebrtcCallScreen> createState() => _WebrtcCallScreenState();
 }
 
+enum _CallLayout { auto, grid, spotlight }
+
+class _RemoteView {
+  _RemoteView({
+    required this.renderer,
+    required this.owner,
+    required this.name,
+    required this.audioMuted,
+    required this.videoMuted,
+  });
+
+  final RTCVideoRenderer renderer;
+  final String owner;
+  final String name;
+  final bool audioMuted;
+  final bool videoMuted;
+
+  String get key =>
+      '${renderer.srcObject?.id ?? ''}|$owner|${renderer.hashCode}';
+}
+
+class _PendingReaction {
+  _PendingReaction({
+    required this.key,
+    required this.emoji,
+    required this.sender,
+    required this.id,
+  });
+
+  final String key;
+  final String emoji;
+  final String sender;
+  final int id;
+}
+
 class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   static const Color _surface = Color(0xFF111214);
   static const Color _surfaceHigh = Color(0xFF1E1F22);
   static const Color _accent = Color(0xFF4C8DFF);
   static const Color _danger = Color(0xFFE5484D);
   static const Color _success = Color(0xFF44D483);
+
+  static const List<(String, String)> _reactionItems = [
+    ('like', '👍'),
+    ('clap', '👏'),
+    ('laugh', '😀'),
+    ('surprised', '😮'),
+    ('boo', '🙁'),
+    ('silence', '😶'),
+    ('love', '💖'),
+  ];
 
   late final JitsiCallClient _client;
   bool _connected = false;
@@ -66,7 +114,13 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   String? _tooltip;
 
   bool _swapped = false;
+  _CallLayout _layout = _CallLayout.auto;
+  String? _pinnedOwner;
   bool _showStats = false;
+  bool _pipSupported = false;
+
+  final List<_PendingReaction> _reactions = [];
+  int _reactionSeq = 0;
 
   Offset _pipPosition = const Offset(16, 120);
   bool _pipTop = true;
@@ -94,6 +148,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       displayName: widget.displayName,
       startWithVideo: widget.video,
       onDebug: widget.onDebug,
+      onReaction: _onReaction,
       onUpdate: () {
         if (!mounted) return;
         setState(() {
@@ -110,6 +165,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           _connected = true;
           _error = null;
         });
+        unawaited(PipService.setAutoEnter(true));
         _startHideTimer();
         widget.onConnected?.call();
       },
@@ -121,9 +177,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       onFailed: (message) {
         if (!mounted) return;
         setState(() => _error = message);
-        // Give the user a brief moment, then leave the call screen.
+        // Leave the call screen shortly after a fatal signalling failure.
         Future.delayed(const Duration(milliseconds: 5000), () async {
-          if (!mounted || _closing || _connected) return;
+          if (!mounted || _closing || !_connected) return;
+          final reason = _client.error;
+          if (reason == null) return;
           _closing = true;
           await _client.hangUp();
           if (mounted) Navigator.of(context).pop(false);
@@ -131,6 +189,9 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       },
     );
     CallService.instance.endSignal.addListener(_onRemoteEnd);
+    PipService.isSupported().then((value) {
+      if (mounted) setState(() => _pipSupported = value);
+    });
     _client.connect();
     _startHideTimer();
   }
@@ -162,6 +223,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _speakerOverlay = null;
     _endOverlay?.remove();
     _endOverlay = null;
+    unawaited(PipService.setAutoEnter(false));
     CallService.instance.endSignal.removeListener(_onRemoteEnd);
     _client.hangUp();
     super.dispose();
@@ -174,6 +236,23 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _closing = true;
     await _client.hangUp();
     if (mounted) Navigator.of(context).pop(_connected);
+  }
+
+  /// Back button / minimise button: shrink into the Android mini call window
+  /// when possible, otherwise ask before closing the screen.
+  Future<void> _minimizeOrClose() async {
+    if (_pipSupported && _connected) {
+      final media = MediaQuery.of(context);
+      final ok = await PipService.enter(
+          landscape: media.size.width > media.size.height);
+      if (ok) {
+        if (mounted) {
+          setState(() => _controlsVisible = false);
+        }
+        return;
+      }
+    }
+    await _confirmClose();
   }
 
   Future<void> _confirmClose() async {
@@ -275,6 +354,37 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     setState(() => _swapped = !_swapped);
   }
 
+  void _onReaction(String owner, List<String> keys) {
+    if (!mounted) return;
+    final sender = _client.nameForOwner(owner);
+    for (final key in keys.take(2)) {
+      final emoji = _reactionEmoji(key);
+      if (emoji == null) continue;
+      final item = _PendingReaction(
+        key: key,
+        emoji: emoji,
+        sender: sender.isEmpty || owner == _client.nick ? 'Anda' : sender,
+        id: ++_reactionSeq,
+      );
+      setState(() => _reactions.add(item));
+      Timer(const Duration(milliseconds: 2600), () {
+        if (mounted) setState(() => _reactions.remove(item));
+      });
+    }
+  }
+
+  String? _reactionEmoji(String key) {
+    for (final item in _reactionItems) {
+      if (item.$1 == key) return item.$2;
+    }
+    return null;
+  }
+
+  Future<void> _sendReaction(String key) async {
+    _showControls();
+    _client.sendReaction(key);
+  }
+
   // ----------------------------------------------------------------- layout
 
   double get _safeTop {
@@ -285,12 +395,12 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   }
 
   double _dockOffset(BuildContext context) =>
-      MediaQuery.of(context).padding.bottom + 118;
+      MediaQuery.of(context).padding.bottom + 114;
 
   Size get _pipSize {
     final media = MediaQuery.of(context);
     final portrait = media.size.height >= media.size.width;
-    return portrait ? const Size(116, 158) : const Size(150, 108);
+    return portrait ? const Size(108, 148) : const Size(142, 100);
   }
 
   Offset _pipOffsetFor({
@@ -318,17 +428,42 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     );
   }
 
-  String get _peerName {
-    final names = _peerNames;
-    return names.isEmpty ? widget.title : names.first;
-  }
-
   List<String> get _peerNames => _client.participants
       .where(
           (p) => p.nickName.trim().isNotEmpty && p.nickName.trim() != 'focus')
       .map((p) => p.nickName.trim())
       .toSet()
       .toList();
+
+  String get _peerName {
+    final names = _peerNames;
+    return names.isEmpty ? widget.title : names.first;
+  }
+
+  List<_RemoteView> get _remoteViews {
+    final owners = _client.rendererOwners;
+    final names = _peerNames;
+    final views = <_RemoteView>[];
+    var index = 0;
+    for (final renderer in _client.activeVideoRenderers) {
+      final streamId = '${renderer.srcObject?.id ?? ''}';
+      final owner = owners[streamId] ?? '';
+      final name = _client.nameForOwner(owner);
+      views.add(
+        _RemoteView(
+          renderer: renderer,
+          owner: owner,
+          name: name.isNotEmpty
+              ? name
+              : (index < names.length ? names[index] : 'Peserta ${index + 1}'),
+          audioMuted: _client.audioMutedFor(owner),
+          videoMuted: renderer.srcObject == null,
+        ),
+      );
+      index++;
+    }
+    return views;
+  }
 
   String _initials(String name) {
     final cleaned = name.trim();
@@ -343,7 +478,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _confirmClose();
+        if (!didPop) _minimizeOrClose();
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -352,7 +487,12 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           onTap: _showControls,
           child: Stack(
             children: [
-              Positioned.fill(child: RepaintBoundary(child: _buildStage())),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: _buildStage(),
+                ),
+              ),
+              _buildReactionOverlay(),
               _buildTopBar(context),
               _buildStatusOverlays(context),
               _buildControlDock(context),
@@ -364,16 +504,49 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   }
 
   Widget _buildStage() {
-    final remotes = _client.activeVideoRenderers;
+    final views = _remoteViews;
     if (!_client.connected && !_connected) {
       return _buildConnecting();
     }
-    if (remotes.isEmpty) {
+    if (views.isEmpty) {
       if (_peerNames.isEmpty) return _buildAlone();
       return _buildVoiceStage();
     }
-    if (remotes.length == 1) return _buildOneToOne(remotes.first);
-    return _buildGrid(remotes);
+    final layout = _resolvedLayout(views);
+    if (layout == _CallLayout.spotlight && views.length > 1) {
+      return _buildSpotlight(views);
+    }
+    if (layout == _CallLayout.grid || views.length > 1) {
+      return _buildGrid(views);
+    }
+    return _buildOneToOne(views.first);
+  }
+
+  _CallLayout _resolvedLayout(List<_RemoteView> views) {
+    if (_layout != _CallLayout.auto) return _layout;
+    return views.length > 1 ? _CallLayout.grid : _CallLayout.spotlight;
+  }
+
+  Widget _buildReactionOverlay() {
+    if (_reactions.isEmpty) return const SizedBox.shrink();
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: _dockOffset(context) + 90,
+      child: IgnorePointer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final reaction in _reactions)
+              _ReactionBubble(
+                key: ValueKey(reaction.id),
+                emoji: reaction.emoji,
+                sender: reaction.sender,
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _localCameraBackdrop() {
@@ -565,6 +738,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           right: 12,
           bottom: _dockOffset(context) + 12,
           child: _pipTile(
+            key: const ValueKey('voice-pip'),
             size: _pipSize,
             renderer: _client.localRenderer,
             name: 'Anda',
@@ -578,26 +752,40 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     );
   }
 
-  Widget _buildOneToOne(RTCVideoRenderer remote) {
+  Widget _buildOneToOne(_RemoteView remote) {
     final mainIsLocal = _swapped;
-    final pipRenderer = mainIsLocal ? remote : _client.localRenderer;
+    final pipRenderer = mainIsLocal ? remote.renderer : _client.localRenderer;
     return Stack(
       children: [
         Positioned.fill(
-          child: mainIsLocal
-              ? _fullVideoTile(
-                  renderer: _client.localRenderer,
-                  name: 'Anda',
-                  audioMuted: _muted,
-                  videoMuted: _cameraOff,
-                  isSelf: true,
-                )
-              : _fullVideoTile(
-                  renderer: remote,
-                  name: _peerName,
-                  audioMuted: false,
-                  videoMuted: remote.srcObject == null,
-                ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.96, end: 1).animate(animation),
+                child: child,
+              ),
+            ),
+            child: mainIsLocal
+                ? _fullVideoTile(
+                    key: const ValueKey('main-local'),
+                    renderer: _client.localRenderer,
+                    name: 'Anda',
+                    audioMuted: _muted,
+                    videoMuted: _cameraOff,
+                    isSelf: true,
+                  )
+                : _fullVideoTile(
+                    key: ValueKey('main-${remote.key}'),
+                    renderer: remote.renderer,
+                    name: remote.name,
+                    audioMuted: remote.audioMuted,
+                    videoMuted: remote.videoMuted,
+                  ),
+          ),
         ),
         AnimatedPositioned(
           duration:
@@ -638,14 +826,25 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               _startHideTimer();
             },
             onDoubleTap: _toggleSwap,
-            child: _pipTile(
-              size: _pipSize,
-              renderer: pipRenderer,
-              name: mainIsLocal ? _peerName : 'Anda',
-              videoMuted: mainIsLocal ? false : _cameraOff,
-              audioMuted: mainIsLocal ? false : _muted,
-              isSelf: !mainIsLocal,
-              showFlip: !mainIsLocal && _controlsVisible,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 1.08, end: 1).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: _pipTile(
+                key: ValueKey('pip-$mainIsLocal'),
+                size: _pipSize,
+                renderer: pipRenderer,
+                name: mainIsLocal ? remote.name : 'Anda',
+                videoMuted: mainIsLocal ? remote.videoMuted : _cameraOff,
+                audioMuted: mainIsLocal ? remote.audioMuted : _muted,
+                isSelf: !mainIsLocal,
+                showFlip: !mainIsLocal && _controlsVisible,
+              ),
             ),
           ),
         ),
@@ -655,8 +854,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           bottom: _dockOffset(context) + 4,
           child: Center(
             child: _nameChip(
-              mainIsLocal ? 'Anda' : _peerName,
-              mainIsLocal ? _muted : false,
+              mainIsLocal ? 'Anda' : remote.name,
+              mainIsLocal ? _muted : remote.audioMuted,
             ),
           ),
         ),
@@ -664,37 +863,42 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     );
   }
 
-  Widget _buildGrid(List<RTCVideoRenderer> remotes) {
-    final names = _peerNames;
+  Widget _buildGrid(List<_RemoteView> views) {
+    final tiles = <Widget>[
+      for (final view in views)
+        _participantTile(
+          key: ValueKey('grid-${view.key}'),
+          name: view.name,
+          renderer: view.renderer,
+          audioMuted: view.audioMuted,
+          videoMuted: view.videoMuted,
+          onTap: view.owner.isEmpty
+              ? null
+              : () => setState(() {
+                    _pinnedOwner = view.owner;
+                    _layout = _CallLayout.spotlight;
+                  }),
+        ),
+      _participantTile(
+        key: const ValueKey('grid-self'),
+        name: 'Anda',
+        renderer: _client.localRenderer,
+        audioMuted: _muted,
+        videoMuted: _cameraOff,
+        isSelf: true,
+      ),
+    ];
     return LayoutBuilder(
       builder: (context, constraints) {
+        final count = tiles.length;
         final portrait = constraints.maxHeight >= constraints.maxWidth;
-        final columns = portrait ? 1 : 2;
-        final tiles = <Widget>[];
-        for (var i = 0; i < remotes.length; i++) {
-          final name = i < names.length ? names[i] : 'Peserta ${i + 1}';
-          tiles.add(
-            _participantTile(
-              name: name,
-              renderer: remotes[i],
-              audioMuted: false,
-              videoMuted: remotes[i].srcObject == null,
-            ),
-          );
-        }
-        tiles.add(
-          _participantTile(
-            name: 'Anda',
-            renderer: _client.localRenderer,
-            audioMuted: _muted,
-            videoMuted: _cameraOff,
-            isSelf: true,
-          ),
-        );
+        final columns = !portrait
+            ? (count > 4 ? 3 : 2)
+            : (count <= 2 ? 1 : (count <= 4 ? 2 : 3));
         return Padding(
           padding: EdgeInsets.fromLTRB(
             12,
-            _safeTop + 76,
+            _safeTop + 74,
             12,
             _dockOffset(context),
           ),
@@ -702,7 +906,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             crossAxisCount: columns,
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
-            childAspectRatio: portrait ? 1.05 : 1.35,
+            childAspectRatio: portrait ? 1.0 : 1.35,
             children: tiles,
           ),
         );
@@ -710,53 +914,149 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     );
   }
 
+  Widget _buildSpotlight(List<_RemoteView> views) {
+    var main = views.first;
+    final pinned = _pinnedOwner;
+    if (pinned != null) {
+      for (final view in views) {
+        if (view.owner == pinned) {
+          main = view;
+          break;
+        }
+      }
+    } else if (_client.dominantSpeakerOwner.isNotEmpty) {
+      for (final view in views) {
+        if (view.owner == _client.dominantSpeakerOwner) {
+          main = view;
+          break;
+        }
+      }
+    }
+    final others = views.where((view) => view.key != main.key).toList();
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(8, _safeTop + 66, 8, 0),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.97, end: 1).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: _participantTile(
+                key: ValueKey('spot-${main.key}'),
+                name: main.name,
+                renderer: main.renderer,
+                audioMuted: main.audioMuted,
+                videoMuted: main.videoMuted,
+                compactRadius: true,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 104,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+            children: [
+              for (final view in others)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: SizedBox(
+                    width: 140,
+                    child: _participantTile(
+                      key: ValueKey('strip-${view.key}'),
+                      name: view.name,
+                      renderer: view.renderer,
+                      audioMuted: view.audioMuted,
+                      videoMuted: view.videoMuted,
+                      onTap: () => setState(() => _pinnedOwner = view.owner),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  width: 140,
+                  child: _participantTile(
+                    key: const ValueKey('strip-self'),
+                    name: 'Anda',
+                    renderer: _client.localRenderer,
+                    audioMuted: _muted,
+                    videoMuted: _cameraOff,
+                    isSelf: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: _dockOffset(context) - 16),
+      ],
+    );
+  }
+
   Widget _participantTile({
+    required Key key,
     required String name,
     required RTCVideoRenderer renderer,
     required bool audioMuted,
     required bool videoMuted,
     bool isSelf = false,
+    bool compactRadius = false,
+    VoidCallback? onTap,
   }) {
     final showVideo =
         !videoMuted && renderer.srcObject != null && !(isSelf && _cameraOff);
-    return Container(
-      decoration: BoxDecoration(
-        color: _surfaceHigh,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white10),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (showVideo)
-              RepaintBoundary(
-                child: RTCVideoView(
-                  renderer,
-                  objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                  mirror: isSelf,
+    final radius = compactRadius ? 18.0 : 16.0;
+    return GestureDetector(
+      key: key,
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: _surfaceHigh,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius - 1),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (showVideo)
+                RepaintBoundary(
+                  child: RTCVideoView(
+                    renderer,
+                    objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                    mirror: isSelf,
+                  ),
+                )
+              else
+                Center(child: _initialsAvatar(_initials(name), 34)),
+              Positioned(
+                left: 8,
+                bottom: 8,
+                right: 8,
+                child: Row(
+                  children: [
+                    Flexible(child: _nameChip(name, audioMuted)),
+                  ],
                 ),
-              )
-            else
-              Center(child: _initialsAvatar(_initials(name), 34)),
-            Positioned(
-              left: 8,
-              bottom: 8,
-              right: 8,
-              child: Row(
-                children: [
-                  Flexible(child: _nameChip(name, audioMuted)),
-                ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _fullVideoTile({
+    required Key key,
     required RTCVideoRenderer renderer,
     required String name,
     required bool audioMuted,
@@ -765,6 +1065,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   }) {
     final showVideo = !videoMuted && renderer.srcObject != null;
     return GestureDetector(
+      key: key,
       behavior: HitTestBehavior.opaque,
       onDoubleTap: _toggleSwap,
       child: ColoredBox(
@@ -789,6 +1090,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   }
 
   Widget _pipTile({
+    required Key key,
     required Size size,
     required RTCVideoRenderer renderer,
     required String name,
@@ -799,6 +1101,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   }) {
     final showVideo = !videoMuted && renderer.srcObject != null;
     return AnimatedContainer(
+      key: key,
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
       width: size.width,
@@ -829,7 +1132,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 ),
               )
             else
-              Center(child: _initialsAvatar(_initials(name), 26)),
+              Center(child: _initialsAvatar(_initials(name), 24)),
             Positioned(
               left: 6,
               bottom: 6,
@@ -841,7 +1144,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 bottom: 6,
                 child: _pipActionButton(
                   icon: Icons.cameraswitch,
-                  size: 34,
+                  size: 32,
                   onTap: _cameraOff ? null : _flipCamera,
                 ),
               ),
@@ -952,8 +1255,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               children: [
                 _topIconButton(
                   icon: Icons.keyboard_arrow_down,
-                  tooltip: 'Tutup layar',
-                  onTap: _confirmClose,
+                  tooltip: _pipSupported ? 'Perkecil' : 'Tutup layar',
+                  onTap: _minimizeOrClose,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1206,82 +1509,105 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 top: 22,
                 bottom: MediaQuery.of(context).padding.bottom + 14,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _dockButton(
-                    icon: _muted ? Icons.mic_off : Icons.mic,
-                    label: _muted ? 'Bisukan' : 'Mikrofon',
-                    active: _muted,
-                    onTap: _toggleMute,
-                  ),
-                  const SizedBox(width: 10),
-                  CompositedTransformTarget(
-                    link: _speakerLink,
-                    child: _dockButton(
-                      icon: _speaker ? Icons.volume_up : Icons.phone_in_talk,
-                      label: _speaker ? 'Speaker' : 'Telepon',
-                      onTap: () {
-                        _showControls();
-                        if (_speakerMenuVisible) {
-                          _hideSpeakerMenu();
-                        } else {
-                          _showSpeakerMenu();
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 100,
-                    child: Stack(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const gap = 6.0;
+                  const cameraExtra = 26.0;
+                  const horizontal = 32.0;
+                  final size = ((constraints.maxWidth -
+                              horizontal -
+                              gap * 4 -
+                              cameraExtra) /
+                          5)
+                      .clamp(42.0, 56.0);
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Center(
+                        _dockButton(
+                          icon: _muted ? Icons.mic_off : Icons.mic,
+                          label: _muted ? 'Bisukan' : 'Mikrofon',
+                          active: _muted,
+                          size: size,
+                          onTap: _toggleMute,
+                        ),
+                        SizedBox(width: gap),
+                        CompositedTransformTarget(
+                          link: _speakerLink,
                           child: _dockButton(
-                            icon: _cameraOff
-                                ? Icons.videocam_off
-                                : Icons.videocam,
-                            label: 'Kamera',
-                            active: _cameraOff,
-                            onTap: _toggleCamera,
+                            icon: _speaker
+                                ? Icons.volume_up
+                                : Icons.phone_in_talk,
+                            label: _speaker ? 'Speaker' : 'Telepon',
+                            size: size,
+                            onTap: () {
+                              _showControls();
+                              if (_speakerMenuVisible) {
+                                _hideSpeakerMenu();
+                              } else {
+                                _showSpeakerMenu();
+                              }
+                            },
                           ),
                         ),
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: _pipActionButton(
-                            icon: Icons.cameraswitch,
-                            size: 38,
-                            onTap: _cameraOff ? null : _flipCamera,
+                        SizedBox(width: gap),
+                        SizedBox(
+                          width: size + cameraExtra,
+                          child: Stack(
+                            children: [
+                              Center(
+                                child: _dockButton(
+                                  icon: _cameraOff
+                                      ? Icons.videocam_off
+                                      : Icons.videocam,
+                                  label: 'Kamera',
+                                  active: _cameraOff,
+                                  size: size,
+                                  onTap: _toggleCamera,
+                                ),
+                              ),
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: _pipActionButton(
+                                  icon: Icons.cameraswitch,
+                                  size: (size * 0.62).clamp(30.0, 38.0),
+                                  onTap: _cameraOff ? null : _flipCamera,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: gap),
+                        _dockButton(
+                          icon: Icons.more_horiz,
+                          label: 'Lainnya',
+                          size: size,
+                          onTap: _showMoreMenu,
+                        ),
+                        SizedBox(width: gap),
+                        CompositedTransformTarget(
+                          link: _endLink,
+                          child: _dockButton(
+                            icon: Icons.call_end,
+                            label: 'Akhiri',
+                            danger: true,
+                            size: size,
+                            onTap: () {
+                              _showControls();
+                              if (_endMenuVisible) {
+                                _hideEndMenu();
+                              } else {
+                                _showEndMenu();
+                              }
+                            },
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  _dockButton(
-                    icon: Icons.more_horiz,
-                    label: 'Lainnya',
-                    onTap: _showMoreMenu,
-                  ),
-                  const SizedBox(width: 10),
-                  CompositedTransformTarget(
-                    link: _endLink,
-                    child: _dockButton(
-                      icon: Icons.call_end,
-                      label: 'Akhiri',
-                      danger: true,
-                      onTap: () {
-                        _showControls();
-                        if (_endMenuVisible) {
-                          _hideEndMenu();
-                        } else {
-                          _showEndMenu();
-                        }
-                      },
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),
@@ -1296,6 +1622,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     VoidCallback? onTap,
     bool active = false,
     bool danger = false,
+    double size = 56,
   }) {
     final background = danger
         ? _danger
@@ -1324,18 +1651,22 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 customBorder: const CircleBorder(),
                 onTap: onTap,
                 child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: Icon(icon, color: iconColor, size: 26),
+                  width: size,
+                  height: size,
+                  child: Icon(
+                    icon,
+                    color: iconColor,
+                    size: size * 0.46,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
                 color: onTap == null ? Colors.white38 : Colors.white70,
-                fontSize: 10,
+                fontSize: 9,
               ),
             ),
           ],
@@ -1565,12 +1896,12 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           const SizedBox(height: 2),
           _endMenuItem(
             icon: Icons.keyboard_arrow_down,
-            title: 'Tutup layar',
+            title: 'Perkecil',
             subtitle: 'Panggilan tetap berjalan',
             danger: false,
             onTap: () {
               _hideEndMenu();
-              _confirmClose();
+              _minimizeOrClose();
             },
           ),
         ],
@@ -1635,79 +1966,180 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: _surface,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(2),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                leading: const Icon(Icons.cameraswitch, color: Colors.white70),
-                title: const Text(
-                  'Ganti kamera',
-                  style: TextStyle(color: Colors.white),
+                const SizedBox(height: 8),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 2),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Reaksi',
+                      style: TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
-                subtitle: const Text(
-                  'Depan / belakang',
-                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final item in _reactionItems)
+                        InkResponse(
+                          onTap: () {
+                            Navigator.pop(sheetContext);
+                            _sendReaction(item.$1);
+                          },
+                          radius: 24,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              item.$2,
+                              style: const TextStyle(fontSize: 26),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _flipCamera();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.people_alt_outlined,
-                    color: Colors.white70),
-                title: const Text(
-                  'Peserta',
-                  style: TextStyle(color: Colors.white),
+                const Divider(
+                    color: Colors.white12, height: 16, thickness: 0.5),
+                ListTile(
+                  leading: Icon(
+                    _layout == _CallLayout.grid
+                        ? Icons.check_circle
+                        : Icons.grid_view,
+                    color:
+                        _layout == _CallLayout.grid ? _accent : Colors.white70,
+                  ),
+                  title: const Text(
+                    'Mode grid',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  subtitle: const Text(
+                    'Semua kamera berukuran sama',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _layout = _layout == _CallLayout.grid
+                          ? _CallLayout.auto
+                          : _CallLayout.grid;
+                      _pinnedOwner = null;
+                    });
+                    Navigator.pop(sheetContext);
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _showParticipants();
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  _showStats ? Icons.insights : Icons.insights_outlined,
-                  color: Colors.white70,
+                ListTile(
+                  leading: Icon(
+                    _layout == _CallLayout.spotlight
+                        ? Icons.check_circle
+                        : Icons.highlight_alt,
+                    color: _layout == _CallLayout.spotlight
+                        ? _accent
+                        : Colors.white70,
+                  ),
+                  title: const Text(
+                    'Spotlight pembicara',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  subtitle: const Text(
+                    'Sorot pembicara aktif, peserta lain di bawah',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _layout = _layout == _CallLayout.spotlight
+                          ? _CallLayout.auto
+                          : _CallLayout.spotlight;
+                      _pinnedOwner = null;
+                    });
+                    Navigator.pop(sheetContext);
+                  },
                 ),
-                title: Text(
-                  _showStats ? 'Sembunyikan statistik' : 'Tampilkan statistik',
-                  style: const TextStyle(color: Colors.white),
+                ListTile(
+                  leading:
+                      const Icon(Icons.cameraswitch, color: Colors.white70),
+                  title: const Text(
+                    'Ganti kamera',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _flipCamera();
+                  },
                 ),
-                onTap: () {
-                  setState(() => _showStats = !_showStats);
-                  Navigator.pop(sheetContext);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.bug_report_outlined,
-                    color: Colors.white70),
-                title: const Text(
-                  'Diagnostik panggilan',
-                  style: TextStyle(color: Colors.white),
+                ListTile(
+                  leading: const Icon(
+                    Icons.people_alt_outlined,
+                    color: Colors.white70,
+                  ),
+                  title: const Text(
+                    'Peserta',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _showParticipants();
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _showDiagnostics();
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
+                ListTile(
+                  leading: Icon(
+                    _showStats ? Icons.insights : Icons.insights_outlined,
+                    color: Colors.white70,
+                  ),
+                  title: Text(
+                    _showStats
+                        ? 'Sembunyikan statistik'
+                        : 'Tampilkan statistik',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  onTap: () {
+                    setState(() => _showStats = !_showStats);
+                    Navigator.pop(sheetContext);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.bug_report_outlined,
+                    color: Colors.white70,
+                  ),
+                  title: const Text(
+                    'Diagnostik panggilan',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _showDiagnostics();
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         );
       },
@@ -1726,7 +2158,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) {
-        final peers = _peerNames;
+        final peers = _remoteViews;
+        final names = _peerNames;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -1745,7 +2178,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 Row(
                   children: [
                     Text(
-                      'Peserta (${peers.length + 1})',
+                      'Peserta (${names.length + 1})',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 17,
@@ -1768,11 +2201,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                         audioMuted: _muted,
                         videoMuted: _cameraOff,
                       ),
-                      for (final peer in peers)
+                      for (final view in peers)
                         _participantRow(
-                          name: peer,
-                          audioMuted: false,
-                          videoMuted: _client.activeVideoRenderers.isEmpty,
+                          name: view.name,
+                          audioMuted: view.audioMuted,
+                          videoMuted: view.videoMuted,
                         ),
                     ],
                   ),
@@ -1795,8 +2228,10 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       leading: _initialsAvatar(_initials(name), 20),
       title: Text(
         name,
-        style:
-            const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1867,6 +2302,73 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             child: const Text('Tutup'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Floating emoji that rises and fades above the control dock.
+class _ReactionBubble extends StatefulWidget {
+  const _ReactionBubble({super.key, required this.emoji, required this.sender});
+
+  final String emoji;
+  final String sender;
+
+  @override
+  State<_ReactionBubble> createState() => _ReactionBubbleState();
+}
+
+class _ReactionBubbleState extends State<_ReactionBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2500),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final progress = _controller.value;
+        final opacity = progress < 0.15
+            ? progress / 0.15
+            : progress > 0.7
+                ? (1 - progress) / 0.3
+                : 1.0;
+        return Opacity(
+          opacity: opacity.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, -30 * progress),
+            child: child,
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.emoji, style: const TextStyle(fontSize: 20)),
+            const SizedBox(width: 6),
+            Text(
+              widget.sender,
+              style: const TextStyle(color: Colors.white, fontSize: 11),
+            ),
+          ],
+        ),
       ),
     );
   }
