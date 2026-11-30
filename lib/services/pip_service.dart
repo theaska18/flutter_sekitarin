@@ -30,6 +30,17 @@ class PipService {
     }
   }
 
+  /// Brings the activity back to the foreground (used when a call is accepted
+  /// from a heads-up notification while the app is in the background).
+  static Future<bool> bringToFront() async {
+    try {
+      final value = await _channel.invokeMethod<bool>('bringToFront');
+      return value ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// When enabled, swiping home or locking the phone during a call moves the
   /// app into the mini call window automatically (Android 12+).
   static Future<void> setAutoEnter(bool enabled) async {

@@ -81,6 +81,20 @@ class MainActivity : FlutterActivity() {
                         val landscape = call.argument<Boolean>("landscape") ?: false
                         result.success(enterPip(landscape))
                     }
+                    "bringToFront" -> {
+                        try {
+                            // singleTask reuses the existing instance/task, so
+                            // accepting a call never opens a second app window.
+                            val intent = Intent(this, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "setAutoEnter" -> {
                         autoPip = call.argument<Boolean>("enabled") ?: false
                         if (supportsPip() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

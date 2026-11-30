@@ -11,6 +11,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../config.dart';
 import '../state/auth_store.dart';
 import '../ui/calls/webrtc_call_screen.dart';
+import 'pip_service.dart';
 import 'push_service.dart';
 
 /// Voice/video calls: direct calls ring through CallKit, group calls are only
@@ -34,6 +35,9 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   final Set<int> _programmaticCallKitEnds = {};
   final Set<int> _mediaReadyCalls = {};
   int? _activeMeetCallId;
+  bool _callScreenVisible = false;
+  int? _callScreenCallId;
+  int _screenRetries = 0;
   Timer? _heartbeat;
   bool _clearedStaleCallkit = false;
   bool _foreground = true;
@@ -47,6 +51,18 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Signals the open call screen that the remote side ended the call.
   final ValueNotifier<int?> endSignal = ValueNotifier(null);
+
+  void markCallScreenVisible(int? callId) {
+    _callScreenVisible = true;
+    _callScreenCallId = callId;
+    _screenRetries = 0;
+  }
+
+  void markCallScreenClosed(int? callId) {
+    if (callId != null && _callScreenCallId != callId) return;
+    _callScreenVisible = false;
+    _callScreenCallId = null;
+  }
 
   Map<String, dynamic>? get incomingCall => _incoming;
   Map<String, dynamic>? get outgoingCall => _outgoing;
@@ -88,12 +104,12 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   /// Ensures an answered call that never reached its call screen (media not
   /// ready) is opened once the app is back in the foreground.
   Future<void> _retryAnsweredCallScreen() async {
-    if (!_foreground || _joining) return;
+    if (!_appResumed || _joining || _callScreenVisible) return;
     final active = _active;
     final callId = _asInt(active?['call_id']);
     if (callId == null) return;
     if (_mediaReadyCalls.contains(callId)) return;
-    if (_activeMeetCallId == callId) return;
+    if (_screenRetries >= 2) return;
     final auth = _auth;
     if (auth == null || !auth.signedIn) return;
     try {
@@ -107,6 +123,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       if (call == null || jitsi == null) return;
       final status = '${call['status']}';
       if (status != 'answered' && status != 'active') return;
+      _screenRetries++;
       unawaited(() async {
         try {
           await _auth?.api.post(
@@ -718,6 +735,18 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       });
     }
     await _waitForForeground();
+    _foreground = _appResumed;
+    if (!_appResumed) {
+      // Accepted from a notification while the app is still in the
+      // background. Do not push the call route (it would never build and the
+      // call would be ended); keep the call answered and let the resume retry
+      // open the call screen as soon as the user returns to the app.
+      _heartbeat?.cancel();
+      _heartbeat = null;
+      if (_activeMeetCallId == callId) _activeMeetCallId = null;
+      notifyListeners();
+      return;
+    }
     try {
       await [Permission.microphone, Permission.camera].request();
       // Prefer the official Jitsi SDK (same UI as the Jitsi app). Fall back to
@@ -773,12 +802,28 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  bool get _appResumed =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+  /// Waits until the activity is really resumed. CallKit accepts from a
+  /// heads-up notification leave the app in the background, where pushing the
+  /// call route never builds it (the callee stayed on the chat screen), so the
+  /// activity is brought to the front first.
   Future<void> _waitForForeground() async {
+    if (_appResumed) {
+      await Future.delayed(const Duration(milliseconds: 350));
+      return;
+    }
+    await PipService.bringToFront();
     var waited = 0;
-    while (!_foreground && waited < 10000) {
+    while (!_appResumed && waited < 20000) {
+      if (waited == 4000 || waited == 10000) {
+        await PipService.bringToFront();
+      }
       await Future.delayed(const Duration(milliseconds: 200));
       waited += 200;
     }
+    _foreground = _appResumed;
     await Future.delayed(const Duration(milliseconds: 350));
   }
 
@@ -803,6 +848,10 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       nav = navigatorKey.currentState;
     }
     if (nav == null) return false;
+    if (!_appResumed) {
+      await _waitForForeground();
+    }
+    _foreground = _appResumed;
     final auth = _auth;
     final displayName =
         '${auth?.user?['display_name'] ?? auth?.user?['username'] ?? 'Sekitarin'}';

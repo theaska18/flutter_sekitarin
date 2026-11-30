@@ -188,6 +188,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       },
     );
     CallService.instance.endSignal.addListener(_onRemoteEnd);
+    CallService.instance.markCallScreenVisible(widget.callId);
     PipService.isSupported().then((value) {
       if (mounted) setState(() => _pipSupported = value);
     });
@@ -228,6 +229,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _endOverlay = null;
     unawaited(PipService.setAutoEnter(false));
     CallService.instance.endSignal.removeListener(_onRemoteEnd);
+    CallService.instance.markCallScreenClosed(widget.callId);
     _client.hangUp();
     super.dispose();
   }
