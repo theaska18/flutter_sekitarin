@@ -1038,6 +1038,34 @@ class JitsiCallClient implements JitsiSessionView {
         _remoteVideoSources[sourceName] = Map<String, dynamic>.from(item);
       }
       final rtx = '${item['rtx'] ?? ''}';
+      if (sourceType == 'audio') {
+        // Audio keeps a single receiver: replace the audio m-line's SSRC and
+        // msid with the bridge-mapped source. Adding a second audio m-line
+        // sometimes left the mapped SSRC unbound (no inbound audio at all).
+        MapEntry<String, Map<String, dynamic>>? audioEntry;
+        for (final entry in _sdpMap.entries) {
+          if (entry.key == 'master') continue;
+          if (entry.value['type'] == 'audio') {
+            audioEntry = entry;
+            break;
+          }
+        }
+        if (audioEntry == null) continue;
+        final synthetic = 'remote-audio-${++_remoteAudioSourceCount}';
+        _syntheticSourceNames[sourceName] = synthetic;
+        _syntheticOwners[synthetic] = ownerId;
+        final entry = audioEntry.value;
+        entry['msid'] = '$synthetic $synthetic';
+        entry['ssrc'] = ['a=ssrc:$ssrc msid:$synthetic $synthetic'];
+        entry['direction'] = 'sendrecv';
+        _sdpMap[audioEntry.key] = entry;
+        changed = true;
+        onDebug?.call(
+          'source-map',
+          'type=audio;source=$sourceName;ssrc=$ssrc;mid=${audioEntry.key};merged=true',
+        );
+        continue;
+      }
       // lib-jitsi's processSourceMap() puts every mapped SSRC on its own
       // m-line (addMlineForNewSource), with a fresh mid and a synthetic
       // "remote-video-N" msid. Appending the SSRC to the existing m-line does

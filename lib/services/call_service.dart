@@ -157,6 +157,14 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
+      // Drop any CallKit UI left behind by a declined/cancelled call.
+      if (_incoming == null && _active == null && _outgoing == null) {
+        unawaited(() async {
+          try {
+            await FlutterCallkitIncoming.endAllCalls();
+          } catch (_) {}
+        }());
+      }
       // The accept may have arrived while the process was starting (CallKit
       // cold start) or the call screen may have been lost while resuming.
       unawaited(_resumeAcceptedCall());
