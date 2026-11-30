@@ -535,6 +535,11 @@ class JitsiCallClient implements JitsiSessionView {
       }
     };
     pc!.onTrack = (event) async {
+      onDebug?.call(
+        'track',
+        'kind=${event.track.kind};id=${event.track.id};'
+            'streams=${event.streams.length}',
+      );
       if (event.track.kind == 'video') {
         remoteVideoTracks++;
       } else if (event.track.kind == 'audio') {
@@ -844,40 +849,37 @@ class JitsiCallClient implements JitsiSessionView {
         _remoteVideoSources[sourceName] = Map<String, dynamic>.from(item);
       }
       final rtx = '${item['rtx'] ?? ''}';
-      var mid = '';
-      _sdpMap.forEach((key, value) {
-        if (key == 'master') return;
-        final lines = value['ssrc'];
-        if (lines is List &&
-            lines.any((line) => '$line'.contains(sourceName))) {
-          mid = key;
+      // Add the source to the existing audio/video m-line, like lib-jitsi's
+      // processSourceMap(). Creating a brand-new m-line made libwebrtc bind
+      // the SSRC to a receiver that never received RTP.
+      MapEntry<String, Map<String, dynamic>>? baseEntry;
+      for (final entry in _sdpMap.entries) {
+        if (entry.key == 'master') continue;
+        if (entry.value['type'] == sourceType) {
+          baseEntry = entry;
+          break;
         }
-      });
-      final master = _sdpMap['master'];
-      if (master == null) continue;
-      if (mid.isEmpty) {
-        final lastMid = int.tryParse('${master['lastMid']}') ?? 2;
-        mid = '${lastMid + 1}';
-        master['lastMid'] = mid;
-        changed = true;
       }
-      final entry = _sdpMap[mid] ?? <String, dynamic>{};
-      entry['type'] = sourceType;
-      entry['direction'] = 'sendonly';
-      entry['msid'] = '$sourceName $sourceName';
-      final ssrcLines = <String>[
-        'a=ssrc:$ssrc msid:$sourceName $sourceName',
-      ];
+      if (baseEntry == null) continue;
+      final entry = baseEntry.value;
+      final existingSsrcs = entry['ssrc'] is List
+          ? List<String>.from(entry['ssrc'] as List)
+          : <String>[];
+      if (existingSsrcs.any((line) => line.contains(sourceName))) {
+        continue;
+      }
+      existingSsrcs.add('a=ssrc:$ssrc msid:$sourceName $sourceName');
       if (rtx.isNotEmpty) {
-        ssrcLines.add('a=ssrc:$rtx msid:$sourceName $sourceName');
-        ssrcLines.add('a=ssrc-group:FID $ssrc $rtx');
+        existingSsrcs.add('a=ssrc:$rtx msid:$sourceName $sourceName');
+        existingSsrcs.add('a=ssrc-group:FID $ssrc $rtx');
       }
-      final previous =
-          entry['ssrc'] is List ? (entry['ssrc'] as List).join('|') : '';
-      final next = ssrcLines.join('|');
-      if (previous != next) changed = true;
-      entry['ssrc'] = ssrcLines;
-      _sdpMap[mid] = entry;
+      entry['ssrc'] = existingSsrcs;
+      _sdpMap[baseEntry.key] = entry;
+      changed = true;
+      onDebug?.call(
+        'source-map',
+        'type=$sourceType;source=$sourceName;ssrc=$ssrc;mid=${baseEntry.key}',
+      );
     }
     if (changed) {
       _scheduleNegotiation();
@@ -902,6 +904,7 @@ class JitsiCallClient implements JitsiSessionView {
     }
     _negotiating = true;
     _negotiationPending = false;
+    onDebug?.call('negotiation', 'start');
     try {
       final master = _sdpMap['master']!;
       final buffer = StringBuffer();
@@ -965,9 +968,11 @@ class JitsiCallClient implements JitsiSessionView {
       final answer = await peer.createAnswer({'voiceActivityDetection': true});
       await peer.setLocalDescription(answer);
       master['lastNegotiation'] = '$noNego';
+      onDebug?.call('negotiation-applied', buffer.toString());
       _diag('Renegosiasi media diterapkan');
       _sendReceiverVideoConstraints(force: true);
     } catch (e) {
+      onDebug?.call('negotiation-error', '$e');
       _diag('Renegosiasi gagal: $e');
       _negotiationPending = true;
     } finally {
