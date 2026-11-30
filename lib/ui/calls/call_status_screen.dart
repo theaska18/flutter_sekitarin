@@ -56,7 +56,9 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
   }
 
   Future<void> _onCallChanged() async {
-    if (!mounted || _joined || _closing) return;
+    if (!mounted) return;
+    setState(() {});
+    if (_joined || _closing) return;
     final active = CallService.instance.activeCall;
     if (active != null && active['call_id'] == _callId) {
       _joined = true;
@@ -141,9 +143,15 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      kind == 'video' ? 'Panggilan video…' : 'Memanggil…',
-                      style: const TextStyle(
-                        color: Colors.white60,
+                      CallService.instance.outgoingRinging
+                          ? 'Berdering…'
+                          : (kind == 'video'
+                              ? 'Panggilan video…'
+                              : 'Memanggil…'),
+                      style: TextStyle(
+                        color: CallService.instance.outgoingRinging
+                            ? const Color(0xFF44D483)
+                            : Colors.white60,
                         fontSize: 14,
                       ),
                     ),

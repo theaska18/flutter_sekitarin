@@ -136,6 +136,11 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get ringing => _incoming != null || _outgoing != null;
 
+  /// True once the callee device reported the incoming call (show "Berdering"
+  /// instead of "Memanggil").
+  bool outgoingRinging = false;
+  CallKitParams? _outgoingParams;
+
   void attach(AuthStore auth) {
     if (_attached && identical(_auth, auth)) return;
     _auth = auth;
@@ -306,6 +311,14 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     switch (name) {
       case 'call.incoming':
         _presentIncoming(data);
+      case 'call.ringing':
+        final ringingId = _asInt(data['call_id']);
+        final mine = _asInt((_outgoing ?? _active)?['call_id']);
+        if (ringingId != null && mine == ringingId && !outgoingRinging) {
+          outgoingRinging = true;
+          _updateOutgoingNotification();
+          notifyListeners();
+        }
       case 'call.answered':
         _outgoing = data;
         _active = data;
@@ -426,6 +439,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _showCallKit(Map<String, dynamic> call) async {
     final callId = call['call_id'];
+    unawaited(_ackRinging(callId));
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active.any((item) => item.id == 'call-$callId')) return;
@@ -492,6 +506,14 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     } catch (error) {
       debugPrint('CallKit incoming failed: $error');
     }
+  }
+
+  Future<void> _ackRinging(dynamic callId) async {
+    final id = _asInt(callId);
+    if (id == null) return;
+    try {
+      await _auth?.api.post('calls/$id/ringing');
+    } catch (_) {}
   }
 
   Future<void> _endCallKit(int callId) async {
@@ -678,37 +700,64 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           '${call['room'] ?? ''}',
           'outgoing;avatar=${peerAvatarId ?? 0}',
         ));
-        await FlutterCallkitIncoming.startCall(
-          CallKitParams(
-            id: 'call-$callId',
-            nameCaller: '${peer['display_name'] ?? 'Panggilan'}',
-            appName: 'Sekitarin',
-            avatar: peerAvatarId != null && peerAvatarId > 0
-                ? '${AppConfig.absoluteUrl('/api/v1/media/$peerAvatarId')}?v='
-                    '${DateTime.now().millisecondsSinceEpoch}'
-                : null,
-            headers: _avatarHeaders(),
-            type: kind == 'video' ? 1 : 0,
-            extra: {'call_id': '$callId', 'outgoing': '1'},
-            callingNotification: const NotificationParams(
-              showNotification: true,
-              isShowCallback: false,
-              subtitle: 'Memanggil…',
-            ),
-            android: const AndroidParams(
-              isCustomNotification: true,
-              isShowLogo: false,
-            ),
+        outgoingRinging = call['delivered_at'] != null;
+        _outgoingParams = CallKitParams(
+          id: 'call-$callId',
+          nameCaller: '${peer['display_name'] ?? 'Panggilan'}',
+          appName: 'Sekitarin',
+          avatar: peerAvatarId != null && peerAvatarId > 0
+              ? '${AppConfig.absoluteUrl('/api/v1/media/$peerAvatarId')}?v='
+                  '${DateTime.now().millisecondsSinceEpoch}'
+              : null,
+          headers: _avatarHeaders(),
+          type: kind == 'video' ? 1 : 0,
+          extra: {'call_id': '$callId', 'outgoing': '1'},
+          callingNotification: NotificationParams(
+            showNotification: true,
+            isShowCallback: false,
+            subtitle: outgoingRinging ? 'Berdering' : 'Memanggil…',
+          ),
+          android: const AndroidParams(
+            isCustomNotification: true,
+            isShowLogo: false,
           ),
         );
+        await FlutterCallkitIncoming.startCall(_outgoingParams!);
       } catch (_) {}
     }
     return {'call': call, 'jitsi': jitsi};
   }
 
+  Future<void> _updateOutgoingNotification() async {
+    final params = _outgoingParams;
+    if (params == null) return;
+    try {
+      await FlutterCallkitIncoming.startCall(
+        CallKitParams(
+          id: params.id,
+          nameCaller: params.nameCaller,
+          appName: params.appName,
+          avatar: params.avatar,
+          headers: params.headers,
+          type: params.type,
+          extra: params.extra,
+          callingNotification: const NotificationParams(
+            showNotification: true,
+            isShowCallback: false,
+            subtitle: 'Berdering',
+          ),
+          android: params.android,
+          ios: params.ios,
+        ),
+      );
+    } catch (_) {}
+  }
+
   Future<void> cancelOutgoing(int callId) async {
     _outgoing = null;
     _active = null;
+    outgoingRinging = false;
+    _outgoingParams = null;
     notifyListeners();
     await _endCallKit(callId);
     try {
@@ -728,6 +777,14 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         _outgoing = call;
         _active = call;
         _incoming = null;
+      } else if (status == 'ringing') {
+        if (_outgoing != null && _asInt(_outgoing!['call_id']) == callId) {
+          _outgoing = call;
+          if (call['delivered_at'] != null && !outgoingRinging) {
+            outgoingRinging = true;
+            _updateOutgoingNotification();
+          }
+        }
       } else if (status == 'ended' ||
           status == 'missed' ||
           status == 'canceled' ||
