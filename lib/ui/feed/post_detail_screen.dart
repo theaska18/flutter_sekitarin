@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_avatar.dart';
 
@@ -327,14 +328,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     borderRadius: BorderRadius.circular(12),
                     child: AspectRatio(
                       aspectRatio: 4 / 3,
-                      child: Image.network(
-                        AppConfig.absoluteUrl('${media.first['url'] ?? ''}'),
+                      child: AppNetworkImage(
+                        url: AppConfig.absoluteUrl(
+                            '${media.first['url'] ?? ''}'),
                         headers: headers,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: Colors.black12,
-                          child: const Center(child: Icon(Icons.broken_image)),
-                        ),
+                        lowQuality: true,
+                        thumbnailWidth: 900,
                       ),
                     ),
                   ),

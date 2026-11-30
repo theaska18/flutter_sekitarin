@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config.dart';
+import 'app_network_image.dart';
 
 class AccountAvatar extends StatelessWidget {
   const AccountAvatar({
@@ -39,13 +40,15 @@ class AccountAvatar extends StatelessWidget {
         ? null
         : <String, String>{'Authorization': 'Bearer $token'};
     return ClipOval(
-      child: Image.network(
-        AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+      child: AppNetworkImage(
+        url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
         headers: headers,
         width: radius * 2,
         height: radius * 2,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallback,
+        lowQuality: true,
+        thumbnailWidth: (radius * 2).round(),
+        errorWidget: fallback,
       ),
     );
   }

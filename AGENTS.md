@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.97+113 | Added `AppNetworkImage` (loading progress + error placeholder) and applied it everywhere, including avatars (lowest-quality `cacheWidth`), feed/profile/chat thumbnails; full-resolution only in the photo viewer. |
 | 2026-11-30 | 0.12.96+112 | Tablet/landscape feed uses `MasonryGridView` with 12 px side padding: variable-height cards pack without empty gaps at new rows; feed images decode at 720 px with `FilterQuality.low` and a progress placeholder, while the photo viewer loads the full-resolution image with its own progress indicator. |
 | 2026-11-30 | 0.12.95+111 | Chat sticky date headers no longer show two dates at once: only the chip has an opaque backing (scaffold colour) that covers the previous pinned chip, while the rest of the header stays transparent. |
 | 2026-11-30 | 0.12.94+110 | Tablet feed grid fills the full content width (no side padding and no 1240 dp clamp), so the last column touches the right edge. |
@@ -252,9 +253,16 @@ the manifest and downloads/installs the APK.
     so the comment is highlighted/scrolled into view.
   - Titles/body are capped by the notifier (150/500 chars). Keep the sentence
     as the title; use a short excerpt (post caption/comment body) as body.
+- **Images:** always use `AppNetworkImage` (`lib/ui/widgets/app_network_image.dart`)
+  so every image shows a loading progress indicator and an error placeholder.
+  Profile photos/avatars must use the **lowest quality** (`lowQuality: true`,
+  `thumbnailWidth` = avatar diameter in logical pixels); feed/profile grids and
+  chat thumbnails also use `lowQuality` with a small `thumbnailWidth`. Only the
+  full-screen viewer loads the original resolution.
 - **Photo viewer:** use `showPhotoViewer` (`lib/ui/widgets/photo_viewer.dart`)
   for every in-app photo preview: black backdrop, pinch zoom 0.5×–4×, close
-  button, and no extra action buttons inside the viewer.
+  button, and no extra action buttons inside the viewer. It loads the
+  full-resolution image with a progress indicator.
 - **Profile edit:** show the Edit button only for the personal account. Business
   accounts change name/photo/location from the business settings screen, not
   from the Profile edit sheet.

@@ -8,6 +8,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_network_image.dart';
 import '../widgets/photo_viewer.dart';
 import 'comments_sheet.dart';
 import 'create_post_screen.dart';
@@ -561,37 +562,12 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
                   url: AppConfig.absoluteUrl(url),
                   headers: widget.headers,
                 ),
-                child: Image.network(
-                  AppConfig.absoluteUrl(url),
+                child: AppNetworkImage(
+                  url: AppConfig.absoluteUrl(url),
                   headers: widget.headers,
                   fit: BoxFit.cover,
-                  // Decode a smaller image for the feed; the viewer loads the
-                  // full-resolution original.
-                  cacheWidth: 720,
-                  filterQuality: FilterQuality.low,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return Container(
-                      color: Colors.black12,
-                      child: Center(
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            value: progress.expectedTotalBytes != null
-                                ? progress.cumulativeBytesLoaded /
-                                    progress.expectedTotalBytes!
-                                : null,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  errorBuilder: (_, __, ___) => Container(
-                    color: Colors.black12,
-                    child: const Center(child: Icon(Icons.broken_image)),
-                  ),
+                  lowQuality: true,
+                  thumbnailWidth: 720,
                 ),
               );
             },

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_network_image.dart';
+
 /// Standard in-app photo viewer: black backdrop, pinch-to-zoom (0.5x–4x),
 /// a close button, and no extra actions. Use this for every photo preview so
 /// the interaction is identical across the app.
@@ -25,28 +27,11 @@ Future<void> showPhotoViewer(
                 child: InteractiveViewer(
                   minScale: 0.5,
                   maxScale: 4,
-                  child: Image.network(
-                    url,
+                  child: AppNetworkImage(
+                    url: url,
                     headers: headers,
                     fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                    loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
-                      return Center(
-                        child: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            value: progress.expectedTotalBytes != null
-                                ? progress.cumulativeBytesLoaded /
-                                    progress.expectedTotalBytes!
-                                : null,
-                          ),
-                        ),
-                      );
-                    },
-                    errorBuilder: (_, __, ___) => const Center(
+                    errorWidget: const Center(
                       child: Text(
                         'Foto tidak dapat dimuat.',
                         style: TextStyle(color: Colors.white70),

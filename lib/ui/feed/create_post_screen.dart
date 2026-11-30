@@ -134,6 +134,25 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             width: 100,
                             height: 110,
                             fit: BoxFit.cover,
+                            frameBuilder: (context, child, frame, sync) {
+                              if (sync || frame != null) return child;
+                              return const SizedBox(
+                                width: 100,
+                                height: 110,
+                                child: ColoredBox(
+                                  color: Colors.black12,
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                         Positioned(

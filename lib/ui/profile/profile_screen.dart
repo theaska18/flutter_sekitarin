@@ -8,6 +8,7 @@ import '../feed/post_detail_screen.dart';
 import '../orders/orders_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_network_image.dart';
 import '../widgets/photo_viewer.dart';
 import 'business_location_screen.dart';
 import 'edit_profile_screen.dart';
@@ -419,15 +420,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: first is Map
-                                ? Image.network(
-                                    AppConfig.absoluteUrl(
+                                ? AppNetworkImage(
+                                    url: AppConfig.absoluteUrl(
                                         '${first['url'] ?? ''}'),
                                     headers: headers,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
+                                    lowQuality: true,
+                                    thumbnailWidth: 240,
+                                    errorWidget: const ColoredBox(
                                       color: Colors.black12,
-                                      child:
-                                          const Icon(Icons.image_not_supported),
+                                      child: Icon(Icons.image_not_supported),
                                     ),
                                   )
                                 : Container(

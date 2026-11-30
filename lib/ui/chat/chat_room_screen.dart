@@ -19,6 +19,7 @@ import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
 import '../common.dart';
+import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
@@ -1643,12 +1644,17 @@ class _MessageBubble extends StatelessWidget {
     } else if (type == 'image' && mediaId != null) {
       content = ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+        child: AppNetworkImage(
+          url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
           headers: headers,
           width: 220,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Text('Gambar tidak tersedia'),
+          lowQuality: true,
+          thumbnailWidth: 480,
+          errorWidget: const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text('Gambar tidak tersedia'),
+          ),
         ),
       );
     } else if (type == 'file' && mediaId is int) {

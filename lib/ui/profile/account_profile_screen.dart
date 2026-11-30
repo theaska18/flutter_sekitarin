@@ -7,6 +7,7 @@ import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/app_network_image.dart';
 
 /// Read-only profile for another account. Mirrors the post grid on the
 /// owner's Profile tab and is used from posts and comments.
@@ -257,13 +258,16 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: first is Map
-                          ? Image.network(
-                              AppConfig.absoluteUrl('${first['url'] ?? ''}'),
+                          ? AppNetworkImage(
+                              url: AppConfig.absoluteUrl(
+                                  '${first['url'] ?? ''}'),
                               headers: headers,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
+                              lowQuality: true,
+                              thumbnailWidth: 240,
+                              errorWidget: const ColoredBox(
                                 color: Colors.black12,
-                                child: const Icon(Icons.image_not_supported),
+                                child: Icon(Icons.image_not_supported),
                               ),
                             )
                           : Container(
