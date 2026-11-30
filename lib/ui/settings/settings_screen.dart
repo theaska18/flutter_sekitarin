@@ -198,8 +198,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Keluar?'),
-        content: const Text('Sesi di perangkat ini akan dicabut.'),
+        title: const Text('Keluar dari akun ini?'),
+        content: const Text(
+          'Akun tetap tersimpan di daftar masuk perangkat ini, jadi bisa '
+          'masuk lagi tanpa password.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -214,7 +217,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed == true && mounted) {
       await context.read<AuthStore>().logout();
-      await SystemNavigator.pop();
     }
   }
 

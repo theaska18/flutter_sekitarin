@@ -12,6 +12,7 @@ class TokenStore {
   static const _refreshKey = 'sekitar_refresh_token';
   static const _accountKey = 'sekitar_active_account';
   static const _deviceKey = 'sekitar_device_uuid';
+  static const _sessionsKey = 'sekitar_saved_sessions';
 
   static Future<TokenStore> create() async {
     final prefs = await SharedPreferences.getInstance();
@@ -55,6 +56,11 @@ class TokenStore {
     _prefs.setString(_deviceKey, generated);
     return generated;
   }
+
+  Future<String?> readSavedSessions() => _secure.read(key: _sessionsKey);
+
+  Future<void> writeSavedSessions(String json) =>
+      _secure.write(key: _sessionsKey, value: json);
 
   Future<void> clear() async {
     await _secure.delete(key: _accessKey);

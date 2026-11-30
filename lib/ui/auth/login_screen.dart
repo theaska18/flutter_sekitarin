@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
+import '../widgets/account_avatar.dart';
 import '../widgets/sekitarin_logo.dart';
 import 'register_screen.dart';
 
@@ -20,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _busy = false;
   bool _showPassword = false;
   String? _error;
+  int? _busyUserId;
 
   @override
   void dispose() {
@@ -43,9 +45,53 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _switchTo(Map<String, dynamic> entry) async {
+    final userId = entry['user_id'];
+    final id = userId is int ? userId : int.tryParse('$userId');
+    if (id == null) return;
+    setState(() {
+      _busyUserId = id;
+      _error = null;
+    });
+    final ok = await context.read<AuthStore>().switchTo(id);
+    if (!mounted) return;
+    setState(() {
+      _busyUserId = null;
+      if (!ok) _error = context.read<AuthStore>().lastError;
+    });
+  }
+
+  Future<void> _deleteSaved(Map<String, dynamic> entry) async {
+    final name = '${entry['display_name'] ?? entry['email'] ?? 'Akun'}';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus akun tersimpan?'),
+        content: Text('$name akan dihapus dari daftar masuk perangkat ini.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final userId = entry['user_id'];
+    final id = userId is int ? userId : int.tryParse('$userId');
+    if (id == null) return;
+    await context.read<AuthStore>().forgetSession(id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final auth = context.watch<AuthStore>();
+    final saved = auth.savedSessions;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -69,6 +115,47 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    if (saved.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Masuk dengan akun tersimpan',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      for (final entry in saved) ...[
+                        _SavedAccountTile(
+                          entry: entry,
+                          busy: _busyUserId ==
+                              (entry['user_id'] is int
+                                  ? entry['user_id'] as int
+                                  : int.tryParse('${entry['user_id']}')),
+                          onTap: () => _switchTo(entry),
+                          onDelete: () => _deleteSaved(entry),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              'atau masuk dengan akun lain',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 28),
                     TextFormField(
                       controller: _email,
@@ -144,6 +231,84 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SavedAccountTile extends StatelessWidget {
+  const _SavedAccountTile({
+    required this.entry,
+    required this.busy,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  final Map<String, dynamic> entry;
+  final bool busy;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = '${entry['display_name'] ?? entry['email'] ?? 'Akun'}';
+    final email = '${entry['email'] ?? ''}';
+    final account = <String, dynamic>{
+      'avatar_media_id': entry['avatar_media_id'],
+      'type_code': 'personal',
+    };
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: busy ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              AccountAvatar(account: account, radius: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (email.isNotEmpty)
+                      Text(
+                        email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (busy)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else ...[
+                IconButton(
+                  tooltip: 'Hapus akun',
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ],
           ),
         ),
       ),

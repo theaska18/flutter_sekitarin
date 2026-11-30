@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,11 @@ class AuthStore extends ChangeNotifier {
   final ApiClient api;
   final TokenStore store;
   final WsClient ws;
+
+  /// Accounts saved on this device (multi-user sign-in list).
+  List<Map<String, dynamic>> savedSessions = <Map<String, dynamic>>[];
+  String? _loginKey;
+  int? _deviceId;
 
   Map<String, dynamic>? user;
   List<Map<String, dynamic>> accounts = <Map<String, dynamic>>[];
@@ -56,8 +62,23 @@ class AuthStore extends ChangeNotifier {
 
   void _onWsEvent(Map<String, dynamic> event) {
     final name = '${event['event']}';
+    if (name == 'auth.revoked') {
+      final payload = event['payload'];
+      final other = payload is Map ? payload['device_id'] : null;
+      final mine = _deviceId;
+      if (mine != null && other != null && '$other' != '$mine') {
+        lastError = 'Akun ini dipakai masuk di perangkat lain.';
+        unawaited(_remoteSignOut());
+      }
+      return;
+    }
     if (name != 'message.created' && name != 'notification.created') return;
     _scheduleBadgeRefresh();
+  }
+
+  Future<void> _remoteSignOut() async {
+    await _clearSession();
+    notifyListeners();
   }
 
   void _scheduleBadgeRefresh() {
@@ -162,6 +183,7 @@ class AuthStore extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
+      await _loadSavedSessions();
       _accessToken = await store.readAccessToken();
       _refreshToken = await store.readRefreshToken();
       activeAccountId = store.activeAccountId;
@@ -261,22 +283,83 @@ class AuthStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// "Keluar" only leaves the account on this device; it stays in the
+  /// sign-in list so it can be entered again without a password.
   Future<void> logout() async {
     try {
       await api.delete('me/push-token');
-    } catch (_) {
-      // Token cleanup is best-effort.
-    }
+    } catch (_) {}
     try {
       await api.post('auth/logout');
-    } catch (_) {
-      // Local logout still proceeds.
-    }
+    } catch (_) {}
     await _clearSession();
     notifyListeners();
   }
 
-  Future<void> _applySession(Map<String, dynamic> data) async {
+  Future<bool> switchTo(int userId) async {
+    final entry = savedSessions.firstWhere(
+      (item) => '${item['user_id']}' == '$userId',
+      orElse: () => <String, dynamic>{},
+    );
+    final key = '${entry['login_key'] ?? ''}';
+    if (key.isEmpty) {
+      lastError = 'Akun ini perlu masuk dengan password sekali lagi.';
+      notifyListeners();
+      return false;
+    }
+    loading = true;
+    lastError = null;
+    notifyListeners();
+    try {
+      final data = await api.post('auth/switch', {
+        'login_key': key,
+        'device': await _devicePayload(),
+      });
+      _loginKey = key;
+      await _applySession(
+        Map<String, dynamic>.from(data as Map),
+        keepLoginKey: key,
+      );
+      return true;
+    } on ApiException catch (error) {
+      lastError = error.message;
+      if (error.statusCode == 401) {
+        await forgetSession(userId, notifyServer: false);
+      }
+      return false;
+    } catch (_) {
+      lastError = 'Tidak dapat terhubung ke server.';
+      return false;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> forgetSession(int userId, {bool notifyServer = true}) async {
+    final entry = savedSessions.firstWhere(
+      (item) => '${item['user_id']}' == '$userId',
+      orElse: () => <String, dynamic>{},
+    );
+    savedSessions.removeWhere((item) => '${item['user_id']}' == '$userId');
+    await _saveSavedSessions();
+    final key = '${entry['login_key'] ?? ''}';
+    if (notifyServer && key.isNotEmpty) {
+      try {
+        await api.post('auth/forget-device', {'login_key': key});
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  Future<void> _applySession(
+    Map<String, dynamic> data, {
+    String? keepLoginKey,
+  }) async {
+    _loginKey = '${data['login_key'] ?? keepLoginKey ?? _loginKey ?? ''}';
+    if (_loginKey!.isEmpty) _loginKey = null;
+    final deviceId = data['device_id'];
+    _deviceId = deviceId is int ? deviceId : int.tryParse('$deviceId');
     _accessToken = '${data['access_token'] ?? ''}';
     _refreshToken = '${data['refresh_token'] ?? ''}';
     api.accessToken = _accessToken;
@@ -297,8 +380,53 @@ class AuthStore extends ChangeNotifier {
     _lastRefreshAt = DateTime.now();
     ws.connect(_accessToken ?? '');
     await _loadMe();
+    await _upsertSavedSession();
     _startRealtimeTracking();
     await _registerPushToken();
+  }
+
+  Future<void> _loadSavedSessions() async {
+    final raw = await store.readSavedSessions();
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        savedSessions = decoded
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveSavedSessions() async {
+    try {
+      await store.writeSavedSessions(jsonEncode(savedSessions));
+    } catch (_) {}
+  }
+
+  Future<void> _upsertSavedSession() async {
+    final current = user;
+    if (current == null) return;
+    final personal = accounts.firstWhere(
+      (account) => account['type_code'] == 'personal',
+      orElse: () => accounts.isNotEmpty ? accounts.first : <String, dynamic>{},
+    );
+    savedSessions.removeWhere(
+      (item) => '${item['user_id']}' == '${current['user_id']}',
+    );
+    savedSessions.insert(0, {
+      'user_id': current['user_id'],
+      'email': current['email'],
+      'display_name': current['display_name'],
+      'handle': personal['handle'],
+      'avatar_media_id': personal['avatar_media_id'],
+      'login_key': _loginKey,
+      'device_id': _deviceId,
+      'active_account_id': activeAccountId,
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+    await _saveSavedSessions();
   }
 
   Future<void> _loadMe() async {
@@ -444,6 +572,8 @@ class AuthStore extends ChangeNotifier {
     ChatDrafts.clearAll();
     _accessToken = null;
     _refreshToken = null;
+    _loginKey = null;
+    _deviceId = null;
     api.accessToken = null;
     api.activeAccountId = null;
     user = null;
