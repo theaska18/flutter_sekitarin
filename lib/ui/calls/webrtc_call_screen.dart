@@ -177,14 +177,13 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       onFailed: (message) {
         if (!mounted) return;
         setState(() => _error = message);
-        // Leave the call screen shortly after a fatal signalling failure.
-        Future.delayed(const Duration(milliseconds: 5000), () async {
-          if (!mounted || _closing || !_connected) return;
-          final reason = _client.error;
-          if (reason == null) return;
+        // Leave the call screen shortly after a fatal failure (cannot connect
+        // or the signalling socket died mid-call, which freezes all media).
+        Future.delayed(const Duration(milliseconds: 6000), () async {
+          if (!mounted || _closing || _client.error == null) return;
           _closing = true;
           await _client.hangUp();
-          if (mounted) Navigator.of(context).pop(false);
+          if (mounted) Navigator.of(context).pop(_connected);
         });
       },
     );
