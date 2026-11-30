@@ -323,8 +323,8 @@ class JitsiSdpHelper {
             final desc = e.findElements('description').firstOrNull;
             return desc?.getAttribute('media') == 'audio';
           }, orElse: () => contents.first);
-          await _createAudioMediaSectionWithSsrc(
-              sdpBuffer, audioContent, mediaIndex, participantId, audioStream);
+          await _createAudioMediaSectionWithSsrc(sdpBuffer, audioContent,
+              mediaIndex, participantId, audioStream, mediaIndex == 0);
           mediaIndex++;
         }
         bool isFirst = true;
@@ -369,7 +369,7 @@ class JitsiSdpHelper {
           mediaIndex = 0;
           if (audioContent != null) {
             await _createAudioMediaSectionWithSsrc(
-                sdpBuffer, audioContent, mediaIndex, 'jvb', const []);
+                sdpBuffer, audioContent, mediaIndex, 'jvb', const [], true);
             mediaIndex++;
           }
           if (videoContent != null) {
@@ -392,7 +392,8 @@ class JitsiSdpHelper {
       XmlElement content,
       int mid,
       String participantId,
-      List<Map<String, dynamic>> audioStreams) async {
+      List<Map<String, dynamic>> audioStreams,
+      bool isFirst) async {
     final description = content.findElements('description').firstOrNull;
     if (description == null) return;
     final payloadIds = description
@@ -403,7 +404,7 @@ class JitsiSdpHelper {
     sdpBuffer.writeln('m=audio 9 UDP/TLS/RTP/SAVPF $payloadIds');
     sdpBuffer.writeln('c=IN IP4 0.0.0.0');
     sdpBuffer.writeln('a=mid:$mid');
-    if (participantId == 'jvb') {
+    if (participantId == 'jvb' || isFirst) {
       sdpBuffer.writeln('a=sendrecv');
     } else
       sdpBuffer.writeln('a=sendonly');
@@ -510,7 +511,7 @@ class JitsiSdpHelper {
     }
     final transport = content.findElements('transport').firstOrNull;
     if (transport != null) await addTransportToSdp(transport, sdpBuffer);
-    if (participantId == 'jvb')
+    if (participantId == 'jvb' || isFirst)
       sdpBuffer.writeln('a=sendrecv');
     else
       sdpBuffer.writeln('a=sendonly');
@@ -888,10 +889,6 @@ class JitsiSdpHelper {
             sdp, responderJid.split('-')[0], mediaType, false, index);
         final ssrcContent = await convertSsrcToXml(
             sdp, responderJid.split('-')[0], mediaType, true, index);
-        // A recvonly video m-line has no local SSRC: JVB is sending the video
-        // to this client. It still must be present in the Jingle answer, or
-        // Jicofo accepts audio only and never forwards video.
-        if (ssrcXml.isEmpty && mediaType != 'video') return '';
         final mediaTransportIndex =
             int.tryParse(mediaInfo['transportIndex'] ?? '') ?? index;
         final transport = mediaTransportIndex < mediaTransports.length

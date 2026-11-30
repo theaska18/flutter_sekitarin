@@ -390,7 +390,8 @@ class JitsiCallClient implements JitsiSessionView {
         _setStage('Menunggu media dari server');
         return;
       }
-      if (from.contains('focus') || from.startsWith(focusJid)) {
+      if (from.contains('focus') ||
+          (focusJid.isNotEmpty && from.startsWith(focusJid))) {
         if (!participants.any((p) => p.jid == from)) {
           participants.add(JitsiParticipant(jid: from, nickName: 'focus'));
           _notify();
@@ -610,7 +611,8 @@ class JitsiCallClient implements JitsiSessionView {
         _send(
             '<iq id="$iqId" to="$from" type="result" xmlns="jabber:client"/>');
       }
-      if (!from.contains('focus') && !from.startsWith(focusJid)) return;
+      if (!from.contains('focus') &&
+          !(focusJid.isNotEmpty && from.startsWith(focusJid))) return;
       final jingle = doc.findAllElements('jingle').firstOrNull;
       final sid = jingle?.getAttribute('sid');
       if (sid == null) return;

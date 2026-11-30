@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.99+115 | Fix voice/video calls that connect but carry no media: the synthesized Jingle offer now marks the first audio and video m-line `sendrecv`, so the WebRTC answer includes local SSRCs and the session-accept keeps both audio and video instead of dropping audio; Jicofo's `focusjid` attribute is parsed so peer presence and video source requests are no longer swallowed as focus. iOS adds the microphone usage description plus audio/VoIP background modes. |
 | 2026-11-30 | 0.12.98+114 | Chat date separators are no longer pinned: each day shows a single rounded date chip that scrolls with the conversation, so old dates never stack or leave a white header panel. |
 | 2026-11-30 | 0.12.97+113 | Added `AppNetworkImage` (loading progress + error placeholder) and applied it everywhere, including avatars (lowest-quality `cacheWidth`), feed/profile/chat thumbnails; full-resolution only in the photo viewer. |
 | 2026-11-30 | 0.12.96+112 | Tablet/landscape feed uses `MasonryGridView` with 12 px side padding: variable-height cards pack without empty gaps at new rows; feed images decode at 720 px with `FilterQuality.low` and a progress placeholder, while the photo viewer loads the full-resolution image with its own progress indicator. |

@@ -43,7 +43,10 @@ ConferenceResponseInfo parseConferenceResponse(String msg) {
     r'''<conference\b[^>]*\bready\s*=\s*["']([^"']+)["']''',
   ).firstMatch(msg);
   final focusMatch = RegExp(r'<focusjid>([^<]+)</focusjid>').firstMatch(msg);
-  final focusJid = focusMatch?.group(1)?.trim();
+  final focusAttrMatch =
+      RegExp(r'''\bfocusjid\s*=\s*["']([^"']+)["']''').firstMatch(msg);
+  final focusJid =
+      focusMatch?.group(1)?.trim() ?? focusAttrMatch?.group(1)?.trim();
   return ConferenceResponseInfo(
     ready: readyMatch == null
         ? null
