@@ -7,7 +7,10 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../services/call_service.dart';
 import '../../services/jitsi/jitsi_call_client.dart';
+import '../../services/call_session.dart';
 import '../../services/pip_service.dart';
+import '../../services/proximity_service.dart';
+import '../widgets/fit_video_view.dart';
 
 /// Custom in-call screen backed by flutter_webrtc + Jitsi XMPP signaling.
 ///
@@ -100,7 +103,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     ('love', '💖'),
   ];
 
-  late final JitsiCallClient _client;
+  final CallSession _session = CallSession.instance;
+  JitsiCallClient get _client => _session.client!;
   bool _connected = false;
   bool _closing = false;
   String? _error;
@@ -138,55 +142,19 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   @override
   void initState() {
     super.initState();
-    _cameraOff = !widget.video;
-    _client = JitsiCallClient(
-      serverUrl: widget.serverUrl,
-      host: widget.host,
-      xmppDomain: widget.xmppDomain,
-      room: widget.room,
-      token: widget.token,
-      displayName: widget.displayName,
-      startWithVideo: widget.video,
-      onDebug: widget.onDebug,
-      onReaction: _onReaction,
-      onUpdate: () {
-        if (!mounted) return;
-        setState(() {
-          _connected = _client.connected;
-          _error = _client.error;
-          _muted = _client.audioMuted;
-          _cameraOff = _client.videoMuted;
-          _speaker = _client.speakerOn;
-        });
-      },
-      onConnected: () {
-        if (!mounted) return;
-        setState(() {
-          _connected = true;
-          _error = null;
-        });
-        unawaited(PipService.setAutoEnter(true));
-        _startHideTimer();
-        widget.onConnected?.call();
-      },
-      onEnded: () {
-        if (!mounted || _closing) return;
-        _closing = true;
-        Navigator.of(context).pop(true);
-      },
-      onFailed: (message) {
-        if (!mounted) return;
-        setState(() => _error = message);
-        // Leave the call screen shortly after a fatal failure (cannot connect
-        // or the signalling socket died mid-call, which freezes all media).
-        Future.delayed(const Duration(milliseconds: 6000), () async {
-          if (!mounted || _closing || _client.error == null) return;
-          _closing = true;
-          await _client.hangUp();
-          if (mounted) Navigator.of(context).pop(_connected);
-        });
-      },
-    );
+    if (_session.client == null) {
+      _session.ensure(_args(), onDebug: widget.onDebug);
+    } else {
+      _session.client!.onDebug = widget.onDebug;
+    }
+    _client.onReaction = _onReaction;
+    _session.addListener(_onSessionUpdate);
+    _session.endedTick.addListener(_onSessionEnded);
+    _connected = _client.connected;
+    _muted = _client.audioMuted;
+    _cameraOff = _client.videoMuted;
+    _speaker = _client.speakerOn;
+    _error = _client.error;
     CallService.instance.endSignal.addListener(_onRemoteEnd);
     CallService.instance.markCallScreenVisible(widget.callId);
     PipService.isSupported().then((value) {
@@ -196,8 +164,56 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       'call-screen-visible',
       'video=${widget.video};pip=$_pipSupported',
     );
-    _client.connect();
     _startHideTimer();
+  }
+
+  CallArgs _args() => CallArgs(
+        serverUrl: widget.serverUrl,
+        host: widget.host,
+        xmppDomain: widget.xmppDomain,
+        room: widget.room,
+        token: widget.token,
+        displayName: widget.displayName,
+        title: widget.title,
+        video: widget.video,
+        callId: widget.callId,
+      );
+
+  void _onSessionUpdate() {
+    if (!mounted || _session.client == null) return;
+    final wasConnected = _connected;
+    setState(() {
+      _connected = _client.connected;
+      _error = _client.error;
+      _muted = _client.audioMuted;
+      _cameraOff = _client.videoMuted;
+      _speaker = _client.speakerOn;
+    });
+    if (!wasConnected && _connected) {
+      unawaited(PipService.setAutoEnter(true));
+      if (!widget.video) unawaited(_syncProximity());
+      _startHideTimer();
+      widget.onConnected?.call();
+    }
+    if (_client.error != null && !_closing) {
+      _scheduleFailureClose();
+    }
+  }
+
+  void _scheduleFailureClose() {
+    if (_closing) return;
+    Future.delayed(const Duration(milliseconds: 6000), () async {
+      if (!mounted || _closing) return;
+      if (_session.client?.error == null) return;
+      _closing = true;
+      await _session.end();
+    });
+  }
+
+  void _onSessionEnded() {
+    if (!mounted || _closing) return;
+    _closing = true;
+    Navigator.of(context).pop(CallScreenClose.ended);
   }
 
   @override
@@ -215,8 +231,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     if (CallService.instance.endSignal.value != widget.callId) return;
     CallService.instance.endSignal.value = null;
     _closing = true;
-    _client.hangUp();
-    Navigator.of(context).pop(true);
+    unawaited(_session.end());
   }
 
   @override
@@ -228,9 +243,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _endOverlay?.remove();
     _endOverlay = null;
     unawaited(PipService.setAutoEnter(false));
+    unawaited(ProximityService.setEnabled(false));
     CallService.instance.endSignal.removeListener(_onRemoteEnd);
     CallService.instance.markCallScreenClosed(widget.callId);
-    _client.hangUp();
+    _session.removeListener(_onSessionUpdate);
+    _session.endedTick.removeListener(_onSessionEnded);
+    if (!_session.minimized && _session.client != null) {
+      unawaited(_session.end());
+    }
     super.dispose();
   }
 
@@ -238,64 +258,33 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
 
   Future<void> _hangUp() async {
     if (_closing) return;
-    _closing = true;
-    await _client.hangUp();
-    if (mounted) Navigator.of(context).pop(_connected);
+    await _session.end();
   }
 
-  /// Back button / minimise button: shrink into the Android mini call window
-  /// when possible, otherwise ask before closing the screen.
-  Future<void> _minimizeOrClose() async {
-    if (_pipSupported && _connected) {
-      final media = MediaQuery.of(context);
-      final ok = await PipService.enter(
-          landscape: media.size.width > media.size.height);
-      if (ok) {
-        if (mounted) {
-          setState(() => _controlsVisible = false);
-        }
-        return;
-      }
-    }
-    await _confirmClose();
-  }
-
-  Future<void> _confirmClose() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surfaceHigh,
-        title: const Text(
-          'Tutup panggilan?',
-          style: TextStyle(color: Colors.white, fontSize: 16),
-        ),
-        content: const Text(
-          'Panggilan tetap berjalan. Pilih "Akhiri" pada menu merah untuk '
-          'menutup panggilan.',
-          style: TextStyle(color: Colors.white70, fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Tutup layar'),
-          ),
-        ],
-      ),
-    );
-    if (result == true) {
+  /// Back / chevron: keep the call running in the floating mini window and
+  /// return to the page the user came from (chat, feed, ...).
+  void _minimizeCall() {
+    if (_closing) return;
+    if (_session.client == null) {
       _closing = true;
-      await _client.hangUp();
-      if (mounted) Navigator.of(context).pop(_connected);
+      Navigator.of(context).pop(CallScreenClose.ended);
+      return;
     }
+    _closing = true;
+    _session.minimize(context);
+    Navigator.of(context).pop(CallScreenClose.minimized);
   }
 
   void _showControls() {
     if (!_controlsVisible && mounted) {
-      setState(() => _controlsVisible = true);
+      setState(() {
+        _controlsVisible = true;
+        _pipPosition = _pipOffsetFor(
+          top: _pipTop,
+          right: _pipRight,
+          controlsVisible: true,
+        );
+      });
     }
     _startHideTimer();
   }
@@ -352,6 +341,17 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     await _client.toggleSpeaker();
     if (!mounted) return;
     setState(() => _speaker = _client.speakerOn);
+    await _syncProximity();
+  }
+
+  /// Voice calls use the earpiece, so the proximity sensor turns the screen
+  /// off while the phone is held to the ear. Speaker/video keeps it on.
+  Future<void> _syncProximity() async {
+    if (widget.video) {
+      await ProximityService.setEnabled(false);
+      return;
+    }
+    await ProximityService.setEnabled(_connected && !_speaker);
   }
 
   void _toggleSwap() {
@@ -405,7 +405,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   Size get _pipSize {
     final media = MediaQuery.of(context);
     final portrait = media.size.height >= media.size.width;
-    return portrait ? const Size(108, 148) : const Size(142, 100);
+    final big = _controlsVisible;
+    if (portrait) {
+      return big ? const Size(126, 172) : const Size(96, 132);
+    }
+    return big ? const Size(168, 118) : const Size(128, 88);
   }
 
   Offset _pipOffsetFor({
@@ -480,10 +484,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_session.client == null) return const SizedBox.shrink();
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _minimizeOrClose();
+        if (!didPop) _minimizeCall();
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -739,20 +744,21 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             ],
           ),
         ),
-        Positioned(
-          right: 12,
-          bottom: _dockOffset(context) + 12,
-          child: _pipTile(
-            key: const ValueKey('voice-pip'),
-            size: _pipSize,
-            renderer: _client.localRenderer,
-            name: 'Anda',
-            videoMuted: _cameraOff,
-            audioMuted: _muted,
-            isSelf: true,
-            showFlip: _controlsVisible,
+        if (!_cameraOff)
+          Positioned(
+            right: 12,
+            bottom: _dockOffset(context) + 12,
+            child: _pipTile(
+              key: const ValueKey('voice-pip'),
+              size: _pipSize,
+              renderer: _client.localRenderer,
+              name: 'Anda',
+              videoMuted: false,
+              audioMuted: _muted,
+              isSelf: true,
+              showFlip: _controlsVisible,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -792,67 +798,70 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   ),
           ),
         ),
-        AnimatedPositioned(
-          duration:
-              _pipDragging ? Duration.zero : const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          left: _pipPosition.dx,
-          top: _pipPosition.dy,
-          child: GestureDetector(
-            onPanStart: (_) {
-              _showControls();
-              setState(() => _pipDragging = true);
-            },
-            onPanUpdate: (details) {
-              _showControls();
-              setState(() {
-                _pipPosition = _clampPip(_pipPosition + details.delta);
-              });
-            },
-            onPanEnd: (_) {
-              final media = MediaQuery.of(context);
-              final size = _pipSize;
-              final center = Offset(
-                _pipPosition.dx + size.width / 2,
-                _pipPosition.dy + size.height / 2,
-              );
-              final top = center.dy < media.size.height / 2;
-              final right = center.dx >= media.size.width / 2;
-              setState(() {
-                _pipDragging = false;
-                _pipTop = top;
-                _pipRight = right;
-                _pipPosition = _pipOffsetFor(
-                  top: top,
-                  right: right,
-                  controlsVisible: _controlsVisible,
+        if (!(mainIsLocal ? remote.videoMuted : _cameraOff))
+          AnimatedPositioned(
+            duration: _pipDragging
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            left: _pipPosition.dx,
+            top: _pipPosition.dy,
+            child: GestureDetector(
+              onPanStart: (_) {
+                _showControls();
+                setState(() => _pipDragging = true);
+              },
+              onPanUpdate: (details) {
+                _showControls();
+                setState(() {
+                  _pipPosition = _clampPip(_pipPosition + details.delta);
+                });
+              },
+              onPanEnd: (_) {
+                final media = MediaQuery.of(context);
+                final size = _pipSize;
+                final center = Offset(
+                  _pipPosition.dx + size.width / 2,
+                  _pipPosition.dy + size.height / 2,
                 );
-              });
-              _startHideTimer();
-            },
-            onDoubleTap: _toggleSwap,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 1.08, end: 1).animate(animation),
-                  child: child,
+                final top = center.dy < media.size.height / 2;
+                final right = center.dx >= media.size.width / 2;
+                setState(() {
+                  _pipDragging = false;
+                  _pipTop = top;
+                  _pipRight = right;
+                  _pipPosition = _pipOffsetFor(
+                    top: top,
+                    right: right,
+                    controlsVisible: _controlsVisible,
+                  );
+                });
+                _startHideTimer();
+              },
+              onDoubleTap: _toggleSwap,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale:
+                        Tween<double>(begin: 1.08, end: 1).animate(animation),
+                    child: child,
+                  ),
                 ),
-              ),
-              child: _pipTile(
-                key: ValueKey('pip-$mainIsLocal'),
-                size: _pipSize,
-                renderer: pipRenderer,
-                name: mainIsLocal ? remote.name : 'Anda',
-                videoMuted: mainIsLocal ? remote.videoMuted : _cameraOff,
-                audioMuted: mainIsLocal ? remote.audioMuted : _muted,
-                isSelf: !mainIsLocal,
-                showFlip: !mainIsLocal && _controlsVisible,
+                child: _pipTile(
+                  key: ValueKey('pip-$mainIsLocal'),
+                  size: _pipSize,
+                  renderer: pipRenderer,
+                  name: mainIsLocal ? remote.name : 'Anda',
+                  videoMuted: mainIsLocal ? remote.videoMuted : _cameraOff,
+                  audioMuted: mainIsLocal ? remote.audioMuted : _muted,
+                  isSelf: !mainIsLocal,
+                  showFlip: !mainIsLocal && _controlsVisible,
+                ),
               ),
             ),
           ),
-        ),
         Positioned(
           left: 16,
           right: 16,
@@ -1035,11 +1044,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             children: [
               if (showVideo)
                 RepaintBoundary(
-                  child: RTCVideoView(
-                    renderer,
-                    objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                    mirror: isSelf,
-                  ),
+                  child: FitVideoView(renderer: renderer, mirror: isSelf),
                 )
               else
                 Center(child: _initialsAvatar(_initials(name), 34)),
@@ -1080,11 +1085,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           children: [
             if (showVideo)
               RepaintBoundary(
-                child: RTCVideoView(
-                  renderer,
-                  objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                  mirror: isSelf,
-                ),
+                child: FitVideoView(renderer: renderer, mirror: isSelf),
               )
             else
               Center(child: _initialsAvatar(_initials(name), 48)),
@@ -1260,8 +1261,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               children: [
                 _topIconButton(
                   icon: Icons.keyboard_arrow_down,
-                  tooltip: _pipSupported ? 'Perkecil' : 'Tutup layar',
-                  onTap: _minimizeOrClose,
+                  tooltip: 'Perkecil',
+                  onTap: _minimizeCall,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1599,7 +1600,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                             label: 'Akhiri',
                             danger: true,
                             size: size,
-                            onTap: () {
+                            onTap: _hangUp,
+                            onLongPress: () {
                               _showControls();
                               if (_endMenuVisible) {
                                 _hideEndMenu();
@@ -1625,6 +1627,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     required IconData icon,
     required String label,
     VoidCallback? onTap,
+    VoidCallback? onLongPress,
     bool active = false,
     bool danger = false,
     double size = 56,
@@ -1655,6 +1658,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onTap,
+                onLongPress: onLongPress,
                 child: SizedBox(
                   width: size,
                   height: size,
@@ -1902,11 +1906,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           _endMenuItem(
             icon: Icons.keyboard_arrow_down,
             title: 'Perkecil',
-            subtitle: 'Panggilan tetap berjalan',
+            subtitle: 'Panggilan tetap berjalan di jendela kecil',
             danger: false,
             onTap: () {
               _hideEndMenu();
-              _minimizeOrClose();
+              _minimizeCall();
             },
           ),
         ],
@@ -2035,6 +2039,36 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     color: Colors.white12, height: 16, thickness: 0.5),
                 ListTile(
                   leading: Icon(
+                    _showStats ? Icons.insights : Icons.insights_outlined,
+                    color: Colors.white70,
+                  ),
+                  title: Text(
+                    _showStats
+                        ? 'Sembunyikan statistik'
+                        : 'Tampilkan statistik',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  onTap: () {
+                    setState(() => _showStats = !_showStats);
+                    Navigator.pop(sheetContext);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.bug_report_outlined,
+                    color: Colors.white70,
+                  ),
+                  title: const Text(
+                    'Diagnostik panggilan',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _showDiagnostics();
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
                     _layout == _CallLayout.grid
                         ? Icons.check_circle
                         : Icons.grid_view,
@@ -2110,36 +2144,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   onTap: () {
                     Navigator.pop(sheetContext);
                     _showParticipants();
-                  },
-                ),
-                ListTile(
-                  leading: Icon(
-                    _showStats ? Icons.insights : Icons.insights_outlined,
-                    color: Colors.white70,
-                  ),
-                  title: Text(
-                    _showStats
-                        ? 'Sembunyikan statistik'
-                        : 'Tampilkan statistik',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  onTap: () {
-                    setState(() => _showStats = !_showStats);
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.bug_report_outlined,
-                    color: Colors.white70,
-                  ),
-                  title: const Text(
-                    'Diagnostik panggilan',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _showDiagnostics();
                   },
                 ),
                 const SizedBox(height: 8),

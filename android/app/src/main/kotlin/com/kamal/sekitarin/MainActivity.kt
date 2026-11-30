@@ -4,12 +4,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.util.Rational
 import androidx.annotation.RequiresApi
 import android.provider.Settings
@@ -19,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var autoPip = false
+    private var proximityWakeLock: PowerManager.WakeLock? = null
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun buildPipParams(landscape: Boolean = false): PictureInPictureParams {
@@ -95,6 +98,29 @@ class MainActivity : FlutterActivity() {
                             result.success(false)
                         }
                     }
+                    "proximity" -> {
+                        val enable = call.argument<Boolean>("enable") ?: false
+                        try {
+                            if (enable) {
+                                if (proximityWakeLock == null) {
+                                    val manager =
+                                        getSystemService(Context.POWER_SERVICE) as PowerManager
+                                    proximityWakeLock = manager.newWakeLock(
+                                        PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
+                                        "sekitarin:proximity"
+                                    )
+                                    proximityWakeLock?.setReferenceCounted(false)
+                                }
+                                proximityWakeLock?.acquire()
+                            } else {
+                                proximityWakeLock?.release()
+                                proximityWakeLock = null
+                            }
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "setAutoEnter" -> {
                         autoPip = call.argument<Boolean>("enabled") ?: false
                         if (supportsPip() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -108,6 +134,15 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onDestroy() {
+        try {
+            proximityWakeLock?.release()
+        } catch (_: Exception) {
+        }
+        proximityWakeLock = null
+        super.onDestroy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -48,11 +48,11 @@ class JitsiCallClient implements JitsiSessionView {
   final VoidCallback? onConnected;
   final VoidCallback? onEnded;
   final void Function(String message)? onFailed;
-  final void Function(String stage, String payload)? onDebug;
+  void Function(String stage, String payload)? onDebug;
 
   /// Called with the endpoint id and reaction keys whenever someone (local or
   /// remote) sends a Jitsi endpoint reaction.
-  final void Function(String owner, List<String> reactions)? onReaction;
+  void Function(String owner, List<String> reactions)? onReaction;
 
   final Uuid _uuid = const Uuid();
   late final JitsiSdpHelper _sdp = JitsiSdpHelper(this);

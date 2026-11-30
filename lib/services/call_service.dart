@@ -11,6 +11,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../config.dart';
 import '../state/auth_store.dart';
 import '../ui/calls/webrtc_call_screen.dart';
+import 'call_session.dart';
 import 'pip_service.dart';
 import 'push_service.dart';
 
@@ -51,6 +52,35 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Signals the open call screen that the remote side ended the call.
   final ValueNotifier<int?> endSignal = ValueNotifier(null);
+
+  void markCallMediaReady(int? callId) {
+    if (callId != null) _mediaReadyCalls.add(callId);
+  }
+
+  /// Called by [CallSession] when the call ends (local hang-up, remote end or
+  /// the mini window's red button). Cleans the backend call and local state.
+  Future<void> endCallFromSession(int? callId) async {
+    _heartbeat?.cancel();
+    _heartbeat = null;
+    if (_activeMeetCallId == callId) _activeMeetCallId = null;
+    if (callId != null) {
+      _mediaReadyCalls.remove(callId);
+      _acceptedCalls.remove(callId);
+      try {
+        await FlutterCallkitIncoming.endCall('call-$callId');
+      } catch (_) {}
+      try {
+        await _auth?.api.post('calls/$callId/end');
+      } catch (_) {}
+    }
+    if (_active != null && _asInt(_active!['call_id']) == callId) {
+      _active = null;
+    }
+    if (_outgoing != null && _asInt(_outgoing!['call_id']) == callId) {
+      _outgoing = null;
+    }
+    notifyListeners();
+  }
 
   void markCallScreenVisible(int? callId) {
     _callScreenVisible = true;
@@ -366,13 +396,15 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       'token': '${call['token'] ?? ''}',
       'caller_name': '${caller['display_name'] ?? 'Panggilan'}',
     };
+    final avatarUrl = avatarId != null && avatarId > 0
+        ? AppConfig.absoluteUrl('/api/v1/media/$avatarId')
+        : null;
     final params = CallKitParams(
       id: 'call-$callId',
       nameCaller: '${caller['display_name'] ?? 'Panggilan'}',
       appName: 'Sekitarin',
-      avatar: avatarId != null
-          ? AppConfig.absoluteUrl('/api/v1/media/$avatarId')
-          : null,
+      avatar: avatarUrl,
+      headers: _avatarHeaders(),
       handle: caller['handle'] != null ? '@${caller['handle']}' : null,
       type: call['kind'] == 'video' ? 1 : 0,
       duration: ((_asInt(call['ring_timeout']) ?? 45) * 1000),
@@ -585,11 +617,16 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           ? Map<String, dynamic>.from(call['peer'] as Map)
           : <String, dynamic>{};
       try {
+        final peerAvatarId = _asInt(peer['avatar_media_id']);
         await FlutterCallkitIncoming.startCall(
           CallKitParams(
             id: 'call-$callId',
             nameCaller: '${peer['display_name'] ?? 'Panggilan'}',
             appName: 'Sekitarin',
+            avatar: peerAvatarId != null && peerAvatarId > 0
+                ? AppConfig.absoluteUrl('/api/v1/media/$peerAvatarId')
+                : null,
+            headers: _avatarHeaders(),
             type: kind == 'video' ? 1 : 0,
             extra: {'call_id': '$callId', 'outgoing': '1'},
             callingNotification: const NotificationParams(
@@ -747,12 +784,11 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return;
     }
+    var keepAlive = false;
     try {
       await [Permission.microphone, Permission.camera].request();
-      // Prefer the official Jitsi SDK (same UI as the Jitsi app). Fall back to
-      // the in-app web view when this server/SDK combination cannot connect.
       final host = Uri.tryParse(serverUrl)?.host ?? '';
-      final handled = await _joinWebrtc(
+      final closeReason = await _joinWebrtc(
         serverUrl: serverUrl,
         host: host,
         room: room,
@@ -760,13 +796,17 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         kind: kind,
         callId: callId,
       );
-      if (!handled) {
-        messengerKey.currentState?.showSnackBar(
-          const SnackBar(
-              content: Text('Panggilan gagal tersambung ke server.')),
-        );
+      if (closeReason == CallScreenClose.minimized) {
+        // The call keeps running in the mini window; CallSession ends it and
+        // calls endCallFromSession() when the user really hangs up.
+        keepAlive = true;
+        return;
       }
     } finally {
+      if (keepAlive) {
+        notifyListeners();
+        return;
+      }
       _heartbeat?.cancel();
       _heartbeat = null;
       if (_activeMeetCallId == callId) _activeMeetCallId = null;
@@ -829,7 +869,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Opens the custom WebRTC call screen. Returns false when the connection
   /// could not be established so the caller can fall back to the Jitsi web view.
-  Future<bool> _joinWebrtc({
+  Future<CallScreenClose?> _joinWebrtc({
     required String serverUrl,
     required String host,
     required String room,
@@ -837,7 +877,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     required String kind,
     int? callId,
   }) async {
-    if (host.isEmpty) return false;
+    if (host.isEmpty) return CallScreenClose.ended;
     // The callee can accept from CallKit while the process is still starting,
     // so wait for the root navigator instead of failing the first call.
     NavigatorState? nav = navigatorKey.currentState;
@@ -847,7 +887,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       waited += 200;
       nav = navigatorKey.currentState;
     }
-    if (nav == null) return false;
+    if (nav == null) return CallScreenClose.ended;
     if (!_appResumed) {
       await _waitForForeground();
     }
@@ -867,8 +907,8 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         );
       } catch (_) {}
     }());
-    final result = await nav.push<bool>(
-      MaterialPageRoute<bool>(
+    final result = await nav.push<CallScreenClose>(
+      MaterialPageRoute<CallScreenClose>(
         builder: (_) => WebrtcCallScreen(
           serverUrl: serverUrl,
           host: host,
@@ -900,7 +940,15 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         fullscreenDialog: true,
       ),
     );
-    return result ?? false;
+    return result ?? CallScreenClose.ended;
+  }
+
+  /// Profile avatars are served by an authenticated endpoint, so the native
+  /// CallKit UI needs the bearer token to load them.
+  Map<String, dynamic>? _avatarHeaders() {
+    final token = _auth?.api.accessToken;
+    if (token == null || token.isEmpty) return null;
+    return {'Authorization': 'Bearer $token'};
   }
 
   static int? _asInt(dynamic value) {
