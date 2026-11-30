@@ -102,6 +102,22 @@ class JitsiCallClient implements JitsiSessionView {
   int remoteVideoTracks = 0;
   int remoteAudioTracks = 0;
 
+  /// Remote video renderers that currently carry a stream, in arrival order.
+  ///
+  /// JVB's legacy mixed track (`mixedmslabel`) never carries RTP when the
+  /// bridge uses SSRC rewriting, so real source-map tracks (`remote-video-N`)
+  /// take precedence whenever they exist.
+  List<RTCVideoRenderer> get activeVideoRenderers {
+    final all = remoteRenderers.values
+        .where((renderer) => renderer.srcObject != null)
+        .toList(growable: false);
+    final mapped = all
+        .where((renderer) =>
+            '${renderer.srcObject?.id ?? ''}'.startsWith('remote-video-'))
+        .toList(growable: false);
+    return mapped.isNotEmpty ? mapped : all;
+  }
+
   String get _roomJid => '$room@muc.$xmppDomain';
 
   Future<void> connect() async {
