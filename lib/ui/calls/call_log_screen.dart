@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,7 +11,9 @@ import 'call_status_screen.dart';
 
 /// Phone call history for direct (1:1) calls.
 class CallLogScreen extends StatefulWidget {
-  const CallLogScreen({super.key});
+  const CallLogScreen({super.key, this.active = true});
+
+  final bool active;
 
   @override
   State<CallLogScreen> createState() => _CallLogScreenState();
@@ -20,31 +24,107 @@ class _CallLogScreenState extends State<CallLogScreen> {
   bool _loading = true;
   String? _error;
   int? _busyCallAccount;
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _restartPolling();
   }
 
-  Future<void> _load() async {
+  @override
+  void didUpdateWidget(covariant CallLogScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _restartPolling();
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  void _restartPolling() {
+    _poll?.cancel();
+    if (!widget.active) return;
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!_loading) _load(silent: true);
+    });
+  }
+
+  Future<void> _load({bool silent = false}) async {
     try {
       final data = await context.read<AuthStore>().api.get('calls');
       if (!mounted) return;
+      final raw = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
       setState(() {
         _error = null;
-        _items = data is Map && data['data'] is List
-            ? (data['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
-            : [];
+        _items = _groupMissed(raw);
       });
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted && !silent) setState(() => _error = '$error');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Collapses consecutive missed/declined/cancelled calls with the same peer
+  /// (same day, same direction and kind) into one row with a counter.
+  List<Map<String, dynamic>> _groupMissed(List<Map<String, dynamic>> items) {
+    final out = <Map<String, dynamic>>[];
+    for (final item in items) {
+      final status = '${item['status'] ?? ''}';
+      final groupable =
+          status == 'missed' || status == 'declined' || status == 'canceled';
+      if (!groupable || out.isEmpty) {
+        out.add(Map<String, dynamic>.from(item));
+        continue;
+      }
+      final previous = out.last;
+      final previousStatus = '${previous['status'] ?? ''}';
+      final previousGroupable = previousStatus == 'missed' ||
+          previousStatus == 'declined' ||
+          previousStatus == 'canceled';
+      final samePeer =
+          '${_peerAccountId(previous)}' == '${_peerAccountId(item)}' &&
+              _peerAccountId(item) != null;
+      final sameKind = '${previous['kind']}' == '${item['kind']}';
+      final sameDirection =
+          '${previous['direction']}' == '${item['direction']}';
+      final sameDay = _sameDay(previous['created_at'], item['created_at']);
+      if (previousGroupable &&
+          samePeer &&
+          sameKind &&
+          sameDirection &&
+          sameDay) {
+        previous['_group_count'] = (previous['_group_count'] as int? ?? 1) + 1;
+        continue;
+      }
+      out.add(Map<String, dynamic>.from(item));
+    }
+    return out;
+  }
+
+  int? _peerAccountId(Map<String, dynamic> item) {
+    final peer = item['peer'];
+    if (peer is! Map) return null;
+    final id = peer['account_id'];
+    return id is int ? id : int.tryParse('$id');
+  }
+
+  bool _sameDay(dynamic a, dynamic b) {
+    final left = DateTime.tryParse('$a')?.toLocal();
+    final right = DateTime.tryParse('$b')?.toLocal();
+    if (left == null || right == null) return false;
+    return left.year == right.year &&
+        left.month == right.month &&
+        left.day == right.day;
   }
 
   Future<void> _callBack(Map<String, dynamic> item) async {
@@ -203,6 +283,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
 
   String _describe(Map<String, dynamic> item) {
     final status = '${item['status'] ?? ''}';
+    final count = item['_group_count'] as int? ?? 1;
     final kind = item['kind'] == 'video' ? 'Video' : 'Suara';
     String label;
     switch (status) {
@@ -227,6 +308,10 @@ class _CallLogScreenState extends State<CallLogScreen> {
     }
     final prefix = item['direction'] == 'outgoing' ? 'Keluar' : 'Masuk';
     final when = timeAgo(item['created_at']);
+    if (count > 1) {
+      final noun = status == 'canceled' ? 'Dibatalkan' : 'Tidak terjawab';
+      return '$prefix · $kind · $noun $count× · $when';
+    }
     return '$prefix · $kind · $label · $when';
   }
 

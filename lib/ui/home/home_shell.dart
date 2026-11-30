@@ -386,7 +386,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   : ChatListScreen(active: _index == 0),
               MapScreen(active: _index == 1),
               const FeedScreen(),
-              const CallLogScreen(),
+              CallLogScreen(active: _index == 3),
             ],
           );
           // Tablets and wide screens get a left navigation rail so the

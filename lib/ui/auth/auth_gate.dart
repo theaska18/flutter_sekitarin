@@ -74,6 +74,15 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       _ensureAutoRetry();
       return _ConnectionRetry(auth: auth);
     }
+    // Signed out (manual "Keluar" or another device took over): drop any
+    // pushed page (settings/profile/chat) so the login screen is visible.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final navigator = Navigator.of(context, rootNavigator: true);
+      if (navigator.canPop()) {
+        navigator.popUntil((route) => route.isFirst);
+      }
+    });
     return const LoginScreen();
   }
 }
