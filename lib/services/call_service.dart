@@ -77,6 +77,54 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    if (state == AppLifecycleState.resumed) {
+      // The accept may have arrived while the process was starting (CallKit
+      // cold start) or the call screen may have been lost while resuming.
+      unawaited(_resumeAcceptedCall());
+      Future.delayed(const Duration(seconds: 3), _retryAnsweredCallScreen);
+    }
+  }
+
+  /// Ensures an answered call that never reached its call screen (media not
+  /// ready) is opened once the app is back in the foreground.
+  Future<void> _retryAnsweredCallScreen() async {
+    if (!_foreground || _joining) return;
+    final active = _active;
+    final callId = _asInt(active?['call_id']);
+    if (callId == null) return;
+    if (_mediaReadyCalls.contains(callId)) return;
+    if (_activeMeetCallId == callId) return;
+    final auth = _auth;
+    if (auth == null || !auth.signedIn) return;
+    try {
+      final data = await auth.api.get('calls/$callId');
+      final call = data['call'] is Map
+          ? Map<String, dynamic>.from(data['call'] as Map)
+          : null;
+      final jitsi = data['jitsi'] is Map
+          ? Map<String, dynamic>.from(data['jitsi'] as Map)
+          : null;
+      if (call == null || jitsi == null) return;
+      final status = '${call['status']}';
+      if (status != 'answered' && status != 'active') return;
+      unawaited(() async {
+        try {
+          await _auth?.api.post(
+            'me/call-debug',
+            {
+              'stage': 'retry-call-screen',
+              'room': '${jitsi['room'] ?? ''}',
+              'payload': 'call=$callId status=$status',
+            },
+          );
+        } catch (_) {}
+      }());
+      await joinJitsi(
+        jitsi,
+        kind: '${call['kind'] ?? active?['kind'] ?? 'voice'}',
+        callId: callId,
+      );
+    } catch (_) {}
   }
 
   Future<void> _prepareCallKit() async {
@@ -413,6 +461,9 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       _incoming = null;
       _active = call;
       notifyListeners();
+      // Dismiss the native incoming UI so it cannot cover the call screen on
+      // devices where the plugin leaves it open after accepting.
+      await _endCallKit(callId);
       if (jitsi != null && call != null) {
         await joinJitsi(
           jitsi,

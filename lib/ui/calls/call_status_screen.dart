@@ -5,8 +5,12 @@ import 'package:flutter/material.dart';
 import '../../services/call_service.dart';
 import '../widgets/account_type_avatar.dart';
 
-/// Outgoing direct call screen. Once the callee answers it opens the Jitsi
+/// Outgoing direct call screen. Once the callee answers it opens the WebRTC
 /// call UI and closes when the call ends.
+///
+/// The layout mirrors the InfinityOne/WhatsApp style ringing screen: full dark
+/// background, centred avatar and name, the call state below and a single red
+/// hang-up button at the bottom.
 class CallStatusScreen extends StatefulWidget {
   const CallStatusScreen({
     super.key,
@@ -22,6 +26,9 @@ class CallStatusScreen extends StatefulWidget {
 }
 
 class _CallStatusScreenState extends State<CallStatusScreen> {
+  static const Color _surface = Color(0xFF111214);
+  static const Color _danger = Color(0xFFE5484D);
+
   bool _joined = false;
   bool _closing = false;
   Timer? _poll;
@@ -83,45 +90,92 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final peer = widget.call['peer'] is Map
         ? Map<String, dynamic>.from(widget.call['peer'] as Map)
         : <String, dynamic>{};
     final kind = '${widget.call['kind'] ?? 'voice'}';
+    final name = '${peer['display_name'] ?? 'Panggilan'}';
     return Scaffold(
-      backgroundColor: scheme.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const Spacer(),
-            AccountTypeAvatar(
-              account: peer,
-              radius: 48,
-              showStatusDot: false,
+      backgroundColor: _surface,
+      body: SizedBox.expand(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Spacer(),
+                AccountTypeAvatar(
+                  account: peer,
+                  radius: 52,
+                  showStatusDot: false,
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: Colors.white54,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      kind == 'video' ? 'Panggilan video…' : 'Memanggil…',
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Semantics(
+                  button: true,
+                  label: 'Akhiri panggilan',
+                  child: Material(
+                    color: _danger,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _hangUp,
+                      child: const SizedBox(
+                        width: 68,
+                        height: 68,
+                        child:
+                            Icon(Icons.call_end, color: Colors.white, size: 30),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Ketuk untuk mengakhiri',
+                  style: TextStyle(color: Colors.white38, fontSize: 11),
+                ),
+                const SizedBox(height: 36),
+              ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              '${peer['display_name'] ?? 'Panggilan'}',
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              kind == 'video' ? 'Panggilan video…' : 'Memanggil…',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const Spacer(),
-            IconButton.filled(
-              onPressed: _hangUp,
-              style: IconButton.styleFrom(
-                backgroundColor: scheme.error,
-                foregroundColor: scheme.onError,
-                minimumSize: const Size(64, 64),
-              ),
-              icon: const Icon(Icons.call_end, size: 30),
-            ),
-            const SizedBox(height: 40),
-          ],
+          ),
         ),
       ),
     );

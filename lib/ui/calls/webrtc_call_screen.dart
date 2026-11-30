@@ -191,6 +191,10 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     PipService.isSupported().then((value) {
       if (mounted) setState(() => _pipSupported = value);
     });
+    widget.onDebug?.call(
+      'call-screen-visible',
+      'video=${widget.video};pip=$_pipSupported',
+    );
     _client.connect();
     _startHideTimer();
   }
