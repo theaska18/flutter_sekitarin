@@ -463,8 +463,10 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               ? name
               : (index < names.length ? names[index] : 'Peserta ${index + 1}'),
           audioMuted: _client.audioMutedFor(owner),
-          videoMuted:
-              _client.videoMutedFor(owner) || renderer.srcObject == null,
+          videoMuted: _client.videoMutedFor(owner) ||
+              renderer.srcObject == null ||
+              (!_client.remoteVideoActive &&
+                  _client.activeVideoRenderers.length <= 1),
         ),
       );
       index++;

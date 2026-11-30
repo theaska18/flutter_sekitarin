@@ -109,6 +109,15 @@ class JitsiCallClient implements JitsiSessionView {
   int remoteVideoTracks = 0;
   int remoteAudioTracks = 0;
 
+  bool _remoteVideoActive = false;
+  int _lastVideoBytes = 0;
+  DateTime _lastVideoAt = DateTime.now();
+  int _videoWatchdogTicks = 0;
+
+  /// True while the bridge is actually delivering remote video frames. Used as
+  /// a fallback when a peer's presence mute state is missing.
+  bool get remoteVideoActive => _remoteVideoActive;
+
   /// Endpoint id of the current dominant speaker as reported by the bridge.
   String dominantSpeakerOwner = '';
   final Map<String, String> _syntheticSourceNames = {};
@@ -414,6 +423,35 @@ class JitsiCallClient implements JitsiSessionView {
     _setStage('Masuk ke ruang panggilan');
   }
 
+  /// Reports the current mute state to the room. Sent twice because MUC
+  /// presence updates are occasionally coalesced/lost.
+  void _broadcastPresenceState() {
+    _sendPresence();
+    _sendMuteState();
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (!closed) {
+        _sendPresence();
+        _sendMuteState();
+      }
+    });
+  }
+
+  /// Belt-and-braces mute signalling over the data channel: some bridges drop
+  /// MUC presence updates, and without this the peer kept showing a frozen or
+  /// black frame instead of the avatar/initials.
+  void _sendMuteState() {
+    _sendData({
+      'colibriClass': 'EndpointMessage',
+      'to': '',
+      'msg': {
+        'name': 'sekitarin-mute',
+        'audio': audioMuted,
+        'video': videoMuted,
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+      },
+    });
+  }
+
   void _sendPresence() {
     final caps = JitsiSdpHelper.jitsiCapsVer;
     _send(
@@ -426,8 +464,9 @@ class JitsiCallClient implements JitsiSessionView {
       '<SourceInfo>{"$nick-a0":{"muted":$audioMuted},"$nick-v0":{"muted":$videoMuted}}</SourceInfo>'
       '<nick xmlns="http://jabber.org/protocol/nick">$displayName</nick>'
       '<p2p xmlns="http://jitsi.org/protocol/p2p"><enabled>false</enabled><stun>false</stun><turn>false</turn><backToP2PDelay>0</backToP2PDelay></p2p>'
-      '<videomuted>$videoMuted</videomuted>'
-      '<audiomuted>$audioMuted</audiomuted>'
+      '<videoType xmlns="http://jitsi.org/jitmeet/video">camera</videoType>'
+      '<videomuted xmlns="http://jitsi.org/jitmeet/video">$videoMuted</videomuted>'
+      '<audiomuted xmlns="http://jitsi.org/jitmeet/audio">$audioMuted</audiomuted>'
       '</presence>',
     );
   }
@@ -852,6 +891,14 @@ class JitsiCallClient implements JitsiSessionView {
     _setStage('Menghubungkan media');
   }
 
+  void _sendVideoTypeMessage() {
+    _sendData({
+      'colibriClass': 'SourceVideoTypeMessage',
+      'sourceName': '$nick-v0',
+      'videoType': 'camera',
+    });
+  }
+
   void _onDataChannelOpen() {
     if (_dataChannelAnnounced) return;
     _dataChannelAnnounced = true;
@@ -861,6 +908,7 @@ class JitsiCallClient implements JitsiSessionView {
       'videoType': 'camera'
     });
     _sendReceiverVideoConstraints(force: true);
+    _sendMuteState();
     _diag(
       _iceConnected
           ? 'Data channel + ICE siap; meminta audio/video peserta'
@@ -951,7 +999,14 @@ class JitsiCallClient implements JitsiSessionView {
         }
       } else if (cls == 'EndpointMessage') {
         final msg = decoded['msg'];
-        if (msg is Map && '${msg['name']}' == 'endpoint-reaction') {
+        if (msg is Map && '${msg['name']}' == 'sekitarin-mute') {
+          final owner = '${decoded['from'] ?? ''}';
+          if (owner.isNotEmpty && owner != nick) {
+            _peerAudioMuted[owner] = msg['audio'] == true;
+            _peerVideoMuted[owner] = msg['video'] == true;
+            _notify();
+          }
+        } else if (msg is Map && '${msg['name']}' == 'endpoint-reaction') {
           final list = msg['reactions'];
           final keys = list is List
               ? list
@@ -1148,13 +1203,13 @@ class JitsiCallClient implements JitsiSessionView {
         track.enabled = !audioMuted;
       }
     }
-    _sendPresence();
+    _broadcastPresenceState();
     _notify();
   }
 
   Future<void> toggleVideo() async {
     videoMuted = !videoMuted;
-    _sendPresence();
+    _broadcastPresenceState();
     final stream = localStream;
     if (stream != null) {
       final tracks = stream.getVideoTracks();
@@ -1245,6 +1300,37 @@ class JitsiCallClient implements JitsiSessionView {
           } else if (report.type == 'candidate-pair' &&
               '${values['state']}' == 'succeeded') {
             pair = 'ok';
+          }
+        }
+        final now = DateTime.now();
+        if (inVideo > _lastVideoBytes) {
+          _lastVideoBytes = inVideo;
+          _lastVideoAt = now;
+          _videoWatchdogTicks = 0;
+          if (!_remoteVideoActive) {
+            _remoteVideoActive = true;
+            _notify();
+          }
+        } else if (_remoteVideoActive &&
+            now.difference(_lastVideoAt) > const Duration(seconds: 4)) {
+          _remoteVideoActive = false;
+          _notify();
+        }
+        if (connected &&
+            !_remoteVideoActive &&
+            _remoteVideoSources.isNotEmpty &&
+            now.difference(_lastVideoAt) > const Duration(seconds: 6) &&
+            _videoWatchdogTicks < 15) {
+          _videoWatchdogTicks++;
+          if (_videoWatchdogTicks % 3 == 1) {
+            onDebug?.call(
+              'video-watchdog',
+              'ticks=$_videoWatchdogTicks;inVideo=$inVideo',
+            );
+            _sendReceiverVideoConstraints(force: true);
+            _sendVideoTypeMessage();
+            _negotiationPending = true;
+            _scheduleNegotiation();
           }
         }
         if (++_statsUploadTick % 2 == 0) {

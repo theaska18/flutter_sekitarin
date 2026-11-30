@@ -106,6 +106,7 @@ class CallSession extends ChangeNotifier {
     if (_ending) return;
     _ending = true;
     removeMini();
+    unawaited(PipService.closeIfInPip());
     final callId = args?.callId;
     client = null;
     args = null;

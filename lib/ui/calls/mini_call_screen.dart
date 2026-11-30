@@ -1,7 +1,9 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../services/call_session.dart';
-import '../widgets/fit_video_view.dart';
 
 /// Small floating call window shown over the rest of the app after the call
 /// screen is minimised (InfinityOne style). Tap to expand, drag to move.
@@ -93,8 +95,13 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
     if (client == null) return const SizedBox.shrink();
     _position ??= _defaultPosition();
     final size = _size;
-    final renderer = client.remoteRenderer;
-    final showVideo = renderer != null && renderer.srcObject != null;
+    final remote = client.remoteRenderer;
+    final showRemote =
+        client.remoteVideoActive && remote != null && remote.srcObject != null;
+    final local = client.localRenderer;
+    final showLocal =
+        !showRemote && !client.videoMuted && local.srcObject != null;
+    final renderer = showRemote ? remote : (showLocal ? local : null);
     final muted = client.audioMuted;
     return Positioned(
       left: _position!.dx,
@@ -130,9 +137,17 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (showVideo)
+                if (renderer != null)
                   RepaintBoundary(
-                    child: FitVideoView(renderer: renderer, blurSigma: 10),
+                    child: Transform.scale(
+                      scale: 1.04,
+                      child: RTCVideoView(
+                        renderer,
+                        objectFit:
+                            RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                        mirror: showLocal,
+                      ),
+                    ),
                   )
                 else
                   Container(
@@ -151,12 +166,18 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                       ),
                     ),
                   ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x66000000), Color(0xCC000000)],
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 92,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Color(0xD9000000)],
+                      ),
                     ),
                   ),
                 ),
@@ -166,23 +187,28 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                   top: 8,
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.call,
-                        color: _accent.withValues(alpha: 0.9),
-                        size: 12,
-                      ),
-                      const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          client.callDuration.isEmpty
-                              ? 'Panggilan'
-                              : client.callDuration,
+                          _peerName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10,
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            shadows: [
+                              Shadow(color: Colors.black54, blurRadius: 4),
+                            ],
                           ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        client.callDuration,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 10,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -191,45 +217,28 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                 Positioned(
                   left: 8,
                   right: 8,
-                  bottom: 8,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                  bottom: 10,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        _peerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      _miniButton(
+                        icon: muted ? Icons.mic_off : Icons.mic,
+                        active: muted,
+                        onTap: () async {
+                          await client.toggleAudio();
+                          if (mounted) setState(() {});
+                        },
                       ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _miniButton(
-                            icon: muted ? Icons.mic_off : Icons.mic,
-                            active: muted,
-                            onTap: () async {
-                              await client.toggleAudio();
-                              if (mounted) setState(() {});
-                            },
-                          ),
-                          const SizedBox(width: 8),
-                          _miniButton(
-                            icon: Icons.call_end,
-                            danger: true,
-                            onTap: _session.end,
-                          ),
-                          const SizedBox(width: 8),
-                          _miniButton(
-                            icon: Icons.open_in_full,
-                            onTap: _session.expand,
-                          ),
-                        ],
+                      const SizedBox(width: 8),
+                      _miniButton(
+                        icon: Icons.call_end,
+                        danger: true,
+                        onTap: _session.end,
+                      ),
+                      const SizedBox(width: 8),
+                      _miniButton(
+                        icon: Icons.open_in_full,
+                        onTap: _session.expand,
                       ),
                     ],
                   ),

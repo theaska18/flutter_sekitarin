@@ -41,6 +41,14 @@ class PipService {
     }
   }
 
+  /// Finishes the activity when it is running in picture-in-picture so the
+  /// mini window disappears as soon as the call ends.
+  static Future<void> closeIfInPip() async {
+    try {
+      await _channel.invokeMethod<bool>('closeIfInPip');
+    } catch (_) {}
+  }
+
   /// When enabled, swiping home or locking the phone during a call moves the
   /// app into the mini call window automatically (Android 12+).
   static Future<void> setAutoEnter(bool enabled) async {

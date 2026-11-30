@@ -85,6 +85,18 @@ class MainActivity : FlutterActivity() {
                         val landscape = call.argument<Boolean>("landscape") ?: false
                         result.success(enterPip(landscape))
                     }
+                    "closeIfInPip" -> {
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                isInPictureInPictureMode
+                            ) {
+                                finishAndRemoveTask()
+                            }
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "bringToFront" -> {
                         try {
                             // singleTask reuses the existing instance/task, so
