@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -308,25 +309,17 @@ class _FeedScreenState extends State<FeedScreen> {
             );
           }
           const spacing = 10.0;
-          final contentWidth = constraints.maxWidth;
-          final cardWidth = (contentWidth - spacing * (columns - 1)) / columns;
           return RefreshIndicator(
             onRefresh: _load,
-            child: SingleChildScrollView(
+            child: MasonryGridView.count(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 8, bottom: 92),
-              child: Wrap(
-                spacing: spacing,
-                runSpacing: spacing,
-                crossAxisAlignment: WrapCrossAlignment.start,
-                children: [
-                  for (final post in _posts)
-                    SizedBox(
-                      width: cardWidth,
-                      child: _buildPostCard(post, grid: true),
-                    ),
-                ],
-              ),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 92),
+              crossAxisCount: columns,
+              mainAxisSpacing: spacing,
+              crossAxisSpacing: spacing,
+              itemCount: _posts.length,
+              itemBuilder: (context, index) =>
+                  _buildPostCard(_posts[index], grid: true),
             ),
           );
         },
@@ -572,6 +565,29 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
                   AppConfig.absoluteUrl(url),
                   headers: widget.headers,
                   fit: BoxFit.cover,
+                  // Decode a smaller image for the feed; the viewer loads the
+                  // full-resolution original.
+                  cacheWidth: 720,
+                  filterQuality: FilterQuality.low,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return Container(
+                      color: Colors.black12,
+                      child: Center(
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            value: progress.expectedTotalBytes != null
+                                ? progress.cumulativeBytesLoaded /
+                                    progress.expectedTotalBytes!
+                                : null,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                   errorBuilder: (_, __, ___) => Container(
                     color: Colors.black12,
                     child: const Center(child: Icon(Icons.broken_image)),

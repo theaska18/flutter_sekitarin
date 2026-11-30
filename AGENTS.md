@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.96+112 | Tablet/landscape feed uses `MasonryGridView` with 12 px side padding: variable-height cards pack without empty gaps at new rows; feed images decode at 720 px with `FilterQuality.low` and a progress placeholder, while the photo viewer loads the full-resolution image with its own progress indicator. |
 | 2026-11-30 | 0.12.95+111 | Chat sticky date headers no longer show two dates at once: only the chip has an opaque backing (scaffold colour) that covers the previous pinned chip, while the rest of the header stays transparent. |
 | 2026-11-30 | 0.12.94+110 | Tablet feed grid fills the full content width (no side padding and no 1240 dp clamp), so the last column touches the right edge. |
 | 2026-11-30 | 0.12.93+109 | Instagram-style comment replies (one-level threading, `parent_comment_id`), comment like buttons with time-ago in the comments sheet, and aggregated notifications: one unread row per post/comment target with "Asep Kamaludin dan N lainnya …" for post likes/comments and comment likes/replies; tapping a notification opens the post and highlights the related comment. |
