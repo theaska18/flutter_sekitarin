@@ -263,6 +263,11 @@ class CallkitIncomingActivity : Activity() {
             if (callId.isNotEmpty()) {
                 avatarUrl = getString(this@CallkitIncomingActivity, "CALLKIT_AVATAR_$callId", "")
             }
+            if (avatarUrl.isNullOrEmpty()) {
+                // Any page opened from the notification tap: reuse the most
+                // recent caller photo stored when the notification was built.
+                avatarUrl = getString(this@CallkitIncomingActivity, "CALLKIT_AVATAR_LAST", "")
+            }
         }
         if (!avatarUrl.isNullOrEmpty()) {
             ivAvatar.visibility = View.VISIBLE

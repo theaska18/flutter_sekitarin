@@ -213,8 +213,11 @@ class CallkitNotificationManager(
         // (that intent does not always carry the avatar extra).
         val callIdForAvatar = data.getString(CallkitConstants.EXTRA_CALLKIT_ID, "")
         val avatarForStore = data.getString(CallkitConstants.EXTRA_CALLKIT_AVATAR, "")
-        if (!callIdForAvatar.isNullOrEmpty() && !avatarForStore.isNullOrEmpty()) {
-            putString(context, "CALLKIT_AVATAR_$callIdForAvatar", avatarForStore)
+        if (!avatarForStore.isNullOrEmpty()) {
+            putString(context, "CALLKIT_AVATAR_LAST", avatarForStore)
+            if (!callIdForAvatar.isNullOrEmpty()) {
+                putString(context, "CALLKIT_AVATAR_$callIdForAvatar", avatarForStore)
+            }
         }
 
         val notificationId =

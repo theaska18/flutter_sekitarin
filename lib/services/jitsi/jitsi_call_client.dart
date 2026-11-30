@@ -749,7 +749,7 @@ class JitsiCallClient implements JitsiSessionView {
     });
     // Video calls start on the speaker, voice calls on the earpiece.
     speakerOn = startWithVideo;
-    Helper.setSpeakerphoneOn(speakerOn);
+    unawaited(_applySpeakerRoute());
     _startStats();
     _sendReceiverVideoConstraints(force: true);
     unawaited(_refreshConstraintsLater());
@@ -1271,8 +1271,19 @@ class JitsiCallClient implements JitsiSessionView {
 
   Future<void> toggleSpeaker() async {
     speakerOn = !speakerOn;
-    await Helper.setSpeakerphoneOn(speakerOn);
+    await _applySpeakerRoute();
     _notify();
+  }
+
+  /// Android's audio switch is created when the audio session starts, so the
+  /// route request is retried a few times; a single early call was ignored on
+  /// some devices and speaker/earpiece sounded the same.
+  Future<void> _applySpeakerRoute([int attempt = 0]) async {
+    await Helper.setSpeakerphoneOn(speakerOn);
+    if (attempt >= 3 || closed) return;
+    Future.delayed(Duration(milliseconds: 500 + attempt * 900), () {
+      if (!closed) unawaited(_applySpeakerRoute(attempt + 1));
+    });
   }
 
   void _diag(String line) {
