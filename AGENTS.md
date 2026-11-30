@@ -225,10 +225,30 @@ the manifest and downloads/installs the APK.
 - **Clear vs delete:** “Bersihkan pesan” is per-user (`cleared_before_message_id`)
   and never deletes for other members. Direct “Hapus percakapan” and group
   “Keluar grup” use the existing conversation DELETE/leave endpoint.
-- **Notifications:** social notifications are aggregated per target while unread
-  (`Sek_notifier::notify_aggregated`, sentence “<actor> dan N lainnya …”).
-  `data_json` carries `post_id`/`comment_id`; tapping opens the post and
-  highlights the comment. Do not create one row per like/comment.
+- **Social notifications (aggregated):** never create one notification row per
+  like/comment. Use `Sek_notifier::notify_aggregated()` in
+  `cms_sekitarin/web/application/libraries/Sek_notifier.php` with one
+  `aggregate_key` per target:
+  - `post:<post_id>:like` → “<actor> dan N lainnya menyukai post anda”
+  - `post:<post_id>:comment` → “<actor> dan N lainnya mengomentari post anda”
+  - `comment:<comment_id>:like` → “<actor> dan N lainnya menyukai komentar anda”
+  - `comment:<comment_id>:reply` → “<actor> dan N lainnya mengomentari komentar anda”
+  - Sentence rule: the first unique actor, followed by
+    “dan <count-1> lainnya” when more actors exist. The same actor repeating
+    (unlike/relike, multiple comments) must not inflate the count.
+  - Aggregate into the existing **unread** row for that
+    `user_id + type + aggregate_key` (update title/body/`data_json` and
+    `created_at`). Once it is read, the next event starts a new group.
+  - Skip notifying the actor about their own action. Replies notify the parent
+    comment owner; a reply does not also create a `post_comment` notification.
+  - Only the first row creation enqueues a push (`sek_push_queue`); updates to
+    an existing group do not push again.
+  - `data_json` must carry `post_id` and, for comment events, `comment_id`
+    (plus `parent_comment_id` for replies). The app's notifications screen
+    reads these: tapping opens `PostDetailScreen` and passes `focusCommentId`
+    so the comment is highlighted/scrolled into view.
+  - Titles/body are capped by the notifier (150/500 chars). Keep the sentence
+    as the title; use a short excerpt (post caption/comment body) as body.
 - **Photo viewer:** use `showPhotoViewer` (`lib/ui/widgets/photo_viewer.dart`)
   for every in-app photo preview: black backdrop, pinch zoom 0.5×–4×, close
   button, and no extra action buttons inside the viewer.
