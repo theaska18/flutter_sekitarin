@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.94+110 | Tablet feed grid fills the full content width (no side padding and no 1240 dp clamp), so the last column touches the right edge. |
 | 2026-11-30 | 0.12.93+109 | Instagram-style comment replies (one-level threading, `parent_comment_id`), comment like buttons with time-ago in the comments sheet, and aggregated notifications: one unread row per post/comment target with "Asep Kamaludin dan N lainnya …" for post likes/comments and comment likes/replies; tapping a notification opens the post and highlights the related comment. |
 | 2026-11-30 | 0.12.92+108 | Feed: business-type badge on avatars, tap photo opens the standard zoom viewer, multi-photo posts render as a swipeable PageView with dot pagination, post creation allows up to 5 photos with drag-to-reorder (upload order preserved), comment rows show time-ago and a heart like button (new `POST /comments/{id}/like` + migration), and the post three-dot menu sits slightly further right. |
 | 2026-11-29 | 0.12.91+107 | Profile polish: name/handle vertically centred with the avatar, the lower profile content has 12 px side padding while the profile panel stays full-bleed, the switch-account sheet shows each account avatar with a business-type badge, and the photo viewer is extracted to `showPhotoViewer` (no action buttons). |

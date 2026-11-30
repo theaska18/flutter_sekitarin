@@ -308,29 +308,24 @@ class _FeedScreenState extends State<FeedScreen> {
             );
           }
           const spacing = 10.0;
-          final contentWidth = constraints.maxWidth.clamp(0.0, 1240.0);
+          final contentWidth = constraints.maxWidth;
           final cardWidth = (contentWidth - spacing * (columns - 1)) / columns;
           return RefreshIndicator(
             onRefresh: _load,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 92),
-              child: Center(
-                child: SizedBox(
-                  width: contentWidth,
-                  child: Wrap(
-                    spacing: spacing,
-                    runSpacing: spacing,
-                    crossAxisAlignment: WrapCrossAlignment.start,
-                    children: [
-                      for (final post in _posts)
-                        SizedBox(
-                          width: cardWidth,
-                          child: _buildPostCard(post, grid: true),
-                        ),
-                    ],
-                  ),
-                ),
+              padding: const EdgeInsets.only(top: 8, bottom: 92),
+              child: Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                crossAxisAlignment: WrapCrossAlignment.start,
+                children: [
+                  for (final post in _posts)
+                    SizedBox(
+                      width: cardWidth,
+                      child: _buildPostCard(post, grid: true),
+                    ),
+                ],
               ),
             ),
           );
