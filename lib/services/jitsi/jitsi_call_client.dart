@@ -576,7 +576,14 @@ class JitsiCallClient implements JitsiSessionView {
       }
       _diag('Track video diterima: $key');
       remoteRenderers[key] = renderer;
-      remoteRenderer ??= renderer;
+      // JVB's legacy mixed source (msid "mixedmslabel") never carries RTP in
+      // ssrc-rewriting mode; the real peer source arrives on a source-map
+      // m-line with a "remote-video-N" msid. Show the real one, but keep the
+      // mixed renderer as the initial placeholder.
+      final isMixed = key.contains('mixedlabel') || key == 'mixedmslabel';
+      if (!isMixed || remoteRenderer == null) {
+        remoteRenderer = renderer;
+      }
       _sendReceiverVideoConstraints(force: true);
       _notify();
     };
@@ -849,42 +856,63 @@ class JitsiCallClient implements JitsiSessionView {
         _remoteVideoSources[sourceName] = Map<String, dynamic>.from(item);
       }
       final rtx = '${item['rtx'] ?? ''}';
-      // Add the source to the existing audio/video m-line, like lib-jitsi's
-      // processSourceMap(). Creating a brand-new m-line made libwebrtc bind
-      // the SSRC to a receiver that never received RTP.
-      MapEntry<String, Map<String, dynamic>>? baseEntry;
-      for (final entry in _sdpMap.entries) {
-        if (entry.key == 'master') continue;
-        if (entry.value['type'] == sourceType) {
-          baseEntry = entry;
-          break;
-        }
-      }
-      if (baseEntry == null) continue;
-      final entry = baseEntry.value;
-      final existingSsrcs = entry['ssrc'] is List
-          ? List<String>.from(entry['ssrc'] as List)
-          : <String>[];
-      if (existingSsrcs.any((line) => line.contains(sourceName))) {
-        continue;
-      }
-      existingSsrcs.add('a=ssrc:$ssrc msid:$sourceName $sourceName');
+      // lib-jitsi's processSourceMap() puts every mapped SSRC on its own
+      // m-line (addMlineForNewSource), with a fresh mid and a synthetic
+      // "remote-video-N" msid. Appending the SSRC to the existing m-line does
+      // not work: libwebrtc keeps a single receiver per m-line and never
+      // creates a track for the extra SSRC, so no frames are ever decoded.
+      final existingMid = _midForSource(sourceName);
+      if (existingMid != null) continue;
+      final mid = _nextMid();
+      final synthetic = sourceType == 'video'
+          ? 'remote-video-${++_remoteVideoSourceCount}'
+          : 'remote-audio-${++_remoteAudioSourceCount}';
+      final ssrcLines = <String>[
+        'a=ssrc:$ssrc msid:$synthetic $synthetic',
+      ];
       if (rtx.isNotEmpty) {
-        existingSsrcs.add('a=ssrc:$rtx msid:$sourceName $sourceName');
-        existingSsrcs.add('a=ssrc-group:FID $ssrc $rtx');
+        ssrcLines.add('a=ssrc:$rtx msid:$synthetic $synthetic');
+        ssrcLines.add('a=ssrc-group:FID $ssrc $rtx');
       }
-      entry['ssrc'] = existingSsrcs;
-      _sdpMap[baseEntry.key] = entry;
+      _sdpMap[mid] = <String, dynamic>{
+        'type': sourceType,
+        'direction': 'sendonly',
+        'ssrc': ssrcLines,
+        'msid': null,
+        'source': sourceName,
+      };
       changed = true;
       onDebug?.call(
         'source-map',
-        'type=$sourceType;source=$sourceName;ssrc=$ssrc;mid=${baseEntry.key}',
+        'type=$sourceType;source=$sourceName;ssrc=$ssrc;mid=$mid;msid=$synthetic',
       );
     }
     if (changed) {
       _scheduleNegotiation();
       if (sourceType == 'video') _sendReceiverVideoConstraints(force: true);
     }
+  }
+
+  int _remoteVideoSourceCount = 0;
+  int _remoteAudioSourceCount = 0;
+  int _statsUploadTick = 0;
+
+  String? _midForSource(String sourceName) {
+    for (final entry in _sdpMap.entries) {
+      if (entry.key == 'master') continue;
+      if ('${entry.value['source'] ?? ''}' == sourceName) return entry.key;
+    }
+    return null;
+  }
+
+  String _nextMid() {
+    var maxMid = 0;
+    _sdpMap.forEach((key, _) {
+      if (key == 'master') return;
+      final value = int.tryParse(key);
+      if (value != null && value > maxMid) maxMid = value;
+    });
+    return '${maxMid + 1}';
   }
 
   void _scheduleNegotiation() {
@@ -1051,24 +1079,58 @@ class JitsiCallClient implements JitsiSessionView {
         final reports = await peer.getStats();
         var inAudio = 0, inVideo = 0, outAudio = 0, outVideo = 0;
         var dtls = '', pair = '';
+        var inVideoSsrc = '';
+        var inVideoFrames = 0;
+        var inVideoDecoded = 0;
+        var inVideoWidth = 0;
+        var inVideoHeight = 0;
+        var outVideoFrames = 0;
         for (final report in reports) {
           final values = report.values;
           if (report.type == 'inbound-rtp') {
             final kind = '${values['kind'] ?? values['mediaType'] ?? ''}';
             final bytes = _asIntValue(values['bytesReceived']);
             if (kind == 'audio') inAudio = bytes;
-            if (kind == 'video') inVideo = bytes;
+            if (kind == 'video') {
+              inVideo = bytes;
+              inVideoSsrc = '${values['ssrc'] ?? ''}';
+              inVideoFrames = _asIntValue(values['framesReceived']);
+              inVideoDecoded = _asIntValue(values['framesDecoded']);
+              inVideoWidth = _asIntValue(values['frameWidth']);
+              inVideoHeight = _asIntValue(values['frameHeight']);
+            }
           } else if (report.type == 'outbound-rtp') {
             final kind = '${values['kind'] ?? values['mediaType'] ?? ''}';
             final bytes = _asIntValue(values['bytesSent']);
             if (kind == 'audio') outAudio = bytes;
-            if (kind == 'video') outVideo = bytes;
+            if (kind == 'video') {
+              outVideo = bytes;
+              outVideoFrames = _asIntValue(values['framesEncoded']);
+            }
           } else if (report.type == 'transport') {
             dtls = '${values['dtlsState'] ?? ''}';
           } else if (report.type == 'candidate-pair' &&
               '${values['state']}' == 'succeeded') {
             pair = 'ok';
           }
+        }
+        if (++_statsUploadTick % 2 == 0) {
+          onDebug?.call(
+            'webrtc-stats',
+            jsonEncode({
+              'inAudio': inAudio,
+              'inVideo': inVideo,
+              'inVideoSsrc': inVideoSsrc,
+              'inVideoFrames': inVideoFrames,
+              'inVideoDecoded': inVideoDecoded,
+              'inVideoWidth': inVideoWidth,
+              'inVideoHeight': inVideoHeight,
+              'outAudio': outAudio,
+              'outVideo': outVideo,
+              'outVideoFrames': outVideoFrames,
+              'renderers': remoteRenderers.keys.toList(),
+            }),
+          );
         }
         debugInfo = 'ice=${pair.isEmpty ? '-' : 'ok'} dtls=$dtls\n'
             'masuk a=${(inAudio / 1024).round()}KB v=${(inVideo / 1024).round()}KB\n'
