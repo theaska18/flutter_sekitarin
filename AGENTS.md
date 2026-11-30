@@ -46,6 +46,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | 0.12.123+139 | Map directions: a business sheet (accounts that are not yours) has **Rute ke sini**, opening `DirectionsScreen` (OSRM route on the shared Google tiles, current position, distance/ETA, recenter, straight-line fallback). The map header shows a directions icon while a route is active (tap reopens it). Only one route can be active: starting another asks for confirmation and replaces the old one. |
 | 2026-11-30 | 0.12.122+138 | Fix saved-account sign-in: a repeated password login used to return no `login_key` (only its hash was stored), so the saved entry had an empty key and switch failed with "perlu masuk dengan password". Every password login now rotates and returns a fresh key, and `/auth/login-key` rotates too. |
 | 2026-11-30 | 0.12.121+137 | "Berdering" now means the callee's incoming notification is actually visible: the eager online-based marking was removed, every call carries a `ring_token`, and both the foreground and the FCM background handler ack `POST /calls/{id}/ringing` with it after CallKit is shown. Status stays "Memanggil…" until that ack. |
 | 2026-11-30 | 0.12.120+136 | Call ringing feedback: the call row records `delivered_at` when the callee is reachable (or acks `POST /calls/{id}/ringing` from its device), the backend publishes `call.ringing`, and the caller's calling screen + CallKit notification switch from "Memanggil…" to green "Berdering". |
@@ -323,6 +324,14 @@ the manifest and downloads/installs the APK.
   (Git-ignored) or `--dart-define`; never hardcode credentials. Push must stay
   optional so the app runs without Firebase config; FCM token
   registration/logout is handled in `AuthStore`.
+- **Directions:** only **one** route may be active (`DirectionService`). Starting
+  a route to another account must ask first ("Rute ke X sedang aktif. Matikan
+  rute itu dan buat rute baru ke Y?") and only then replace it — never switch
+  silently. The map header shows a directions icon while a route is active (tap
+  to reopen `DirectionsScreen`). The business sheet exposes "Rute ke sini" only
+  for accounts that are not yours. `DirectionsScreen` draws the OSRM driving
+  route on the shared `ThemeMapTileLayer` and falls back to a straight line with
+  the Haversine distance when the routing service is unreachable.
 - **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
   road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
   `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The map stays

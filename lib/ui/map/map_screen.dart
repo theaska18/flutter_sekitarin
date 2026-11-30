@@ -5,12 +5,14 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import 'directions_screen.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key, this.active = true});
@@ -41,6 +43,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    DirectionService.instance.addListener(_onDirectionChanged);
     if (widget.active && !_paused) {
       _refresh();
       _startPoll();
@@ -83,8 +86,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _onDirectionChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    DirectionService.instance.removeListener(_onDirectionChanged);
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     _moveDebounce?.cancel();
@@ -430,11 +438,26 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
+              if (place['is_own'] != true) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(sheetContext).pop('route'),
+                    icon: const Icon(Icons.directions),
+                    label: const Text('Rute ke sini'),
+                  ),
+                ),
+              ],
             ],
           ),
         );
       },
     );
+    if (result == 'route' && mounted) {
+      await _startDirection(place);
+      return;
+    }
     if (result == 'view' && mounted) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -464,6 +487,64 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
+  }
+
+  Future<void> _startDirection(Map<String, dynamic> place) async {
+    final lat = place['lat'];
+    final lng = place['lng'];
+    if (lat is! num || lng is! num) {
+      showErrorSnack(context, 'Lokasi akun ini belum tersedia.');
+      return;
+    }
+    final target = DirectionTarget(
+      accountId: place['account_id'] is int ? place['account_id'] as int : null,
+      name: '${place['display_name'] ?? 'Tujuan'}',
+      lat: lat.toDouble(),
+      lng: lng.toDouble(),
+    );
+    final previous = DirectionService.instance.active;
+    if (previous != null && previous.accountId != target.accountId) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Rute sudah aktif'),
+          content: Text(
+            'Rute ke ${previous.name} sedang aktif. Matikan rute itu dan buat '
+            'rute baru ke ${target.name}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Matikan & ganti'),
+            ),
+          ],
+        ),
+      );
+      if (replace != true) return;
+    }
+    DirectionService.instance.start(target);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openActiveDirection() async {
+    final target = DirectionService.instance.active;
+    if (target == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -558,6 +639,32 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
+                  if (DirectionService.instance.hasActive) ...[
+                    const SizedBox(width: 6),
+                    InkResponse(
+                      onTap: _openActiveDirection,
+                      radius: 20,
+                      child: Tooltip(
+                        message:
+                            'Rute aktif ke ${DirectionService.instance.active!.name}',
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.directions,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
