@@ -43,8 +43,9 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
     id: 'call-$callId',
     nameCaller: '${data['caller_name'] ?? 'Panggilan'}',
     appName: 'Sekitarin',
-    avatar: avatarId != null
-        ? AppConfig.absoluteUrl('/api/v1/media/$avatarId')
+    avatar: avatarId != null && avatarId > 0
+        ? '${AppConfig.absoluteUrl('/api/v1/media/$avatarId')}?v='
+            '${DateTime.now().millisecondsSinceEpoch}'
         : null,
     handle:
         data['caller_handle'] != null && '${data['caller_handle']}'.isNotEmpty

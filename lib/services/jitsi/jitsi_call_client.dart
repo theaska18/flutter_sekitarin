@@ -1266,6 +1266,8 @@ class JitsiCallClient implements JitsiSessionView {
         var inAudio = 0, inVideo = 0, outAudio = 0, outVideo = 0;
         var dtls = '', pair = '';
         var inVideoSsrc = '';
+        var inAudioSsrc = '';
+        var bestVideo = -1;
         var inVideoFrames = 0;
         var inVideoDecoded = 0;
         var inVideoWidth = 0;
@@ -1276,10 +1278,17 @@ class JitsiCallClient implements JitsiSessionView {
           if (report.type == 'inbound-rtp') {
             final kind = '${values['kind'] ?? values['mediaType'] ?? ''}';
             final bytes = _asIntValue(values['bytesReceived']);
-            if (kind == 'audio') inAudio = bytes;
+            if (kind == 'audio') {
+              inAudio += bytes;
+              final ssrc = '${values['ssrc'] ?? ''}';
+              if (ssrc.isNotEmpty && bytes > 0) inAudioSsrc = ssrc;
+            }
             if (kind == 'video') {
-              inVideo = bytes;
-              inVideoSsrc = '${values['ssrc'] ?? ''}';
+              inVideo += bytes;
+              if (bytes > bestVideo) {
+                bestVideo = bytes;
+                inVideoSsrc = '${values['ssrc'] ?? ''}';
+              }
               inVideoFrames = _asIntValue(values['framesReceived']);
               inVideoDecoded = _asIntValue(values['framesDecoded']);
               inVideoWidth = _asIntValue(values['frameWidth']);
@@ -1318,6 +1327,7 @@ class JitsiCallClient implements JitsiSessionView {
             'webrtc-stats',
             jsonEncode({
               'inAudio': inAudio,
+              'inAudioSsrc': inAudioSsrc,
               'inVideo': inVideo,
               'inVideoSsrc': inVideoSsrc,
               'inVideoFrames': inVideoFrames,

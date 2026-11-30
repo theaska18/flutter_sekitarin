@@ -436,7 +436,8 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       'caller_name': '${caller['display_name'] ?? 'Panggilan'}',
     };
     final avatarUrl = avatarId != null && avatarId > 0
-        ? AppConfig.absoluteUrl('/api/v1/media/$avatarId')
+        ? '${AppConfig.absoluteUrl('/api/v1/media/$avatarId')}?v='
+            '${DateTime.now().millisecondsSinceEpoch}'
         : null;
     final params = CallKitParams(
       id: 'call-$callId',
@@ -489,6 +490,10 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _programmaticCallKitEnds.add(callId);
     try {
       await FlutterCallkitIncoming.endCall('call-$callId');
+      // Also finish any CallKit full-screen activity left open (the user may
+      // have opened it from the notification without answering).
+      await Future.delayed(const Duration(milliseconds: 600));
+      await FlutterCallkitIncoming.endAllCalls();
     } catch (_) {
       // Ignore: the call may already be gone.
     } finally {
@@ -670,7 +675,8 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
             nameCaller: '${peer['display_name'] ?? 'Panggilan'}',
             appName: 'Sekitarin',
             avatar: peerAvatarId != null && peerAvatarId > 0
-                ? AppConfig.absoluteUrl('/api/v1/media/$peerAvatarId')
+                ? '${AppConfig.absoluteUrl('/api/v1/media/$peerAvatarId')}?v='
+                    '${DateTime.now().millisecondsSinceEpoch}'
                 : null,
             headers: _avatarHeaders(),
             type: kind == 'video' ? 1 : 0,
