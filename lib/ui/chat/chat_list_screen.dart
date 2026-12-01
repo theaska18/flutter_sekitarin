@@ -616,8 +616,22 @@ class _ChatListScreenState extends State<ChatListScreen>
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               hintText: UiText.t(context, 'Cari nama atau isi pesan…'),
               prefixIcon: const Icon(Icons.search, size: 20),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(color: scheme.outlineVariant),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(color: scheme.outlineVariant),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(color: scheme.primary, width: 1.5),
+              ),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
@@ -735,8 +749,11 @@ class _ChatListScreenState extends State<ChatListScreen>
                         : ListView.separated(
                             padding: const EdgeInsets.only(bottom: 96),
                             itemCount: visible.length,
-                            separatorBuilder: (_, __) =>
-                                const Divider(height: 1, thickness: 0.5),
+                            separatorBuilder: (_, __) => const Divider(
+                              height: 1,
+                              thickness: 0.5,
+                              indent: 64,
+                            ),
                             itemBuilder: (context, index) {
                               final item = visible[index];
                               final unread = item['unread_count'] ?? 0;

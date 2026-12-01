@@ -228,7 +228,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
     return Container(
       width: double.infinity,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Text(
         label,
         style: TextStyle(
@@ -388,13 +388,26 @@ class _CallLogScreenState extends State<CallLogScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
               child: TextField(
                 controller: _search,
                 onChanged: (value) => setState(() => _query = value),
                 decoration: InputDecoration(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   hintText: UiText.t(context, 'Cari nama…'),
                   prefixIcon: const Icon(Icons.search, size: 20),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 1.5),
+                  ),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
@@ -406,7 +419,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                         ),
                   isDense: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(22),
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
@@ -432,7 +445,10 @@ class _CallLogScreenState extends State<CallLogScreen> {
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         itemCount: _filteredItems.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        separatorBuilder: (_, __) => const Divider(
+                          height: 1,
+                          indent: 66,
+                        ),
                         itemBuilder: (context, index) {
                           final row = _displayRows[index];
                           if (row is DateTime) {
@@ -479,6 +495,10 @@ class _CallLogScreenState extends State<CallLogScreen> {
       ),
       onDismissed: (_) => _deleteCall(item),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        minVerticalPadding: 2,
+        horizontalTitleGap: 10,
+        visualDensity: VisualDensity.compact,
         leading: AccountTypeAvatar(
           account: peer,
           radius: 22,

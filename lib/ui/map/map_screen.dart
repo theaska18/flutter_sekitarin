@@ -31,7 +31,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   final List<Map<String, dynamic>> _places = [];
   String _query = '';
   String? _typeFilter;
-  bool _addressMode = false;
+  bool _addressMode = true;
   bool _pickingPoint = false;
   bool _addressLoading = false;
   bool _locating = false;
@@ -44,9 +44,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   static const double _minDataZoom = 14.5;
   LatLng _center = const LatLng(-6.9147, 107.6098);
   LatLng? _userLocation;
-  bool _loading = true;
-  bool _hasLocation = false;
-  bool _tooFar = false;
   bool? _lastConsent;
   double _zoom = 16;
   double _radius = 1000;
@@ -123,14 +120,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     _moveDebounce = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
       if (_zoom < _minDataZoom) {
-        setState(() {
-          _tooFar = true;
-          _loading = false;
-          _places.clear();
-        });
+        setState(() => _places.clear());
         return;
       }
-      _tooFar = false;
       _radius = _radiusForCamera(camera);
       _loadPlaces(showLoading: false);
     });
@@ -146,14 +138,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _refresh() async {
-    setState(() => _loading = true);
     final position = await LocationService.current();
     if (position != null) {
       if (mounted) {
         setState(() {
           _center = position;
           _userLocation = position;
-          _hasLocation = true;
           _zoom = 16.5;
           _radius = 1000;
         });
@@ -169,16 +159,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Future<void> _loadPlaces({bool showLoading = true}) async {
     if (_zoom < _minDataZoom) {
-      if (mounted) {
-        setState(() {
-          _tooFar = true;
-          _loading = false;
-          _places.clear();
-        });
-      }
+      if (mounted) setState(() => _places.clear());
       return;
     }
-    if (showLoading) setState(() => _loading = true);
     final api = context.read<AuthStore>().api;
     try {
       final data = await api.get(
@@ -204,8 +187,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -556,85 +537,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       return haystack.contains(query);
     }).toList()
       ..sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
-  }
-
-  Future<void> _showPlaceList() async {
-    final places = _filteredPlaces;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  UiText.t(sheetContext, 'Daftar usaha'),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Flexible(
-                child: places.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Text(
-                          UiText.t(sheetContext, 'Tidak ada usaha yang cocok.'),
-                        ),
-                      )
-                    : ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: places.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (_, index) {
-                          final place = places[index];
-                          final type = place['type_code'] as String?;
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  typeColor(type).withValues(alpha: 0.15),
-                              child: Icon(
-                                typeIcon(type),
-                                color: typeColor(type),
-                              ),
-                            ),
-                            title: Text(
-                              '${place['display_name'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')}'
-                              ' • ${_distanceLabel(_distanceTo(place))}',
-                            ),
-                            trailing: place['verified'] == true
-                                ? const Icon(
-                                    Icons.verified,
-                                    size: 16,
-                                    color: Color(0xFF16A34A),
-                                  )
-                                : null,
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              _openPlace(place);
-                            },
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   int _distanceTo(Map<String, dynamic> place) {
@@ -1107,94 +1009,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           left: 12,
           right: 12,
           top: 10,
-          child: Material(
-            elevation: 2,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  Icon(
-                    _tooFar
-                        ? Icons.zoom_in
-                        : !consent
-                            ? Icons.location_off
-                            : (_hasLocation
-                                ? Icons.near_me
-                                : Icons.location_searching),
-                    size: 18,
-                    color: _tooFar
-                        ? const Color(0xFFB45309)
-                        : !consent
-                            ? const Color(0xFFB45309)
-                            : Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _tooFar
-                          ? UiText.t(
-                              context,
-                              'Perbesar peta untuk memuat akun di sekitar.',
-                            )
-                          : !consent
-                              ? UiText.t(
-                                  context,
-                                  'Mode freeze. Aktifkan “Bagikan lokasi” di Setelan untuk melihat akun realtime.',
-                                )
-                              : _hasLocation
-                                  ? UiText.t(context, '{0} akun · {1} m', [
-                                      '${_filteredPlaces.length}',
-                                      '${_radius.round()}',
-                                    ])
-                                  : UiText.t(
-                                      context,
-                                      'Aktifkan GPS untuk melihat sekitar',
-                                    ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  if (_loading)
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  InkResponse(
-                    onTap: _showFavorites,
-                    radius: 20,
-                    child: Tooltip(
-                      message: UiText.t(context, 'Titik favorit'),
-                      child: Icon(
-                        Icons.bookmark_border,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  InkResponse(
-                    onTap: _showPlaceList,
-                    radius: 20,
-                    child: Tooltip(
-                      message: UiText.t(context, 'Daftar usaha'),
-                      child: Icon(
-                        Icons.list_alt,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 12,
-          right: 12,
-          top: 76,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1316,6 +1130,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ],
           ),
         ),
+        if (!_pickingPoint && !_resultsVisible)
+          Positioned(
+            right: 14,
+            bottom: 126,
+            child: FloatingActionButton.small(
+              heroTag: 'favourite-places',
+              onPressed: _showFavorites,
+              tooltip: UiText.t(context, 'Titik favorit'),
+              child: const Icon(Icons.bookmark_border),
+            ),
+          ),
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
