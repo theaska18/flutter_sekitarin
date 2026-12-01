@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.136+152 | **Identity verification**: every user can submit their e-KTP and a selfie holding it (Setelan → Verifikasi identitas); admins review it in the CMS (`Application → Verifikasi Identitas`), approve/reject/revoke, and one approved NIK verifies the person; **all accounts owned by that user (personal + business, including accounts created later) inherit the verified badge**. Verified accounts show a **green check** on the map marker, business sheet chip, profile, chat header, contacts and Settings. Unique `nik_hash` enforces 1 NIK = 1 user. |
 | 2026-12-01 | 0.12.135+151 | Map clustering (0.12.134) is **reverted**: markers and labels behave like 0.12.133 again (markers kept close together instead of a count bubble); `marker_cluster.dart`, its test and the cluster strings are removed. |
 | 2026-12-01 | 0.12.133+149 | Map markers: the name label uses `Expanded` so it fills its slot and the glyph stays exactly on the coordinate when the label is on the **left** (a loose `Flexible` let the icon drift); the star badge on own accounts is removed (own accounts are identified by the grey glyph), verified accounts keep the small check. |
 | 2026-12-01 | 0.12.132+148 | Map markers: the glyph sits exactly on the coordinate (flutter_map anchors `0.5*W*(1-alignment.x)` inside the marker, so the label no longer shifts the pin), icons are 20 % larger (≈20 px), own business accounts get a **grey** icon/star badge while other active businesses stay blue (inactive also grey). |
@@ -395,6 +396,17 @@ the manifest and downloads/installs the APK.
   `DirectionService.navigating`, so reopening the page keeps guidance active
   (no second "Mulai") and the map stays heading-up (rotated so the route ahead
   is above the user).
+- **Identity verification:** one person = one `sek_user`. The app submits
+  `e-KTP` + a selfie holding the e-KTP to `POST /api/v1/me/verification`; admins
+  review it in the CMS (`Admin_verification`, menu `sek_verification`) and
+  approve/reject/revoke. Approval writes `sek_identity` (unique `user_id` and
+  `nik_hash`, so 1 NIK = 1 person) and verifies **every account** owned by that
+  user, including business accounts created later. `verified` in API payloads is
+  derived from the owner's `identity_status` (fallback `sek_account.verified_at`),
+  never from a per-account manual flag. Verified badges are **green**
+  (`0xFF16A34A`) on the map, business sheet, profile, chat header, contacts and
+  Settings. Identity documents are private: served only to the owner and to
+  admins through an authorised CMS endpoint, never in public media.
 - **Map markers:** use `MarkerLayer(rotate: true)` so labels/icons stay upright
   when the map is rotated. Google-Maps style — use the original `typeIcon` glyph
   at **20 px** in **blue** (`0xFF2563EB`) for other businesses and **grey**

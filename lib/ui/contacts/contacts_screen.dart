@@ -335,15 +335,29 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                             .withValues(alpha: 0.15),
                                         foregroundColor: typeColor(type),
                                       ),
-                                      title: Text(
-                                        alias.isEmpty
-                                            ? '${account['display_name'] ?? ''}'
-                                            : alias,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                      title: Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              alias.isEmpty
+                                                  ? '${account['display_name'] ?? ''}'
+                                                  : alias,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          if (account['verified'] == true) ...[
+                                            const SizedBox(width: 4),
+                                            const Icon(
+                                              Icons.verified,
+                                              size: 14,
+                                              color: Color(0xFF16A34A),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                       subtitle: Text(
                                         alias.isEmpty

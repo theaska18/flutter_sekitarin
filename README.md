@@ -36,6 +36,11 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   khusus owner. Peta grup terbuka di posisi Anda sendiri dan punya tombol
   kembali ke lokasi saya.
 - Logo Sekitarin tampil di header beranda (kiri atas) dan layar login.
+- **Verifikasi identitas**: Setelan → **Verifikasi identitas** untuk mengirim
+  foto e-KTP + selfie memegang e-KTP. Admin meninjau di CMS (Application →
+  Verifikasi Identitas). Sekali disetujui, semua akun milik pengguna (personal
+  dan bisnis) mendapat **badge centang hijau** di peta, panel bisnis, profil,
+  header chat, kontak, dan Setelan.
 - **Kontak**: ikon kontak di topbar (khusus tab Chat) membuka daftar kontak;
   tambah kontak lewat username. Di chat personal yang belum tersimpan sebagai
   kontak, muncul ikon tambah kontak di header.

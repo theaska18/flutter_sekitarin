@@ -289,7 +289,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     top: -2,
                     child: _markerBadge(
                       Icons.check,
-                      const Color(0xFF2563EB),
+                      const Color(0xFF16A34A),
                       scale,
                     ),
                   ),
@@ -371,6 +371,25 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 ),
                                 child: Text(
                                   UiText.t(sheetContext, 'Akunmu'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (place['verified'] == true) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF16A34A),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  UiText.t(sheetContext, 'Terverifikasi'),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 10,

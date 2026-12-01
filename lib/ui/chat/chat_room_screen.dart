@@ -1438,7 +1438,25 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (!isGroup && peerMap?['verified'] == true) ...[
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.verified,
+                            size: 14,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ],
+                      ],
+                    ),
                     if (subtitle != null)
                       Text(
                         subtitle,

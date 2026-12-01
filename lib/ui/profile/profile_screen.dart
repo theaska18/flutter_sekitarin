@@ -243,11 +243,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   if (account?['verified'] == true) ...[
                                     const SizedBox(width: 4),
-                                    Icon(
+                                    const Icon(
                                       Icons.verified,
                                       size: 15,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
+                                      color: Color(0xFF16A34A),
                                     ),
                                   ],
                                 ],
