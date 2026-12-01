@@ -54,7 +54,11 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   motor, kurir) memakai ikon kendaraan tanpa lingkaran. Ukuran marker
   menyesuaikan zoom (mengecil saat zoom out, label jarak muncul mulai zoom 16).
   Peta otomatis memakai filter gelap pada tile OSM saat mode gelap, tanpa API
-  key. Ikon profil di header
+  key. Pencarian peta punya mode **Bisnis** dan **Alamat** (autocomplete
+  Photon/OSM lewat backend); tombol **Pilih tujuan** membuka crosshair presisi
+  dengan alamat terdekat (reverse geocode) dan tombol **Rute ke sini**, tekan
+  lama peta menaruh pin merah, dan ikon **bookmark** membuka daftar **titik
+  favorit per pengguna** (simpan, rute, hapus). Ikon profil di header
   menampilkan foto akun aktif; akun non-personal diberi badge ikon tipe akun
   (mis. mobil untuk driver) di pojok kanan bawah.
 - Akun usaha: pilih **Realtime GPS** (lokasi diperbarui tiap 15 detik selama app

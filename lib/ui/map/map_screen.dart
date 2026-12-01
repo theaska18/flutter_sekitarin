@@ -31,6 +31,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   final List<Map<String, dynamic>> _places = [];
   String _query = '';
   String? _typeFilter;
+  bool _addressMode = false;
+  bool _pickingPoint = false;
+  bool _addressLoading = false;
+  bool _locating = false;
+  bool _addressSearched = false;
+  List<Map<String, dynamic>> _addressResults = [];
+  Timer? _addressDebounce;
+  LatLng? _pickedPoint;
+  String? _pickedName;
+  String? _pickedAddress;
   static const double _minDataZoom = 14.5;
   LatLng _center = const LatLng(-6.9147, 107.6098);
   LatLng? _userLocation;
@@ -98,6 +108,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _searchController.dispose();
+    _addressDebounce?.cancel();
     DirectionService.instance.removeListener(_onDirectionChanged);
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
@@ -196,6 +207,337 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _onQueryChanged(String value) {
+    setState(() => _query = value);
+    if (!_addressMode) return;
+    _addressDebounce?.cancel();
+    if (value.trim().length < 3) {
+      setState(() {
+        _addressResults = [];
+        _addressSearched = false;
+      });
+      return;
+    }
+    _addressDebounce = Timer(const Duration(milliseconds: 400), _searchAddress);
+  }
+
+  Future<void> _searchAddress() async {
+    final query = _query.trim();
+    if (query.length < 3) return;
+    setState(() => _addressLoading = true);
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'geocode/search',
+        query: {
+          'q': query,
+          if (_userLocation != null) 'lat': '${_userLocation!.latitude}',
+          if (_userLocation != null) 'lng': '${_userLocation!.longitude}',
+        },
+      );
+      if (!mounted || query != _query.trim()) return;
+      _addressSearched = true;
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+      setState(() => _addressResults = rows);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _addressResults = [];
+          _addressSearched = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _addressLoading = false);
+    }
+  }
+
+  Future<void> _pickAddress(Map<String, dynamic> result) async {
+    final lat = result['lat'];
+    final lng = result['lng'];
+    if (lat is! num || lng is! num) return;
+    final point = LatLng(lat.toDouble(), lng.toDouble());
+    _searchController.clear();
+    setState(() {
+      _pickedPoint = point;
+      _pickedName = '${result['name'] ?? result['address'] ?? ''}';
+      _pickedAddress = '${result['address'] ?? ''}';
+      _addressResults = [];
+      _addressSearched = false;
+      _query = '';
+      _pickingPoint = false;
+    });
+    FocusScope.of(context).unfocus();
+    _mapController.move(point, 17);
+    await _showPickedPointSheet();
+  }
+
+  Future<void> _pickCenterPoint() async {
+    if (_locating) return;
+    final point = _mapController.camera.center;
+    setState(() {
+      _pickedPoint = point;
+      _pickedName = '';
+      _pickedAddress = '';
+      _pickingPoint = false;
+      _locating = true;
+    });
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'geocode/reverse',
+        query: {'lat': '${point.latitude}', 'lng': '${point.longitude}'},
+      );
+      final item = data is Map ? data['data'] : null;
+      if (mounted && item is Map) {
+        setState(() {
+          _pickedName = '${item['name'] ?? ''}';
+          _pickedAddress = '${item['address'] ?? ''}';
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+    if (mounted) await _showPickedPointSheet();
+  }
+
+  Future<void> _onMapLongPress(LatLng point) async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _pickingPoint = false;
+      _pickedPoint = point;
+      _pickedName = '';
+      _pickedAddress = '';
+    });
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'geocode/reverse',
+        query: {'lat': '${point.latitude}', 'lng': '${point.longitude}'},
+      );
+      final item = data is Map ? data['data'] : null;
+      if (mounted && item is Map) {
+        setState(() {
+          _pickedName = '${item['name'] ?? ''}';
+          _pickedAddress = '${item['address'] ?? ''}';
+        });
+      }
+    } catch (_) {}
+    if (mounted) await _showPickedPointSheet();
+  }
+
+  Future<void> _showPickedPointSheet() async {
+    final point = _pickedPoint;
+    if (point == null) return;
+    final name = (_pickedName ?? '').trim();
+    final address = (_pickedAddress ?? '').trim();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              name.isNotEmpty ? name : UiText.t(sheetContext, 'Tujuan'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            if (address.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(address,
+                    style: Theme.of(sheetContext).textTheme.bodySmall),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '${point.latitude.toStringAsFixed(6)}, '
+                '${point.longitude.toStringAsFixed(6)}',
+                style: Theme.of(sheetContext).textTheme.bodySmall,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(sheetContext).pop('route'),
+              icon: const Icon(Icons.directions),
+              label: Text(UiText.t(sheetContext, 'Rute ke sini')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(sheetContext).pop('save'),
+              icon: const Icon(Icons.bookmark_border),
+              label: Text(UiText.t(sheetContext, 'Simpan favorit')),
+            ),
+            const SizedBox(height: 4),
+            TextButton.icon(
+              onPressed: () => Navigator.of(sheetContext).pop('clear'),
+              icon: const Icon(Icons.delete_outline),
+              label: Text(UiText.t(sheetContext, 'Hapus titik')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'route') {
+      await _startDirection({
+        'account_id': null,
+        'display_name': name.isNotEmpty ? name : address,
+        'lat': point.latitude,
+        'lng': point.longitude,
+      });
+    } else if (action == 'save') {
+      await _saveFavorite(point, name, address);
+    } else if (action == 'clear') {
+      setState(() {
+        _pickedPoint = null;
+        _pickedName = null;
+        _pickedAddress = null;
+      });
+    }
+  }
+
+  Future<void> _saveFavorite(LatLng point, String name, String address) async {
+    final controller = TextEditingController(
+      text: name.isEmpty ? UiText.t(context, 'Titik favorit') : name,
+    );
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Simpan favorit')),
+        content: TextField(
+          controller: controller,
+          maxLength: 80,
+          decoration: InputDecoration(
+            labelText: UiText.t(dialogContext, 'Nama favorit'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Simpan')),
+          ),
+        ],
+      ),
+    );
+    if (save != true) {
+      controller.dispose();
+      return;
+    }
+    final label = controller.text.trim();
+    controller.dispose();
+    if (label.isEmpty) return;
+    try {
+      await context.read<AuthStore>().api.post('me/favorite-places', {
+        'name': label,
+        'address': address,
+        'lat': point.latitude,
+        'lng': point.longitude,
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Simpan favorit'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _showFavorites() async {
+    List<Map<String, dynamic>> favorites = [];
+    try {
+      final data =
+          await context.read<AuthStore>().api.get('me/favorite-places');
+      favorites = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : [];
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return;
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: Text(UiText.t(sheetContext, 'Titik favorit'),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+              if (favorites.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(UiText.t(sheetContext, 'Belum ada favorit')),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: favorites.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final item = favorites[index];
+                      return ListTile(
+                        leading: const Icon(Icons.bookmark),
+                        title: Text('${item['name'] ?? ''}'),
+                        subtitle: item['address'] == null
+                            ? null
+                            : Text('${item['address']}'),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          _startDirection({
+                            'account_id': null,
+                            'display_name': item['name'],
+                            'lat': item['lat'],
+                            'lng': item['lng'],
+                          });
+                        },
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () async {
+                            try {
+                              await context.read<AuthStore>().api.delete(
+                                  'me/favorite-places/${item['favorite_id']}');
+                              if (sheetContext.mounted) {
+                                Navigator.of(sheetContext).pop();
+                              }
+                              _showFavorites();
+                            } catch (_) {}
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   List<Map<String, dynamic>> get _filteredPlaces {
@@ -645,6 +987,28 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
+  bool get _resultsVisible =>
+      _addressMode && (_addressResults.isNotEmpty || _addressLoading);
+
+  Widget _modeChip(BuildContext context, bool address, String label) {
+    final selected = _addressMode == address;
+    return FilterChip(
+      selected: selected,
+      label: Text(label, style: const TextStyle(fontSize: 11)),
+      onSelected: (_) {
+        setState(() {
+          _addressMode = address;
+          _addressResults = [];
+          _addressSearched = false;
+          if (address) _query = _searchController.text;
+        });
+        if (address && _query.trim().length >= 3) _searchAddress();
+      },
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+  }
+
   Widget _typeChip(BuildContext context, String? type, String label) {
     final selected = _typeFilter == type;
     return Padding(
@@ -680,6 +1044,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             maxZoom: 19,
             onPositionChanged: _onPositionChanged,
             onTap: (_, __) => FocusScope.of(context).unfocus(),
+            onLongPress: (_, point) => _onMapLongPress(point),
           ),
           children: [
             const ThemeMapTileLayer(),
@@ -704,7 +1069,24 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                for (final place in _filteredPlaces) _placeMarker(place),
+                if (_pickedPoint != null && !_pickingPoint)
+                  Marker(
+                    point: _pickedPoint!,
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.topCenter,
+                    child: const Icon(
+                      Icons.location_on,
+                      size: 46,
+                      color: Color(0xFFE11D48),
+                      shadows: [
+                        Shadow(color: Colors.white, blurRadius: 3),
+                        Shadow(color: Colors.black38, blurRadius: 6),
+                      ],
+                    ),
+                  ),
+                if (!_pickingPoint)
+                  for (final place in _filteredPlaces) _placeMarker(place),
               ],
             ),
           ],
@@ -767,6 +1149,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   InkResponse(
+                    onTap: _showFavorites,
+                    radius: 20,
+                    child: Tooltip(
+                      message: UiText.t(context, 'Titik favorit'),
+                      child: Icon(
+                        Icons.bookmark_border,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkResponse(
                     onTap: _showPlaceList,
                     radius: 20,
                     child: Tooltip(
@@ -797,9 +1192,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 child: TextField(
                   controller: _searchController,
                   textInputAction: TextInputAction.search,
-                  onChanged: (value) => setState(() => _query = value),
+                  onChanged: _onQueryChanged,
                   decoration: InputDecoration(
-                    hintText: UiText.t(context, 'Cari usaha atau tempat'),
+                    hintText: UiText.t(
+                      context,
+                      _addressMode ? 'Cari alamat…' : 'Cari usaha atau tempat',
+                    ),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _query.isEmpty
                         ? null
@@ -808,7 +1206,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: () {
                               _searchController.clear();
-                              setState(() => _query = '');
+                              setState(() {
+                                _query = '';
+                                _addressResults = [];
+                              });
                             },
                           ),
                     isDense: true,
@@ -822,36 +1223,177 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 34,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _typeChip(context, null, UiText.t(context, 'Semua')),
-                    for (final type in {
-                      for (final place in _places)
-                        if (place['type_code'] != null) '${place['type_code']}',
-                    })
-                      _typeChip(
-                        context,
-                        type,
-                        businessTypeName(context, type, type),
-                      ),
+              Row(
+                children: [
+                  _modeChip(context, false, UiText.t(context, 'Bisnis')),
+                  const SizedBox(width: 6),
+                  _modeChip(context, true, UiText.t(context, 'Alamat')),
+                  if (_addressLoading) ...[
+                    const Spacer(),
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   ],
-                ),
+                ],
               ),
+              if (!_addressMode) ...[
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 34,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      _typeChip(context, null, UiText.t(context, 'Semua')),
+                      for (final type in {
+                        for (final place in _places)
+                          if (place['type_code'] != null)
+                            '${place['type_code']}'
+                      })
+                        _typeChip(
+                          context,
+                          type,
+                          businessTypeName(context, type, type),
+                        ),
+                    ],
+                  ),
+                ),
+              ] else if (_addressResults.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Material(
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _addressResults.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, index) {
+                        final result = _addressResults[index];
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.place_outlined, size: 20),
+                          title: Text(
+                            '${result['name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            '${result['address'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => _pickAddress(result),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ] else if (_addressSearched &&
+                  _query.trim().length >= 3 &&
+                  !_addressLoading) ...[
+                const SizedBox(height: 6),
+                Text(
+                  UiText.t(context, 'Alamat tidak ditemukan'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ],
           ),
         ),
-        Positioned(
-          right: 14,
-          bottom: 18,
-          child: FloatingActionButton.small(
-            onPressed: _refresh,
-            tooltip: UiText.t(context, 'Muat ulang sekitar'),
-            child: const Icon(Icons.refresh),
+        if (!_pickingPoint && !_resultsVisible)
+          Positioned(
+            right: 14,
+            bottom: 72,
+            child: FloatingActionButton.small(
+              heroTag: 'pick-destination',
+              onPressed: () => setState(() => _pickingPoint = true),
+              tooltip: UiText.t(context, 'Pilih tujuan'),
+              child: const Icon(Icons.add_location_alt_outlined),
+            ),
           ),
-        ),
+        if (_pickingPoint) ...[
+          // Red pin whose tip sits exactly on the map centre.
+          const IgnorePointer(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 44),
+                child: Icon(
+                  Icons.location_on,
+                  size: 44,
+                  color: Color(0xFFE11D48),
+                  shadows: [
+                    Shadow(color: Colors.white, blurRadius: 4),
+                    Shadow(color: Colors.black38, blurRadius: 6),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 90,
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      UiText.t(context, 'Geser peta untuk memilih titik'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () =>
+                                setState(() => _pickingPoint = false),
+                            child: Text(UiText.t(context, 'Batal')),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: _locating ? null : _pickCenterPoint,
+                            child: _locating
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(UiText.t(context, 'Rute ke sini')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (!_pickingPoint && !_resultsVisible)
+          Positioned(
+            right: 14,
+            bottom: 18,
+            child: FloatingActionButton.small(
+              onPressed: _refresh,
+              tooltip: UiText.t(context, 'Muat ulang sekitar'),
+              child: const Icon(Icons.refresh),
+            ),
+          ),
         Positioned(
           left: 12,
           bottom: 10,

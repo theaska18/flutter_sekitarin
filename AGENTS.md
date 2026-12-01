@@ -59,6 +59,9 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.162+178 | Map polish: the destination/refresh FABs hide while address results or the picker are open, and choosing an address clears the search field so “Address not found” no longer lingers under the sheet. |
+| 2026-12-01 | 0.12.161+177 | Map address search also runs when switching to **Address** mode with an existing query (previously it only searched while typing, so a query typed in Business mode showed “Address not found” without a request); the empty message now only appears after a real search. |
+| 2026-12-01 | 0.12.160+176 | Map **address search** (Photon/OSM autocomplete via the backend, cached) and **per-user favourite points**; **Pick destination** uses a precision crosshair with reverse geocode, long-press drops a red pin, and any picked point can be routed with the existing replace confirmation. |
 | 2026-12-01 | 0.12.159+175 | Directions screen keeps the display awake (`FLAG_KEEP_SCREEN_ON`) while the route page is open, even before/after pressing Mulai; released on dispose. |
 | 2026-12-01 | 0.12.158+174 | Directions PiP is **portrait 3:4 (larger)** and reopens the directions page when the app is backgrounded with an active route, so leaving the page then pressing Home still shows the route map in the mini window. |
 | 2026-12-01 | 0.12.157+173 | Directions PiP is **16:9 (wider)** and shows only the map with the route; the directions top card, instruction card, start button and recenter FAB are hidden while in picture-in-picture. |
