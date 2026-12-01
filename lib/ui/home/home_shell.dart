@@ -518,7 +518,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         },
       ),
       bottomNavigationBar: MediaQuery.sizeOf(context).width < 700
-          ? NavigationBar(
+          ? _BottomNavigation(
               selectedIndex: _index,
               onDestinationSelected: _selectTab,
               destinations: [
@@ -557,6 +557,47 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ],
             )
           : null,
+    );
+  }
+}
+
+/// Material [NavigationBar] with an iOS-friendly height.
+///
+/// The default height (80 pt) plus the home-indicator safe area made the bar
+/// visibly taller than a native iOS tab bar on iPhone. The safe area is kept
+/// (so labels never sit under the indicator) but the content height is
+/// reduced on iOS. Android keeps the Material default.
+class _BottomNavigation extends StatelessWidget {
+  const _BottomNavigation({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.destinations,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<NavigationDestination> destinations;
+
+  @override
+  Widget build(BuildContext context) {
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Divider(
+          height: 1,
+          thickness: 1,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
+        NavigationBar(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onDestinationSelected,
+          destinations: destinations,
+          height: isIOS ? 64 : null,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          maintainBottomViewPadding: true,
+        ),
+      ],
     );
   }
 }
