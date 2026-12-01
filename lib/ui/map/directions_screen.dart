@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
+import '../../services/pip_service.dart';
 import '../../services/location_service.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
@@ -76,6 +77,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    if (!DirectionService.instance.navigating) {
+      PipService.setAutoEnter(false);
+    }
     super.dispose();
   }
 
@@ -344,6 +348,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   void _startNavigation() {
     setState(() => _navigating = true);
     DirectionService.instance.setNavigating(true);
+    PipService.setAutoEnter(true);
     if (_mapReady) {
       _followUser();
     }
@@ -429,9 +434,37 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     );
   }
 
-  void _stop() {
+  Future<void> _stop() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Hentikan rute aktif?')),
+        content: Text(
+          UiText.t(
+            dialogContext,
+            'Rute ke {0}',
+            [widget.target.name],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     DirectionService.instance.stop();
-    Navigator.of(context).pop();
+    await PipService.setAutoEnter(false);
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -555,12 +588,6 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                           tooltip: UiText.t(context, 'Fokus rute'),
                           onPressed: _recenter,
                           icon: const Icon(Icons.center_focus_strong),
-                        ),
-                        IconButton(
-                          tooltip: UiText.t(context, 'Akhiri rute'),
-                          onPressed: _stop,
-                          color: scheme.error,
-                          icon: const Icon(Icons.close),
                         ),
                       ],
                     ),
