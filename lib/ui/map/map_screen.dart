@@ -209,16 +209,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   /// soft white halo so it stays readable on any tile.
   Widget _placeMarkerIcon(Map<String, dynamic> place, double scale) {
     final type = place['type_code'] as String?;
+    // Small blue glyph (half the previous size); grey when the business is
+    // inactive.
     final color =
-        place['is_active'] == false ? Colors.blueGrey : typeColor(type);
+        place['is_active'] == false ? Colors.blueGrey : const Color(0xFF2563EB);
     return Icon(
       typeIcon(type),
-      size: (34 * scale).clamp(19, 34),
+      size: (17 * scale).clamp(10, 17),
       color: color,
       shadows: const [
-        Shadow(color: Colors.white, blurRadius: 4),
-        Shadow(color: Colors.white, blurRadius: 2),
-        Shadow(color: Colors.black38, blurRadius: 6),
+        Shadow(color: Colors.white, blurRadius: 3),
+        Shadow(color: Colors.white, blurRadius: 1.5),
+        Shadow(color: Colors.black38, blurRadius: 4),
       ],
     );
   }
@@ -226,14 +228,36 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Marker _placeMarker(Map<String, dynamic> place) {
     final scale = _markerScale;
     final showLabel = _zoom >= 15.5;
-    final iconSize = (34 * scale).clamp(19, 34).toDouble();
+    final iconSize = (17 * scale).clamp(10, 17).toDouble();
     final name = '${place['display_name'] ?? ''}'.trim();
-    final width = showLabel
-        ? (132 * scale).clamp(92, 132).toDouble()
-        : (iconSize + 16).clamp(30, 54).toDouble();
-    final height = showLabel
-        ? (iconSize + 24).clamp(44, 62).toDouble()
-        : (iconSize + 12).clamp(30, 52).toDouble();
+    final labelWidth = (110 * scale).clamp(64, 110).toDouble();
+    // Labels go on the side with room: markers on the left half keep the name
+    // to the right, markers on the right half put it to the left.
+    final labelRight = (place['lng'] as num).toDouble() <= _center.longitude;
+    final hasLabel = showLabel && name.isNotEmpty;
+    final width = hasLabel ? iconSize + 4 + labelWidth : iconSize + 8;
+    final height = iconSize + 6;
+    final iconCenter = hasLabel
+        ? (labelRight ? iconSize / 2 : width - iconSize / 2)
+        : width / 2;
+    final alignX = (iconCenter - width / 2) / (width / 2);
+    final label = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: labelRight ? TextAlign.left : TextAlign.right,
+      style: TextStyle(
+        fontSize: (10 * scale).clamp(8, 10),
+        fontWeight: FontWeight.w600,
+        color: const Color(0xFF202124),
+        height: 1.1,
+        shadows: const [
+          Shadow(color: Colors.white, blurRadius: 4),
+          Shadow(color: Colors.white, blurRadius: 2),
+          Shadow(color: Colors.black26, blurRadius: 5),
+        ],
+      ),
+    );
     return Marker(
       point: LatLng(
         (place['lat'] as num).toDouble(),
@@ -241,19 +265,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       ),
       width: width,
       height: height,
-      alignment: Alignment.topCenter,
+      alignment: Alignment(alignX, 0),
       child: GestureDetector(
         onTap: () => _openPlace(place),
-        child: Column(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (hasLabel && !labelRight) ...[
+              Flexible(child: label),
+              const SizedBox(width: 4),
+            ],
             Stack(
               clipBehavior: Clip.none,
               children: [
                 _placeMarkerIcon(place, scale),
                 if (place['is_own'] == true)
                   Positioned(
-                    right: -3,
+                    right: -2,
                     top: -2,
                     child: _markerBadge(
                       Icons.star,
@@ -263,35 +291,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   )
                 else if (place['verified'] == true)
                   Positioned(
-                    right: -3,
+                    right: -2,
                     top: -2,
                     child: _markerBadge(
                       Icons.check,
-                      const Color(0xFF1D4ED8),
+                      const Color(0xFF2563EB),
                       scale,
                     ),
                   ),
               ],
             ),
-            if (showLabel && name.isNotEmpty) ...[
-              const SizedBox(height: 1),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: (10.5 * scale).clamp(8, 10.5),
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF202124),
-                  height: 1.15,
-                  shadows: const [
-                    Shadow(color: Colors.white, blurRadius: 4),
-                    Shadow(color: Colors.white, blurRadius: 2),
-                    Shadow(color: Colors.black26, blurRadius: 5),
-                  ],
-                ),
-              ),
+            if (hasLabel && labelRight) ...[
+              const SizedBox(width: 4),
+              Flexible(child: label),
             ],
           ],
         ),
@@ -300,7 +312,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   Widget _markerBadge(IconData icon, Color color, double scale) {
-    final size = (13 * scale).clamp(9, 13).toDouble();
+    final size = (8 * scale).clamp(6, 8).toDouble();
     return Container(
       width: size,
       height: size,

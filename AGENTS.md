@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.131+147 | Map markers: the type glyph is half size and **blue** (grey when inactive), the own/verified badge is smaller, and the business name sits to the **left or right** of the icon depending on which half of the map the marker is on (labels stay on screen). |
 | 2026-12-01 | 0.12.130+146 | **All app screens localized** in 16 languages: chat (room/list/groups/sheets, 111 keys), feed (37), profile (71), orders (58), contacts (29), calls (55), map + turn-by-turn (51), auth (28), home/settings/notifications (20) and shared helpers (status/type labels, time-ago, months, currency, distance); business/account type names use `businessTypeName()`; `UiText` transitional tables total ~456 keys. |
 | 2026-12-01 | 0.12.129+145 | Settings is fully localized (sections, update statuses/hints, notification & location rows, business settings, add-business, orders, account badges, logout dialog) plus the profile/settings titles, so switching language changes the whole screen; 27 new keys translated in all 16 languages. |
 | 2026-12-01 | 0.12.128+144 | Multi-language app (16 locales: id, en, ms, th, es, zh, ar, ja, ko, hi, vi, de, fr, pt, nl, fil): `flutter_localizations` + gen-l10n ARB files, `LocaleController` with **System default** and an in-app picker (Setelan → Bahasa), English fallback when the device language is not shipped, and the app shell/login/settings switched to `AppLocalizations`. |
@@ -392,11 +393,13 @@ the manifest and downloads/installs the APK.
   (no second "Mulai") and the map stays heading-up (rotated so the route ahead
   is above the user).
 - **Map markers:** use `MarkerLayer(rotate: true)` so labels/icons stay upright
-  when the map is rotated. Google-Maps style — use the original `typeIcon` glyph with a
-  white/black halo instead of a coloured circle, keep the own/verified badge
-  small (~13 px), and show the business **name** under the icon (dark grey with
-  a white halo) from zoom 15.5. Do not put a distance chip on the marker; the
-  distance lives in the bottom sheet.
+  when the map is rotated. Google-Maps style — use the original `typeIcon` glyph
+  at **half size** in **blue** (`0xFF2563EB`, grey when inactive) with a white
+  halo, keep the own/verified badge tiny (≤8 px), and put the business **name**
+  beside the icon: right when the marker is on the left half of the map, left
+  when it is on the right half (so labels stay on screen), from zoom 15.5. Do
+  not put a distance chip on the marker; the distance lives in the bottom
+  sheet.
 - **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
   road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
   `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The map stays
