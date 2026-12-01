@@ -5,6 +5,7 @@ import 'services/call_service.dart';
 import 'state/locale_controller.dart';
 import 'state/theme_controller.dart';
 import 'ui/auth/auth_gate.dart';
+import 'ui/onboarding_gate.dart';
 import 'ui/theme.dart';
 
 class SekitarApp extends StatelessWidget {
@@ -39,7 +40,7 @@ class SekitarApp extends StatelessWidget {
         theme: buildSekitarTheme(Brightness.light),
         darkTheme: buildSekitarTheme(Brightness.dark),
         themeMode: ThemeController.instance.mode,
-        home: const AuthGate(),
+        home: const OnboardingGate(child: AuthGate()),
       ),
     );
   }

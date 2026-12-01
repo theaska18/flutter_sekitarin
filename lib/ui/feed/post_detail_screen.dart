@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
@@ -228,6 +229,54 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
+  Future<void> _sharePost(
+      Map<String, dynamic> post, Map<String, dynamic> account) async {
+    final caption = '${post['caption'] ?? ''}'.trim();
+    final handle = '${account['handle'] ?? ''}';
+    final parts = <String>[
+      if (caption.isNotEmpty) caption,
+      if (handle.isNotEmpty) '@$handle',
+      'Sekitarin',
+    ];
+    await Share.share(parts.join('\n'));
+  }
+
+  Future<void> _reportPost() async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(UiText.t(dialogContext, 'Laporkan post')),
+        children: [
+          for (final entry in <String, String>{
+            'spam': UiText.t(dialogContext, 'Spam'),
+            'abuse': UiText.t(dialogContext, 'Pelecehan'),
+            'fraud': UiText.t(dialogContext, 'Penipuan'),
+            'inappropriate': UiText.t(dialogContext, 'Tidak pantas'),
+            'other': UiText.t(dialogContext, 'Lainnya'),
+          }.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(entry.key),
+              child: Text(entry.value),
+            ),
+        ],
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post(
+        'posts/${widget.postId}/report',
+        {'category': reason},
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Laporan terkirim.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final post = _post;
@@ -261,6 +310,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       appBar: AppBar(
         title: Text(UiText.t(context, 'Post')),
         actions: [
+          IconButton(
+            onPressed: () => _sharePost(post, account),
+            icon: const Icon(Icons.share_outlined),
+            tooltip: UiText.t(context, 'Bagikan'),
+          ),
+          if (!_isOwner)
+            IconButton(
+              onPressed: _reportPost,
+              icon: const Icon(Icons.flag_outlined),
+              tooltip: UiText.t(context, 'Laporkan post'),
+            ),
           if (_isOwner)
             PopupMenuButton<String>(
               onSelected: (value) {
@@ -339,6 +399,47 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               metaLine,
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
+                            if (post['is_promo'] == true)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF59E0B),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        UiText.t(context, 'Promo'),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    if ('${post['promo_text'] ?? ''}'
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          '${post['promo_text']}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFFB45309),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
                           ],
                         ),
                       ),

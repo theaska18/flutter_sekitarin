@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../config.dart';
 import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
@@ -9,6 +10,8 @@ import '../common.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/app_network_image.dart';
+import '../feed/post_detail_screen.dart';
 import 'create_order_screen.dart';
 
 class ProviderScreen extends StatefulWidget {
@@ -28,6 +31,7 @@ class ProviderScreen extends StatefulWidget {
 class _ProviderScreenState extends State<ProviderScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _services = [];
+  List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
 
   @override
@@ -42,9 +46,11 @@ class _ProviderScreenState extends State<ProviderScreen> {
       final results = await Future.wait([
         api.get('accounts/${widget.accountId}'),
         api.get('accounts/${widget.accountId}/services'),
+        api.get('accounts/${widget.accountId}/posts'),
       ]);
       final accountData = results[0];
       final serviceData = results[1];
+      final postData = results[2];
       if (!mounted) return;
       setState(() {
         _account = accountData is Map && accountData['account'] is Map
@@ -52,6 +58,12 @@ class _ProviderScreenState extends State<ProviderScreen> {
             : null;
         _services = serviceData is Map && serviceData['data'] is List
             ? (serviceData['data'] as List)
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
+            : [];
+        _posts = postData is Map && postData['data'] is List
+            ? (postData['data'] as List)
                 .whereType<Map>()
                 .map((item) => Map<String, dynamic>.from(item))
                 .toList()
@@ -297,6 +309,70 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         ],
                       ),
                     ),
+                  if (_posts.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    Text(UiText.t(context, 'Galeri'),
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 4,
+                        mainAxisSpacing: 4,
+                      ),
+                      itemCount: _posts.take(9).length,
+                      itemBuilder: (context, index) {
+                        final post = _posts[index];
+                        final media = post['media'] is List
+                            ? post['media'] as List
+                            : const [];
+                        final first = media.isNotEmpty && media.first is Map
+                            ? media.first as Map
+                            : null;
+                        final mediaId = first?['media_id'];
+                        return InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PostDetailScreen(
+                                postId: post['post_id'] as int,
+                                initial: post,
+                              ),
+                            ),
+                          ),
+                          child: mediaId is int
+                              ? AppNetworkImage(
+                                  url:
+                                      '${AppConfig.absoluteUrl('/api/v1/media/$mediaId')}',
+                                  headers: {
+                                    if (context
+                                            .read<AuthStore>()
+                                            .api
+                                            .accessToken !=
+                                        null)
+                                      'Authorization':
+                                          'Bearer ${context.read<AuthStore>().api.accessToken}',
+                                  },
+                                  fit: BoxFit.cover,
+                                  lowQuality: true,
+                                  thumbnailWidth: 240,
+                                )
+                              : Container(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                  alignment: Alignment.center,
+                                  child: const Icon(Icons.article_outlined),
+                                ),
+                        );
+                      },
+                    ),
+                  ],
                 ],
               ],
             ),

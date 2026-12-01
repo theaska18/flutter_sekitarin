@@ -17,12 +17,15 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final _caption = TextEditingController();
+  final _promo = TextEditingController();
   final List<XFile> _images = [];
   bool _busy = false;
+  bool _isPromo = false;
 
   @override
   void dispose() {
     _caption.dispose();
+    _promo.dispose();
     super.dispose();
   }
 
@@ -41,7 +44,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Future<void> _submit() async {
     final caption = _caption.text.trim();
     if (caption.isEmpty && _images.isEmpty) {
-      showErrorSnack(context, UiText.t(context, 'Isi caption atau pilih foto.'));
+      showErrorSnack(
+          context, UiText.t(context, 'Isi caption atau pilih foto.'));
       return;
     }
     setState(() => _busy = true);
@@ -62,6 +66,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       await api.post('posts', {
         'caption': caption,
         'media_ids': mediaIds,
+        'is_promo': _isPromo,
+        'promo_text': _promo.text.trim(),
       });
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
@@ -93,8 +99,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-              UiText.t(context, 'Posting sebagai {0}', [accountName(account)]),
+          Text(UiText.t(context, 'Posting sebagai {0}', [accountName(account)]),
               style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 12),
           TextField(
@@ -107,6 +112,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               alignLabelWithHint: true,
             ),
           ),
+          const SizedBox(height: 4),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _isPromo,
+            onChanged: (value) => setState(() => _isPromo = value),
+            title: Text(UiText.t(context, 'Promo')),
+            subtitle: const Text(''),
+          ),
+          if (_isPromo)
+            TextField(
+              controller: _promo,
+              maxLength: 80,
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Teks promo (opsional)'),
+              ),
+            ),
           const SizedBox(height: 12),
           if (_images.isNotEmpty)
             SizedBox(
