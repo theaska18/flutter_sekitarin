@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.164+180 | The **Promo** toggle and promo text only render for business accounts when creating a post; personal accounts never send promo and the API forces `is_promo=false` / `promo_text=null` for personal posts (create and update). |
 | 2026-12-01 | 0.12.163+179 | Map address search now sends the **device country** (system locale, not the in-app language) and the backend ranks local results first, falling back to other countries only when nothing local matches. |
 | 2026-12-01 | 0.12.162+178 | Map polish: the destination/refresh FABs hide while address results or the picker are open, and choosing an address clears the search field so “Address not found” no longer lingers under the sheet. |
 | 2026-12-01 | 0.12.161+177 | Map address search also runs when switching to **Address** mode with an existing query (previously it only searched while typing, so a query typed in Business mode showed “Address not found” without a request); the empty message now only appears after a real search. |

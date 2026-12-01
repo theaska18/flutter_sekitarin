@@ -29,6 +29,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     super.dispose();
   }
 
+  /// Promo only exists for business accounts; personal posts never show it.
+  bool get _businessAccount {
+    final account = context.read<AuthStore>().activeAccount;
+    final type = account?['type_code'];
+    return type != null && '$type' != 'personal';
+  }
+
   Future<void> _pick() async {
     if (_images.length >= 5) return;
     final picked = await ImagePicker().pickMultiImage(
@@ -63,11 +70,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           mediaIds.add(payload['media_id'] as int);
         }
       }
+      final business = _businessAccount;
       await api.post('posts', {
         'caption': caption,
         'media_ids': mediaIds,
-        'is_promo': _isPromo,
-        'promo_text': _promo.text.trim(),
+        'is_promo': business && _isPromo,
+        'promo_text': business && _isPromo ? _promo.text.trim() : '',
       });
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
@@ -80,6 +88,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   Widget build(BuildContext context) {
     final account = context.watch<AuthStore>().activeAccount;
+    final business = account?['type_code'] != null &&
+        '${account!['type_code']}' != 'personal';
     return Scaffold(
       appBar: AppBar(
         title: Text(UiText.t(context, 'Buat Post')),
@@ -112,22 +122,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               alignLabelWithHint: true,
             ),
           ),
-          const SizedBox(height: 4),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _isPromo,
-            onChanged: (value) => setState(() => _isPromo = value),
-            title: Text(UiText.t(context, 'Promo')),
-            subtitle: const Text(''),
-          ),
-          if (_isPromo)
-            TextField(
-              controller: _promo,
-              maxLength: 80,
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Teks promo (opsional)'),
-              ),
+          if (business) ...[
+            const SizedBox(height: 4),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _isPromo,
+              onChanged: (value) => setState(() => _isPromo = value),
+              title: Text(UiText.t(context, 'Promo')),
+              subtitle: const Text(''),
             ),
+            if (_isPromo)
+              TextField(
+                controller: _promo,
+                maxLength: 80,
+                decoration: InputDecoration(
+                  labelText: UiText.t(context, 'Teks promo (opsional)'),
+                ),
+              ),
+          ],
           const SizedBox(height: 12),
           if (_images.isNotEmpty)
             SizedBox(
