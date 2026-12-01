@@ -645,15 +645,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  Future<void> _openActiveDirection() async {
-    final target = DirectionService.instance.active;
-    if (target == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
-    );
-    if (mounted) setState(() {});
-  }
-
   Widget _typeChip(BuildContext context, String? type, String label) {
     final selected = _typeFilter == type;
     return Padding(
@@ -788,33 +779,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  if (DirectionService.instance.hasActive) ...[
-                    const SizedBox(width: 6),
-                    InkResponse(
-                      onTap: _openActiveDirection,
-                      radius: 20,
-                      child: Tooltip(
-                        message: UiText.t(context, 'Rute aktif ke {0}', [
-                          DirectionService.instance.active!.name,
-                        ]),
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.directions,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

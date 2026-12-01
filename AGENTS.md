@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.155+171 | Map header: the **active-direction button beside the business-list button is removed**; the pulsing route icon in the app header is now the single entry point. |
 | 2026-12-01 | 0.12.154+170 | Opening **Rute** from a post or business profile now registers the route in `DirectionService` (with the replace confirmation when another route is active), so the pulsing directions icon appears in the app header. |
 | 2026-12-01 | 0.12.153+169 | Chat from a business post/profile/map/contact now always starts from the **personal account** (`my_account_id`); the **“Bisnis · type” chip is removed from post cards** because the avatar badge already shows the business type. |
 | 2026-12-01 | 0.12.152+168 | **Saved posts page** (Settings → Post disimpan) listing locally bookmarked posts with pull-to-refresh; tablet audit verified the rail + list layout at 800 dp logical width. |
