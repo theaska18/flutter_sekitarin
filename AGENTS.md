@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.138+154 | Verified badges refined: feed post cards show a **green check to the right of the personal-account name**, business avatars get a **green bottom-right badge** (type icon on green), and map markers drop the check badge — the **glyph itself turns green** (`0xFF16A34A`) for verified accounts. |
 | 2026-12-01 | 0.12.137+153 | **Privacy hardening** for identity verification: NIK is stored encrypted (AES-256-GCM) and never returned by the API; consent is recorded in `sek_consent` (scope `identity`, policy version, device, timestamps) and can be withdrawn in-app (**Tarik persetujuan & hapus data** → deletes photos, NIK, identity and the green badge); KTP/selfie are purged automatically (90 d approved, 30 d rejected, 180 d pending) by the daily `sek_maintenance purge` cron; every admin document view is audited (`media_viewed`); new public **/privacy** policy page (linked from Settings and the verification screen). |
 | 2026-12-01 | 0.12.136+152 | **Identity verification**: every user can submit their e-KTP and a selfie holding it (Setelan → Verifikasi identitas); admins review it in the CMS (`Application → Verifikasi Identitas`), approve/reject/revoke, and one approved NIK verifies the person; **all accounts owned by that user (personal + business, including accounts created later) inherit the verified badge**. Verified accounts show a **green check** on the map marker, business sheet chip, profile, chat header, contacts and Settings. Unique `nik_hash` enforces 1 NIK = 1 user. |
 | 2026-12-01 | 0.12.135+151 | Map clustering (0.12.134) is **reverted**: markers and labels behave like 0.12.133 again (markers kept close together instead of a count bubble); `marker_cluster.dart`, its test and the cluster strings are removed. |
@@ -412,9 +413,10 @@ the manifest and downloads/installs the APK.
   when the map is rotated. Google-Maps style — use the original `typeIcon` glyph
   at **20 px** in **blue** (`0xFF2563EB`) for other businesses and **grey**
   (`0xFF6B7280`) for your own accounts or inactive businesses, with a white
-  halo. Keep the verified badge tiny (≤8 px); own accounts have **no star** —
-  they are grey. Use `Expanded` for the label so the glyph stays anchored when
-  the label is on the left. The glyph must sit exactly on
+  halo. Verified accounts have **no check badge**: the glyph itself is
+  **green** (`0xFF16A34A`). Own accounts without verification are grey. Use
+  `Expanded` for the label so the glyph stays anchored when the label is on the
+  left. The glyph must sit exactly on
   the coordinate: flutter_map places the point at `0.5*W*(1-alignment.x)` inside
   the marker, so compute `alignment.x = 1 - 2*iconCenter/width`. Put the business
   **name** beside the icon: right when the marker is on the left half of the

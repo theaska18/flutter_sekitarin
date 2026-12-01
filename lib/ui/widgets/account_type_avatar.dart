@@ -33,6 +33,7 @@ class AccountTypeAvatar extends StatelessWidget {
     final active = isBusiness
         ? (account?['is_active'] ?? account?['is_online']) == true
         : account?['is_online'] == true;
+    final verified = account?['verified'] == true;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -51,7 +52,7 @@ class AccountTypeAvatar extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.all(radius * 0.1 + 0.8),
               decoration: BoxDecoration(
-                color: typeColor(type),
+                color: verified ? const Color(0xFF16A34A) : typeColor(type),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Theme.of(context).colorScheme.surface,

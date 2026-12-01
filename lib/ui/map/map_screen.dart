@@ -212,9 +212,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // Blue glyph for other businesses; grey when it is your own account or the
     // business is inactive.
     final isOwn = place['is_own'] == true;
-    final color = (isOwn || place['is_active'] == false)
-        ? const Color(0xFF6B7280)
-        : const Color(0xFF2563EB);
+    final verified = place['verified'] == true;
+    final color = verified
+        ? const Color(0xFF16A34A)
+        : (isOwn || place['is_active'] == false)
+            ? const Color(0xFF6B7280)
+            : const Color(0xFF2563EB);
     return Icon(
       typeIcon(type),
       size: (20.4 * scale).clamp(12, 20.4),
@@ -283,16 +286,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               clipBehavior: Clip.none,
               children: [
                 _placeMarkerIcon(place, scale),
-                if (place['is_own'] != true && place['verified'] == true)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: _markerBadge(
-                      Icons.check,
-                      const Color(0xFF16A34A),
-                      scale,
-                    ),
-                  ),
               ],
             ),
             if (hasLabel && labelRight) ...[
@@ -302,20 +295,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _markerBadge(IconData icon, Color color, double scale) {
-    final size = (8 * scale).clamp(6, 8).toDouble();
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 1),
-      ),
-      child: Icon(icon, size: size * 0.68, color: Colors.white),
     );
   }
 
