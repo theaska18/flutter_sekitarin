@@ -489,7 +489,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         headers: headers,
                         fit: BoxFit.cover,
                         lowQuality: true,
-                        thumbnailWidth: 900,
+                        thumbnailWidth: 720,
                       ),
                     ),
                   ),

@@ -8,8 +8,33 @@ import 'ui/auth/auth_gate.dart';
 import 'ui/onboarding_gate.dart';
 import 'ui/theme.dart';
 
-class SekitarApp extends StatelessWidget {
+class SekitarApp extends StatefulWidget {
   const SekitarApp({super.key});
+
+  @override
+  State<SekitarApp> createState() => _SekitarAppState();
+}
+
+class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    // Drop decoded images first; the OS can then reclaim the graphics memory.
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+  }
 
   @override
   Widget build(BuildContext context) {

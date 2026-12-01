@@ -802,7 +802,7 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
                   headers: widget.headers,
                   fit: BoxFit.cover,
                   lowQuality: true,
-                  thumbnailWidth: 720,
+                  thumbnailWidth: 600,
                 ),
               );
             },

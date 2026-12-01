@@ -15,6 +15,11 @@ import 'state/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep decoded images bounded: the default (100 MiB / 1000 entries) lets the
+  // feed, maps, avatars and chat photos pile up and dominate app memory.
+  PaintingBinding.instance.imageCache
+    ..maximumSize = 150
+    ..maximumSizeBytes = 64 << 20;
   await PushService.initialize();
   await ChatCache.init();
   await LocaleController.instance.load();

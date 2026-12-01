@@ -1718,7 +1718,7 @@ class _MessageBubble extends StatelessWidget {
           width: 220,
           fit: BoxFit.cover,
           lowQuality: true,
-          thumbnailWidth: 480,
+          thumbnailWidth: 420,
           errorWidget: Padding(
             padding: const EdgeInsets.all(8),
             child: Text(UiText.t(context, 'Gambar tidak tersedia')),

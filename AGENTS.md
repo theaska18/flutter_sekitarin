@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.165+181 | **Memory reduction**: decoded image cache is capped (64 MiB / 150 entries) with `didHaveMemoryPressure` clearing it, map tile layers keep 1 off-screen ring instead of 2 (no pan buffer), and feed/detail/chat thumbnails decode smaller (600/720/420 px). Idle PSS on the test phone dropped from ~400 MB to ~112 MB. |
 | 2026-12-01 | 0.12.164+180 | The **Promo** toggle and promo text only render for business accounts when creating a post; personal accounts never send promo and the API forces `is_promo=false` / `promo_text=null` for personal posts (create and update). |
 | 2026-12-01 | 0.12.163+179 | Map address search now sends the **device country** (system locale, not the in-app language) and the backend ranks local results first, falling back to other countries only when nothing local matches. |
 | 2026-12-01 | 0.12.162+178 | Map polish: the destination/refresh FABs hide while address results or the picker are open, and choosing an address clears the search field so “Address not found” no longer lingers under the sheet. |

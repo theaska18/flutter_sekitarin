@@ -20,6 +20,10 @@ class ThemeMapTileLayer extends StatelessWidget {
       urlTemplate: _url,
       subdomains: _subdomains,
       maxZoom: 20,
+      // Fewer off-screen tiles kept in memory (default 2/1 keeps a wide ring
+      // of decoded 256 px tiles alive after panning).
+      keepBuffer: 1,
+      panBuffer: 0,
       userAgentPackageName: 'com.kamal.sekitarin',
     );
   }
