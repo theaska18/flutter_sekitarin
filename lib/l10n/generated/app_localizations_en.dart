@@ -1,0 +1,193 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Sekitarin';
+
+  @override
+  String get tagline => 'Chat, map, and business around you.';
+
+  @override
+  String get navChat => 'Chat';
+
+  @override
+  String get navMap => 'Map';
+
+  @override
+  String get navPost => 'Post';
+
+  @override
+  String get navCallLog => 'Call log';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageSystem => 'System default';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get register => 'Register';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get savedAccounts => 'Saved accounts';
+
+  @override
+  String get signInOther => 'Or sign in with another account';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get loading => 'Loading…';
+
+  @override
+  String get error => 'Something went wrong';
+
+  @override
+  String get connected => 'Connected';
+
+  @override
+  String get online => 'Online';
+
+  @override
+  String get offline => 'Offline';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get chatEmpty => 'No chats yet';
+
+  @override
+  String get messageHint => 'Type a message…';
+
+  @override
+  String get myLocation => 'My location';
+
+  @override
+  String get directions => 'Directions';
+
+  @override
+  String get startNavigation => 'Start';
+
+  @override
+  String get stopNavigation => 'Stop navigation';
+
+  @override
+  String get arrived => 'You have arrived';
+
+  @override
+  String get distance => 'Distance';
+
+  @override
+  String get eta => 'Estimated time';
+
+  @override
+  String get routeActive => 'Route active';
+
+  @override
+  String get calling => 'Calling…';
+
+  @override
+  String get ringing => 'Ringing…';
+
+  @override
+  String get incomingCall => 'Incoming call';
+
+  @override
+  String get outgoingCall => 'Outgoing call';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get endCall => 'End call';
+
+  @override
+  String get mute => 'Mute';
+
+  @override
+  String get unmute => 'Unmute';
+
+  @override
+  String get speaker => 'Speaker';
+
+  @override
+  String get camera => 'Camera';
+
+  @override
+  String get participants => 'Participants';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get checkUpdate => 'Check for updates';
+
+  @override
+  String get installUpdate => 'Install update';
+
+  @override
+  String get noAccountRegister => 'Don\'t have an account? Register';
+}

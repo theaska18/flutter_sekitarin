@@ -1,13 +1,15 @@
 name: sekitar_app
 description: Sekitar mobile client for iOS and Android.
 publish_to: none
-version: 0.12.127+143
+version: 0.12.128+144
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   collection: ^1.19.1
   cupertino_icons: ^1.0.8
@@ -45,6 +47,7 @@ dev_dependencies:
   flutter_lints: ^5.0.0
 
 flutter:
+  generate: true
   uses-material-design: true
   assets:
     - assets/brand/app_icon.png

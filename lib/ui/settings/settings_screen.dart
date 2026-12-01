@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/update_service.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
+import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
 import '../common.dart';
 import '../notifications/notifications_screen.dart';
@@ -220,9 +222,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _pickLanguage() async {
+    final l10n = AppLocalizations.of(context);
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final current = LocaleController.instance.code;
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Text(
+                  l10n.language,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.phone_android),
+                title: Text(l10n.languageSystem),
+                trailing: current == LocaleController.systemCode
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(LocaleController.systemCode),
+              ),
+              const Divider(height: 1),
+              for (final entry in LocaleController.languages)
+                ListTile(
+                  title: Text(entry.$2),
+                  trailing:
+                      current == entry.$1 ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.of(sheetContext).pop(entry.$1),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (selected != null) {
+      await LocaleController.instance.select(selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
+    final l10n = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 36),
       children: [
@@ -278,7 +330,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Tema aplikasi', style: TextStyle(fontSize: 13)),
+                Text(l10n.theme, style: const TextStyle(fontSize: 13)),
                 const SizedBox(height: 8),
                 AnimatedBuilder(
                   animation: ThemeController.instance,
@@ -287,18 +339,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: SegmentedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                     ),
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: ThemeMode.system,
-                        label: Text('Sistem'),
+                        label: Text(l10n.themeSystem),
                       ),
                       ButtonSegment(
                         value: ThemeMode.light,
-                        label: Text('Terang'),
+                        label: Text(l10n.themeLight),
                       ),
                       ButtonSegment(
                         value: ThemeMode.dark,
-                        label: Text('Gelap'),
+                        label: Text(l10n.themeDark),
                       ),
                     ],
                     selected: {ThemeController.instance.mode},
@@ -308,6 +360,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: AnimatedBuilder(
+            animation: LocaleController.instance,
+            builder: (context, _) {
+              final controller = LocaleController.instance;
+              final label = controller.followsSystem
+                  ? l10n.languageSystem
+                  : LocaleController.nativeName(controller.code);
+              return ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(l10n.language),
+                subtitle: Text(label),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _pickLanguage,
+              );
+            },
           ),
         ),
         const SizedBox(height: 14),
@@ -606,7 +677,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   color: Theme.of(context).colorScheme.error,
                 ),
                 title: Text(
-                  'Keluar',
+                  l10n.signOut,
                   style: TextStyle(
                     fontSize: 13,
                     color: Theme.of(context).colorScheme.error,

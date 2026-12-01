@@ -1,0 +1,193 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Indonesian (`id`).
+class AppLocalizationsId extends AppLocalizations {
+  AppLocalizationsId([String locale = 'id']) : super(locale);
+
+  @override
+  String get appName => 'Sekitarin';
+
+  @override
+  String get tagline => 'Chat, peta, dan usaha di sekitar Anda.';
+
+  @override
+  String get navChat => 'Chat';
+
+  @override
+  String get navMap => 'Peta';
+
+  @override
+  String get navPost => 'Post';
+
+  @override
+  String get navCallLog => 'Log Telepon';
+
+  @override
+  String get profile => 'Profil';
+
+  @override
+  String get settings => 'Setelan';
+
+  @override
+  String get language => 'Bahasa';
+
+  @override
+  String get languageSystem => 'Ikuti sistem';
+
+  @override
+  String get theme => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistem';
+
+  @override
+  String get themeLight => 'Terang';
+
+  @override
+  String get themeDark => 'Gelap';
+
+  @override
+  String get signIn => 'Masuk';
+
+  @override
+  String get signOut => 'Keluar';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get register => 'Daftar';
+
+  @override
+  String get createAccount => 'Buat akun';
+
+  @override
+  String get savedAccounts => 'Akun tersimpan';
+
+  @override
+  String get signInOther => 'Atau masuk dengan akun lain';
+
+  @override
+  String get delete => 'Hapus';
+
+  @override
+  String get cancel => 'Batal';
+
+  @override
+  String get save => 'Simpan';
+
+  @override
+  String get close => 'Tutup';
+
+  @override
+  String get back => 'Kembali';
+
+  @override
+  String get retry => 'Coba lagi';
+
+  @override
+  String get search => 'Cari';
+
+  @override
+  String get loading => 'Memuat…';
+
+  @override
+  String get error => 'Terjadi kesalahan';
+
+  @override
+  String get connected => 'Terhubung';
+
+  @override
+  String get online => 'Online';
+
+  @override
+  String get offline => 'Offline';
+
+  @override
+  String get send => 'Kirim';
+
+  @override
+  String get chatEmpty => 'Belum ada chat';
+
+  @override
+  String get messageHint => 'Ketik pesan…';
+
+  @override
+  String get myLocation => 'Lokasi saya';
+
+  @override
+  String get directions => 'Rute';
+
+  @override
+  String get startNavigation => 'Mulai';
+
+  @override
+  String get stopNavigation => 'Hentikan navigasi';
+
+  @override
+  String get arrived => 'Anda telah tiba';
+
+  @override
+  String get distance => 'Jarak';
+
+  @override
+  String get eta => 'Perkiraan waktu';
+
+  @override
+  String get routeActive => 'Rute aktif';
+
+  @override
+  String get calling => 'Memanggil…';
+
+  @override
+  String get ringing => 'Berdering…';
+
+  @override
+  String get incomingCall => 'Panggilan masuk';
+
+  @override
+  String get outgoingCall => 'Panggilan keluar';
+
+  @override
+  String get accept => 'Terima';
+
+  @override
+  String get decline => 'Tolak';
+
+  @override
+  String get endCall => 'Akhiri panggilan';
+
+  @override
+  String get mute => 'Bisukan';
+
+  @override
+  String get unmute => 'Aktifkan suara';
+
+  @override
+  String get speaker => 'Speaker';
+
+  @override
+  String get camera => 'Kamera';
+
+  @override
+  String get participants => 'Peserta';
+
+  @override
+  String get notifications => 'Notifikasi';
+
+  @override
+  String get checkUpdate => 'Cek update';
+
+  @override
+  String get installUpdate => 'Pasang update';
+
+  @override
+  String get noAccountRegister => 'Belum punya akun? Daftar';
+}

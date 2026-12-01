@@ -1,0 +1,193 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Japanese (`ja`).
+class AppLocalizationsJa extends AppLocalizations {
+  AppLocalizationsJa([String locale = 'ja']) : super(locale);
+
+  @override
+  String get appName => 'Sekitarin';
+
+  @override
+  String get tagline => 'チャット、地図、周辺のビジネス。';
+
+  @override
+  String get navChat => 'チャット';
+
+  @override
+  String get navMap => '地図';
+
+  @override
+  String get navPost => '投稿';
+
+  @override
+  String get navCallLog => '通話履歴';
+
+  @override
+  String get profile => 'プロフィール';
+
+  @override
+  String get settings => '設定';
+
+  @override
+  String get language => '言語';
+
+  @override
+  String get languageSystem => 'システムに従う';
+
+  @override
+  String get theme => 'テーマ';
+
+  @override
+  String get themeSystem => 'システム';
+
+  @override
+  String get themeLight => 'ライト';
+
+  @override
+  String get themeDark => 'ダーク';
+
+  @override
+  String get signIn => 'ログイン';
+
+  @override
+  String get signOut => 'ログアウト';
+
+  @override
+  String get email => 'メール';
+
+  @override
+  String get password => 'パスワード';
+
+  @override
+  String get register => '新規登録';
+
+  @override
+  String get createAccount => 'アカウント作成';
+
+  @override
+  String get savedAccounts => '保存済みアカウント';
+
+  @override
+  String get signInOther => 'または別のアカウントでログイン';
+
+  @override
+  String get delete => '削除';
+
+  @override
+  String get cancel => 'キャンセル';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get close => '閉じる';
+
+  @override
+  String get back => '戻る';
+
+  @override
+  String get retry => '再試行';
+
+  @override
+  String get search => '検索';
+
+  @override
+  String get loading => '読み込み中…';
+
+  @override
+  String get error => 'エラーが発生しました';
+
+  @override
+  String get connected => '接続済み';
+
+  @override
+  String get online => 'オンライン';
+
+  @override
+  String get offline => 'オフライン';
+
+  @override
+  String get send => '送信';
+
+  @override
+  String get chatEmpty => 'チャットはまだありません';
+
+  @override
+  String get messageHint => 'メッセージを入力…';
+
+  @override
+  String get myLocation => '現在地';
+
+  @override
+  String get directions => 'ルート';
+
+  @override
+  String get startNavigation => '開始';
+
+  @override
+  String get stopNavigation => 'ナビを停止';
+
+  @override
+  String get arrived => '到着しました';
+
+  @override
+  String get distance => '距離';
+
+  @override
+  String get eta => '予想時間';
+
+  @override
+  String get routeActive => 'ルート有効';
+
+  @override
+  String get calling => '発信中…';
+
+  @override
+  String get ringing => '呼び出し中…';
+
+  @override
+  String get incomingCall => '着信';
+
+  @override
+  String get outgoingCall => '発信';
+
+  @override
+  String get accept => '応答';
+
+  @override
+  String get decline => '拒否';
+
+  @override
+  String get endCall => '通話終了';
+
+  @override
+  String get mute => 'ミュート';
+
+  @override
+  String get unmute => 'ミュート解除';
+
+  @override
+  String get speaker => 'スピーカー';
+
+  @override
+  String get camera => 'カメラ';
+
+  @override
+  String get participants => '参加者';
+
+  @override
+  String get notifications => '通知';
+
+  @override
+  String get checkUpdate => 'アップデートを確認';
+
+  @override
+  String get installUpdate => 'アップデートをインストール';
+
+  @override
+  String get noAccountRegister => 'アカウントをお持ちでない方は新規登録';
+}

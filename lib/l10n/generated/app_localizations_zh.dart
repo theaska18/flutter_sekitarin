@@ -1,0 +1,193 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appName => 'Sekitarin';
+
+  @override
+  String get tagline => '聊天、地图和身边商家。';
+
+  @override
+  String get navChat => '聊天';
+
+  @override
+  String get navMap => '地图';
+
+  @override
+  String get navPost => '动态';
+
+  @override
+  String get navCallLog => '通话记录';
+
+  @override
+  String get profile => '个人资料';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get language => '语言';
+
+  @override
+  String get languageSystem => '跟随系统';
+
+  @override
+  String get theme => '主题';
+
+  @override
+  String get themeSystem => '跟随系统';
+
+  @override
+  String get themeLight => '浅色';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get signIn => '登录';
+
+  @override
+  String get signOut => '退出';
+
+  @override
+  String get email => '邮箱';
+
+  @override
+  String get password => '密码';
+
+  @override
+  String get register => '注册';
+
+  @override
+  String get createAccount => '创建账号';
+
+  @override
+  String get savedAccounts => '已保存账号';
+
+  @override
+  String get signInOther => '或使用其他账号登录';
+
+  @override
+  String get delete => '删除';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get back => '返回';
+
+  @override
+  String get retry => '重试';
+
+  @override
+  String get search => '搜索';
+
+  @override
+  String get loading => '加载中…';
+
+  @override
+  String get error => '出错了';
+
+  @override
+  String get connected => '已连接';
+
+  @override
+  String get online => '在线';
+
+  @override
+  String get offline => '离线';
+
+  @override
+  String get send => '发送';
+
+  @override
+  String get chatEmpty => '还没有聊天';
+
+  @override
+  String get messageHint => '输入消息…';
+
+  @override
+  String get myLocation => '我的位置';
+
+  @override
+  String get directions => '路线';
+
+  @override
+  String get startNavigation => '开始';
+
+  @override
+  String get stopNavigation => '停止导航';
+
+  @override
+  String get arrived => '你已到达';
+
+  @override
+  String get distance => '距离';
+
+  @override
+  String get eta => '预计时间';
+
+  @override
+  String get routeActive => '路线已启用';
+
+  @override
+  String get calling => '正在呼叫…';
+
+  @override
+  String get ringing => '正在响铃…';
+
+  @override
+  String get incomingCall => '来电';
+
+  @override
+  String get outgoingCall => '去电';
+
+  @override
+  String get accept => '接听';
+
+  @override
+  String get decline => '拒绝';
+
+  @override
+  String get endCall => '挂断';
+
+  @override
+  String get mute => '静音';
+
+  @override
+  String get unmute => '取消静音';
+
+  @override
+  String get speaker => '扬声器';
+
+  @override
+  String get camera => '相机';
+
+  @override
+  String get participants => '参与者';
+
+  @override
+  String get notifications => '通知';
+
+  @override
+  String get checkUpdate => '检查更新';
+
+  @override
+  String get installUpdate => '安装更新';
+
+  @override
+  String get noAccountRegister => '还没有账号？注册';
+}

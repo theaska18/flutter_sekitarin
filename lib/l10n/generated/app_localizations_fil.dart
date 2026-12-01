@@ -1,0 +1,193 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Filipino Pilipino (`fil`).
+class AppLocalizationsFil extends AppLocalizations {
+  AppLocalizationsFil([String locale = 'fil']) : super(locale);
+
+  @override
+  String get appName => 'Sekitarin';
+
+  @override
+  String get tagline => 'Chat, mapa, at mga negosyo sa paligid mo.';
+
+  @override
+  String get navChat => 'Chat';
+
+  @override
+  String get navMap => 'Mapa';
+
+  @override
+  String get navPost => 'Mga post';
+
+  @override
+  String get navCallLog => 'Talaan ng tawag';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get settings => 'Mga setting';
+
+  @override
+  String get language => 'Wika';
+
+  @override
+  String get languageSystem => 'Sundin ang system';
+
+  @override
+  String get theme => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Maliwanag';
+
+  @override
+  String get themeDark => 'Madilim';
+
+  @override
+  String get signIn => 'Mag-log in';
+
+  @override
+  String get signOut => 'Mag-log out';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get register => 'Magrehistro';
+
+  @override
+  String get createAccount => 'Gumawa ng account';
+
+  @override
+  String get savedAccounts => 'Mga naka-save na account';
+
+  @override
+  String get signInOther => 'O mag-log in gamit ang ibang account';
+
+  @override
+  String get delete => 'Tanggalin';
+
+  @override
+  String get cancel => 'Kanselahin';
+
+  @override
+  String get save => 'I-save';
+
+  @override
+  String get close => 'Isara';
+
+  @override
+  String get back => 'Bumalik';
+
+  @override
+  String get retry => 'Subukan muli';
+
+  @override
+  String get search => 'Maghanap';
+
+  @override
+  String get loading => 'Naglo-load…';
+
+  @override
+  String get error => 'May nangyaring mali';
+
+  @override
+  String get connected => 'Konektado';
+
+  @override
+  String get online => 'Online';
+
+  @override
+  String get offline => 'Offline';
+
+  @override
+  String get send => 'Ipadala';
+
+  @override
+  String get chatEmpty => 'Wala pang chat';
+
+  @override
+  String get messageHint => 'Mag-type ng mensahe…';
+
+  @override
+  String get myLocation => 'Aking lokasyon';
+
+  @override
+  String get directions => 'Direksyon';
+
+  @override
+  String get startNavigation => 'Simulan';
+
+  @override
+  String get stopNavigation => 'Itigil ang navigation';
+
+  @override
+  String get arrived => 'Dumating ka na';
+
+  @override
+  String get distance => 'Distansya';
+
+  @override
+  String get eta => 'Tinantyang oras';
+
+  @override
+  String get routeActive => 'Aktibong ruta';
+
+  @override
+  String get calling => 'Tumatawag…';
+
+  @override
+  String get ringing => 'Tumutunog…';
+
+  @override
+  String get incomingCall => 'Paparating na tawag';
+
+  @override
+  String get outgoingCall => 'Papalabas na tawag';
+
+  @override
+  String get accept => 'Sagutin';
+
+  @override
+  String get decline => 'Tanggihan';
+
+  @override
+  String get endCall => 'Tapusin ang tawag';
+
+  @override
+  String get mute => 'Tahimik';
+
+  @override
+  String get unmute => 'I-unmute';
+
+  @override
+  String get speaker => 'Speaker';
+
+  @override
+  String get camera => 'Kamera';
+
+  @override
+  String get participants => 'Mga kalahok';
+
+  @override
+  String get notifications => 'Mga abiso';
+
+  @override
+  String get checkUpdate => 'Mag-check ng update';
+
+  @override
+  String get installUpdate => 'I-install ang update';
+
+  @override
+  String get noAccountRegister => 'Walang account? Magrehistro';
+}

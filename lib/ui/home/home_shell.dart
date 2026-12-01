@@ -11,6 +11,7 @@ import '../chat/chat_list_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../contacts/contacts_screen.dart';
 import '../feed/feed_screen.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../map/active_direction_button.dart';
 import '../map/map_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -31,7 +32,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Timer? _badgePoll;
   Map<String, dynamic>? _selectedConversation;
 
-  static const _titles = ['Chat', 'Sekitar', 'Post', 'Log Telepon'];
+  String _titleFor(AppLocalizations l10n) {
+    switch (_index) {
+      case 0:
+        return l10n.navChat;
+      case 1:
+        return l10n.navMap;
+      case 2:
+        return l10n.navPost;
+      default:
+        return l10n.navCallLog;
+    }
+  }
 
   @override
   void initState() {
@@ -131,27 +143,30 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (value == 0) _openChatTab();
   }
 
-  List<NavigationRailDestination> _railDestinations(int chatBadge) {
+  List<NavigationRailDestination> _railDestinations(
+    int chatBadge,
+    AppLocalizations l10n,
+  ) {
     return [
       NavigationRailDestination(
         icon: _badgedIcon(Icons.chat_bubble_outline, chatBadge),
         selectedIcon: _badgedIcon(Icons.chat_bubble, chatBadge),
-        label: const Text('Chat'),
+        label: Text(l10n.navChat),
       ),
-      const NavigationRailDestination(
-        icon: Icon(Icons.public_outlined),
-        selectedIcon: Icon(Icons.public),
-        label: Text('Peta'),
+      NavigationRailDestination(
+        icon: const Icon(Icons.public_outlined),
+        selectedIcon: const Icon(Icons.public),
+        label: Text(l10n.navMap),
       ),
-      const NavigationRailDestination(
-        icon: Icon(Icons.photo_library_outlined),
-        selectedIcon: Icon(Icons.photo_library),
-        label: Text('Post'),
+      NavigationRailDestination(
+        icon: const Icon(Icons.photo_library_outlined),
+        selectedIcon: const Icon(Icons.photo_library),
+        label: Text(l10n.navPost),
       ),
-      const NavigationRailDestination(
-        icon: Icon(Icons.phone_in_talk_outlined),
-        selectedIcon: Icon(Icons.phone_in_talk),
-        label: Text('Log Telepon'),
+      NavigationRailDestination(
+        icon: const Icon(Icons.phone_in_talk_outlined),
+        selectedIcon: const Icon(Icons.phone_in_talk),
+        label: Text(l10n.navCallLog),
       ),
     ];
   }
@@ -254,6 +269,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
+    final l10n = AppLocalizations.of(context);
     if (_index == 0 && auth.unreadChatNotifications > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) auth.markChatNotificationsRead();
@@ -279,7 +295,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
             const SizedBox(width: 10),
             Text(
-              _titles[_index],
+              _titleFor(l10n),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ],
@@ -409,6 +425,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     minWidth: 76,
                     destinations: _railDestinations(
                       _index == 0 ? 0 : auth.unreadChatNotifications,
+                      l10n,
                     ),
                   ),
                 ),
@@ -433,22 +450,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     Icons.chat_bubble,
                     _index == 0 ? 0 : auth.unreadChatNotifications,
                   ),
-                  label: 'Chat',
+                  label: l10n.navChat,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.public_outlined),
-                  selectedIcon: Icon(Icons.public),
-                  label: 'Peta',
+                NavigationDestination(
+                  icon: const Icon(Icons.public_outlined),
+                  selectedIcon: const Icon(Icons.public),
+                  label: l10n.navMap,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.photo_library_outlined),
-                  selectedIcon: Icon(Icons.photo_library),
-                  label: 'Post',
+                NavigationDestination(
+                  icon: const Icon(Icons.photo_library_outlined),
+                  selectedIcon: const Icon(Icons.photo_library),
+                  label: l10n.navPost,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.phone_in_talk_outlined),
-                  selectedIcon: Icon(Icons.phone_in_talk),
-                  label: 'Log Telepon',
+                NavigationDestination(
+                  icon: const Icon(Icons.phone_in_talk_outlined),
+                  selectedIcon: const Icon(Icons.phone_in_talk),
+                  label: l10n.navCallLog,
                 ),
               ],
             )

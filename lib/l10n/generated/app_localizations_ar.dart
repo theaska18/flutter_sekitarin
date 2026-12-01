@@ -1,0 +1,193 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appName => 'Sekitarin';
+
+  @override
+  String get tagline => 'دردشة وخريطة وأعمال من حولك.';
+
+  @override
+  String get navChat => 'دردشة';
+
+  @override
+  String get navMap => 'الخريطة';
+
+  @override
+  String get navPost => 'منشورات';
+
+  @override
+  String get navCallLog => 'سجل المكالمات';
+
+  @override
+  String get profile => 'الملف الشخصي';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get languageSystem => 'افتراضي النظام';
+
+  @override
+  String get theme => 'المظهر';
+
+  @override
+  String get themeSystem => 'النظام';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String get signIn => 'تسجيل الدخول';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String get email => 'البريد الإلكتروني';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get register => 'تسجيل';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get savedAccounts => 'الحسابات المحفوظة';
+
+  @override
+  String get signInOther => 'أو سجّل الدخول بحساب آخر';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get search => 'بحث';
+
+  @override
+  String get loading => 'جارٍ التحميل…';
+
+  @override
+  String get error => 'حدث خطأ ما';
+
+  @override
+  String get connected => 'متصل';
+
+  @override
+  String get online => 'متصل';
+
+  @override
+  String get offline => 'غير متصل';
+
+  @override
+  String get send => 'إرسال';
+
+  @override
+  String get chatEmpty => 'لا توجد محادثات بعد';
+
+  @override
+  String get messageHint => 'اكتب رسالة…';
+
+  @override
+  String get myLocation => 'موقعي';
+
+  @override
+  String get directions => 'الاتجاهات';
+
+  @override
+  String get startNavigation => 'ابدأ';
+
+  @override
+  String get stopNavigation => 'إيقاف الملاحة';
+
+  @override
+  String get arrived => 'لقد وصلت';
+
+  @override
+  String get distance => 'المسافة';
+
+  @override
+  String get eta => 'الوقت المتوقع';
+
+  @override
+  String get routeActive => 'المسار نشط';
+
+  @override
+  String get calling => 'جارٍ الاتصال…';
+
+  @override
+  String get ringing => 'يرن…';
+
+  @override
+  String get incomingCall => 'مكالمة واردة';
+
+  @override
+  String get outgoingCall => 'مكالمة صادرة';
+
+  @override
+  String get accept => 'قبول';
+
+  @override
+  String get decline => 'رفض';
+
+  @override
+  String get endCall => 'إنهاء المكالمة';
+
+  @override
+  String get mute => 'كتم';
+
+  @override
+  String get unmute => 'إلغاء الكتم';
+
+  @override
+  String get speaker => 'مكبر الصوت';
+
+  @override
+  String get camera => 'الكاميرا';
+
+  @override
+  String get participants => 'المشاركون';
+
+  @override
+  String get notifications => 'الإشعارات';
+
+  @override
+  String get checkUpdate => 'التحقق من التحديثات';
+
+  @override
+  String get installUpdate => 'تثبيت التحديث';
+
+  @override
+  String get noAccountRegister => 'ليس لديك حساب؟ سجّل';
+}

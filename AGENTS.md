@@ -25,8 +25,10 @@ flutter build apk --debug --split-per-abi
 Every user-visible change must ship as a documented app update:
 
 1. Bump `version:` in `pubspec.yaml` (for example `0.12.0+16`).
-2. Implement and test: `flutter analyze`, `flutter test`, plus backend contract
-   tests when API behavior changes.
+2. Implement and test: `flutter gen-l10n`, `flutter analyze`, `flutter test`
+   (including `test/l10n_test.dart`), plus backend contract tests when API
+   behavior changes. Every user-facing string must be localized in all shipped
+   languages.
 3. Build with `flutter build apk --debug --split-per-abi`.
 4. Copy `build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk` to
    `../cms_sekitarin/web/data/app/sekitar.apk` (server, readable by `www-data`).
@@ -46,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.128+144 | Multi-language app (16 locales: id, en, ms, th, es, zh, ar, ja, ko, hi, vi, de, fr, pt, nl, fil): `flutter_localizations` + gen-l10n ARB files, `LocaleController` with **System default** and an in-app picker (Setelan → Bahasa), English fallback when the device language is not shipped, and the app shell/login/settings switched to `AppLocalizations`. |
 | 2026-11-30 | 0.12.127+143 | Map markers (and the directions page markers) use `MarkerLayer(rotate: true)` so icons, badges and business names stay upright when the map is rotated for heading-up navigation instead of appearing upside down. |
 | 2026-11-30 | 0.12.126+142 | Map markers follow Google Maps: the original account-type glyph with a white halo (no circular chip), a small own/verified badge, and the **business name** as a label under the icon; the old distance chip is gone (distance stays in the bottom sheet). |
 | 2026-11-30 | 0.12.125+141 | Map shows **active businesses even when the owner's personal account is offline** (business availability = subscription active; location stays at its configured/last pin), and navigation survives leaving the route page: "Mulai" stays active when reopened from the app header, and the map rotates heading-up so the route/destination is always above the user. |
@@ -178,6 +181,36 @@ the manifest and downloads/installs the APK.
 | 2026-11-25 | 0.11.0+14 | Orders/rides, provider catalog, business location settings, notifications, comments and post detail. |
 | 2026-11-24 | 0.10.0+13 | Chat + WebSocket, contacts/blocks, group create/manage, profile photo, usernames, feed. |
 | 2026-11-23 | 0.9.0+12 | MVP auth, chat list, map, feed, profile, settings. |
+
+## Localization (mandatory)
+
+- **Every user-facing string must come from `AppLocalizations`**
+  (`lib/l10n/app_<code>.arb`). Never hardcode Indonesian or English text in
+  widgets, dialogs, snackbars, buttons, empty states or notification titles.
+- The app ships **16 languages**: `id, en, ms, th, es, zh, ar, ja, ko, hi, vi,
+  de, fr, pt, nl, fil`. Keep the list in sync between `lib/state/locale_controller.dart`,
+  this file and the Settings picker.
+- Workflow for any UI text change:
+  1. Add/update the key in `lib/l10n/app_en.arb` (template) and `app_id.arb`.
+  2. Add the same key to **all** other `app_*.arb` files.
+  3. Run `flutter gen-l10n` and `flutter test test/l10n_test.dart`.
+  4. `flutter analyze` must stay clean.
+- Default is **Ikuti sistem** (`LocaleController.systemCode`); the choice is
+  stored in SharedPreferences (`sekitar_locale`). A device language outside the
+  shipped list falls back to **English** (`localeListResolutionCallback`).
+- **Remove a language that is no longer maintained**: delete its
+  `lib/l10n/app_<code>.arb`, remove its entry from
+  `LocaleController.languages`, regenerate (`flutter gen-l10n`) and update this
+  list. Do not keep a partial/empty ARB — the l10n test fails on missing keys.
+- **Arabic is RTL**: use directional padding/alignment (`EdgeInsetsDirectional`,
+  `AlignmentDirectional`) and check RTL screens when touching layout.
+- Thai/Devanagari/CJK need the right font coverage; test those locales on a
+  device or emulator.
+- Backend error messages, push titles/bodies and aggregated notification
+  sentences are localized separately (`Accept-Language` + the user's locale);
+  never assume the server replies in Indonesian.
+- `flutter gen-l10n` runs automatically on build (`generate: true`); generated
+  files live in `lib/l10n/generated/` and must not be edited by hand.
 
 ## Conventions
 
