@@ -353,21 +353,51 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
-                        onPressed: () {
+                        onPressed: () async {
                           final loc = account['location'] as Map;
                           final lat = loc['lat'];
                           final lng = loc['lng'];
                           if (lat is! num || lng is! num) return;
+                          final target = DirectionTarget(
+                            accountId: widget.accountId,
+                            name: '${account['display_name'] ?? ''}',
+                            lat: lat.toDouble(),
+                            lng: lng.toDouble(),
+                          );
+                          final active = DirectionService.instance.active;
+                          if (active != null &&
+                              active.accountId != target.accountId) {
+                            final replace = await showDialog<bool>(
+                              context: context,
+                              builder: (dialogContext) => AlertDialog(
+                                content: Text(
+                                  UiText.t(
+                                    dialogContext,
+                                    'Rute ke {0} sedang aktif. Matikan rute itu dan buat rute baru ke {1}?',
+                                    [active.name, target.name],
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(false),
+                                    child:
+                                        Text(UiText.t(dialogContext, 'Batal')),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(true),
+                                    child: Text(UiText.t(dialogContext, 'Ya')),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (replace != true || !mounted) return;
+                          }
+                          DirectionService.instance.start(target);
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => DirectionsScreen(
-                                target: DirectionTarget(
-                                  accountId: widget.accountId,
-                                  name: '${account['display_name'] ?? ''}',
-                                  lat: lat.toDouble(),
-                                  lng: lng.toDouble(),
-                                ),
-                              ),
+                              builder: (_) => DirectionsScreen(target: target),
                             ),
                           );
                         },
