@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.147+163 | Call log: **search by name**, **swipe-to-delete** per call (hidden per user via the new `sek_call_hidden` table), **Hapus semua**, and an empty state. |
 | 2026-12-01 | 0.12.146+162 | Call-log filter labels use **Panggilan keluar/masuk** so the logout string (“Sign out”) can no longer appear in the call log. |
 | 2026-12-01 | 0.12.145+161 | Call log: filter chips (Semua/Tidak dijawab/Masuk/Keluar), **verified badge** next to the peer name, outgoing/incoming labels disambiguated as **Panggilan keluar/masuk** (no more “Sign out”), and two-line summaries so the time is not cut off. |
 | 2026-12-01 | 0.12.144+160 | Business UI follows the business type: the feed chip reads **“Bisnis · <type>”** (Warung, Restoran, Car driver, …), the provider profile titles its catalog **Menu** for food and **Layanan** for ride/service, the order button says **Pesan makanan / Pesan antar / Pesan jasa**, and a **Rute** button opens directions to the business. |
