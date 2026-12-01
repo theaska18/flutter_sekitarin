@@ -190,4 +190,88 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'ليس لديك حساب؟ سجّل';
+
+  @override
+  String get settingsTitle => 'الإعدادات';
+
+  @override
+  String get profileTitle => 'الملف الشخصي';
+
+  @override
+  String get sectionDisplay => 'المظهر';
+
+  @override
+  String get sectionAccount => 'الحساب';
+
+  @override
+  String get sectionPrivacy => 'الخصوصية والأذونات';
+
+  @override
+  String get sectionOther => 'المزيد';
+
+  @override
+  String get appVersion => 'إصدار التطبيق';
+
+  @override
+  String get upToDate => 'التطبيق محدّث.';
+
+  @override
+  String get checkingUpdate => 'جارٍ التحقق من التحديثات…';
+
+  @override
+  String get readyToInstall => 'جاهز للتثبيت';
+
+  @override
+  String get updateFailed => 'فشل التحقق من التحديثات.';
+
+  @override
+  String get installHint => 'نزّل وثبّت أحدث APK';
+
+  @override
+  String get install => 'تثبيت';
+
+  @override
+  String get updateBackground => 'يجري تنزيل التحديث في الخلفية (Wi-Fi فقط).';
+
+  @override
+  String get unknownApps =>
+      'اسمح بتثبيت التطبيقات غير المعروفة لتطبيق Sekitarin ثم اضغط تثبيت مرة أخرى.';
+
+  @override
+  String get notificationFeed => 'موجز الإشعارات';
+
+  @override
+  String get notificationFeedBody =>
+      'الرسائل والإعجابات والتعليقات وتحديثات الطلبات.';
+
+  @override
+  String get shareLocation => 'مشاركة الموقع';
+
+  @override
+  String get shareLocationBody => 'الخريطة والحضور والموقع المباشر للمجموعة.';
+
+  @override
+  String get businessSettings => 'إعدادات النشاط';
+
+  @override
+  String get addBusiness => 'إضافة حساب نشاط تجاري';
+
+  @override
+  String get orders => 'الطلبات';
+
+  @override
+  String get logoutTitle => 'تسجيل الخروج من هذا الحساب؟';
+
+  @override
+  String get logoutBody =>
+      'يبقى الحساب محفوظًا على هذا الجهاز، لذا يمكنك تسجيل الدخول مجددًا دون كلمة مرور.';
+
+  @override
+  String get active => 'نشط';
+
+  @override
+  String get inactive => 'غير نشط';
+
+  @override
+  String get notVerified => 'غير موثّق';
 }

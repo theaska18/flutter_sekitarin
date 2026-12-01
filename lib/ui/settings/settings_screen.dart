@@ -102,22 +102,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  String get _updateSubtitle {
+  String _updateSubtitle(AppLocalizations l10n) {
     final update = UpdateService.instance;
     switch (update.phase) {
       case UpdatePhase.checking:
-        return 'Memeriksa update…';
+        return l10n.checkingUpdate;
       case UpdatePhase.queued:
-        return 'Mengunduh update di latar belakang (Wi-Fi)…';
+        return l10n.updateBackground;
       case UpdatePhase.downloading:
         final percent = ((update.progress ?? 0) * 100).round();
-        return 'Mengunduh update… $percent%';
+        return '${l10n.install}… $percent%';
       case UpdatePhase.ready:
-        return 'Siap dipasang • v${update.version ?? ''}';
+        return '${l10n.readyToInstall} • v${update.version ?? ''}';
       case UpdatePhase.error:
-        return update.error ?? 'Gagal memeriksa update.';
+        return update.error ?? l10n.updateFailed;
       case UpdatePhase.idle:
-        return 'Unduh dan pasang APK terbaru';
+        return l10n.installHint;
     }
   }
 
@@ -160,9 +160,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final result = await UpdateService.instance.checkForUpdate(manual: true);
     if (!mounted) return;
     final update = UpdateService.instance;
+    final l10n = AppLocalizations.of(context);
     if (result == 'latest') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aplikasi sudah terbaru.')),
+        SnackBar(content: Text(l10n.upToDate)),
       );
     } else if (result == 'ready') {
       await _installUpdate();
@@ -170,11 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showErrorSnack(context, update.error!);
     } else if (result == 'queued') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Update sedang diunduh di latar belakang (hanya Wi-Fi).',
-          ),
-        ),
+        SnackBar(content: Text(l10n.updateBackground)),
       );
     }
   }
@@ -183,11 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final opened = await UpdateService.instance.install();
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.',
-          ),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).unknownApps)),
       );
     }
   }
@@ -197,22 +190,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _logout() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Keluar dari akun ini?'),
-        content: const Text(
-          'Akun tetap tersimpan di daftar masuk perangkat ini, jadi bisa '
-          'masuk lagi tanpa password.',
-        ),
+        title: Text(l10n.logoutTitle),
+        content: Text(l10n.logoutBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Keluar'),
+            child: Text(l10n.signOut),
           ),
         ],
       ),
@@ -314,8 +305,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ActionChip(
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    label: const Text('Belum verifikasi',
-                        style: TextStyle(fontSize: 10)),
+                    label: Text(l10n.notVerified,
+                        style: const TextStyle(fontSize: 10)),
                     onPressed: () {},
                   ),
               ],
@@ -323,7 +314,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        const _SectionTitle('Tampilan'),
+        _SectionTitle(l10n.sectionDisplay),
         Card(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -382,7 +373,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        const _SectionTitle('Akun'),
+        _SectionTitle(l10n.sectionAccount),
         Card(
           child: Column(
             children: [
@@ -454,7 +445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (account['type_code'] != 'personal')
                         IconButton(
                           visualDensity: VisualDensity.compact,
-                          tooltip: 'Pengaturan usaha',
+                          tooltip: l10n.businessSettings,
                           icon: const Icon(Icons.settings_outlined, size: 19),
                           onPressed: () async {
                             final changed =
@@ -499,8 +490,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
                 leading: const Icon(Icons.add_business_outlined, size: 20),
-                title: const Text('Tambah akun usaha',
-                    style: TextStyle(fontSize: 13)),
+                title: Text(l10n.addBusiness,
+                    style: const TextStyle(fontSize: 13)),
                 onTap: () async {
                   final created = await Navigator.of(context).push<bool>(
                     MaterialPageRoute(
@@ -516,7 +507,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        const _SectionTitle('Privasi & izin'),
+        _SectionTitle(l10n.sectionPrivacy),
         Card(
           child: Column(
             children: [
@@ -526,11 +517,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: _consents['location'] ?? false,
                 onChanged: (value) => _setConsent('location', value),
                 secondary: const Icon(Icons.location_on_outlined, size: 20),
-                title: const Text('Bagikan lokasi',
-                    style: TextStyle(fontSize: 13)),
-                subtitle: const Text(
-                  'Peta, presence, dan live location grup.',
-                  style: TextStyle(fontSize: 11),
+                title: Text(l10n.shareLocation,
+                    style: const TextStyle(fontSize: 13)),
+                subtitle: Text(
+                  l10n.shareLocationBody,
+                  style: const TextStyle(fontSize: 11),
                 ),
               ),
               SwitchListTile(
@@ -540,16 +531,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (value) => _setConsent('notifications', value),
                 secondary: const Icon(Icons.notifications_outlined, size: 20),
                 title: const Text('Notifikasi', style: TextStyle(fontSize: 13)),
-                subtitle: const Text(
-                  'Pesan, like, komentar, dan update order.',
-                  style: TextStyle(fontSize: 11),
+                subtitle: Text(
+                  l10n.notificationFeedBody,
+                  style: const TextStyle(fontSize: 11),
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 14),
-        const _SectionTitle('Lainnya'),
+        _SectionTitle(l10n.sectionOther),
         Card(
           child: Column(
             children: [
@@ -557,7 +548,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
                 leading: const Icon(Icons.receipt_long_outlined, size: 20),
-                title: const Text('Pesanan', style: TextStyle(fontSize: 13)),
+                title: Text(l10n.orders, style: const TextStyle(fontSize: 13)),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const OrdersScreen(),
@@ -568,8 +559,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
                 leading: const Icon(Icons.notifications_none, size: 20),
-                title: const Text('Feed notifikasi',
-                    style: TextStyle(fontSize: 13)),
+                title: Text(l10n.notificationFeed,
+                    style: const TextStyle(fontSize: 13)),
                 trailing: auth.unreadNotifications > 0
                     ? Badge(
                         label: Text('${auth.unreadNotifications}'),
@@ -585,8 +576,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
                 leading: const Icon(Icons.android, size: 20),
-                title: const Text('Versi aplikasi',
-                    style: TextStyle(fontSize: 13)),
+                title:
+                    Text(l10n.appVersion, style: const TextStyle(fontSize: 13)),
                 subtitle: Text(
                   '${UpdateService.instance.installedVersion} '
                   '(build ${UpdateService.instance.installedBuild})',
@@ -636,7 +627,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               style: TextStyle(fontSize: 13),
                             ),
                             Text(
-                              _updateSubtitle,
+                              _updateSubtitle(l10n),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -722,6 +713,7 @@ class _ActiveBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final color = active ? const Color(0xFF047857) : Colors.blueGrey;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -730,7 +722,7 @@ class _ActiveBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        active ? 'Aktif' : 'Nonaktif',
+        active ? l10n.active : l10n.inactive,
         style: TextStyle(
           fontSize: 9,
           fontWeight: FontWeight.w700,

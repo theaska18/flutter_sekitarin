@@ -190,4 +190,85 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noAccountRegister => '계정이 없으신가요? 가입하기';
+
+  @override
+  String get settingsTitle => '설정';
+
+  @override
+  String get profileTitle => '프로필';
+
+  @override
+  String get sectionDisplay => '화면';
+
+  @override
+  String get sectionAccount => '계정';
+
+  @override
+  String get sectionPrivacy => '개인정보 및 권한';
+
+  @override
+  String get sectionOther => '더보기';
+
+  @override
+  String get appVersion => '앱 버전';
+
+  @override
+  String get upToDate => '앱이 최신 상태입니다.';
+
+  @override
+  String get checkingUpdate => '업데이트 확인 중…';
+
+  @override
+  String get readyToInstall => '설치 준비 완료';
+
+  @override
+  String get updateFailed => '업데이트 확인 실패.';
+
+  @override
+  String get installHint => '최신 APK 다운로드 및 설치';
+
+  @override
+  String get install => '설치';
+
+  @override
+  String get updateBackground => '백그라운드에서 업데이트 다운로드 중(Wi-Fi 전용).';
+
+  @override
+  String get unknownApps => 'Sekitarin의 알 수 없는 앱 설치를 허용한 후 설치를 다시 누르세요.';
+
+  @override
+  String get notificationFeed => '알림 피드';
+
+  @override
+  String get notificationFeedBody => '메시지, 좋아요, 댓글 및 주문 업데이트.';
+
+  @override
+  String get shareLocation => '위치 공유';
+
+  @override
+  String get shareLocationBody => '지도, 프레즌스 및 그룹 실시간 위치.';
+
+  @override
+  String get businessSettings => '비즈니스 설정';
+
+  @override
+  String get addBusiness => '비즈니스 계정 추가';
+
+  @override
+  String get orders => '주문';
+
+  @override
+  String get logoutTitle => '이 계정에서 로그아웃할까요?';
+
+  @override
+  String get logoutBody => '계정이 이 기기에 저장되어 비밀번호 없이 다시 로그인할 수 있습니다.';
+
+  @override
+  String get active => '활성';
+
+  @override
+  String get inactive => '비활성';
+
+  @override
+  String get notVerified => '미인증';
 }

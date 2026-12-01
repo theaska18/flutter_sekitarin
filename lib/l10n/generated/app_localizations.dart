@@ -491,6 +491,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Don\'t have an account? Register'**
   String get noAccountRegister;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @sectionDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get sectionDisplay;
+
+  /// No description provided for @sectionAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get sectionAccount;
+
+  /// No description provided for @sectionPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & permissions'**
+  String get sectionPrivacy;
+
+  /// No description provided for @sectionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get sectionOther;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get appVersion;
+
+  /// No description provided for @upToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is up to date.'**
+  String get upToDate;
+
+  /// No description provided for @checkingUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get checkingUpdate;
+
+  /// No description provided for @readyToInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to install'**
+  String get readyToInstall;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to check for updates.'**
+  String get updateFailed;
+
+  /// No description provided for @installHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install the latest APK'**
+  String get installHint;
+
+  /// No description provided for @install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get install;
+
+  /// No description provided for @updateBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Update downloading in the background (Wi-Fi only).'**
+  String get updateBackground;
+
+  /// No description provided for @unknownApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow “Install unknown apps” for Sekitarin, then tap Install again.'**
+  String get unknownApps;
+
+  /// No description provided for @notificationFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification feed'**
+  String get notificationFeed;
+
+  /// No description provided for @notificationFeedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages, likes, comments, and order updates.'**
+  String get notificationFeedBody;
+
+  /// No description provided for @shareLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Share location'**
+  String get shareLocation;
+
+  /// No description provided for @shareLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Map, presence, and group live location.'**
+  String get shareLocationBody;
+
+  /// No description provided for @businessSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Business settings'**
+  String get businessSettings;
+
+  /// No description provided for @addBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Add business account'**
+  String get addBusiness;
+
+  /// No description provided for @orders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get orders;
+
+  /// No description provided for @logoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this account?'**
+  String get logoutTitle;
+
+  /// No description provided for @logoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The account stays saved on this device, so you can sign in again without a password.'**
+  String get logoutBody;
+
+  /// No description provided for @active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get active;
+
+  /// No description provided for @inactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get inactive;
+
+  /// No description provided for @notVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get notVerified;
 }
 
 class _AppLocalizationsDelegate

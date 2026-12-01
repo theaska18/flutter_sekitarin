@@ -190,4 +190,88 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'खाता नहीं है? रजिस्टर करें';
+
+  @override
+  String get settingsTitle => 'सेटिंग्स';
+
+  @override
+  String get profileTitle => 'प्रोफ़ाइल';
+
+  @override
+  String get sectionDisplay => 'रूप';
+
+  @override
+  String get sectionAccount => 'खाता';
+
+  @override
+  String get sectionPrivacy => 'गोपनीयता और अनुमतियाँ';
+
+  @override
+  String get sectionOther => 'अन्य';
+
+  @override
+  String get appVersion => 'ऐप संस्करण';
+
+  @override
+  String get upToDate => 'ऐप अप टू डेट है।';
+
+  @override
+  String get checkingUpdate => 'अपडेट जाँच रहा है…';
+
+  @override
+  String get readyToInstall => 'इंस्टॉल के लिए तैयार';
+
+  @override
+  String get updateFailed => 'अपडेट जाँचने में विफल।';
+
+  @override
+  String get installHint => 'नवीनतम APK डाउनलोड और इंस्टॉल करें';
+
+  @override
+  String get install => 'इंस्टॉल करें';
+
+  @override
+  String get updateBackground =>
+      'अपडेट बैकग्राउंड में डाउनलोड हो रहा है (केवल Wi-Fi)।';
+
+  @override
+  String get unknownApps =>
+      'Sekitarin के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल दोबारा दबाएँ।';
+
+  @override
+  String get notificationFeed => 'सूचना फ़ीड';
+
+  @override
+  String get notificationFeedBody => 'संदेश, लाइक, टिप्पणियाँ और ऑर्डर अपडेट।';
+
+  @override
+  String get shareLocation => 'लोकेशन साझा करें';
+
+  @override
+  String get shareLocationBody => 'मैप, उपस्थिति और समूह लाइव लोकेशन।';
+
+  @override
+  String get businessSettings => 'व्यवसाय सेटिंग्स';
+
+  @override
+  String get addBusiness => 'व्यवसाय खाता जोड़ें';
+
+  @override
+  String get orders => 'ऑर्डर';
+
+  @override
+  String get logoutTitle => 'इस खाते से साइन आउट करें?';
+
+  @override
+  String get logoutBody =>
+      'खाता इस डिवाइस पर सहेजा रहता है, इसलिए आप बिना पासवर्ड फिर साइन इन कर सकते हैं।';
+
+  @override
+  String get active => 'सक्रिय';
+
+  @override
+  String get inactive => 'निष्क्रिय';
+
+  @override
+  String get notVerified => 'सत्यापित नहीं';
 }

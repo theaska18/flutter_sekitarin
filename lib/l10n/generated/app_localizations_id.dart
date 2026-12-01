@@ -190,4 +190,88 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'Belum punya akun? Daftar';
+
+  @override
+  String get settingsTitle => 'Setelan';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get sectionDisplay => 'Tampilan';
+
+  @override
+  String get sectionAccount => 'Akun';
+
+  @override
+  String get sectionPrivacy => 'Privasi & izin';
+
+  @override
+  String get sectionOther => 'Lainnya';
+
+  @override
+  String get appVersion => 'Versi aplikasi';
+
+  @override
+  String get upToDate => 'Aplikasi sudah terbaru.';
+
+  @override
+  String get checkingUpdate => 'Memeriksa update…';
+
+  @override
+  String get readyToInstall => 'Siap dipasang';
+
+  @override
+  String get updateFailed => 'Gagal memeriksa update.';
+
+  @override
+  String get installHint => 'Unduh dan pasang APK terbaru';
+
+  @override
+  String get install => 'Pasang';
+
+  @override
+  String get updateBackground =>
+      'Update diunduh di latar belakang (hanya Wi-Fi).';
+
+  @override
+  String get unknownApps =>
+      'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.';
+
+  @override
+  String get notificationFeed => 'Feed notifikasi';
+
+  @override
+  String get notificationFeedBody => 'Pesan, like, komentar, dan update order.';
+
+  @override
+  String get shareLocation => 'Bagikan lokasi';
+
+  @override
+  String get shareLocationBody => 'Peta, presence, dan live location grup.';
+
+  @override
+  String get businessSettings => 'Pengaturan usaha';
+
+  @override
+  String get addBusiness => 'Tambah akun usaha';
+
+  @override
+  String get orders => 'Pesanan';
+
+  @override
+  String get logoutTitle => 'Keluar dari akun ini?';
+
+  @override
+  String get logoutBody =>
+      'Akun tetap tersimpan di perangkat ini, jadi Anda bisa masuk lagi tanpa password.';
+
+  @override
+  String get active => 'Aktif';
+
+  @override
+  String get inactive => 'Nonaktif';
+
+  @override
+  String get notVerified => 'Belum verifikasi';
 }

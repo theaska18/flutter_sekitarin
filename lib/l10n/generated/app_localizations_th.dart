@@ -190,4 +190,89 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'ยังไม่มีบัญชี? ลงทะเบียน';
+
+  @override
+  String get settingsTitle => 'การตั้งค่า';
+
+  @override
+  String get profileTitle => 'โปรไฟล์';
+
+  @override
+  String get sectionDisplay => 'รูปลักษณ์';
+
+  @override
+  String get sectionAccount => 'บัญชี';
+
+  @override
+  String get sectionPrivacy => 'ความเป็นส่วนตัวและสิทธิ์';
+
+  @override
+  String get sectionOther => 'อื่นๆ';
+
+  @override
+  String get appVersion => 'เวอร์ชันแอป';
+
+  @override
+  String get upToDate => 'แอปเป็นเวอร์ชันล่าสุดแล้ว';
+
+  @override
+  String get checkingUpdate => 'กำลังตรวจสอบอัปเดต…';
+
+  @override
+  String get readyToInstall => 'พร้อมติดตั้ง';
+
+  @override
+  String get updateFailed => 'ตรวจสอบอัปเดตไม่สำเร็จ';
+
+  @override
+  String get installHint => 'ดาวน์โหลดและติดตั้ง APK ล่าสุด';
+
+  @override
+  String get install => 'ติดตั้ง';
+
+  @override
+  String get updateBackground =>
+      'กำลังดาวน์โหลดอัปเดตเบื้องหลัง (Wi-Fi เท่านั้น)';
+
+  @override
+  String get unknownApps =>
+      'อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ Sekitarin แล้วกดติดตั้งอีกครั้ง';
+
+  @override
+  String get notificationFeed => 'ฟีดการแจ้งเตือน';
+
+  @override
+  String get notificationFeedBody =>
+      'ข้อความ ไลก์ คอมเมนต์ และอัปเดตคำสั่งซื้อ';
+
+  @override
+  String get shareLocation => 'แชร์ตำแหน่ง';
+
+  @override
+  String get shareLocationBody => 'แผนที่ การแสดงตน และตำแหน่งสดของกลุ่ม';
+
+  @override
+  String get businessSettings => 'การตั้งค่าธุรกิจ';
+
+  @override
+  String get addBusiness => 'เพิ่มบัญชีธุรกิจ';
+
+  @override
+  String get orders => 'คำสั่งซื้อ';
+
+  @override
+  String get logoutTitle => 'ออกจากบัญชีนี้?';
+
+  @override
+  String get logoutBody =>
+      'บัญชีจะยังถูกบันทึกไว้ในอุปกรณ์นี้ คุณจึงเข้าสู่ระบบได้อีกครั้งโดยไม่ต้องใช้รหัสผ่าน';
+
+  @override
+  String get active => 'ใช้งานอยู่';
+
+  @override
+  String get inactive => 'ไม่ใช้งาน';
+
+  @override
+  String get notVerified => 'ยังไม่ยืนยัน';
 }

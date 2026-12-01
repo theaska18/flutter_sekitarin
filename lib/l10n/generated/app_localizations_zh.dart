@@ -190,4 +190,85 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noAccountRegister => '还没有账号？注册';
+
+  @override
+  String get settingsTitle => '设置';
+
+  @override
+  String get profileTitle => '个人资料';
+
+  @override
+  String get sectionDisplay => '外观';
+
+  @override
+  String get sectionAccount => '账户';
+
+  @override
+  String get sectionPrivacy => '隐私和权限';
+
+  @override
+  String get sectionOther => '更多';
+
+  @override
+  String get appVersion => '应用版本';
+
+  @override
+  String get upToDate => '应用已是最新版本。';
+
+  @override
+  String get checkingUpdate => '正在检查更新…';
+
+  @override
+  String get readyToInstall => '准备安装';
+
+  @override
+  String get updateFailed => '检查更新失败。';
+
+  @override
+  String get installHint => '下载并安装最新 APK';
+
+  @override
+  String get install => '安装';
+
+  @override
+  String get updateBackground => '正在后台下载更新（仅 Wi-Fi）。';
+
+  @override
+  String get unknownApps => '允许 Sekitarin 安装未知应用，然后再次点击安装。';
+
+  @override
+  String get notificationFeed => '通知动态';
+
+  @override
+  String get notificationFeedBody => '消息、点赞、评论和订单更新。';
+
+  @override
+  String get shareLocation => '分享位置';
+
+  @override
+  String get shareLocationBody => '地图、在线状态和群组实时位置。';
+
+  @override
+  String get businessSettings => '商家设置';
+
+  @override
+  String get addBusiness => '添加商家账号';
+
+  @override
+  String get orders => '订单';
+
+  @override
+  String get logoutTitle => '退出此账号？';
+
+  @override
+  String get logoutBody => '账号会保存在此设备上，你可以在无需密码的情况下重新登录。';
+
+  @override
+  String get active => '活跃';
+
+  @override
+  String get inactive => '未启用';
+
+  @override
+  String get notVerified => '未验证';
 }

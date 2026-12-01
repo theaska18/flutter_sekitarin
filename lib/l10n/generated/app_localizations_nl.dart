@@ -190,4 +190,90 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'Nog geen account? Registreren';
+
+  @override
+  String get settingsTitle => 'Instellingen';
+
+  @override
+  String get profileTitle => 'Profiel';
+
+  @override
+  String get sectionDisplay => 'Weergave';
+
+  @override
+  String get sectionAccount => 'Account';
+
+  @override
+  String get sectionPrivacy => 'Privacy en rechten';
+
+  @override
+  String get sectionOther => 'Meer';
+
+  @override
+  String get appVersion => 'App-versie';
+
+  @override
+  String get upToDate => 'De app is up-to-date.';
+
+  @override
+  String get checkingUpdate => 'Controleren op updates…';
+
+  @override
+  String get readyToInstall => 'Klaar om te installeren';
+
+  @override
+  String get updateFailed => 'Kan niet controleren op updates.';
+
+  @override
+  String get installHint => 'Download en installeer de nieuwste APK';
+
+  @override
+  String get install => 'Installeren';
+
+  @override
+  String get updateBackground =>
+      'Update wordt op de achtergrond gedownload (alleen wifi).';
+
+  @override
+  String get unknownApps =>
+      'Sta “Onbekende apps installeren” toe voor Sekitarin en tik opnieuw op Installeren.';
+
+  @override
+  String get notificationFeed => 'Meldingenfeed';
+
+  @override
+  String get notificationFeedBody =>
+      'Berichten, likes, reacties en bestelupdates.';
+
+  @override
+  String get shareLocation => 'Locatie delen';
+
+  @override
+  String get shareLocationBody =>
+      'Kaart, aanwezigheid en live locatie van de groep.';
+
+  @override
+  String get businessSettings => 'Bedrijfsinstellingen';
+
+  @override
+  String get addBusiness => 'Bedrijfsaccount toevoegen';
+
+  @override
+  String get orders => 'Bestellingen';
+
+  @override
+  String get logoutTitle => 'Afmelden bij dit account?';
+
+  @override
+  String get logoutBody =>
+      'Het account blijft op dit apparaat opgeslagen, dus je kunt opnieuw inloggen zonder wachtwoord.';
+
+  @override
+  String get active => 'Actief';
+
+  @override
+  String get inactive => 'Inactief';
+
+  @override
+  String get notVerified => 'Niet geverifieerd';
 }

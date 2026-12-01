@@ -190,4 +190,90 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get noAccountRegister => '¿No tienes cuenta? Regístrate';
+
+  @override
+  String get settingsTitle => 'Ajustes';
+
+  @override
+  String get profileTitle => 'Perfil';
+
+  @override
+  String get sectionDisplay => 'Apariencia';
+
+  @override
+  String get sectionAccount => 'Cuenta';
+
+  @override
+  String get sectionPrivacy => 'Privacidad y permisos';
+
+  @override
+  String get sectionOther => 'Más';
+
+  @override
+  String get appVersion => 'Versión de la app';
+
+  @override
+  String get upToDate => 'La app está actualizada.';
+
+  @override
+  String get checkingUpdate => 'Buscando actualizaciones…';
+
+  @override
+  String get readyToInstall => 'Listo para instalar';
+
+  @override
+  String get updateFailed => 'No se pudieron buscar actualizaciones.';
+
+  @override
+  String get installHint => 'Descarga e instala el APK más reciente';
+
+  @override
+  String get install => 'Instalar';
+
+  @override
+  String get updateBackground =>
+      'Actualización descargándose en segundo plano (solo Wi-Fi).';
+
+  @override
+  String get unknownApps =>
+      'Permite “Instalar apps desconocidas” para Sekitarin y pulsa Instalar de nuevo.';
+
+  @override
+  String get notificationFeed => 'Feed de notificaciones';
+
+  @override
+  String get notificationFeedBody =>
+      'Mensajes, me gusta, comentarios y actualizaciones de pedidos.';
+
+  @override
+  String get shareLocation => 'Compartir ubicación';
+
+  @override
+  String get shareLocationBody =>
+      'Mapa, presencia y ubicación en vivo del grupo.';
+
+  @override
+  String get businessSettings => 'Ajustes del negocio';
+
+  @override
+  String get addBusiness => 'Agregar cuenta de negocio';
+
+  @override
+  String get orders => 'Pedidos';
+
+  @override
+  String get logoutTitle => '¿Cerrar sesión de esta cuenta?';
+
+  @override
+  String get logoutBody =>
+      'La cuenta se guarda en este dispositivo, así que puedes volver a entrar sin contraseña.';
+
+  @override
+  String get active => 'Activo';
+
+  @override
+  String get inactive => 'Inactivo';
+
+  @override
+  String get notVerified => 'No verificado';
 }

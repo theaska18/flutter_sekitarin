@@ -190,4 +190,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'Don\'t have an account? Register';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get sectionDisplay => 'Appearance';
+
+  @override
+  String get sectionAccount => 'Account';
+
+  @override
+  String get sectionPrivacy => 'Privacy & permissions';
+
+  @override
+  String get sectionOther => 'More';
+
+  @override
+  String get appVersion => 'App version';
+
+  @override
+  String get upToDate => 'The app is up to date.';
+
+  @override
+  String get checkingUpdate => 'Checking for updates…';
+
+  @override
+  String get readyToInstall => 'Ready to install';
+
+  @override
+  String get updateFailed => 'Failed to check for updates.';
+
+  @override
+  String get installHint => 'Download and install the latest APK';
+
+  @override
+  String get install => 'Install';
+
+  @override
+  String get updateBackground =>
+      'Update downloading in the background (Wi-Fi only).';
+
+  @override
+  String get unknownApps =>
+      'Allow “Install unknown apps” for Sekitarin, then tap Install again.';
+
+  @override
+  String get notificationFeed => 'Notification feed';
+
+  @override
+  String get notificationFeedBody =>
+      'Messages, likes, comments, and order updates.';
+
+  @override
+  String get shareLocation => 'Share location';
+
+  @override
+  String get shareLocationBody => 'Map, presence, and group live location.';
+
+  @override
+  String get businessSettings => 'Business settings';
+
+  @override
+  String get addBusiness => 'Add business account';
+
+  @override
+  String get orders => 'Orders';
+
+  @override
+  String get logoutTitle => 'Sign out of this account?';
+
+  @override
+  String get logoutBody =>
+      'The account stays saved on this device, so you can sign in again without a password.';
+
+  @override
+  String get active => 'Active';
+
+  @override
+  String get inactive => 'Inactive';
+
+  @override
+  String get notVerified => 'Not verified';
 }

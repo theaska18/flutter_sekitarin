@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.129+145 | Settings is fully localized (sections, update statuses/hints, notification & location rows, business settings, add-business, orders, account badges, logout dialog) plus the profile/settings titles, so switching language changes the whole screen; 27 new keys translated in all 16 languages. |
 | 2026-12-01 | 0.12.128+144 | Multi-language app (16 locales: id, en, ms, th, es, zh, ar, ja, ko, hi, vi, de, fr, pt, nl, fil): `flutter_localizations` + gen-l10n ARB files, `LocaleController` with **System default** and an in-app picker (Setelan → Bahasa), English fallback when the device language is not shipped, and the app shell/login/settings switched to `AppLocalizations`. |
 | 2026-11-30 | 0.12.127+143 | Map markers (and the directions page markers) use `MarkerLayer(rotate: true)` so icons, badges and business names stay upright when the map is rotated for heading-up navigation instead of appearing upside down. |
 | 2026-11-30 | 0.12.126+142 | Map markers follow Google Maps: the original account-type glyph with a white halo (no circular chip), a small own/verified badge, and the **business name** as a label under the icon; the old distance chip is gone (distance stays in the bottom sheet). |

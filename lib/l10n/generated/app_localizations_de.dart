@@ -190,4 +190,90 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'Noch kein Konto? Registrieren';
+
+  @override
+  String get settingsTitle => 'Einstellungen';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get sectionDisplay => 'Darstellung';
+
+  @override
+  String get sectionAccount => 'Konto';
+
+  @override
+  String get sectionPrivacy => 'Datenschutz & Berechtigungen';
+
+  @override
+  String get sectionOther => 'Mehr';
+
+  @override
+  String get appVersion => 'App-Version';
+
+  @override
+  String get upToDate => 'Die App ist aktuell.';
+
+  @override
+  String get checkingUpdate => 'Suche nach Updates…';
+
+  @override
+  String get readyToInstall => 'Bereit zur Installation';
+
+  @override
+  String get updateFailed => 'Updates konnten nicht geprüft werden.';
+
+  @override
+  String get installHint => 'Neueste APK herunterladen und installieren';
+
+  @override
+  String get install => 'Installieren';
+
+  @override
+  String get updateBackground =>
+      'Update wird im Hintergrund geladen (nur WLAN).';
+
+  @override
+  String get unknownApps =>
+      'Erlaube „Unbekannte Apps installieren“ für Sekitarin und tippe erneut auf Installieren.';
+
+  @override
+  String get notificationFeed => 'Benachrichtigungs-Feed';
+
+  @override
+  String get notificationFeedBody =>
+      'Nachrichten, Likes, Kommentare und Bestellupdates.';
+
+  @override
+  String get shareLocation => 'Standort teilen';
+
+  @override
+  String get shareLocationBody =>
+      'Karte, Präsenz und Live-Standort der Gruppe.';
+
+  @override
+  String get businessSettings => 'Geschäftseinstellungen';
+
+  @override
+  String get addBusiness => 'Geschäftskonto hinzufügen';
+
+  @override
+  String get orders => 'Bestellungen';
+
+  @override
+  String get logoutTitle => 'Von diesem Konto abmelden?';
+
+  @override
+  String get logoutBody =>
+      'Das Konto bleibt auf diesem Gerät gespeichert, du kannst dich also ohne Passwort erneut anmelden.';
+
+  @override
+  String get active => 'Aktiv';
+
+  @override
+  String get inactive => 'Inaktiv';
+
+  @override
+  String get notVerified => 'Nicht bestätigt';
 }

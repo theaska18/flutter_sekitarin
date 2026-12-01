@@ -190,4 +190,86 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'アカウントをお持ちでない方は新規登録';
+
+  @override
+  String get settingsTitle => '設定';
+
+  @override
+  String get profileTitle => 'プロフィール';
+
+  @override
+  String get sectionDisplay => '外観';
+
+  @override
+  String get sectionAccount => 'アカウント';
+
+  @override
+  String get sectionPrivacy => 'プライバシーと権限';
+
+  @override
+  String get sectionOther => 'その他';
+
+  @override
+  String get appVersion => 'アプリのバージョン';
+
+  @override
+  String get upToDate => 'アプリは最新です。';
+
+  @override
+  String get checkingUpdate => 'アップデートを確認中…';
+
+  @override
+  String get readyToInstall => 'インストール準備完了';
+
+  @override
+  String get updateFailed => 'アップデートの確認に失敗しました。';
+
+  @override
+  String get installHint => '最新のAPKをダウンロードしてインストール';
+
+  @override
+  String get install => 'インストール';
+
+  @override
+  String get updateBackground => 'バックグラウンドで更新をダウンロード中（Wi-Fiのみ）。';
+
+  @override
+  String get unknownApps =>
+      'Sekitarin に不明なアプリのインストールを許可してから、もう一度インストールを押してください。';
+
+  @override
+  String get notificationFeed => '通知フィード';
+
+  @override
+  String get notificationFeedBody => 'メッセージ、いいね、コメント、注文の更新。';
+
+  @override
+  String get shareLocation => '位置情報を共有';
+
+  @override
+  String get shareLocationBody => '地図、プレゼンス、グループのライブ位置情報。';
+
+  @override
+  String get businessSettings => 'ビジネス設定';
+
+  @override
+  String get addBusiness => 'ビジネスアカウントを追加';
+
+  @override
+  String get orders => '注文';
+
+  @override
+  String get logoutTitle => 'このアカウントからログアウトしますか？';
+
+  @override
+  String get logoutBody => 'アカウントはこの端末に保存されるため、パスワードなしで再度ログインできます。';
+
+  @override
+  String get active => '有効';
+
+  @override
+  String get inactive => '無効';
+
+  @override
+  String get notVerified => '未確認';
 }

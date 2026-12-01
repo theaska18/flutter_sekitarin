@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../config.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
 import '../orders/orders_screen.dart';
@@ -163,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : <String, String>{'Authorization': 'Bearer $token'};
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profil'),
+        title: Text(AppLocalizations.of(context).profileTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.switch_account_outlined),
@@ -172,11 +173,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Setelan',
+            tooltip: AppLocalizations.of(context).settingsTitle,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Setelan')),
+                  appBar: AppBar(
+                    title: Text(AppLocalizations.of(context).settingsTitle),
+                  ),
                   body: const SettingsScreen(),
                 ),
               ),

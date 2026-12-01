@@ -190,4 +190,90 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'Belum ada akaun? Daftar';
+
+  @override
+  String get settingsTitle => 'Tetapan';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get sectionDisplay => 'Penampilan';
+
+  @override
+  String get sectionAccount => 'Akaun';
+
+  @override
+  String get sectionPrivacy => 'Privasi & kebenaran';
+
+  @override
+  String get sectionOther => 'Lain-lain';
+
+  @override
+  String get appVersion => 'Versi aplikasi';
+
+  @override
+  String get upToDate => 'Aplikasi sudah terkini.';
+
+  @override
+  String get checkingUpdate => 'Menyemak kemas kini…';
+
+  @override
+  String get readyToInstall => 'Sedia dipasang';
+
+  @override
+  String get updateFailed => 'Gagal menyemak kemas kini.';
+
+  @override
+  String get installHint => 'Muat turun dan pasang APK terkini';
+
+  @override
+  String get install => 'Pasang';
+
+  @override
+  String get updateBackground =>
+      'Kemas kini dimuat turun di latar belakang (Wi-Fi sahaja).';
+
+  @override
+  String get unknownApps =>
+      'Benarkan “Pasang aplikasi tidak diketahui” untuk Sekitarin, kemudian tekan Pasang semula.';
+
+  @override
+  String get notificationFeed => 'Suapan notifikasi';
+
+  @override
+  String get notificationFeedBody =>
+      'Mesej, suka, komen dan kemas kini pesanan.';
+
+  @override
+  String get shareLocation => 'Kongsi lokasi';
+
+  @override
+  String get shareLocationBody =>
+      'Peta, kehadiran dan lokasi langsung kumpulan.';
+
+  @override
+  String get businessSettings => 'Tetapan perniagaan';
+
+  @override
+  String get addBusiness => 'Tambah akaun perniagaan';
+
+  @override
+  String get orders => 'Pesanan';
+
+  @override
+  String get logoutTitle => 'Keluar dari akaun ini?';
+
+  @override
+  String get logoutBody =>
+      'Akaun kekal tersimpan pada peranti ini, jadi anda boleh masuk semula tanpa kata laluan.';
+
+  @override
+  String get active => 'Aktif';
+
+  @override
+  String get inactive => 'Tidak aktif';
+
+  @override
+  String get notVerified => 'Belum disahkan';
 }

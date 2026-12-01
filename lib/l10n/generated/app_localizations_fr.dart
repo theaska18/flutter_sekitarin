@@ -190,4 +190,90 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'Pas de compte ? S\'inscrire';
+
+  @override
+  String get settingsTitle => 'Paramètres';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get sectionDisplay => 'Apparence';
+
+  @override
+  String get sectionAccount => 'Compte';
+
+  @override
+  String get sectionPrivacy => 'Confidentialité et autorisations';
+
+  @override
+  String get sectionOther => 'Plus';
+
+  @override
+  String get appVersion => 'Version de l’application';
+
+  @override
+  String get upToDate => 'L’application est à jour.';
+
+  @override
+  String get checkingUpdate => 'Recherche de mises à jour…';
+
+  @override
+  String get readyToInstall => 'Prêt à installer';
+
+  @override
+  String get updateFailed => 'Échec de la recherche de mises à jour.';
+
+  @override
+  String get installHint => 'Télécharger et installer le dernier APK';
+
+  @override
+  String get install => 'Installer';
+
+  @override
+  String get updateBackground =>
+      'Mise à jour en téléchargement en arrière-plan (Wi-Fi uniquement).';
+
+  @override
+  String get unknownApps =>
+      'Autorisez « Installer des applis inconnues » pour Sekitarin, puis appuyez de nouveau sur Installer.';
+
+  @override
+  String get notificationFeed => 'Fil de notifications';
+
+  @override
+  String get notificationFeedBody =>
+      'Messages, j’aime, commentaires et mises à jour de commandes.';
+
+  @override
+  String get shareLocation => 'Partager la position';
+
+  @override
+  String get shareLocationBody =>
+      'Carte, présence et position en direct du groupe.';
+
+  @override
+  String get businessSettings => 'Paramètres de l’entreprise';
+
+  @override
+  String get addBusiness => 'Ajouter un compte pro';
+
+  @override
+  String get orders => 'Commandes';
+
+  @override
+  String get logoutTitle => 'Se déconnecter de ce compte ?';
+
+  @override
+  String get logoutBody =>
+      'Le compte reste enregistré sur cet appareil, vous pouvez donc vous reconnecter sans mot de passe.';
+
+  @override
+  String get active => 'Actif';
+
+  @override
+  String get inactive => 'Inactif';
+
+  @override
+  String get notVerified => 'Non vérifié';
 }

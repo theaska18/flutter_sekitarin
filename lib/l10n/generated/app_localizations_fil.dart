@@ -190,4 +190,90 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get noAccountRegister => 'Walang account? Magrehistro';
+
+  @override
+  String get settingsTitle => 'Mga setting';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get sectionDisplay => 'Hitsura';
+
+  @override
+  String get sectionAccount => 'Account';
+
+  @override
+  String get sectionPrivacy => 'Privacy at mga pahintulot';
+
+  @override
+  String get sectionOther => 'Iba pa';
+
+  @override
+  String get appVersion => 'Bersyon ng app';
+
+  @override
+  String get upToDate => 'Naka-update ang app.';
+
+  @override
+  String get checkingUpdate => 'Tinitignan ang update…';
+
+  @override
+  String get readyToInstall => 'Handa nang i-install';
+
+  @override
+  String get updateFailed => 'Nabigong tingnan ang update.';
+
+  @override
+  String get installHint => 'I-download at i-install ang pinakabagong APK';
+
+  @override
+  String get install => 'I-install';
+
+  @override
+  String get updateBackground =>
+      'Dina-download ang update sa background (Wi-Fi lang).';
+
+  @override
+  String get unknownApps =>
+      'Payagan ang “I-install ang hindi kilalang app” para sa Sekitarin, pagkatapos pindutin muli ang I-install.';
+
+  @override
+  String get notificationFeed => 'Feed ng abiso';
+
+  @override
+  String get notificationFeedBody =>
+      'Mga mensahe, like, komento, at update ng order.';
+
+  @override
+  String get shareLocation => 'Ibahagi ang lokasyon';
+
+  @override
+  String get shareLocationBody =>
+      'Mapa, presence, at live na lokasyon ng grupo.';
+
+  @override
+  String get businessSettings => 'Mga setting ng negosyo';
+
+  @override
+  String get addBusiness => 'Magdagdag ng business account';
+
+  @override
+  String get orders => 'Mga order';
+
+  @override
+  String get logoutTitle => 'Mag-sign out sa account na ito?';
+
+  @override
+  String get logoutBody =>
+      'Mananatiling naka-save ang account sa device na ito, kaya makakapasok ka muli nang walang password.';
+
+  @override
+  String get active => 'Aktibo';
+
+  @override
+  String get inactive => 'Hindi aktibo';
+
+  @override
+  String get notVerified => 'Hindi verified';
 }
