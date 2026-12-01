@@ -650,4 +650,108 @@ const Map<String, Map<String, String>> identityStrings = {
     'nl': 'Je kunt na 24 uur opnieuw indienen.',
     'fil': 'Maaari kang magsumite muli pagkatapos ng 24 oras.',
   },
+  'Tarik persetujuan & hapus data': {
+    'id': 'Tarik persetujuan & hapus data',
+    'en': 'Withdraw consent & delete data',
+    'ms': 'Tarik persetujuan & hapus data',
+    'th': 'ถอนความยินยอมและลบข้อมูล',
+    'es': 'Retirar consentimiento y borrar datos',
+    'zh': '撤回同意并删除数据',
+    'ar': 'سحب الموافقة وحذف البيانات',
+    'ja': '同意を撤回してデータを削除',
+    'ko': '동의 철회 및 데이터 삭제',
+    'hi': 'सहमति वापस लें और डेटा हटाएं',
+    'vi': 'Rút lại đồng ý và xóa dữ liệu',
+    'de': 'Einwilligung widerrufen und Daten löschen',
+    'fr': 'Retirer le consentement et supprimer les données',
+    'pt': 'Retirar consentimento e excluir dados',
+    'nl': 'Toestemming intrekken en gegevens verwijderen',
+    'fil': 'Bawiin ang pahintulot at tanggalin ang data',
+  },
+  'Semua foto KTP dan selfie Anda akan dihapus, badge verifikasi dicabut, dan data identitas tidak disimpan lagi. Lanjutkan?':
+      {
+    'id':
+        'Semua foto KTP dan selfie Anda akan dihapus, badge verifikasi dicabut, dan data identitas tidak disimpan lagi. Lanjutkan?',
+    'en':
+        'All your e-KTP and selfie photos will be deleted, the verified badge removed, and identity data no longer stored. Continue?',
+    'ms':
+        'Semua foto e-KTP dan selfie anda akan dihapus, lencana disahkan ditarik, dan data identiti tidak lagi disimpan. Teruskan?',
+    'th':
+        'รูป e-KTP และเซลฟี่ทั้งหมดจะถูกลบ เครื่องหมายยืนยันถูกถอด และข้อมูลตัวตนจะไม่ถูกเก็บอีก ดำเนินการต่อ?',
+    'es':
+        'Se eliminarán todas tus fotos del e-KTP y selfie, se quitará la insignia y no se guardarán más datos de identidad. ¿Continuar?',
+    'zh': '你的 e-KTP 和自拍照片将被删除，认证徽章会被撤销，身份数据不再保存。继续？',
+    'ar':
+        'سيتم حذف جميع صور e-KTP والسيلفي، وإزالة شارة التحقق، ولن تُحفظ بيانات الهوية بعد الآن. هل تريد المتابعة؟',
+    'ja': 'e-KTP と自撮り写真は削除され、認証バッジが外れ、身分データは保存されなくなります。続行しますか？',
+    'ko': 'e-KTP와 셀피 사진이 모두 삭제되고 인증 배지가 제거되며 신원 데이터가 더 이상 저장되지 않습니다. 계속할까요?',
+    'hi':
+        'आपकी सभी e-KTP और सेल्फ़ी फ़ोटो हटा दी जाएंगी, सत्यापित बैज हट जाएगा और पहचान डेटा अब संग्रहीत नहीं होगा। जारी रखें?',
+    'vi':
+        'Tất cả ảnh e-KTP và selfie sẽ bị xóa, huy hiệu xác minh bị thu hồi và dữ liệu danh tính không còn được lưu. Tiếp tục?',
+    'de':
+        'Alle e-KTP- und Selfie-Fotos werden gelöscht, das Verifizierungsabzeichen entfernt und Identitätsdaten nicht mehr gespeichert. Fortfahren?',
+    'fr':
+        'Toutes vos photos d’e-KTP et selfie seront supprimées, le badge retiré et les données d’identité ne seront plus conservées. Continuer ?',
+    'pt':
+        'Todas as fotos do e-KTP e selfie serão excluídas, o selo removido e os dados de identidade não serão mais armazenados. Continuar?',
+    'nl':
+        'Al je e-KTP- en selfiefoto’s worden verwijderd, de badge wordt ingetrokken en identiteitsgegevens worden niet meer opgeslagen. Doorgaan?',
+    'fil':
+        'Buburahin ang lahat ng larawan ng e-KTP at selfie, aalisin ang verified badge, at hindi na itatago ang identity data. Magpatuloy?',
+  },
+  'Data verifikasi dihapus.': {
+    'id': 'Data verifikasi dihapus.',
+    'en': 'Verification data deleted.',
+    'ms': 'Data pengesahan dihapuskan.',
+    'th': 'ลบข้อมูลการยืนยันแล้ว',
+    'es': 'Datos de verificación eliminados.',
+    'zh': '验证数据已删除。',
+    'ar': 'تم حذف بيانات التحقق.',
+    'ja': '認証データを削除しました。',
+    'ko': '인증 데이터가 삭제되었습니다.',
+    'hi': 'सत्यापन डेटा हटा दिया गया।',
+    'vi': 'Đã xóa dữ liệu xác minh.',
+    'de': 'Verifizierungsdaten gelöscht.',
+    'fr': 'Données de vérification supprimées.',
+    'pt': 'Dados de verificação excluídos.',
+    'nl': 'Verificatiegegevens verwijderd.',
+    'fil': 'Nabura ang verification data.',
+  },
+  'Kebijakan privasi': {
+    'id': 'Kebijakan privasi',
+    'en': 'Privacy policy',
+    'ms': 'Dasar privasi',
+    'th': 'นโยบายความเป็นส่วนตัว',
+    'es': 'Política de privacidad',
+    'zh': '隐私政策',
+    'ar': 'سياسة الخصوصية',
+    'ja': 'プライバシーポリシー',
+    'ko': '개인정보 처리방침',
+    'hi': 'गोपनीयता नीति',
+    'vi': 'Chính sách quyền riêng tư',
+    'de': 'Datenschutzrichtlinie',
+    'fr': 'Politique de confidentialité',
+    'pt': 'Política de privacidade',
+    'nl': 'Privacybeleid',
+    'fil': 'Patakaran sa privacy',
+  },
+  'Buka kebijakan privasi': {
+    'id': 'Buka kebijakan privasi',
+    'en': 'Open privacy policy',
+    'ms': 'Buka dasar privasi',
+    'th': 'เปิดนโยบายความเป็นส่วนตัว',
+    'es': 'Abrir política de privacidad',
+    'zh': '打开隐私政策',
+    'ar': 'فتح سياسة الخصوصية',
+    'ja': 'プライバシーポリシーを開く',
+    'ko': '개인정보 처리방침 열기',
+    'hi': 'गोपनीयता नीति खोलें',
+    'vi': 'Mở chính sách quyền riêng tư',
+    'de': 'Datenschutzrichtlinie öffnen',
+    'fr': 'Ouvrir la politique de confidentialité',
+    'pt': 'Abrir política de privacidade',
+    'nl': 'Privacybeleid openen',
+    'fil': 'Buksan ang patakaran sa privacy',
+  },
 };

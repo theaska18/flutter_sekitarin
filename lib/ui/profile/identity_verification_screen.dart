@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../config.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
@@ -165,6 +168,7 @@ class _IdentityVerificationScreenState
         'ktp_media_id': ktpId,
         'selfie_media_id': selfieId,
         'consent': true,
+        'policy_version': _status?['policy_version'],
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -187,6 +191,61 @@ class _IdentityVerificationScreenState
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  Future<void> _withdraw() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Tarik persetujuan & hapus data')),
+        content: Text(
+          UiText.t(
+            dialogContext,
+            'Semua foto KTP dan selfie Anda akan dihapus, badge verifikasi dicabut, dan data identitas tidak disimpan lagi. Lanjutkan?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFB91C1C),
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Hapus')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _submitting = true);
+    try {
+      await context.read<AuthStore>().api.delete(
+        'me/verification',
+        query: {
+          'policy_version': '${_status?['policy_version'] ?? ''}',
+        },
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(UiText.t(context, 'Data verifikasi dihapus.')),
+        ),
+      );
+      await context.read<AuthStore>().refresh();
+      if (mounted) await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.parse(AppConfig.privacyUrl);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _pickBirthDate() async {
@@ -364,6 +423,15 @@ class _IdentityVerificationScreenState
                         ),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _openPrivacyPolicy,
+                          child: Text(
+                            UiText.t(context, 'Buka kebijakan privasi'),
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       FilledButton(
                         onPressed: _submitting ? null : _submit,
@@ -390,6 +458,32 @@ class _IdentityVerificationScreenState
                         ),
                       ],
                     ],
+                    if (status != 'none') ...[
+                      const Divider(height: 32),
+                      TextButton.icon(
+                        onPressed: _submitting ? null : _withdraw,
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: Text(
+                          UiText.t(
+                            context,
+                            'Tarik persetujuan & hapus data',
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ],
+                    if (verified)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _openPrivacyPolicy,
+                          child: Text(
+                            UiText.t(context, 'Buka kebijakan privasi'),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
     );

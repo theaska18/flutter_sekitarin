@@ -9,6 +9,14 @@ class AppConfig {
     defaultValue: 'wss://sekitarinws.ckamal.com',
   );
 
+  /// Public privacy policy page (served by the same host as the API).
+  static String get privacyUrl {
+    final base = Uri.parse(apiBaseUrl);
+    return base
+        .replace(path: '/privacy', query: null, fragment: null)
+        .toString();
+  }
+
   static Uri apiUri(String path, [Map<String, String>? query]) {
     final base = Uri.parse(apiBaseUrl);
     final cleanPath = path.startsWith('/') ? path.substring(1) : path;

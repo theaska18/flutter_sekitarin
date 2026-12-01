@@ -40,7 +40,9 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   foto e-KTP + selfie memegang e-KTP. Admin meninjau di CMS (Application →
   Verifikasi Identitas). Sekali disetujui, semua akun milik pengguna (personal
   dan bisnis) mendapat **badge centang hijau** di peta, panel bisnis, profil,
-  header chat, kontak, dan Setelan.
+  header chat, kontak, dan Setelan. NIK disimpan terenkripsi, consent tercatat,
+  dan **Tarik persetujuan & hapus data** menghapus foto/NIK/badge. Kebijakan
+  privasi: `/privacy` (tautan di Setelan).
 - **Kontak**: ikon kontak di topbar (khusus tab Chat) membuka daftar kontak;
   tambah kontak lewat username. Di chat personal yang belum tersimpan sebagai
   kontak, muncul ikon tambah kontak di header.

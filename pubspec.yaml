@@ -1,7 +1,7 @@
 name: sekitar_app
 description: Sekitar mobile client for iOS and Android.
 publish_to: none
-version: 0.12.136+152
+version: 0.12.137+153
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -21,6 +21,7 @@ dependencies:
   latlong2: ^0.9.1
   geolocator: ^14.0.2
   image_picker: ^1.1.2
+  url_launcher: ^6.3.1
   web_socket_channel: ^3.0.3
   intl: ^0.20.2
   uuid: ^4.5.1
