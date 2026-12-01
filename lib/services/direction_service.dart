@@ -24,6 +24,7 @@ class DirectionService extends ChangeNotifier {
 
   DirectionTarget? _active;
   bool _navigating = false;
+  bool directionsOpen = false;
 
   DirectionTarget? get active => _active;
 

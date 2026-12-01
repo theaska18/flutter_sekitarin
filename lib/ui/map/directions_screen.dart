@@ -65,6 +65,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   void initState() {
     super.initState();
     _navigating = DirectionService.instance.navigating;
+    DirectionService.instance.directionsOpen = true;
     PipService.ensureListening();
     PipService.inPip.addListener(_onPipChanged);
     _pip = PipService.inPip.value;
@@ -84,6 +85,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
 
   @override
   void dispose() {
+    DirectionService.instance.directionsOpen = false;
     PipService.inPip.removeListener(_onPipChanged);
     _poll?.cancel();
     if (!DirectionService.instance.navigating) {
@@ -357,7 +359,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   void _startNavigation() {
     setState(() => _navigating = true);
     DirectionService.instance.setNavigating(true);
-    PipService.setAutoEnter(true, landscape: true);
+    PipService.setAutoEnter(true, landscape: false);
     if (_mapReady) {
       _followUser();
     }

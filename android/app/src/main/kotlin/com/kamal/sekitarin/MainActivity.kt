@@ -30,7 +30,7 @@ class MainActivity : FlutterActivity() {
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun buildPipParams(landscape: Boolean = pipLandscape): PictureInPictureParams {
-        val ratio = if (landscape) Rational(16, 9) else Rational(9, 16)
+        val ratio = if (landscape) Rational(16, 9) else Rational(3, 4)
         val builder = PictureInPictureParams.Builder().setAspectRatio(ratio)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setAutoEnterEnabled(autoPip)

@@ -15,6 +15,8 @@ import '../feed/feed_screen.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../map/active_direction_button.dart';
+import '../map/directions_screen.dart';
+import '../../services/direction_service.dart';
 import '../map/map_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
@@ -35,6 +37,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Map<String, dynamic>? _selectedConversation;
   int _missedCalls = 0;
   DateTime _callsSeenAt = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _pipDirectionPushed = false;
 
   String _titleFor(AppLocalizations l10n) {
     switch (_index) {
@@ -135,10 +138,31 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      // Android captures the current route when it enters PiP. If a route is
+      // active but the user already left the directions page, open it again so
+      // the mini window shows the map instead of the home screen.
+      final target = DirectionService.instance.active;
+      if (target != null &&
+          !DirectionService.instance.directionsOpen &&
+          !_pipDirectionPushed) {
+        _pipDirectionPushed = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || DirectionService.instance.directionsOpen) return;
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DirectionsScreen(target: target),
+            ),
+          );
+        });
+      }
+    }
     if (state == AppLifecycleState.paused) {
       _badgePoll?.cancel();
       _badgePoll = null;
     } else if (state == AppLifecycleState.resumed) {
+      _pipDirectionPushed = false;
       _startBadgePoll();
       chatListRefreshTick.value++;
       _refreshSignals();
