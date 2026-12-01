@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/ui_text.dart';
 import 'app_network_image.dart';
 
 /// Standard in-app photo viewer: black backdrop, pinch-to-zoom (0.5x–4x),
@@ -31,10 +32,10 @@ Future<void> showPhotoViewer(
                     url: url,
                     headers: headers,
                     fit: BoxFit.contain,
-                    errorWidget: const Center(
+                    errorWidget: Center(
                       child: Text(
-                        'Foto tidak dapat dimuat.',
-                        style: TextStyle(color: Colors.white70),
+                        UiText.t(dialogContext, 'Foto tidak dapat dimuat.'),
+                        style: const TextStyle(color: Colors.white70),
                       ),
                     ),
                   ),
@@ -45,7 +46,7 @@ Future<void> showPhotoViewer(
                 right: 0,
                 child: IconButton(
                   icon: const Icon(Icons.close, color: Colors.white),
-                  tooltip: 'Tutup',
+                  tooltip: UiText.t(dialogContext, 'Tutup'),
                   onPressed: () => Navigator.of(dialogContext).pop(),
                 ),
               ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../l10n/ui_text.dart';
+
 String accountName(Map<String, dynamic>? account) {
   if (account == null) return 'Akun';
   return '${account['display_name'] ?? account['handle'] ?? 'Akun'}';
@@ -67,11 +69,12 @@ String timeRemaining(dynamic iso) {
   final parsed = DateTime.tryParse('$iso')?.toLocal();
   if (parsed == null) return '';
   final diff = parsed.difference(DateTime.now());
-  if (diff.isNegative || diff.inSeconds <= 0) return 'Kedaluwarsa';
+  if (diff.isNegative || diff.inSeconds <= 0)
+    return UiText.global('Kedaluwarsa');
   final hours = diff.inHours.toString().padLeft(2, '0');
   final minutes = (diff.inMinutes % 60).toString().padLeft(2, '0');
   final seconds = (diff.inSeconds % 60).toString().padLeft(2, '0');
-  return 'Sisa $hours:$minutes:$seconds';
+  return UiText.global('Sisa {0}', ['$hours:$minutes:$seconds']);
 }
 
 String timeAgo(dynamic iso) {
@@ -79,13 +82,20 @@ String timeAgo(dynamic iso) {
   final parsed = DateTime.tryParse('$iso')?.toLocal();
   if (parsed == null) return '';
   final diff = DateTime.now().difference(parsed);
-  if (diff.isNegative || diff.inMinutes < 1) return 'baru saja';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} menit lalu';
-  if (diff.inHours < 24) return '${diff.inHours} jam lalu';
-  if (diff.inDays < 7) return '${diff.inDays} hari lalu';
-  if (diff.inDays < 30) return '${diff.inDays ~/ 7} minggu lalu';
-  if (diff.inDays < 365) return '${diff.inDays ~/ 30} bulan lalu';
-  return '${diff.inDays ~/ 365} tahun lalu';
+  if (diff.isNegative || diff.inMinutes < 1) return UiText.global('baru saja');
+  if (diff.inMinutes < 60)
+    return UiText.global('{0} menit lalu', ['${diff.inMinutes}']);
+  if (diff.inHours < 24)
+    return UiText.global('{0} jam lalu', ['${diff.inHours}']);
+  if (diff.inDays < 7)
+    return UiText.global('{0} hari lalu', ['${diff.inDays}']);
+  if (diff.inDays < 30) {
+    return UiText.global('{0} minggu lalu', ['${diff.inDays ~/ 7}']);
+  }
+  if (diff.inDays < 365) {
+    return UiText.global('{0} bulan lalu', ['${diff.inDays ~/ 30}']);
+  }
+  return UiText.global('{0} tahun lalu', ['${diff.inDays ~/ 365}']);
 }
 
 const _indonesianMonths = [
@@ -108,7 +118,7 @@ const _indonesianMonths = [
 String chatDateLabel(dynamic iso) {
   final parsed = DateTime.tryParse('$iso')?.toLocal();
   if (parsed == null) return '';
-  final month = _indonesianMonths[parsed.month - 1];
+  final month = UiText.global(_indonesianMonths[parsed.month - 1]);
   final label = '${parsed.day} $month';
   return parsed.year == DateTime.now().year ? label : '$label ${parsed.year}';
 }
@@ -129,7 +139,8 @@ String formatDistance(dynamic meters) {
   final value = meters is num ? meters.toDouble() : double.tryParse('$meters');
   if (value == null || value <= 0) return '';
   if (value >= 1000) {
-    return '${(value / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+    final km = NumberFormat('0.0', UiText.languageCode).format(value / 1000);
+    return '$km km';
   }
   return '${value.round()} m';
 }
@@ -138,22 +149,22 @@ String formatWhen(dynamic iso) {
   if (iso == null) return '';
   final parsed = DateTime.tryParse('$iso')?.toLocal();
   if (parsed == null) return '';
-  return DateFormat('d MMM HH:mm').format(parsed);
+  return DateFormat('d MMM HH:mm', UiText.languageCode).format(parsed);
 }
 
 String messagePreview(Map<String, dynamic>? message) {
-  if (message == null) return 'Belum ada pesan';
-  if (message['deleted_at'] != null) return 'Pesan ini dihapus';
+  if (message == null) return UiText.global('Belum ada pesan');
+  if (message['deleted_at'] != null) return UiText.global('Pesan ini dihapus');
   final type = '${message['type'] ?? 'text'}';
   switch (type) {
     case 'image':
-      return '📷 Foto';
+      return UiText.global('📷 Foto');
     case 'file':
-      return '📎 File';
+      return UiText.global('📎 File');
     case 'audio':
-      return '🎙️ Voice note';
+      return UiText.global('🎙️ Voice note');
     case 'location':
-      return '📍 Lokasi';
+      return UiText.global('📍 Lokasi');
     default:
       return '${message['body'] ?? ''}';
   }
@@ -161,7 +172,7 @@ String messagePreview(Map<String, dynamic>? message) {
 
 String rupiah(num value) {
   final format = NumberFormat.currency(
-    locale: 'id_ID',
+    locale: UiText.languageCode,
     symbol: 'Rp ',
     decimalDigits: 0,
   );
@@ -183,19 +194,19 @@ bool validUsername(String value) {
 String orderStatusLabel(String? status) {
   switch (status) {
     case 'pending':
-      return 'Menunggu';
+      return UiText.global('Menunggu');
     case 'accepted':
-      return 'Diterima';
+      return UiText.global('Diterima');
     case 'in_progress':
-      return 'Diproses';
+      return UiText.global('Diproses');
     case 'delivering':
-      return 'Diantar';
+      return UiText.global('Diantar');
     case 'completed':
-      return 'Selesai';
+      return UiText.global('Selesai');
     case 'cancelled':
-      return 'Dibatalkan';
+      return UiText.global('Dibatalkan');
     default:
-      return 'Status';
+      return UiText.global('Status');
   }
 }
 
@@ -220,13 +231,13 @@ Color orderStatusColor(String? status) {
 String orderTypeLabel(String? type) {
   switch (type) {
     case 'food':
-      return 'Makanan';
+      return UiText.global('Makanan');
     case 'ride':
-      return 'Ojek / Ride';
+      return UiText.global('Ojek / Ride');
     case 'service':
-      return 'Jasa';
+      return UiText.global('Jasa');
     default:
-      return 'Order';
+      return UiText.global('Order');
   }
 }
 

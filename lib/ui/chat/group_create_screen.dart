@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 
 class GroupCreateScreen extends StatefulWidget {
@@ -55,7 +56,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
   Future<void> _searchUsername() async {
     final handle = normalizeUsername(_username.text);
     if (!validUsername(handle)) {
-      showErrorSnack(context, 'Username tidak valid.');
+      showErrorSnack(context, UiText.t(context, 'Username tidak valid.'));
       return;
     }
     try {
@@ -68,7 +69,9 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
       final map = Map<String, dynamic>.from(account);
       final id = map['account_id'] as int;
       if (_selected.containsKey(id)) {
-        if (mounted) showErrorSnack(context, 'Akun sudah dipilih.');
+        if (mounted) {
+          showErrorSnack(context, UiText.t(context, 'Akun sudah dipilih.'));
+        }
         return;
       }
       setState(() {
@@ -83,11 +86,14 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
   Future<void> _create() async {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      showErrorSnack(context, 'Judul grup wajib diisi.');
+      showErrorSnack(context, UiText.t(context, 'Judul grup wajib diisi.'));
       return;
     }
     if (_selected.isEmpty) {
-      showErrorSnack(context, 'Pilih minimal satu anggota.');
+      showErrorSnack(
+        context,
+        UiText.t(context, 'Pilih minimal satu anggota.'),
+      );
       return;
     }
     setState(() => _creating = true);
@@ -126,7 +132,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Buat grup'),
+        title: Text(UiText.t(context, 'Buat grup')),
         actions: [
           TextButton(
             onPressed: _creating ? null : _create,
@@ -136,7 +142,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Buat'),
+                : Text(UiText.t(context, 'Buat')),
           ),
         ],
       ),
@@ -148,9 +154,9 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                 TextField(
                   controller: _title,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama grup',
-                    prefixIcon: Icon(Icons.groups),
+                  decoration: InputDecoration(
+                    labelText: UiText.t(context, 'Nama grup'),
+                    prefixIcon: const Icon(Icons.groups),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -159,8 +165,8 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                     Expanded(
                       child: TextField(
                         controller: _username,
-                        decoration: const InputDecoration(
-                          labelText: 'Tambah lewat username',
+                        decoration: InputDecoration(
+                          labelText: UiText.t(context, 'Tambah lewat username'),
                           prefixText: '@',
                         ),
                         onSubmitted: (_) => _searchUsername(),
@@ -175,15 +181,24 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '${_selected.length} anggota dipilih',
+                  UiText.t(
+                    context,
+                    '{0} anggota dipilih',
+                    ['${_selected.length}'],
+                  ),
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
                 const SizedBox(height: 8),
                 if (contacts.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Center(
-                      child: Text('Belum ada kontak. Tambah lewat username.'),
+                      child: Text(
+                        UiText.t(
+                          context,
+                          'Belum ada kontak. Tambah lewat username.',
+                        ),
+                      ),
                     ),
                   )
                 else

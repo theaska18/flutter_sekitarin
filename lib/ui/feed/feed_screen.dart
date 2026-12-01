@@ -3,6 +3,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
+import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
@@ -120,22 +121,24 @@ class _FeedScreenState extends State<FeedScreen> {
     final caption = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Edit post'),
+        title: Text(UiText.t(context, 'Edit post')),
         content: TextField(
           controller: controller,
           minLines: 3,
           maxLines: 6,
           maxLength: 2200,
-          decoration: const InputDecoration(labelText: 'Caption'),
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Caption'),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal'),
+            child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Simpan'),
+            child: Text(UiText.t(context, 'Simpan')),
           ),
         ],
       ),
@@ -164,16 +167,18 @@ class _FeedScreenState extends State<FeedScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus post?'),
-        content: const Text('Post akan dihapus dari feed dan profil.'),
+        title: Text(UiText.t(context, 'Hapus post?')),
+        content: Text(
+          UiText.t(context, 'Post akan dihapus dari feed dan profil.'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus'),
+            child: Text(UiText.t(context, 'Hapus')),
           ),
         ],
       ),
@@ -211,7 +216,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _createPost() async {
     if (context.read<AuthStore>().activeAccount == null) {
-      showErrorSnack(context, 'Pilih akun terlebih dahulu.');
+      showErrorSnack(context, UiText.t(context, 'Pilih akun terlebih dahulu.'));
       return;
     }
     final created = await Navigator.of(context).push<bool>(
@@ -253,16 +258,16 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _emptyState() {
     return ListView(
-      children: const [
-        SizedBox(height: 110),
-        Icon(Icons.photo_library_outlined, size: 44),
-        SizedBox(height: 10),
-        Center(child: Text('Belum ada post di sekitar')),
-        SizedBox(height: 4),
+      children: [
+        const SizedBox(height: 110),
+        const Icon(Icons.photo_library_outlined, size: 44),
+        const SizedBox(height: 10),
+        Center(child: Text(UiText.t(context, 'Belum ada post di sekitar'))),
+        const SizedBox(height: 4),
         Center(
           child: Text(
-            'Post dari kontak dan akun dalam radius 2 km.',
-            style: TextStyle(fontSize: 12),
+            UiText.t(context, 'Post dari kontak dan akun dalam radius 2 km.'),
+            style: const TextStyle(fontSize: 12),
           ),
         ),
       ],
@@ -276,7 +281,7 @@ class _FeedScreenState extends State<FeedScreen> {
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         onPressed: _createPost,
-        tooltip: 'Buat post',
+        tooltip: UiText.t(context, 'Buat post'),
         child: const Icon(Icons.add_a_photo_outlined),
       ),
       body: LayoutBuilder(
@@ -354,6 +359,21 @@ class _PostCard extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
+  String _metaLine(
+    BuildContext context,
+    Map<String, dynamic> account,
+    bool showDistance,
+    String distanceLabel,
+  ) {
+    final parts = <String>[
+      '@${account['handle'] ?? ''}',
+      if (showDistance && distanceLabel.isNotEmpty)
+        UiText.t(context, '{0} dari kamu', [distanceLabel]),
+      timeAgo(post['created_at']),
+    ];
+    return parts.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final account = post['account'] is Map
@@ -413,9 +433,7 @@ class _PostCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '@${account['handle'] ?? ''}'
-                          '${showDistance && distanceLabel.isNotEmpty ? ' · $distanceLabel dari kamu' : ''}'
-                          ' · ${timeAgo(post['created_at'])}',
+                          _metaLine(context, account, showDistance, distanceLabel),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -436,21 +454,21 @@ class _PostCard extends StatelessWidget {
                     child: PopupMenuButton<String>(
                       padding: EdgeInsets.zero,
                       iconSize: 18,
-                      tooltip: 'Aksi post',
+                      tooltip: UiText.t(context, 'Aksi post'),
                       onSelected: (value) {
                         if (value == 'edit') onEdit?.call();
                         if (value == 'delete') onDelete?.call();
                       },
                       itemBuilder: (context) => [
                         if (onEdit != null)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'edit',
-                            child: Text('Edit caption'),
+                            child: Text(UiText.t(context, 'Edit caption')),
                           ),
                         if (onDelete != null)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'delete',
-                            child: Text('Hapus post'),
+                            child: Text(UiText.t(context, 'Hapus post')),
                           ),
                       ],
                     ),
@@ -614,13 +632,15 @@ class _FeedSourceBadge extends StatelessWidget {
     late final Color color;
     if (source == 'nearby') {
       final shown = formatDistance(distance);
-      label = shown.isEmpty ? 'Sekitar' : 'Sekitar $shown';
+      label = shown.isEmpty
+          ? UiText.t(context, 'Sekitar')
+          : UiText.t(context, 'Sekitar {0}', [shown]);
       color = Theme.of(context).colorScheme.primary;
     } else if (source == 'own') {
       return const SizedBox.shrink();
     } else if (source == 'contact') {
       return Tooltip(
-        message: 'Kontak',
+        message: UiText.t(context, 'Kontak'),
         child: Icon(
           Icons.people_outline,
           size: 15,
@@ -628,10 +648,10 @@ class _FeedSourceBadge extends StatelessWidget {
         ),
       );
     } else if (source == 'recent') {
-      label = 'Terbaru';
+      label = UiText.t(context, 'Terbaru');
       color = const Color(0xFF475569);
     } else {
-      label = 'Kontak';
+      label = UiText.t(context, 'Kontak');
       color = Colors.blueGrey;
     }
     return Container(

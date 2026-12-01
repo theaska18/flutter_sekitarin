@@ -12,6 +12,7 @@ import '../chat/chat_room_screen.dart';
 import '../contacts/contacts_screen.dart';
 import '../feed/feed_screen.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/ui_text.dart';
 import '../map/active_direction_button.dart';
 import '../map/map_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -182,12 +183,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             Icon(Icons.forum_outlined, size: 48, color: scheme.outline),
             const SizedBox(height: 12),
             Text(
-              'Pilih percakapan',
+              UiText.t(context, 'Pilih percakapan'),
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
-              'Percakapan dibuka di kolom ini.',
+              UiText.t(context, 'Percakapan dibuka di kolom ini.'),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
@@ -236,19 +237,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Update ${update.version ?? ''} siap dipasang'),
+        title: Text(
+          UiText.t(dialogContext, 'Update {0} siap dipasang', [
+            update.version ?? '',
+          ]),
+        ),
         content: Text(
-          '${update.notes?.isNotEmpty == true ? update.notes : 'Perbaikan dan fitur baru.'}\n\n'
-          'APK sudah diunduh. Tekan Pasang untuk membuka installer.',
+          '${update.notes?.isNotEmpty == true ? update.notes : UiText.t(dialogContext, 'Perbaikan dan fitur baru.')}\n\n'
+          '${UiText.t(dialogContext, 'APK sudah diunduh. Tekan Pasang untuk membuka installer.')}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Nanti'),
+            child: Text(UiText.t(dialogContext, 'Nanti')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Pasang'),
+            child: Text(UiText.t(dialogContext, 'Pasang')),
           ),
         ],
       ),
@@ -257,9 +262,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final opened = await update.install();
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.',
+            UiText.t(
+              context,
+              'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.',
+            ),
           ),
         ),
       );
@@ -309,7 +317,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 return const SizedBox.shrink();
               }
               return IconButton(
-                tooltip: 'Update siap dipasang',
+                tooltip: UiText.t(context, 'Update siap dipasang'),
                 icon: const Badge(
                   smallSize: 8,
                   child: Icon(Icons.system_update),
@@ -321,7 +329,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           if (_index == 0)
             IconButton(
               icon: const Icon(Icons.contacts_outlined),
-              tooltip: 'Kontak',
+              tooltip: UiText.t(context, 'Kontak'),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const ContactsScreen(),
@@ -333,7 +341,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             children: [
               IconButton(
                 icon: const Icon(Icons.notifications_none),
-                tooltip: 'Notifikasi',
+                tooltip: UiText.t(context, 'Notifikasi'),
                 onPressed: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -371,7 +379,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ],
           ),
           Tooltip(
-            message: 'Profil',
+            message: UiText.t(context, 'Profil'),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).push(

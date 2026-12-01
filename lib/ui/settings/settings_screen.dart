@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/update_service.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
@@ -14,6 +15,7 @@ import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../profile/create_account_screen.dart';
+import '../../l10n/business_types.dart';
 import '../widgets/account_avatar.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -121,14 +123,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Widget? _updateTrailing() {
+  Widget? _updateTrailing(BuildContext context) {
     final update = UpdateService.instance;
     switch (update.phase) {
       case UpdatePhase.queued:
       case UpdatePhase.downloading:
         return TextButton(
           onPressed: update.cancelDownload,
-          child: const Text('Batal'),
+          child: Text(UiText.t(context, 'Batal')),
         );
       case UpdatePhase.ready:
         return FilledButton.tonal(
@@ -138,12 +140,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             visualDensity: VisualDensity.compact,
           ),
-          child: const Text('Pasang'),
+          child: Text(UiText.t(context, 'Pasang')),
         );
       case UpdatePhase.error:
         return TextButton(
           onPressed: _checkUpdate,
-          child: const Text('Coba lagi'),
+          child: Text(UiText.t(context, 'Coba lagi')),
         );
       case UpdatePhase.checking:
         return const SizedBox(
@@ -408,7 +410,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '@${account['handle'] ?? ''} • ${account['type_label'] ?? ''}',
+                        '@${account['handle'] ?? ''} • ${businessTypeName(context, account['type_code'] as String?, '${account['type_label'] ?? ''}')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 11),
@@ -431,11 +433,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       if (account['type_code'] != 'personal' &&
                           account['location_mode'] == 'realtime')
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 2),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
                           child: Tooltip(
-                            message: 'Live GPS',
-                            child: Icon(
+                            message: UiText.t(context, 'Live GPS'),
+                            child: const Icon(
                               Icons.gps_fixed,
                               size: 16,
                               color: Color(0xFF047857),
@@ -530,7 +532,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: _consents['notifications'] ?? false,
                 onChanged: (value) => _setConsent('notifications', value),
                 secondary: const Icon(Icons.notifications_outlined, size: 20),
-                title: const Text('Notifikasi', style: TextStyle(fontSize: 13)),
+                title: Text(
+                  UiText.t(context, 'Notifikasi'),
+                  style: const TextStyle(fontSize: 13),
+                ),
                 subtitle: Text(
                   l10n.notificationFeedBody,
                   style: const TextStyle(fontSize: 11),
@@ -620,11 +625,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text(
-                              'Cek update',
+                            Text(
+                              UiText.t(context, 'Cek update'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13),
+                              style: const TextStyle(fontSize: 13),
                             ),
                             Text(
                               _updateSubtitle(l10n),
@@ -642,7 +647,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      if (_updateTrailing() case final trailing?) trailing,
+                      if (_updateTrailing(context) case final trailing?)
+                        trailing,
                     ],
                   ),
                 ),

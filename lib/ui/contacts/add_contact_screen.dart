@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
@@ -44,7 +45,10 @@ class _AddContactScreenState extends State<AddContactScreen> {
     final input = _username.text.trim();
     if (!input.startsWith('@')) {
       setState(() {
-        _error = 'Tulis username dengan awalan @, misalnya @aska.';
+        _error = UiText.t(
+          context,
+          'Tulis username dengan awalan @, misalnya @aska.',
+        );
         _results = [];
       });
       return;
@@ -52,7 +56,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
     final handle = normalizeUsername(input);
     if (!validUsername(handle)) {
       setState(() {
-        _error = 'Username tidak valid.';
+        _error = UiText.t(context, 'Username tidak valid.');
         _results = [];
       });
       return;
@@ -82,7 +86,10 @@ class _AddContactScreenState extends State<AddContactScreen> {
       setState(() {
         _results = results;
         if (_results.isEmpty)
-          _error = 'Akun personal dengan username itu tidak ditemukan.';
+          _error = UiText.t(
+            context,
+            'Akun personal dengan username itu tidak ditemukan.',
+          );
       });
       if (results.isNotEmpty) {
         // Wait for the keyboard to collapse before revealing the result card,
@@ -122,9 +129,13 @@ class _AddContactScreenState extends State<AddContactScreen> {
         'account_id': account['account_id'],
       });
       if (!mounted) return;
+      final name = '${account['display_name']}';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text('${account['display_name']} ditambahkan ke kontak.')),
+          content: Text(
+            UiText.t(context, '{0} ditambahkan ke kontak.', [name]),
+          ),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -137,7 +148,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tambah kontak')),
+      appBar: AppBar(title: Text(UiText.t(context, 'Tambah kontak'))),
       body: ReadableWidth(
         maxWidth: 640,
         child: ListView(
@@ -146,8 +157,11 @@ class _AddContactScreenState extends State<AddContactScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Cari akun personal dengan username lengkap berawalan @, '
-              'misalnya @aska.development. Pencarian harus sama persis.',
+              UiText.t(
+                context,
+                'Cari akun personal dengan username lengkap berawalan @, '
+                'misalnya @aska.development. Pencarian harus sama persis.',
+              ),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 14),
@@ -155,10 +169,10 @@ class _AddContactScreenState extends State<AddContactScreen> {
               controller: _username,
               autocorrect: false,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                labelText: 'Username',
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Username'),
                 prefixText: '@',
-                prefixIcon: Icon(Icons.alternate_email),
+                prefixIcon: const Icon(Icons.alternate_email),
               ),
               onSubmitted: (_) => _search(),
             ),
@@ -172,7 +186,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.search),
-              label: const Text('Cari akun'),
+              label: Text(UiText.t(context, 'Cari akun')),
             ),
             if (_error != null) ...[
               const SizedBox(height: 14),
@@ -185,7 +199,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                 key: _resultsKey,
                 children: [
                   Text(
-                    'Hasil pencarian',
+                    UiText.t(context, 'Hasil pencarian'),
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
@@ -258,9 +272,9 @@ class _AddContactScreenState extends State<AddContactScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 5),
-                                  const Text(
-                                    'Online',
-                                    style: TextStyle(
+                                  Text(
+                                    UiText.t(context, 'Online'),
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF16A34A),
@@ -288,7 +302,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                               Theme.of(context).colorScheme.onPrimary,
                         ),
                         icon: const Icon(Icons.person_add_alt_1, size: 16),
-                        label: const Text('Tambah'),
+                        label: Text(UiText.t(context, 'Tambah')),
                       ),
                     ],
                   ),

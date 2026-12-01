@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/ui_text.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/sekitarin_logo.dart';
 import 'register_screen.dart';
@@ -63,20 +64,26 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _deleteSaved(Map<String, dynamic> entry) async {
-    final name = '${entry['display_name'] ?? entry['email'] ?? 'Akun'}';
+    final name = '${entry['display_name'] ?? entry['email'] ?? UiText.t(context, 'Akun')}';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus akun tersimpan?'),
-        content: Text('$name akan dihapus dari daftar masuk perangkat ini.'),
+        title: Text(UiText.t(dialogContext, 'Hapus akun tersimpan?')),
+        content: Text(
+          UiText.t(
+            dialogContext,
+            '{0} akan dihapus dari daftar masuk perangkat ini.',
+            [name],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Hapus'),
+            child: Text(UiText.t(dialogContext, 'Hapus')),
           ),
         ],
       ),
@@ -170,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty || !text.contains('@')) {
-                          return 'Email tidak valid';
+                          return UiText.t(context, 'Email tidak valid');
                         }
                         return null;
                       },
@@ -185,8 +192,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           tooltip: _showPassword
-                              ? 'Sembunyikan password'
-                              : 'Lihat password',
+                              ? UiText.t(context, 'Sembunyikan password')
+                              : UiText.t(context, 'Lihat password'),
                           onPressed: () => setState(
                             () => _showPassword = !_showPassword,
                           ),
@@ -198,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       validator: (value) => (value == null || value.isEmpty)
-                          ? 'Password wajib diisi'
+                          ? UiText.t(context, 'Password wajib diisi')
                           : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
@@ -256,7 +263,7 @@ class _SavedAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = '${entry['display_name'] ?? entry['email'] ?? 'Akun'}';
+    final name = '${entry['display_name'] ?? entry['email'] ?? UiText.t(context, 'Akun')}';
     final email = '${entry['email'] ?? ''}';
     final account = <String, dynamic>{
       'avatar_media_id': entry['avatar_media_id'],
@@ -304,7 +311,7 @@ class _SavedAccountTile extends StatelessWidget {
                 )
               else ...[
                 IconButton(
-                  tooltip: 'Hapus akun',
+                  tooltip: UiText.t(context, 'Hapus akun'),
                   onPressed: onDelete,
                   icon: const Icon(Icons.close, size: 18),
                 ),

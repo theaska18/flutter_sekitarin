@@ -5,6 +5,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/business_types.dart';
+import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
@@ -347,7 +349,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           children: [
                             Flexible(
                               child: Text(
-                                '${place['type_label'] ?? ''} • ${_distanceLabel(_distanceTo(place))}',
+                                '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')} • ${_distanceLabel(_distanceTo(place))}',
                                 style:
                                     Theme.of(sheetContext).textTheme.bodySmall,
                               ),
@@ -361,9 +363,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   color: const Color(0xFFF59E0B),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Text(
-                                  'Akunmu',
-                                  style: TextStyle(
+                                child: Text(
+                                  UiText.t(sheetContext, 'Akunmu'),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
@@ -380,9 +382,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   color: Colors.blueGrey,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Text(
-                                  'Tutup',
-                                  style: TextStyle(
+                                child: Text(
+                                  UiText.t(sheetContext, 'Tutup'),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
@@ -409,7 +411,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.of(sheetContext).pop('chat'),
                         icon: const Icon(Icons.chat_bubble_outline),
-                        label: const Text('Chat'),
+                        label: Text(UiText.t(sheetContext, 'Chat')),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -419,8 +421,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       onPressed: () => Navigator.of(sheetContext).pop('view'),
                       icon: const Icon(Icons.storefront_outlined),
                       label: Text(place['is_own'] == true
-                          ? 'Lihat akun'
-                          : 'Lihat & pesan'),
+                          ? UiText.t(sheetContext, 'Lihat akun')
+                          : UiText.t(sheetContext, 'Lihat & pesan')),
                     ),
                   ),
                 ],
@@ -432,7 +434,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.of(sheetContext).pop('route'),
                     icon: const Icon(Icons.directions),
-                    label: const Text('Rute ke sini'),
+                    label: Text(UiText.t(sheetContext, 'Rute ke sini')),
                   ),
                 ),
               ],
@@ -480,12 +482,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final lat = place['lat'];
     final lng = place['lng'];
     if (lat is! num || lng is! num) {
-      showErrorSnack(context, 'Lokasi akun ini belum tersedia.');
+      showErrorSnack(
+          context, UiText.t(context, 'Lokasi akun ini belum tersedia.'));
       return;
     }
     final target = DirectionTarget(
       accountId: place['account_id'] is int ? place['account_id'] as int : null,
-      name: '${place['display_name'] ?? 'Tujuan'}',
+      name: '${place['display_name'] ?? UiText.t(context, 'Tujuan')}',
       lat: lat.toDouble(),
       lng: lng.toDouble(),
     );
@@ -494,19 +497,22 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       final replace = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Rute sudah aktif'),
+          title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
           content: Text(
-            'Rute ke ${previous.name} sedang aktif. Matikan rute itu dan buat '
-            'rute baru ke ${target.name}?',
+            UiText.t(
+              dialogContext,
+              'Rute ke {0} sedang aktif. Matikan rute itu dan buat rute baru ke {1}?',
+              [previous.name, target.name],
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batal'),
+              child: Text(UiText.t(dialogContext, 'Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Matikan & ganti'),
+              child: Text(UiText.t(dialogContext, 'Matikan & ganti')),
             ),
           ],
         ),
@@ -614,12 +620,28 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   Expanded(
                     child: Text(
                       _tooFar
-                          ? 'Perbesar peta untuk memuat akun di sekitar.'
+                          ? UiText.t(
+                              context,
+                              'Perbesar peta untuk memuat akun di sekitar.',
+                            )
                           : !consent
-                              ? 'Mode freeze. Aktifkan “Bagikan lokasi” di Setelan untuk melihat akun realtime.'
+                              ? UiText.t(
+                                  context,
+                                  'Mode freeze. Aktifkan “Bagikan lokasi” di Setelan untuk melihat akun realtime.',
+                                )
                               : _hasLocation
-                                  ? '${_places.length} akun · ${_radius.round()} m'
-                                  : 'Aktifkan GPS untuk melihat sekitar',
+                                  ? UiText.t(
+                                      context,
+                                      '{0} akun · {1} m',
+                                      [
+                                        '${_places.length}',
+                                        '${_radius.round()}'
+                                      ],
+                                    )
+                                  : UiText.t(
+                                      context,
+                                      'Aktifkan GPS untuk melihat sekitar',
+                                    ),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -635,8 +657,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       onTap: _openActiveDirection,
                       radius: 20,
                       child: Tooltip(
-                        message:
-                            'Rute aktif ke ${DirectionService.instance.active!.name}',
+                        message: UiText.t(
+                          context,
+                          'Rute aktif ke {0}',
+                          [DirectionService.instance.active!.name],
+                        ),
                         child: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
@@ -665,7 +690,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           bottom: 18,
           child: FloatingActionButton.small(
             onPressed: _refresh,
-            tooltip: 'Muat ulang sekitar',
+            tooltip: UiText.t(context, 'Muat ulang sekitar'),
             child: const Icon(Icons.refresh),
           ),
         ),

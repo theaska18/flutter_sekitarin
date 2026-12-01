@@ -1,5 +1,9 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../l10n/ui_text.dart';
 
 /// App language selection. `system` follows the device; unsupported device
 /// languages fall back to English (see `SekitarApp.localeListResolutionCallback`).
@@ -38,6 +42,33 @@ class LocaleController extends ChangeNotifier {
 
   String get code => _code;
 
+  static const List<String> supportedCodes = [
+    'id',
+    'en',
+    'ms',
+    'th',
+    'es',
+    'zh',
+    'ar',
+    'ja',
+    'ko',
+    'hi',
+    'vi',
+    'de',
+    'fr',
+    'pt',
+    'nl',
+    'fil',
+  ];
+
+  /// Language actually used: the chosen one, or the device language when it is
+  /// shipped (English when it is not).
+  String get effectiveLanguage {
+    if (!followsSystem) return _code;
+    final system = PlatformDispatcher.instance.locale.languageCode;
+    return supportedCodes.contains(system) ? system : fallbackLanguage;
+  }
+
   bool get followsSystem => _code == systemCode;
 
   Locale? get locale => followsSystem ? null : Locale(_code);
@@ -59,6 +90,7 @@ class LocaleController extends ChangeNotifier {
         _code = stored;
       }
     } catch (_) {}
+    UiText.languageCode = effectiveLanguage;
   }
 
   Future<void> select(String code) async {
@@ -67,6 +99,7 @@ class LocaleController extends ChangeNotifier {
     }
     if (_code == code) return;
     _code = code;
+    UiText.languageCode = effectiveLanguage;
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();

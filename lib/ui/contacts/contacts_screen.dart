@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../calls/call_status_screen.dart';
@@ -147,7 +148,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
         kind: kind,
       );
       if (result == null) {
-        if (mounted) showErrorSnack(context, 'Panggilan tidak dapat dimulai.');
+        if (mounted) {
+          showErrorSnack(
+            context,
+            UiText.t(context, 'Panggilan tidak dapat dimulai.'),
+          );
+        }
         return;
       }
       if (!mounted) return;
@@ -169,21 +175,28 @@ class _ContactsScreenState extends State<ContactsScreen> {
   Future<void> _deleteContact(Map<String, dynamic> account) async {
     final contactId = account['contact_id'];
     if (contactId is! int) return;
+    final fallbackName = UiText.t(context, 'kontak ini');
     final name =
-        '${account['alias'] ?? account['display_name'] ?? 'kontak ini'}';
+        '${account['alias'] ?? account['display_name'] ?? fallbackName}';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus kontak?'),
-        content: Text('$name akan dihapus dari daftar kontak.'),
+        title: Text(UiText.t(dialogContext, 'Hapus kontak?')),
+        content: Text(
+          UiText.t(
+            dialogContext,
+            '{0} akan dihapus dari daftar kontak.',
+            [name],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Hapus'),
+            child: Text(UiText.t(dialogContext, 'Hapus')),
           ),
         ],
       ),
@@ -217,11 +230,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
     final token = context.read<AuthStore>().api.accessToken;
     final contacts = _visibleContacts;
     return Scaffold(
-      appBar: AppBar(title: const Text('Kontak')),
+      appBar: AppBar(title: Text(UiText.t(context, 'Kontak'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addContact,
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Tambah'),
+        label: Text(UiText.t(context, 'Tambah')),
       ),
       body: ReadableWidth(
         maxWidth: 680,
@@ -235,13 +248,13 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Cari nama atau username…',
+                  hintText: UiText.t(context, 'Cari nama atau username…'),
                   prefixIcon: const Icon(Icons.search, size: 20),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
                           icon: const Icon(Icons.close, size: 18),
-                          tooltip: 'Hapus pencarian',
+                          tooltip: UiText.t(context, 'Hapus pencarian'),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _query = '');
@@ -271,15 +284,24 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                   const SizedBox(height: 12),
                                   Center(
                                     child: Text(_contacts.isEmpty
-                                        ? 'Belum ada kontak'
-                                        : 'Tidak ada kontak yang cocok'),
+                                        ? UiText.t(context, 'Belum ada kontak')
+                                        : UiText.t(
+                                            context,
+                                            'Tidak ada kontak yang cocok',
+                                          )),
                                   ),
                                   const SizedBox(height: 4),
                                   Center(
                                     child: Text(
                                       _contacts.isEmpty
-                                          ? 'Tambahkan kontak lewat username.'
-                                          : 'Ubah filter atau tambah kontak baru.',
+                                          ? UiText.t(
+                                              context,
+                                              'Tambahkan kontak lewat username.',
+                                            )
+                                          : UiText.t(
+                                              context,
+                                              'Ubah filter atau tambah kontak baru.',
+                                            ),
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                   ),
@@ -336,21 +358,30 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         children: [
                                           _compactAction(
                                             icon: Icons.chat_bubble_outline,
-                                            tooltip: 'Kirim pesan',
+                                            tooltip: UiText.t(
+                                              context,
+                                              'Kirim pesan',
+                                            ),
                                             onPressed: _busy
                                                 ? null
                                                 : () => _message(account),
                                           ),
                                           _compactAction(
                                             icon: Icons.call_outlined,
-                                            tooltip: 'Panggilan suara',
+                                            tooltip: UiText.t(
+                                              context,
+                                              'Panggilan suara',
+                                            ),
                                             onPressed: _busy
                                                 ? null
                                                 : () => _call(account, 'voice'),
                                           ),
                                           _compactAction(
                                             icon: Icons.videocam_outlined,
-                                            tooltip: 'Panggilan video',
+                                            tooltip: UiText.t(
+                                              context,
+                                              'Panggilan video',
+                                            ),
                                             onPressed: _busy
                                                 ? null
                                                 : () => _call(account, 'video'),
@@ -358,23 +389,31 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                           PopupMenuButton<String>(
                                             padding: EdgeInsets.zero,
                                             iconSize: 20,
-                                            tooltip: 'Menu kontak',
+                                            tooltip: UiText.t(
+                                              context,
+                                              'Menu kontak',
+                                            ),
                                             onSelected: (action) {
                                               if (action == 'delete') {
                                                 _deleteContact(account);
                                               }
                                             },
                                             itemBuilder: (_) => [
-                                              const PopupMenuItem<String>(
+                                              PopupMenuItem<String>(
                                                 value: 'delete',
                                                 child: Row(
                                                   children: [
-                                                    Icon(
+                                                    const Icon(
                                                       Icons.person_remove_alt_1,
                                                       size: 18,
                                                     ),
-                                                    SizedBox(width: 10),
-                                                    Text('Hapus kontak'),
+                                                    const SizedBox(width: 10),
+                                                    Text(
+                                                      UiText.t(
+                                                        context,
+                                                        'Hapus kontak',
+                                                      ),
+                                                    ),
                                                   ],
                                                 ),
                                               ),

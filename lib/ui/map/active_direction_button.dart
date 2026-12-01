@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import 'directions_screen.dart';
 
@@ -48,7 +49,7 @@ class _ActiveDirectionButtonState extends State<ActiveDirectionButton>
             return Transform.scale(scale: scale, child: child);
           },
           child: IconButton(
-            tooltip: 'Rute aktif ke ${target.name}',
+            tooltip: UiText.t(context, 'Rute aktif ke {0}', [target.name]),
             onPressed: () => _open(target),
             icon: Container(
               padding: const EdgeInsets.all(6),

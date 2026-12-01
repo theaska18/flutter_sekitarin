@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import 'order_detail_screen.dart';
@@ -67,22 +68,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final auth = context.watch<AuthStore>();
     final providerAccount = auth.activeAccount;
     return Scaffold(
-      appBar: AppBar(title: const Text('Pesanan')),
+      appBar: AppBar(title: Text(UiText.t(context, 'Pesanan'))),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: SegmentedButton<String>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: 'customer',
-                  icon: Icon(Icons.person_outline),
-                  label: Text('Saya pesan'),
+                  icon: const Icon(Icons.person_outline),
+                  label: Text(UiText.t(context, 'Saya pesan')),
                 ),
                 ButtonSegment(
                   value: 'provider',
-                  icon: Icon(Icons.storefront),
-                  label: Text('Pesanan masuk'),
+                  icon: const Icon(Icons.storefront),
+                  label: Text(UiText.t(context, 'Pesanan masuk')),
                 ),
               ],
               selected: {_role},
@@ -102,8 +103,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   Expanded(
                     child: Text(
                       providerAccount == null
-                          ? 'Pilih akun terlebih dahulu.'
-                          : 'Akun aktif: ${providerAccount['display_name']}',
+                          ? UiText.t(context, 'Pilih akun terlebih dahulu.')
+                          : UiText.t(
+                              context,
+                              'Akun aktif: {0}',
+                              ['${providerAccount['display_name']}'],
+                            ),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -124,11 +129,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           )
                         : _orders.isEmpty
                             ? ListView(
-                                children: const [
-                                  SizedBox(height: 140),
-                                  Icon(Icons.receipt_long_outlined, size: 48),
-                                  SizedBox(height: 12),
-                                  Center(child: Text('Belum ada pesanan')),
+                                children: [
+                                  const SizedBox(height: 140),
+                                  const Icon(Icons.receipt_long_outlined,
+                                      size: 48),
+                                  const SizedBox(height: 12),
+                                  Center(
+                                      child: Text(UiText.t(
+                                          context, 'Belum ada pesanan'))),
                                 ],
                               )
                             : ListView.separated(

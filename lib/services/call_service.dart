@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../config.dart';
 import '../state/auth_store.dart';
+import '../l10n/ui_text.dart';
 import '../ui/calls/webrtc_call_screen.dart';
 import 'call_session.dart';
 import 'pip_service.dart';
@@ -471,23 +472,24 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       handle: caller['handle'] != null ? '@${caller['handle']}' : null,
       type: call['kind'] == 'video' ? 1 : 0,
       duration: ((_asInt(call['ring_timeout']) ?? 45) * 1000),
-      missedCallNotification: const NotificationParams(
+      missedCallNotification: NotificationParams(
         showNotification: true,
         isShowCallback: true,
-        subtitle: 'Panggilan tak terjawab',
-        callbackText: 'Hubungi lagi',
+        subtitle: UiText.global('Panggilan tak terjawab'),
+        callbackText: UiText.global('Hubungi lagi'),
       ),
       extra: extra,
-      android: const AndroidParams(
+      android: AndroidParams(
         isCustomNotification: true,
         isShowLogo: false,
         ringtonePath: 'system_ringtone_default',
         backgroundColor: '#0F6B57',
         actionColor: '#0F6B57',
-        textAccept: 'Terima',
-        textDecline: 'Tolak',
-        incomingCallNotificationChannelName: 'Panggilan masuk',
-        missedCallNotificationChannelName: 'Panggilan tak terjawab',
+        textAccept: UiText.global('Terima'),
+        textDecline: UiText.global('Tolak'),
+        incomingCallNotificationChannelName: UiText.global('Panggilan masuk'),
+        missedCallNotificationChannelName:
+            UiText.global('Panggilan tak terjawab'),
       ),
       ios: const IOSParams(
         handleType: 'generic',
@@ -718,7 +720,9 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           callingNotification: NotificationParams(
             showNotification: true,
             isShowCallback: false,
-            subtitle: outgoingRinging ? 'Berdering' : 'Memanggil…',
+            subtitle: outgoingRinging
+                ? UiText.global('Berdering')
+                : UiText.global('Memanggil…'),
           ),
           android: const AndroidParams(
             isCustomNotification: true,
@@ -744,10 +748,10 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           headers: params.headers,
           type: params.type,
           extra: params.extra,
-          callingNotification: const NotificationParams(
+          callingNotification: NotificationParams(
             showNotification: true,
             isShowCallback: false,
-            subtitle: 'Berdering',
+            subtitle: UiText.global('Berdering'),
           ),
           android: params.android,
           ios: params.ios,
@@ -1041,7 +1045,9 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           displayName: displayName,
           title: peerName.isNotEmpty
               ? peerName
-              : (kind == 'video' ? 'Panggilan video' : 'Panggilan suara'),
+              : UiText.global(
+                  kind == 'video' ? 'Panggilan video' : 'Panggilan suara',
+                ),
           video: kind == 'video',
           peer: peer,
           callId: callId,

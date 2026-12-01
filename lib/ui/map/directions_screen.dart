@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
 import '../widgets/theme_map_tile_layer.dart';
@@ -84,8 +85,10 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     if (position == null) {
       setState(() {
         _loading = false;
-        _error ??=
-            'Lokasi Anda belum tersedia. Aktifkan GPS dan bagikan lokasi.';
+        _error ??= UiText.t(
+          context,
+          'Lokasi Anda belum tersedia. Aktifkan GPS dan bagikan lokasi.',
+        );
       });
       return;
     }
@@ -132,6 +135,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
             ),
       ];
       if (points.isEmpty) throw Exception('route');
+      if (!mounted) return;
       final steps = _parseSteps(first);
       if (!mounted) return;
       setState(() {
@@ -194,59 +198,83 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   }
 
   String _stepText(String type, String modifier, String name, dynamic exit) {
-    final street = name.isEmpty ? 'jalan ini' : name;
+    final street = name.isEmpty ? UiText.t(context, 'jalan ini') : name;
     switch (type) {
       case 'depart':
-        return 'Mulai dari $street';
+        return UiText.t(context, 'Mulai dari {0}', [street]);
       case 'arrive':
-        return 'Anda tiba di tujuan';
+        return UiText.t(context, 'Anda tiba di tujuan');
       case 'roundabout':
       case 'rotary':
         final number = exit is num ? exit.toInt() : null;
         return number != null
-            ? 'Masuk bundaran, ambil jalan keluar $number ke $street'
-            : 'Masuk bundaran ke $street';
+            ? UiText.t(
+                context,
+                'Masuk bundaran, ambil jalan keluar {0} ke {1}',
+                ['$number', street],
+              )
+            : UiText.t(context, 'Masuk bundaran ke {0}', [street]);
       case 'merge':
-        return 'Gabung ke $street';
+        return UiText.t(context, 'Gabung ke {0}', [street]);
       case 'fork':
-        return 'Ambil cabang ${_modifierText(modifier)} ke $street';
+        return UiText.t(
+          context,
+          'Ambil cabang {0} ke {1}',
+          [_modifierText(modifier), street],
+        );
       case 'on ramp':
-        return 'Masuk jalan ${_modifierText(modifier)} ke $street';
+        return UiText.t(
+          context,
+          'Masuk jalan {0} ke {1}',
+          [_modifierText(modifier), street],
+        );
       case 'off ramp':
-        return 'Keluar ${_modifierText(modifier)} ke $street';
+        return UiText.t(
+          context,
+          'Keluar {0} ke {1}',
+          [_modifierText(modifier), street],
+        );
       case 'end of road':
-        return 'Di ujung jalan, ${_modifierText(modifier)} ke $street';
+        return UiText.t(
+          context,
+          'Di ujung jalan, {0} ke {1}',
+          [_modifierText(modifier), street],
+        );
       case 'continue':
       case 'new name':
-        return 'Lanjutkan ke $street';
+        return UiText.t(context, 'Lanjutkan ke {0}', [street]);
       default:
         if (modifier.isEmpty || modifier == 'straight') {
-          return 'Lurus terus ke $street';
+          return UiText.t(context, 'Lurus terus ke {0}', [street]);
         }
-        return '${_modifierText(modifier).replaceFirst('ke', 'ke arah')} $street';
+        return UiText.t(
+          context,
+          '{0} ke {1}',
+          [_modifierText(modifier), street],
+        );
     }
   }
 
   String _modifierText(String modifier) {
     switch (modifier) {
       case 'left':
-        return 'belok kiri';
+        return UiText.t(context, 'belok kiri');
       case 'right':
-        return 'belok kanan';
+        return UiText.t(context, 'belok kanan');
       case 'slight left':
-        return 'agak ke kiri';
+        return UiText.t(context, 'agak ke kiri');
       case 'slight right':
-        return 'agak ke kanan';
+        return UiText.t(context, 'agak ke kanan');
       case 'sharp left':
-        return 'tajam ke kiri';
+        return UiText.t(context, 'tajam ke kiri');
       case 'sharp right':
-        return 'tajam ke kanan';
+        return UiText.t(context, 'tajam ke kanan');
       case 'uturn':
-        return 'putar balik';
+        return UiText.t(context, 'putar balik');
       case 'straight':
-        return 'lurus';
+        return UiText.t(context, 'lurus');
       default:
-        return 'lurus';
+        return UiText.t(context, 'lurus');
     }
   }
 
@@ -370,9 +398,13 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   String get _etaLabel {
     if (_seconds <= 0) return '—';
     final minutes = (_seconds / 60).round();
-    if (minutes < 60) return '$minutes mnt';
+    if (minutes < 60) return UiText.t(context, '{0} mnt', ['$minutes']);
     final hours = minutes ~/ 60;
-    return '$hours jam ${minutes % 60} mnt';
+    return UiText.t(
+      context,
+      '{0} jam {1} mnt',
+      ['$hours', '${minutes % 60}'],
+    );
   }
 
   String _shortDistance(double meters) {
@@ -487,7 +519,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                     Row(
                       children: [
                         IconButton(
-                          tooltip: 'Kembali',
+                          tooltip: UiText.t(context, 'Kembali'),
                           onPressed: () => Navigator.of(context).pop(),
                           icon: const Icon(Icons.arrow_back),
                         ),
@@ -505,7 +537,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                                 ),
                               ),
                               Text(
-                                _navigating ? 'Navigasi aktif' : 'Rute aktif',
+                                _navigating
+                                    ? UiText.t(context, 'Navigasi aktif')
+                                    : UiText.t(context, 'Rute aktif'),
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: _navigating
@@ -518,12 +552,12 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Fokus rute',
+                          tooltip: UiText.t(context, 'Fokus rute'),
                           onPressed: _recenter,
                           icon: const Icon(Icons.center_focus_strong),
                         ),
                         IconButton(
-                          tooltip: 'Akhiri rute',
+                          tooltip: UiText.t(context, 'Akhiri rute'),
                           onPressed: _stop,
                           color: scheme.error,
                           icon: const Icon(Icons.close),
@@ -533,9 +567,17 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        _metric('Jarak', _distanceLabel, scheme.primary),
+                        _metric(
+                          UiText.t(context, 'Jarak'),
+                          _distanceLabel,
+                          scheme.primary,
+                        ),
                         const SizedBox(width: 18),
-                        _metric('Perkiraan', _etaLabel, scheme.primary),
+                        _metric(
+                          UiText.t(context, 'Perkiraan'),
+                          _etaLabel,
+                          scheme.primary,
+                        ),
                         const Spacer(),
                         if (_loading || _routing)
                           const SizedBox(
@@ -606,7 +648,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Hentikan navigasi',
+                        tooltip: UiText.t(context, 'Hentikan navigasi'),
                         onPressed: _stop,
                         color: const Color(0xFFE5484D),
                         icon: const Icon(Icons.stop_circle),
@@ -627,7 +669,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                   minimumSize: const Size.fromHeight(52),
                 ),
                 icon: const Icon(Icons.navigation),
-                label: const Text('Mulai'),
+                label: Text(UiText.t(context, 'Mulai')),
               ),
             ),
           Positioned(
@@ -636,7 +678,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
             child: FloatingActionButton.small(
               heroTag: 'directions-recenter',
               onPressed: _recenter,
-              tooltip: 'Fokus rute',
+              tooltip: UiText.t(context, 'Fokus rute'),
               child: const Icon(Icons.my_location),
             ),
           ),

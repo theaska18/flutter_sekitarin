@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../profile/account_profile_route.dart';
@@ -145,7 +146,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
             IconButton(
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
-              tooltip: 'Balas',
+              tooltip: UiText.t(context, 'Balas'),
               iconSize: 18,
               icon: const Icon(Icons.reply),
               onPressed: () => setState(() => _replyTo = comment),
@@ -189,10 +190,10 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       .delete('comments/${comment['comment_id']}');
                   await _load();
                 },
-                itemBuilder: (_) => const [
+                itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 'delete',
-                    child: Text('Hapus komentar'),
+                    child: Text(UiText.t(context, 'Hapus komentar')),
                   ),
                 ],
               ),
@@ -227,16 +228,23 @@ class _CommentsSheetState extends State<CommentsSheet> {
         height: MediaQuery.of(context).size.height * 0.65,
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('Komentar',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                UiText.t(context, 'Komentar'),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
             Expanded(
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : _comments.isEmpty
-                        ? const Center(child: Text('Belum ada komentar'))
+                        ? Center(
+                            child: Text(UiText.t(context, 'Belum ada komentar')),
+                          )
                         : ListView(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             children: _buildCommentList(context),
@@ -252,13 +260,14 @@ class _CommentsSheetState extends State<CommentsSheet> {
                         controller: _controller,
                         decoration: InputDecoration(
                           hintText: _replyTo == null
-                              ? 'Tulis komentar…'
-                              : 'Balas ${_replyTo!['display_name'] ?? ''}…',
+                              ? UiText.t(context, 'Tulis komentar…')
+                              : UiText.t(context, 'Balas {0}…',
+                                  ['${_replyTo!['display_name'] ?? ''}']),
                           suffixIcon: _replyTo == null
                               ? null
                               : IconButton(
                                   icon: const Icon(Icons.close, size: 18),
-                                  tooltip: 'Batal balas',
+                                  tooltip: UiText.t(context, 'Batal balas'),
                                   onPressed: () =>
                                       setState(() => _replyTo = null),
                                 ),

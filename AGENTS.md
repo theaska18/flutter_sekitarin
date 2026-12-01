@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.130+146 | **All app screens localized** in 16 languages: chat (room/list/groups/sheets, 111 keys), feed (37), profile (71), orders (58), contacts (29), calls (55), map + turn-by-turn (51), auth (28), home/settings/notifications (20) and shared helpers (status/type labels, time-ago, months, currency, distance); business/account type names use `businessTypeName()`; `UiText` transitional tables total ~456 keys. |
 | 2026-12-01 | 0.12.129+145 | Settings is fully localized (sections, update statuses/hints, notification & location rows, business settings, add-business, orders, account badges, logout dialog) plus the profile/settings titles, so switching language changes the whole screen; 27 new keys translated in all 16 languages. |
 | 2026-12-01 | 0.12.128+144 | Multi-language app (16 locales: id, en, ms, th, es, zh, ar, ja, ko, hi, vi, de, fr, pt, nl, fil): `flutter_localizations` + gen-l10n ARB files, `LocaleController` with **System default** and an in-app picker (Setelan → Bahasa), English fallback when the device language is not shipped, and the app shell/login/settings switched to `AppLocalizations`. |
 | 2026-11-30 | 0.12.127+143 | Map markers (and the directions page markers) use `MarkerLayer(rotate: true)` so icons, badges and business names stay upright when the map is rotated for heading-up navigation instead of appearing upside down. |
@@ -185,9 +186,16 @@ the manifest and downloads/installs the APK.
 
 ## Localization (mandatory)
 
-- **Every user-facing string must come from `AppLocalizations`**
-  (`lib/l10n/app_<code>.arb`). Never hardcode Indonesian or English text in
-  widgets, dialogs, snackbars, buttons, empty states or notification titles.
+- **Every user-facing string must be localized.** New code uses
+  `AppLocalizations` (`lib/l10n/app_<code>.arb`). Legacy screens migrated in this
+  round use the transitional `UiText.t(context, 'teks Indonesia', [args])`
+  (`lib/l10n/ui_text.dart`) with per-module tables in
+  `lib/l10n/modules/<module>_strings.dart`; convert those to ARB when a module is
+  revisited. Never hardcode Indonesian or English text in widgets, dialogs,
+  snackbars, buttons, empty states or notification titles.
+- Business/account type names are localized with
+  `businessTypeName(context, typeCode, fallback)` from
+  `lib/l10n/business_types.dart` — never show the raw `type_label` from the API.
 - The app ships **16 languages**: `id, en, ms, th, es, zh, ar, ja, ko, hi, vi,
   de, fr, pt, nl, fil`. Keep the list in sync between `lib/state/locale_controller.dart`,
   this file and the Settings picker.
@@ -209,7 +217,9 @@ the manifest and downloads/installs the APK.
   device or emulator.
 - Backend error messages, push titles/bodies and aggregated notification
   sentences are localized separately (`Accept-Language` + the user's locale);
-  never assume the server replies in Indonesian.
+  never assume the server replies in Indonesian. **Still pending**: the API
+  currently returns Indonesian messages and the push/CallKit background
+  "missed call" label is Indonesian.
 - `flutter gen-l10n` runs automatically on build (`generate: true`); generated
   files live in `lib/l10n/generated/` and must not be edited by hand.
 

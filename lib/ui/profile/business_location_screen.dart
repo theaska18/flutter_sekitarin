@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../orders/location_picker_screen.dart';
 import '../widgets/account_avatar.dart';
@@ -123,19 +124,21 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Aktifkan akun 24 jam?'),
-          content: const Text(
-            'Akun akan tampil aktif di peta selama 24 jam. Setelah itu akun '
-            'mati otomatis dan harus diaktifkan kembali dari Setelan.',
+          title: Text(UiText.t(context, 'Aktifkan akun 24 jam?')),
+          content: Text(
+            UiText.t(
+                context,
+                'Akun akan tampil aktif di peta selama 24 jam. Setelah itu akun '
+                'mati otomatis dan harus diaktifkan kembali dari Setelan.'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Batal'),
+              child: Text(UiText.t(context, 'Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Aktifkan'),
+              child: Text(UiText.t(context, 'Aktifkan')),
             ),
           ],
         ),
@@ -150,15 +153,17 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     final name = _nameController.text.trim();
     final handle = normalizeUsername(_handleController.text);
     if (name.isEmpty) {
-      showErrorSnack(context, 'Nama usaha wajib diisi.');
+      showErrorSnack(context, UiText.t(context, 'Nama usaha wajib diisi.'));
       return;
     }
     if (!validUsername(handle)) {
-      showErrorSnack(context, 'Username bisnis tidak valid.');
+      showErrorSnack(context, UiText.t(context, 'Username bisnis tidak valid.'));
       return;
     }
     setState(() => _busy = true);
     final auth = context.read<AuthStore>();
+    final pickLocationFirst =
+        UiText.t(context, 'Pilih titik lokasi terlebih dahulu.');
     try {
       if (_mode == 'realtime') {
         await auth.api.put('me/consents/location', {
@@ -185,7 +190,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
             'address': _addressController.text.trim(),
         };
       } else if (_mode == 'fixed') {
-        throw Exception('Pilih titik lokasi terlebih dahulu.');
+        throw Exception(pickLocationFirst);
       }
       if (_addressController.text.trim().isNotEmpty) {
         body['address'] = _addressController.text.trim();
@@ -194,7 +199,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       await auth.refresh();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pengaturan usaha disimpan.')),
+        SnackBar(content: Text(UiText.t(context, 'Pengaturan usaha disimpan.'))),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -209,7 +214,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     final realtime = _mode == 'realtime';
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pengaturan usaha'),
+        title: Text(UiText.t(context, 'Pengaturan usaha')),
         actions: [
           TextButton(
             onPressed: _loading || _busy ? null : _save,
@@ -219,7 +224,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Simpan'),
+                : Text(UiText.t(context, 'Simpan')),
           ),
         ],
       ),
@@ -265,27 +270,27 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 Center(
                   child: TextButton(
                     onPressed: _avatarBusy ? null : _pickAvatar,
-                    child: const Text('Ganti foto usaha'),
+                    child: Text(UiText.t(context, 'Ganti foto usaha')),
                   ),
                 ),
                 TextField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama usaha',
-                    prefixIcon: Icon(Icons.storefront_outlined),
+                  decoration: InputDecoration(
+                    labelText: UiText.t(context, 'Nama usaha'),
+                    prefixIcon: const Icon(Icons.storefront_outlined),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _handleController,
                   autocorrect: false,
-                  decoration: const InputDecoration(
-                    labelText: 'Username bisnis',
+                  decoration: InputDecoration(
+                    labelText: UiText.t(context, 'Username bisnis'),
                     prefixText: '@',
-                    prefixIcon: Icon(Icons.alternate_email),
-                    helperText:
-                        'Terpisah dari username personal dan tidak bisa dipakai login.',
+                    prefixIcon: const Icon(Icons.alternate_email),
+                    helperText: UiText.t(context,
+                        'Terpisah dari username personal dan tidak bisa dipakai login.'),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -293,12 +298,22 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   contentPadding: EdgeInsets.zero,
                   value: _active,
                   onChanged: _toggleActive,
-                  title: const Text('Akun aktif'),
+                  title: Text(UiText.t(context, 'Akun aktif')),
                   subtitle: Text(
                     _active
-                        ? 'Aktif 24 jam${_activeUntil == null ? '' : ' hingga ${formatWhen(_activeUntil)}'}. '
-                            'Setelah itu mati otomatis dan harus diaktifkan lagi dari Setelan.'
-                        : 'Tampil sebagai tutup/nonaktif. Aktifkan untuk tampil 24 jam.',
+                        ? UiText.t(
+                            context,
+                            'Aktif 24 jam{0}. Setelah itu mati otomatis dan harus diaktifkan lagi dari Setelan.',
+                            [
+                              _activeUntil == null
+                                  ? ''
+                                  : UiText.t(context, ' hingga {0}', [
+                                      formatWhen(_activeUntil),
+                                    ]),
+                            ],
+                          )
+                        : UiText.t(context,
+                            'Tampil sebagai tutup/nonaktif. Aktifkan untuk tampil 24 jam.'),
                   ),
                   secondary: Icon(
                     _active ? Icons.storefront : Icons.storefront_outlined,
@@ -309,21 +324,22 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 ),
                 const Divider(height: 24),
                 Text(
-                  'Pilih bagaimana akun usaha ini tampil di peta.',
+                  UiText.t(context,
+                      'Pilih bagaimana akun usaha ini tampil di peta.'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),
                 SegmentedButton<String>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: 'fixed',
-                      icon: Icon(Icons.push_pin_outlined),
-                      label: Text('Freeze'),
+                      icon: const Icon(Icons.push_pin_outlined),
+                      label: Text(UiText.t(context, 'Freeze')),
                     ),
                     ButtonSegment(
                       value: 'realtime',
-                      icon: Icon(Icons.gps_fixed),
-                      label: Text('Realtime'),
+                      icon: const Icon(Icons.gps_fixed),
+                      label: Text(UiText.t(context, 'Realtime')),
                     ),
                   ],
                   selected: {_mode},
@@ -345,21 +361,26 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                                 color: Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(width: 8),
-                              const Text('Realtime GPS',
-                                  style:
-                                      TextStyle(fontWeight: FontWeight.w700)),
+                              Text(UiText.t(context, 'Realtime GPS'),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
                             ],
                           ),
                           const SizedBox(height: 8),
                           Text(
                             _allowsPresence
-                                ? 'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.'
-                                : 'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.',
+                                ? UiText.t(context,
+                                    'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.')
+                                : UiText.t(context,
+                                    'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.'),
                           ),
                           if (_location != null) ...[
                             const SizedBox(height: 10),
                             Text(
-                              'Posisi terakhir: ${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+                              UiText.t(context, 'Posisi terakhir: {0}, {1}', [
+                                _location!.latitude.toStringAsFixed(5),
+                                _location!.longitude.toStringAsFixed(5),
+                              ]),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
@@ -372,10 +393,10 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                     child: ListTile(
                       onTap: _busy ? null : _pickLocation,
                       leading: const Icon(Icons.place_outlined),
-                      title: const Text('Titik lokasi tetap'),
+                      title: Text(UiText.t(context, 'Titik lokasi tetap')),
                       subtitle: Text(
                         _location == null
-                            ? 'Ketuk untuk memilih di peta'
+                            ? UiText.t(context, 'Ketuk untuk memilih di peta')
                             : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
                       ),
                       trailing: const Icon(Icons.chevron_right),
@@ -384,9 +405,10 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 const SizedBox(height: 14),
                 TextField(
                   controller: _addressController,
-                  decoration: const InputDecoration(
-                    labelText: 'Alamat tampilan (opsional)',
-                    prefixIcon: Icon(Icons.home_outlined),
+                  decoration: InputDecoration(
+                    labelText:
+                        UiText.t(context, 'Alamat tampilan (opsional)'),
+                    prefixIcon: const Icon(Icons.home_outlined),
                   ),
                 ),
               ],

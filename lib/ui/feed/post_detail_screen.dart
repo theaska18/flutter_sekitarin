@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
@@ -127,22 +128,24 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final caption = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Edit post'),
+        title: Text(UiText.t(context, 'Edit post')),
         content: TextField(
           controller: controller,
           minLines: 3,
           maxLines: 6,
           maxLength: 2200,
-          decoration: const InputDecoration(labelText: 'Caption'),
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Caption'),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal'),
+            child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Simpan'),
+            child: Text(UiText.t(context, 'Simpan')),
           ),
         ],
       ),
@@ -168,16 +171,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus post?'),
-        content: const Text('Post akan dihapus dari feed dan profil.'),
+        title: Text(UiText.t(context, 'Hapus post?')),
+        content: Text(
+          UiText.t(context, 'Post akan dihapus dari feed dan profil.'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus'),
+            child: Text(UiText.t(context, 'Hapus')),
           ),
         ],
       ),
@@ -233,8 +238,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
     if (post == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Post')),
-        body: const Center(child: Text('Post tidak ditemukan')),
+        appBar: AppBar(title: Text(UiText.t(context, 'Post'))),
+        body: Center(child: Text(UiText.t(context, 'Post tidak ditemukan'))),
       );
     }
     final account = post['account'] is Map
@@ -247,9 +252,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ? null
         : <String, String>{'Authorization': 'Bearer $token'};
     final myUserId = context.read<AuthStore>().user?['user_id'];
+    final metaLine = <String>[
+      '@${account['handle'] ?? ''}',
+      if (distance.isNotEmpty) UiText.t(context, '{0} dari kamu', [distance]),
+      timeAgo(post['created_at']),
+    ].join(' · ');
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Post'),
+        title: Text(UiText.t(context, 'Post')),
         actions: [
           if (_isOwner)
             PopupMenuButton<String>(
@@ -257,19 +267,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 if (value == 'edit') _editPost();
                 if (value == 'delete') _deletePost();
               },
-              itemBuilder: (context) => const [
+              itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'edit',
                   child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Edit caption'),
+                    leading: const Icon(Icons.edit_outlined),
+                    title: Text(UiText.t(context, 'Edit caption')),
                   ),
                 ),
                 PopupMenuItem(
                   value: 'delete',
                   child: ListTile(
-                    leading: Icon(Icons.delete_outline),
-                    title: Text('Hapus post'),
+                    leading: const Icon(Icons.delete_outline),
+                    title: Text(UiText.t(context, 'Hapus post')),
                   ),
                 ),
               ],
@@ -307,9 +317,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w700)),
                             Text(
-                              '@${account['handle'] ?? ''}'
-                              '${distance.isNotEmpty ? ' · $distance dari kamu' : ''}'
-                              ' · ${timeAgo(post['created_at'])}',
+                              metaLine,
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
                           ],
@@ -361,16 +369,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ],
                 ),
                 const Divider(height: 16),
-                Text('Komentar',
+                Text(UiText.t(context, 'Komentar'),
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 if (_comments.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(child: Text('Belum ada komentar')),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: Text(UiText.t(context, 'Belum ada komentar')),
+                    ),
                   )
                 else
                   for (final comment in _comments)
@@ -454,10 +464,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               PopupMenuButton<String>(
                                 iconSize: 17,
                                 onSelected: (_) => _deleteComment(comment),
-                                itemBuilder: (_) => const [
+                                itemBuilder: (_) => [
                                   PopupMenuItem(
                                     value: 'delete',
-                                    child: Text('Hapus komentar'),
+                                    child:
+                                        Text(UiText.t(context, 'Hapus komentar')),
                                   ),
                                 ],
                               ),
@@ -477,10 +488,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   Expanded(
                     child: TextField(
                       controller: _comment,
-                      decoration: const InputDecoration(
-                        hintText: 'Tulis komentar…',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: InputDecoration(
+                        hintText: UiText.t(context, 'Tulis komentar…'),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                       ),
                       onSubmitted: (_) => _sendComment(),
                     ),

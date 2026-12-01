@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
@@ -95,21 +96,23 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       }
     }
     if (items.isEmpty) {
-      showErrorSnack(context, 'Pilih minimal satu layanan.');
+      showErrorSnack(context, UiText.t(context, 'Pilih minimal satu layanan.'));
       return;
     }
     if (_type == 'ride' &&
         (items.length != 1 || items.first['quantity'] != 1)) {
-      showErrorSnack(context, 'Pilih satu layanan ride.');
+      showErrorSnack(context, UiText.t(context, 'Pilih satu layanan ride.'));
       return;
     }
     if (_type == 'ride' && _dropoff == null) {
-      showErrorSnack(context, 'Pilih titik tujuan.');
+      showErrorSnack(context, UiText.t(context, 'Pilih titik tujuan.'));
       return;
     }
 
     setState(() => _busy = true);
     final api = context.read<AuthStore>().api;
+    final pickupError =
+        UiText.t(context, 'Lokasi pickup tidak tersedia. Aktifkan GPS.');
     try {
       LatLng? pickup = _pickup;
       LatLng? delivery;
@@ -139,7 +142,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       }
       if (_type == 'ride') {
         if (pickup == null) {
-          throw Exception('Lokasi pickup tidak tersedia. Aktifkan GPS.');
+          throw Exception(pickupError);
         }
         body['pickup'] = {'lat': pickup.latitude, 'lng': pickup.longitude};
         body['dropoff'] = {
@@ -175,11 +178,14 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   Widget build(BuildContext context) {
     final account = widget.account;
+    final title =
+        UiText.t(context, 'Pesan • {0}', ['${account['display_name']}']);
     return Scaffold(
-      appBar: AppBar(title: Text('Pesan • ${account['display_name']}')),
+      appBar: AppBar(title: Text(title)),
       body: _available.isEmpty
-          ? const Center(
-              child: Text('Belum ada layanan yang bisa dipesan.'),
+          ? Center(
+              child: Text(
+                  UiText.t(context, 'Belum ada layanan yang bisa dipesan.')),
             )
           : ListView(
               padding: const EdgeInsets.all(16),
@@ -209,14 +215,15 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 if (_type == 'food') ...[
                   TextField(
                     controller: _address,
-                    decoration: const InputDecoration(
-                      labelText: 'Alamat pengantaran',
-                      prefixIcon: Icon(Icons.place_outlined),
+                    decoration: InputDecoration(
+                      labelText: UiText.t(context, 'Alamat pengantaran'),
+                      prefixIcon: const Icon(Icons.place_outlined),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Titik antar memakai GPS saat ini bila tersedia.',
+                    UiText.t(context,
+                        'Titik antar memakai GPS saat ini bila tersedia.'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
@@ -225,9 +232,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.my_location),
-                      title: const Text('Titik jemput'),
+                      title: Text(UiText.t(context, 'Titik jemput')),
                       subtitle: Text(_pickup == null
-                          ? 'Menggunakan GPS saat ini'
+                          ? UiText.t(context, 'Menggunakan GPS saat ini')
                           : '${_pickup!.latitude.toStringAsFixed(5)}, ${_pickup!.longitude.toStringAsFixed(5)}'),
                     ),
                   ),
@@ -236,9 +243,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     child: ListTile(
                       onTap: _pickDropoff,
                       leading: const Icon(Icons.place),
-                      title: const Text('Titik tujuan'),
+                      title: Text(UiText.t(context, 'Titik tujuan')),
                       subtitle: Text(_dropoff == null
-                          ? 'Ketuk untuk memilih di peta'
+                          ? UiText.t(context, 'Ketuk untuk memilih di peta')
                           : '${_dropoff!.latitude.toStringAsFixed(5)}, ${_dropoff!.longitude.toStringAsFixed(5)}'),
                       trailing: const Icon(Icons.chevron_right),
                     ),
@@ -246,8 +253,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _address,
-                    decoration: const InputDecoration(
-                      labelText: 'Alamat tujuan (opsional)',
+                    decoration: InputDecoration(
+                      labelText: UiText.t(context, 'Alamat tujuan (opsional)'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -255,21 +262,23 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 TextField(
                   controller: _notes,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan untuk penyedia',
+                  decoration: InputDecoration(
+                    labelText: UiText.t(context, 'Catatan untuk penyedia'),
                   ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _payment,
-                  decoration: const InputDecoration(
-                    labelText: 'Pembayaran',
-                    prefixIcon: Icon(Icons.payments_outlined),
+                  decoration: InputDecoration(
+                    labelText: UiText.t(context, 'Pembayaran'),
+                    prefixIcon: const Icon(Icons.payments_outlined),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'cash', child: Text('Tunai')),
+                  items: [
                     DropdownMenuItem(
-                        value: 'transfer', child: Text('Transfer')),
+                        value: 'cash', child: Text(UiText.t(context, 'Tunai'))),
+                    DropdownMenuItem(
+                        value: 'transfer',
+                        child: Text(UiText.t(context, 'Transfer'))),
                   ],
                   onChanged: (value) => setState(() => _payment = value!),
                 ),
@@ -277,8 +286,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(UiText.t(context, 'Total'),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
                     Text(rupiah(_total),
                         style: const TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w800)),
@@ -293,11 +302,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Buat order'),
+                      : Text(UiText.t(context, 'Buat order')),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Pembayaran tunai/transfer dikonfirmasi manual oleh penyedia.',
+                  UiText.t(context,
+                      'Pembayaran tunai/transfer dikonfirmasi manual oleh penyedia.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

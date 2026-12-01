@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 
@@ -40,7 +41,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Future<void> _submit() async {
     final caption = _caption.text.trim();
     if (caption.isEmpty && _images.isEmpty) {
-      showErrorSnack(context, 'Isi caption atau pilih foto.');
+      showErrorSnack(context, UiText.t(context, 'Isi caption atau pilih foto.'));
       return;
     }
     setState(() => _busy = true);
@@ -75,7 +76,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final account = context.watch<AuthStore>().activeAccount;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Buat Post'),
+        title: Text(UiText.t(context, 'Buat Post')),
         actions: [
           TextButton(
             onPressed: _busy ? null : _submit,
@@ -85,14 +86,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Bagikan'),
+                : Text(UiText.t(context, 'Bagikan')),
           ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Posting sebagai ${accountName(account)}',
+          Text(
+              UiText.t(context, 'Posting sebagai {0}', [accountName(account)]),
               style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 12),
           TextField(
@@ -100,8 +102,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             minLines: 4,
             maxLines: 8,
             maxLength: 2200,
-            decoration: const InputDecoration(
-              hintText: 'Apa yang terjadi di sekitar?',
+            decoration: InputDecoration(
+              hintText: UiText.t(context, 'Apa yang terjadi di sekitar?'),
               alignLabelWithHint: true,
             ),
           ),
@@ -182,7 +184,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             visualDensity: VisualDensity.compact,
                             iconSize: 18,
                             icon: const Icon(Icons.cancel, color: Colors.red),
-                            tooltip: 'Hapus foto',
+                            tooltip: UiText.t(context, 'Hapus foto'),
                             onPressed: _busy
                                 ? null
                                 : () => setState(() => _images.removeAt(index)),
@@ -198,12 +200,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           OutlinedButton.icon(
             onPressed: _busy ? null : _pick,
             icon: const Icon(Icons.photo_library_outlined),
-            label: Text(_images.isEmpty ? 'Pilih foto' : 'Tambah foto'),
+            label: Text(
+              UiText.t(context, _images.isEmpty ? 'Pilih foto' : 'Tambah foto'),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Maksimal 5 foto. Tahan & geser thumbnail untuk mengatur urutan. '
-            'Post tampil untuk kontak dan akun dalam radius 2 km.',
+            UiText.t(
+              context,
+              'Maksimal 5 foto. Tahan & geser thumbnail untuk mengatur urutan. '
+              'Post tampil untuk kontak dan akun dalam radius 2 km.',
+            ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

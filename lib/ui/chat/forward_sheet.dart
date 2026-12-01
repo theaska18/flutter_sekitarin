@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
@@ -212,7 +213,7 @@ class _ForwardSheetState extends State<ForwardSheet> {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        isGroup ? 'Grup' : 'Chat',
+        isGroup ? UiText.t(context, 'Grup') : UiText.t(context, 'Chat'),
         maxLines: 1,
       ),
     );
@@ -231,25 +232,26 @@ class _ForwardSheetState extends State<ForwardSheet> {
         _contacts.where((account) => _matchesAccount(account, query)).toList();
     final children = <Widget>[
       if (conversations.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text('Chat terakhir',
-              style: TextStyle(fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(UiText.t(context, 'Chat terakhir'),
+              style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         for (final item in conversations) _conversationTile(item),
       ],
       if (contacts.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text('Kontak', style: TextStyle(fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(UiText.t(context, 'Kontak'),
+              style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         for (final account in contacts) _accountTile(account),
       ],
       if (_query.length >= 2 && _accounts.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child:
-              Text('Akun lain', style: TextStyle(fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(UiText.t(context, 'Akun lain'),
+              style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         for (final account in _accounts)
           if (!contacts
@@ -269,12 +271,15 @@ class _ForwardSheetState extends State<ForwardSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
                 Expanded(
                   child: Text(
-                    'Teruskan ke',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    UiText.t(context, 'Teruskan ke'),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -283,9 +288,12 @@ class _ForwardSheetState extends State<ForwardSheet> {
             TextField(
               controller: _search,
               onChanged: _onQueryChanged,
-              decoration: const InputDecoration(
-                hintText: 'Cari chat, kontak, atau username…',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: UiText.t(
+                  context,
+                  'Cari chat, kontak, atau username…',
+                ),
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
             const SizedBox(height: 8),
@@ -295,11 +303,14 @@ class _ForwardSheetState extends State<ForwardSheet> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (children.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
+              Padding(
+                padding: const EdgeInsets.all(24),
                 child: Center(
                   child: Text(
-                    'Tidak ada tujuan. Cari username lengkap untuk mengirim ke akun baru.',
+                    UiText.t(
+                      context,
+                      'Tidak ada tujuan. Cari username lengkap untuk mengirim ke akun baru.',
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),

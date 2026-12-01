@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../calls/call_status_screen.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import 'group_create_screen.dart';
@@ -164,7 +165,12 @@ class _NewChatSheetState extends State<NewChatSheet> {
         conversationId: conversationId,
       );
       if (result == null) {
-        if (mounted) showErrorSnack(context, 'Panggilan tidak dapat dimulai.');
+        if (mounted) {
+          showErrorSnack(
+            context,
+            UiText.t(context, 'Panggilan tidak dapat dimulai.'),
+          );
+        }
         return;
       }
       if (!mounted) return;
@@ -236,7 +242,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
             Row(
               children: [
                 Expanded(
-                  child: Text(widget.title,
+                  child: Text(UiText.t(context, widget.title),
                       style: const TextStyle(
                           fontSize: 20, fontWeight: FontWeight.w700)),
                 ),
@@ -253,16 +259,16 @@ class _NewChatSheetState extends State<NewChatSheet> {
                     }
                   },
                   icon: const Icon(Icons.group_add_outlined, size: 18),
-                  label: const Text('Buat grup'),
+                  label: Text(UiText.t(context, 'Buat grup')),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _search,
-              decoration: const InputDecoration(
-                hintText: 'Cari kontak atau @username…',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: UiText.t(context, 'Cari kontak atau @username…'),
+                prefixIcon: const Icon(Icons.search),
               ),
               onChanged: _onQueryChanged,
               onSubmitted: (value) {
@@ -279,8 +285,14 @@ class _NewChatSheetState extends State<NewChatSheet> {
                 child: Center(
                   child: Text(
                     _showingSearch
-                        ? 'Username tidak ditemukan.\nTulis @username lengkap (akun personal).'
-                        : 'Belum ada kontak personal.\nKetik nama atau @username untuk mencari.',
+                        ? UiText.t(
+                            context,
+                            'Username tidak ditemukan.\nTulis @username lengkap (akun personal).',
+                          )
+                        : UiText.t(
+                            context,
+                            'Belum ada kontak personal.\nKetik nama atau @username untuk mencari.',
+                          ),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -326,13 +338,13 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            tooltip: 'Panggilan suara',
+                            tooltip: UiText.t(context, 'Panggilan suara'),
                             icon: const Icon(Icons.call_outlined, size: 20),
                             onPressed:
                                 _calling ? null : () => _call(item, 'voice'),
                           ),
                           IconButton(
-                            tooltip: 'Panggilan video',
+                            tooltip: UiText.t(context, 'Panggilan video'),
                             icon: const Icon(Icons.videocam_outlined, size: 22),
                             onPressed:
                                 _calling ? null : () => _call(item, 'video'),

@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../config.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/business_types.dart';
+import '../../l10n/ui_text.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
@@ -107,7 +109,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         : <String, String>{'Authorization': 'Bearer $token'};
     final type = account?['type_code'] as String?;
     final name = accountName(account) == 'Akun'
-        ? (widget.initialName ?? 'Profil')
+        ? (widget.initialName ?? UiText.t(context, 'Profil'))
         : accountName(account);
     return Scaffold(
       appBar: AppBar(title: Text(name)),
@@ -161,7 +163,11 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                               Row(
                                 children: [
                                   Text(
-                                    '${account?['type_label'] ?? ''}',
+                                    businessTypeName(
+                                      context,
+                                      type,
+                                      '${account?['type_label'] ?? ''}',
+                                    ),
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: Theme.of(context)
@@ -195,7 +201,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                       child: FilledButton.icon(
                         onPressed: _chat,
                         icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        label: const Text('Kirim pesan'),
+                        label: Text(UiText.t(context, 'Kirim pesan')),
                       ),
                     ),
                   ],
@@ -206,7 +212,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             Row(
               children: [
                 Text(
-                  'Post',
+                  UiText.t(context, 'Post'),
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall
@@ -234,9 +240,11 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                 child: Center(child: Text(_error!)),
               )
             else if (_posts.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: Text('Belum ada post')),
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Center(
+                  child: Text(UiText.t(context, 'Belum ada post')),
+                ),
               )
             else
               GridView.builder(

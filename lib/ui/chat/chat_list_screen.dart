@@ -9,6 +9,7 @@ import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
@@ -306,7 +307,8 @@ class _ChatListScreenState extends State<ChatListScreen>
     if (userId is! int) return;
     if (userId == context.read<AuthStore>().user?['user_id']) return;
     final typing = payload['is_typing'] == true;
-    final displayName = '${payload['display_name'] ?? 'Seseorang'}';
+    final displayName =
+        '${payload['display_name'] ?? UiText.t(context, 'Seseorang')}';
     final key = '$conversationId:$userId';
     _typingTimers[key]?.cancel();
     if (!typing) {
@@ -409,23 +411,24 @@ class _ChatListScreenState extends State<ChatListScreen>
             ? 'Keluar dari grup?'
             : 'Hapus percakapan?';
     final message = action == 'clear'
-        ? 'Pesan akan disembunyikan dari tampilan Anda saja. Anggota lain tidak terpengaruh.'
+        ? 'Pesan akan disembunyikan dari tampilan Anda saja. '
+            'Anggota lain tidak terpengaruh.'
         : isGroup
             ? 'Anda akan keluar dari grup ini.'
             : 'Percakapan akan dihapus dari daftar Anda.';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
+        title: Text(UiText.t(dialogContext, title)),
+        content: Text(UiText.t(dialogContext, message)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Lanjutkan'),
+            child: Text(UiText.t(dialogContext, 'Lanjutkan')),
           ),
         ],
       ),
@@ -535,13 +538,16 @@ class _ChatListScreenState extends State<ChatListScreen>
     return PopupMenuButton<String>(
       padding: EdgeInsets.zero,
       iconSize: 18,
-      tooltip: 'Aksi chat',
+      tooltip: UiText.t(context, 'Aksi chat'),
       onSelected: (action) => _chatAction(item, action),
       itemBuilder: (_) => [
         _menuItem(
           'pin',
           item['pinned'] == true ? Icons.push_pin_outlined : Icons.push_pin,
-          item['pinned'] == true ? 'Lepas pin' : 'Pin percakapan',
+          UiText.t(
+            context,
+            item['pinned'] == true ? 'Lepas pin' : 'Pin percakapan',
+          ),
         ),
         if (isGroup)
           _menuItem(
@@ -549,14 +555,17 @@ class _ChatListScreenState extends State<ChatListScreen>
             item['muted'] == true
                 ? Icons.notifications_active_outlined
                 : Icons.notifications_off_outlined,
-            item['muted'] == true
-                ? 'Aktifkan notifikasi'
-                : 'Bisukan notifikasi',
+            UiText.t(
+              context,
+              item['muted'] == true
+                  ? 'Aktifkan notifikasi'
+                  : 'Bisukan notifikasi',
+            ),
           ),
         _menuItem(
           'clear',
           Icons.cleaning_services_outlined,
-          'Bersihkan semua pesan',
+          UiText.t(context, 'Bersihkan semua pesan'),
         ),
         if (!isGroup &&
             peer?['account_id'] is int &&
@@ -564,19 +573,27 @@ class _ChatListScreenState extends State<ChatListScreen>
           _menuItem(
             'add_contact',
             Icons.person_add_alt_1,
-            'Tambah ke kontak',
+            UiText.t(context, 'Tambah ke kontak'),
           ),
         if (isGroup)
-          _menuItem('leave', Icons.logout, 'Keluar dari grup')
+          _menuItem(
+            'leave',
+            Icons.logout,
+            UiText.t(context, 'Keluar dari grup'),
+          )
         else
-          _menuItem('delete', Icons.delete_outline, 'Hapus pesan'),
+          _menuItem(
+            'delete',
+            Icons.delete_outline,
+            UiText.t(context, 'Hapus pesan'),
+          ),
       ],
     );
   }
 
   Widget _filterBar() {
     final scheme = Theme.of(context).colorScheme;
-    const scopes = [
+    final scopes = [
       ('all', 'Semua'),
       ('personal', 'Personal'),
       ('group', 'Grup'),
@@ -592,13 +609,13 @@ class _ChatListScreenState extends State<ChatListScreen>
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               isDense: true,
-              hintText: 'Cari nama atau isi pesan…',
+              hintText: UiText.t(context, 'Cari nama atau isi pesan…'),
               prefixIcon: const Icon(Icons.search, size: 20),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.close, size: 18),
-                      tooltip: 'Hapus filter',
+                      tooltip: UiText.t(context, 'Hapus filter'),
                       onPressed: () {
                         _filterController.clear();
                         setState(() => _query = '');
@@ -616,7 +633,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(scope.$2),
+                      label: Text(UiText.t(context, scope.$2)),
                       selected: _scope == scope.$1,
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
@@ -662,7 +679,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         onPressed: _newChat,
-        tooltip: 'Chat baru',
+        tooltip: UiText.t(context, 'Chat baru'),
         child: const Icon(Icons.add_comment_outlined),
       ),
       body: ReadableWidth(
@@ -687,16 +704,22 @@ class _ChatListScreenState extends State<ChatListScreen>
                               const Icon(Icons.chat_bubble_outline, size: 48),
                               const SizedBox(height: 12),
                               Center(
-                                child: Text(_items.isEmpty
-                                    ? 'Belum ada percakapan'
-                                    : 'Tidak ada percakapan yang cocok'),
+                                child: Text(UiText.t(
+                                  context,
+                                  _items.isEmpty
+                                      ? 'Belum ada percakapan'
+                                      : 'Tidak ada percakapan yang cocok',
+                                )),
                               ),
                               const SizedBox(height: 4),
                               Center(
                                 child: Text(
-                                  _items.isEmpty
-                                      ? 'Mulai chat dari kontak atau peta.'
-                                      : 'Ubah kata kunci atau filter.',
+                                  UiText.t(
+                                    context,
+                                    _items.isEmpty
+                                        ? 'Mulai chat dari kontak atau peta.'
+                                        : 'Ubah kata kunci atau filter.',
+                                  ),
                                   style: const TextStyle(fontSize: 12),
                                 ),
                               ),
@@ -735,8 +758,12 @@ class _ChatListScreenState extends State<ChatListScreen>
                                       typing.isEmpty
                                   ? null
                                   : isGroup
-                                      ? '${typing.values.join(', ')} sedang mengetik…'
-                                      : 'sedang mengetik…';
+                                      ? UiText.t(
+                                          context,
+                                          '{0} sedang mengetik…',
+                                          [typing.values.join(', ')],
+                                        )
+                                      : UiText.t(context, 'sedang mengetik…');
                               final lastMessage = item['last_message'] is Map
                                   ? Map<String, dynamic>.from(
                                       item['last_message'] as Map)
@@ -904,8 +931,11 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                       child: Text.rich(
                                                         TextSpan(
                                                           children: [
-                                                            const TextSpan(
-                                                              text: 'Draft: ',
+                                                            TextSpan(
+                                                              text: UiText.t(
+                                                                context,
+                                                                'Draft: ',
+                                                              ),
                                                               style: TextStyle(
                                                                 color: Color(
                                                                     0xFF16A34A),
@@ -962,7 +992,10 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                               -1,
                                                                         ) !=
                                                                         null
-                                                                ? 'Panggilan grup berlangsung'
+                                                                ? UiText.t(
+                                                                    context,
+                                                                    'Panggilan grup berlangsung',
+                                                                  )
                                                                 : '$senderPrefix${messagePreview(lastMessage)}'),
                                                         maxLines: 1,
                                                         overflow: TextOverflow

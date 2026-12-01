@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
@@ -85,6 +86,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
   Future<void> _toggleShare() async {
     if (_busy) return;
     final auth = context.read<AuthStore>();
+    final noGps = UiText.t(context, 'Lokasi GPS tidak tersedia.');
     setState(() => _busy = true);
     try {
       if (_sharing) {
@@ -98,7 +100,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
         });
         final position = await LocationService.current();
         if (position == null) {
-          throw Exception('Lokasi GPS tidak tersedia.');
+          throw Exception(noGps);
         }
         await auth.api.put(
           'conversations/${widget.conversationId}/live-location',
@@ -123,7 +125,9 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
   Widget build(BuildContext context) {
     final myId = context.read<AuthStore>().user?['user_id'];
     return Scaffold(
-      appBar: AppBar(title: Text('Peta • ${widget.title}')),
+      appBar: AppBar(
+        title: Text(UiText.t(context, 'Peta • {0}', [widget.title])),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Stack(
@@ -163,7 +167,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                   ),
                                   child: Text(
                                     item['user_id'] == myId
-                                        ? 'Kamu'
+                                        ? UiText.t(context, 'Kamu')
                                         : '${item['display_name'] ?? ''}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -200,8 +204,12 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '${_locations.length} anggota membagikan lokasi. '
-                              'Hanya anggota yang menyetujui share lokasi yang tampil.',
+                              UiText.t(
+                                context,
+                                '{0} anggota membagikan lokasi. '
+                                'Hanya anggota yang menyetujui share lokasi yang tampil.',
+                                ['${_locations.length}'],
+                              ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
@@ -216,7 +224,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                   child: FloatingActionButton.small(
                     heroTag: 'group-map-my-location',
                     onPressed: _centerOnMe,
-                    tooltip: 'Kembali ke lokasi saya',
+                    tooltip: UiText.t(context, 'Kembali ke lokasi saya'),
                     child: const Icon(Icons.my_location),
                   ),
                 ),
@@ -230,9 +238,12 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                       _sharing ? Icons.location_off : Icons.my_location,
                     ),
                     label: Text(
-                      _sharing
-                          ? 'Berhenti bagikan lokasi'
-                          : 'Bagikan lokasi saya (1 jam)',
+                      UiText.t(
+                        context,
+                        _sharing
+                            ? 'Berhenti bagikan lokasi'
+                            : 'Bagikan lokasi saya (1 jam)',
+                      ),
                     ),
                   ),
                 ),

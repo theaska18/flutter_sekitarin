@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/group_avatar.dart';
 import 'add_member_sheet.dart';
@@ -77,6 +78,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
 
   Future<void> _toggleLocation(bool value) async {
     if (_locationBusy) return;
+    final noGps = UiText.t(context, 'Lokasi GPS tidak tersedia.');
     setState(() => _locationBusy = true);
     final auth = context.read<AuthStore>();
     try {
@@ -87,7 +89,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
         });
         final position = await LocationService.current();
         if (position == null) {
-          throw Exception('Lokasi GPS tidak tersedia.');
+          throw Exception(noGps);
         }
         await auth.api.put(
           'conversations/${widget.conversationId}/live-location',
@@ -137,6 +139,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     if (picked == null || !mounted) return;
     setState(() => _avatarBusy = true);
     final auth = context.read<AuthStore>();
+    final uploadFailed = UiText.t(context, 'Upload foto grup gagal.');
     try {
       final media = await auth.api.uploadFile(
         'media',
@@ -145,7 +148,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
       );
       final payload = media['media'];
       if (payload is! Map || payload['media_id'] is! int) {
-        throw Exception('Upload foto grup gagal.');
+        throw Exception(uploadFailed);
       }
       await auth.api.patch(
         'conversations/${widget.conversationId}',
@@ -165,20 +168,22 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Ganti nama grup'),
+        title: Text(UiText.t(context, 'Ganti nama grup')),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Nama grup'),
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Nama grup'),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal'),
+            child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Simpan'),
+            child: Text(UiText.t(context, 'Simpan')),
           ),
         ],
       ),
@@ -218,16 +223,18 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Keluar dari grup?'),
-        content: const Text('Anda tidak akan menerima pesan grup ini lagi.'),
+        title: Text(UiText.t(context, 'Keluar dari grup?')),
+        content: Text(
+          UiText.t(context, 'Anda tidak akan menerima pesan grup ini lagi.'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Keluar'),
+            child: Text(UiText.t(context, 'Keluar')),
           ),
         ],
       ),
@@ -258,12 +265,24 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     }
   }
 
+  String _roleLabel(BuildContext context, Object? role) {
+    switch ('${role ?? 'member'}') {
+      case 'owner':
+        return UiText.t(context, 'Pemilik');
+      case 'member':
+        return UiText.t(context, 'Anggota');
+      default:
+        return '${role ?? ''}';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final title = '${_conversation?['title'] ?? 'Info grup'}';
+    final title =
+        '${_conversation?['title'] ?? UiText.t(context, 'Info grup')}';
     final myId = context.read<AuthStore>().user?['user_id'];
     return Scaffold(
-      appBar: AppBar(title: const Text('Info grup')),
+      appBar: AppBar(title: Text(UiText.t(context, 'Info grup'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -312,13 +331,18 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                                 fontSize: 20, fontWeight: FontWeight.w700)),
-                        Text('${_members.length} anggota',
+                        Text(
+                            UiText.t(
+                              context,
+                              '{0} anggota',
+                              ['${_members.length}'],
+                            ),
                             style: Theme.of(context).textTheme.bodySmall),
                         if (_isOwner)
                           TextButton.icon(
                             onPressed: _busy ? null : _rename,
                             icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: const Text('Ganti nama'),
+                            label: Text(UiText.t(context, 'Ganti nama')),
                           ),
                       ],
                     ),
@@ -340,20 +364,24 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                           ? Theme.of(context).colorScheme.primary
                           : null,
                     ),
-                    title: const Text(
-                      'Bagikan lokasi ke grup ini',
-                      style: TextStyle(fontSize: 13),
+                    title: Text(
+                      UiText.t(context, 'Bagikan lokasi ke grup ini'),
+                      style: const TextStyle(fontSize: 13),
                     ),
-                    subtitle: const Text(
-                      'Hanya berlaku untuk grup ini. Grup lain tetap bisa Anda tolak.',
-                      style: TextStyle(fontSize: 11),
+                    subtitle: Text(
+                      UiText.t(
+                        context,
+                        'Hanya berlaku untuk grup ini. '
+                        'Grup lain tetap bisa Anda tolak.',
+                      ),
+                      style: const TextStyle(fontSize: 11),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Text('Anggota',
+                    Text(UiText.t(context, 'Anggota'),
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
@@ -363,7 +391,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                       TextButton.icon(
                         onPressed: _busy ? null : _addMember,
                         icon: const Icon(Icons.person_add_alt_1, size: 18),
-                        label: const Text('Tambah'),
+                        label: Text(UiText.t(context, 'Tambah')),
                       ),
                   ],
                 ),
@@ -377,7 +405,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             child: Icon(Icons.person, size: 18),
                           ),
                           title: Text('${member['display_name'] ?? ''}'),
-                          subtitle: Text('${member['role'] ?? 'member'}'),
+                          subtitle: Text(_roleLabel(context, member['role'])),
                           trailing: _isOwner &&
                                   member['user_id'] != myId &&
                                   member['role'] != 'owner'
@@ -387,7 +415,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                       : () => _removeMember(member),
                                   icon:
                                       const Icon(Icons.person_remove_outlined),
-                                  tooltip: 'Keluarkan',
+                                  tooltip: UiText.t(context, 'Keluarkan'),
                                 )
                               : null,
                         ),
@@ -400,7 +428,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   icon: Icon(Icons.logout,
                       color: Theme.of(context).colorScheme.error),
                   label: Text(
-                    'Keluar dari grup',
+                    UiText.t(context, 'Keluar dari grup'),
                     style:
                         TextStyle(color: Theme.of(context).colorScheme.error),
                   ),

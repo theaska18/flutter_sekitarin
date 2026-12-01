@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
+import '../../l10n/ui_text.dart';
 import '../home/home_shell.dart';
 import 'login_screen.dart';
 
@@ -108,20 +109,22 @@ class _ConnectionRetry extends StatelessWidget {
                   color: Theme.of(context).colorScheme.error,
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Tidak dapat terhubung ke server',
+                Text(
+                  UiText.t(context, 'Tidak dapat terhubung ke server'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   auth.lastError ??
-                      'Periksa koneksi internet lalu coba lagi. Sesi Anda tetap tersimpan.',
+                      UiText.t(context,
+                          'Periksa koneksi internet lalu coba lagi. Sesi Anda tetap tersimpan.'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Mencoba menyambung ulang otomatis…',
+                  UiText.t(context, 'Mencoba menyambung ulang otomatis…'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -129,11 +132,11 @@ class _ConnectionRetry extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: auth.loading ? null : auth.retryBootstrap,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Coba lagi'),
+                  label: Text(UiText.t(context, 'Coba lagi')),
                 ),
                 TextButton(
                   onPressed: auth.logout,
-                  child: const Text('Keluar'),
+                  child: Text(UiText.t(context, 'Keluar')),
                 ),
               ],
             ),

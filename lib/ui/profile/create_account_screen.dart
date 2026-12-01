@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/business_types.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../orders/location_picker_screen.dart';
 
@@ -116,7 +118,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Akun usaha baru')),
+      appBar: AppBar(title: Text(UiText.t(context, 'Akun usaha baru'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Form(
@@ -126,12 +128,17 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 children: [
                   DropdownButtonFormField<String>(
                     initialValue: _type,
-                    decoration: const InputDecoration(labelText: 'Tipe akun'),
+                    decoration: InputDecoration(
+                        labelText: UiText.t(context, 'Tipe akun')),
                     items: [
                       for (final type in _types)
                         DropdownMenuItem(
                           value: '${type['type_code']}',
-                          child: Text('${type['label']}'),
+                          child: Text(businessTypeName(
+                            context,
+                            '${type['type_code']}',
+                            '${type['label'] ?? ''}',
+                          )),
                         ),
                     ],
                     onChanged: (value) => setState(() => _type = value),
@@ -140,43 +147,49 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   TextFormField(
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
-                    decoration:
-                        const InputDecoration(labelText: 'Nama usaha/layanan'),
+                    decoration: InputDecoration(
+                        labelText:
+                            UiText.t(context, 'Nama usaha/layanan')),
                     validator: (value) =>
                         (value == null || value.trim().isEmpty)
-                            ? 'Nama wajib diisi'
+                            ? UiText.t(context, 'Nama wajib diisi')
                             : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _handle,
-                    decoration: const InputDecoration(
-                      labelText: 'Handle (opsional)',
+                    decoration: InputDecoration(
+                      labelText: UiText.t(context, 'Handle (opsional)'),
                       prefixText: '@',
-                      helperText:
-                          'Huruf kecil, angka, titik, atau garis bawah.',
+                      helperText: UiText.t(
+                          context,
+                          'Huruf kecil, angka, titik, atau garis bawah.'),
                     ),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _address,
-                    decoration: const InputDecoration(labelText: 'Alamat'),
+                    decoration:
+                        InputDecoration(labelText: UiText.t(context, 'Alamat')),
                   ),
                   const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _realtime,
                     onChanged: (value) => setState(() => _realtime = value),
-                    title: const Text('Realtime GPS'),
-                    subtitle: const Text(
-                      'Lokasi diperbarui otomatis selama aplikasi aktif. '
-                      'Jika nonaktif, titik lokasi dibekukan (freeze).',
+                    title: Text(UiText.t(context, 'Realtime GPS')),
+                    subtitle: Text(
+                      UiText.t(
+                          context,
+                          'Lokasi diperbarui otomatis selama aplikasi aktif. '
+                          'Jika nonaktif, titik lokasi dibekukan (freeze).'),
                     ),
                     secondary: const Icon(Icons.gps_fixed),
                   ),
                   if (_realtime)
                     Text(
-                      'Izin lokasi akan diaktifkan untuk akun ini.',
+                      UiText.t(context,
+                          'Izin lokasi akan diaktifkan untuk akun ini.'),
                       style: Theme.of(context).textTheme.bodySmall,
                     )
                   else
@@ -184,10 +197,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                       child: ListTile(
                         onTap: _pickLocation,
                         leading: const Icon(Icons.place_outlined),
-                        title: const Text('Titik lokasi tetap'),
+                        title: Text(UiText.t(context, 'Titik lokasi tetap')),
                         subtitle: Text(
                           _location == null
-                              ? 'Ketuk untuk memilih di peta'
+                              ? UiText.t(context, 'Ketuk untuk memilih di peta')
                               : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
                         ),
                         trailing: const Icon(Icons.chevron_right),
@@ -195,7 +208,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     ),
                   const SizedBox(height: 8),
                   Text(
-                    'Jika izin GPS belum aktif dan Anda memilih freeze, pilih titik di peta.',
+                    UiText.t(context,
+                        'Jika izin GPS belum aktif dan Anda memilih freeze, pilih titik di peta.'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 22),
@@ -207,7 +221,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Buat akun usaha'),
+                        : Text(UiText.t(context, 'Buat akun usaha')),
                   ),
                 ],
               ),

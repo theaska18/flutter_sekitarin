@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config.dart';
 import '../../state/auth_store.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
 import '../orders/orders_screen.dart';
@@ -76,10 +77,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Pilih akun',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(UiText.t(context, 'Pilih akun'),
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w700)),
             ),
             for (final account in auth.accounts)
               ListTile(
@@ -168,7 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.switch_account_outlined),
-            tooltip: 'Ganti akun',
+            tooltip: UiText.t(context, 'Ganti akun'),
             onPressed: _switchAccount,
           ),
           IconButton(
@@ -265,7 +267,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (type == 'personal')
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            tooltip: 'Edit profil',
+                            tooltip: UiText.t(context, 'Edit profil'),
                             onPressed: () async {
                               final changed =
                                   await Navigator.of(context).push<bool>(
@@ -303,7 +305,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 MaterialTapTargetSize.shrinkWrap,
                             avatar:
                                 const Icon(Icons.settings_outlined, size: 16),
-                            label: const Text('Pengaturan usaha'),
+                            label: Text(UiText.t(context, 'Pengaturan usaha')),
                             labelStyle: const TextStyle(fontSize: 12),
                             onPressed: () async {
                               final changed =
@@ -339,7 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Expanded(
                           child: _QuickAction(
                             icon: Icons.receipt_long_outlined,
-                            label: 'Pesanan saya',
+                            label: UiText.t(context, 'Pesanan saya'),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) =>
@@ -358,7 +360,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Expanded(
                           child: _QuickAction(
                             icon: Icons.storefront_outlined,
-                            label: 'Pesanan masuk',
+                            label: UiText.t(context, 'Pesanan masuk'),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) =>
@@ -374,7 +376,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Row(
                     children: [
                       Text(
-                        'Post',
+                        UiText.t(context, 'Post'),
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
@@ -382,7 +384,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const Spacer(),
                       Text(
-                        '${_posts.length} post',
+                        UiText.t(context, '{0} post', ['${_posts.length}']),
                         style: TextStyle(
                           fontSize: 11,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -397,9 +399,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else if (_posts.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: Text('Belum ada post')),
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Center(
+                        child: Text(UiText.t(context, 'Belum ada post')),
+                      ),
                     )
                   else
                     GridView.builder(

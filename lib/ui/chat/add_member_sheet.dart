@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
+import '../../l10n/business_types.dart';
+import '../../l10n/ui_text.dart';
 import '../widgets/account_type_avatar.dart';
 
 /// Picks a group member from saved contacts or by username search (including
@@ -160,24 +162,25 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
         : const <Map<String, dynamic>>[];
     final children = <Widget>[
       if (contacts.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text('Kontak', style: TextStyle(fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(UiText.t(context, 'Kontak'),
+              style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         for (final account in contacts)
           _tile(account, '@${account['handle'] ?? ''}'),
       ],
       if (isHandleQuery) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text('Hasil pencarian username',
-              style: TextStyle(fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(UiText.t(context, 'Hasil pencarian username'),
+              style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         for (final account in accounts)
           _tile(
             account,
             '@${account['handle'] ?? ''}'
-            '${account['type_label'] != null ? ' • ${account['type_label']}' : ''}',
+            '${account['type_code'] != null ? ' • ${businessTypeName(context, account['type_code'] as String?)}' : ''}',
           ),
       ],
     ];
@@ -188,12 +191,15 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
                 Expanded(
                   child: Text(
-                    'Tambah anggota',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    UiText.t(context, 'Tambah anggota'),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -202,9 +208,9 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
             TextField(
               controller: _search,
               onChanged: _onQueryChanged,
-              decoration: const InputDecoration(
-                hintText: 'Cari kontak atau @username…',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: UiText.t(context, 'Cari kontak atau @username…'),
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
             const SizedBox(height: 8),
@@ -214,11 +220,14 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (children.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
+              Padding(
+                padding: const EdgeInsets.all(24),
                 child: Center(
                   child: Text(
-                    'Ketik nama untuk mencari kontak, atau @username lengkap untuk mencari akun personal.',
+                    UiText.t(
+                      context,
+                      'Ketik nama untuk mencari kontak, atau @username lengkap untuk mencari akun personal.',
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),

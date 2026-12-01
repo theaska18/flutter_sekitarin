@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
@@ -42,7 +43,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pilih titik tujuan')),
+      appBar: AppBar(title: Text(UiText.t(context, 'Pilih titik tujuan'))),
       body: Stack(
         children: [
           FlutterMap(
@@ -78,7 +79,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Text(
                   _selected == null
-                      ? 'Ketuk peta untuk memilih titik tujuan.'
+                      ? UiText.t(
+                          context, 'Ketuk peta untuk memilih titik tujuan.')
                       : '${_selected!.latitude.toStringAsFixed(5)}, ${_selected!.longitude.toStringAsFixed(5)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -93,7 +95,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               onPressed: _selected == null
                   ? null
                   : () => Navigator.of(context).pop(_selected),
-              child: const Text('Gunakan titik ini'),
+              child: Text(UiText.t(context, 'Gunakan titik ini')),
             ),
           ),
           Positioned(

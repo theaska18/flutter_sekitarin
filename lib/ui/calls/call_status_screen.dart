@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../widgets/account_type_avatar.dart';
 
@@ -96,7 +97,7 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
         ? Map<String, dynamic>.from(widget.call['peer'] as Map)
         : <String, dynamic>{};
     final kind = '${widget.call['kind'] ?? 'voice'}';
-    final name = '${peer['display_name'] ?? 'Panggilan'}';
+    final name = '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}';
     return Scaffold(
       backgroundColor: _surface,
       body: SizedBox.expand(
@@ -144,10 +145,10 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                     const SizedBox(width: 8),
                     Text(
                       CallService.instance.outgoingRinging
-                          ? 'Berdering…'
+                          ? UiText.t(context, 'Berdering…')
                           : (kind == 'video'
-                              ? 'Panggilan video…'
-                              : 'Memanggil…'),
+                              ? UiText.t(context, 'Panggilan video…')
+                              : UiText.t(context, 'Memanggil…')),
                       style: TextStyle(
                         color: CallService.instance.outgoingRinging
                             ? const Color(0xFF44D483)
@@ -160,7 +161,7 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                 const Spacer(),
                 Semantics(
                   button: true,
-                  label: 'Akhiri panggilan',
+                  label: UiText.t(context, 'Akhiri panggilan'),
                   child: Material(
                     color: _danger,
                     shape: const CircleBorder(),
@@ -177,9 +178,9 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Ketuk untuk mengakhiri',
-                  style: TextStyle(color: Colors.white38, fontSize: 11),
+                Text(
+                  UiText.t(context, 'Ketuk untuk mengakhiri'),
+                  style: const TextStyle(color: Colors.white38, fontSize: 11),
                 ),
                 const SizedBox(height: 36),
               ],

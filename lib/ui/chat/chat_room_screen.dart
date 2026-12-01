@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import '../../config.dart';
 import '../../core/ws_client.dart';
+import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../services/media_opener.dart';
 import '../../services/message_sound.dart';
@@ -115,7 +116,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         final userId = payload['user_id'] as int?;
         if (userId != null &&
             userId != context.read<AuthStore>().user?['user_id']) {
-          final typingName = '${payload['display_name'] ?? 'Seseorang'}';
+          final typingName =
+              '${payload['display_name'] ?? UiText.t(context, 'Seseorang')}';
           _typingTimers[userId]?.cancel();
           if (payload['is_typing'] == true) {
             setState(() => _typingNames[userId] = typingName);
@@ -593,13 +595,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   flipX: true,
                   child: const Icon(Icons.reply),
                 ),
-                title: const Text('Teruskan'),
+                title: Text(UiText.t(sheetContext, 'Teruskan')),
                 onTap: () => Navigator.of(sheetContext).pop('forward'),
               ),
             if (canCopy)
               ListTile(
                 leading: const Icon(Icons.copy_outlined),
-                title: const Text('Salin pesan'),
+                title: Text(UiText.t(sheetContext, 'Salin pesan')),
                 onTap: () => Navigator.of(sheetContext).pop('copy'),
               ),
             if (mine)
@@ -609,7 +611,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   color: Theme.of(sheetContext).colorScheme.error,
                 ),
                 title: Text(
-                  'Hapus pesan',
+                  UiText.t(sheetContext, 'Hapus pesan'),
                   style: TextStyle(
                     color: Theme.of(sheetContext).colorScheme.error,
                   ),
@@ -634,7 +636,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       await Clipboard.setData(ClipboardData(text: '${message['body'] ?? ''}'));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pesan disalin.')),
+          SnackBar(content: Text(UiText.t(context, 'Pesan disalin.'))),
         );
       }
       return;
@@ -643,23 +645,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final scope = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus pesan ini?'),
-        content: const Text(
-          'Pilih “Hapus untuk semua” agar semua orang melihat “Pesan ini dihapus”. '
-          '“Hapus untuk saya” hanya menyembunyikan pesan dari tampilan Anda.',
+        title: Text(UiText.t(dialogContext, 'Hapus pesan ini?')),
+        content: Text(
+          UiText.t(
+            dialogContext,
+            'Pilih “Hapus untuk semua” agar semua orang melihat “Pesan ini dihapus”. '
+            '“Hapus untuk saya” hanya menyembunyikan pesan dari tampilan Anda.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop('me'),
-            child: const Text('Hapus untuk saya'),
+            child: Text(UiText.t(dialogContext, 'Hapus untuk saya')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop('all'),
-            child: const Text('Hapus untuk semua'),
+            child: Text(UiText.t(dialogContext, 'Hapus untuk semua')),
           ),
         ],
       ),
@@ -693,7 +698,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     } else if (message['media_id'] is int) {
       final mediaId = await _reuploadMedia(message['media_id'] as int);
       if (mediaId == null) {
-        if (mounted) showErrorSnack(context, 'Media gagal diteruskan.');
+        if (mounted) {
+          showErrorSnack(context, UiText.t(context, 'Media gagal diteruskan.'));
+        }
         return;
       }
       payload = {
@@ -711,7 +718,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           .post('conversations/$targetId/messages', payload);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pesan diteruskan.')),
+          SnackBar(content: Text(UiText.t(context, 'Pesan diteruskan.'))),
         );
       }
     } catch (error) {
@@ -837,14 +844,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Foto'),
-              subtitle: const Text('Pilih dari galeri'),
+              title: Text(UiText.t(sheetContext, 'Foto')),
+              subtitle: Text(UiText.t(sheetContext, 'Pilih dari galeri')),
               onTap: () => Navigator.of(sheetContext).pop('photo'),
             ),
             ListTile(
               leading: const Icon(Icons.attach_file),
-              title: const Text('File'),
-              subtitle: const Text('PDF, Word, Excel, TXT, atau ZIP'),
+              title: Text(UiText.t(sheetContext, 'File')),
+              subtitle: Text(
+                UiText.t(sheetContext, 'PDF, Word, Excel, TXT, atau ZIP'),
+              ),
               onTap: () => Navigator.of(sheetContext).pop('file'),
             ),
             const SizedBox(height: 8),
@@ -907,6 +916,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _typingStop?.cancel();
     _sendTyping(false);
     final api = context.read<AuthStore>().api;
+    final uploadFailed = UiText.t(context, 'Upload lampiran gagal.');
     final pending = _pendingMessage(type: type, body: name);
     final localId = pending['message_id'] as int;
     _addPending(pending);
@@ -919,7 +929,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       );
       final payload = media['media'];
       if (payload is! Map || payload['media_id'] is! int) {
-        throw Exception('Upload lampiran gagal.');
+        throw Exception(uploadFailed);
       }
       final data = await api.post(
         'conversations/$_conversationId/messages',
@@ -1082,7 +1092,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       if (!mounted) return;
       setState(() => _peerIsContact = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kontak ditambahkan.')),
+        SnackBar(content: Text(UiText.t(context, 'Kontak ditambahkan.'))),
       );
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -1121,18 +1131,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Bersihkan semua pesan?'),
-        content: const Text(
-          'Pesan akan disembunyikan dari tampilan Anda saja. Anggota lain tidak terpengaruh.',
+        title: Text(UiText.t(dialogContext, 'Bersihkan semua pesan?')),
+        content: Text(
+          UiText.t(
+            dialogContext,
+            'Pesan akan disembunyikan dari tampilan Anda saja. '
+            'Anggota lain tidak terpengaruh.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Bersihkan'),
+            child: Text(UiText.t(dialogContext, 'Bersihkan')),
           ),
         ],
       ),
@@ -1156,20 +1170,28 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isGroup ? 'Keluar dari grup?' : 'Hapus pesan?'),
+        title: Text(
+          UiText.t(
+            dialogContext,
+            isGroup ? 'Keluar dari grup?' : 'Hapus pesan?',
+          ),
+        ),
         content: Text(
-          isGroup
-              ? 'Anda akan keluar dari grup ini.'
-              : 'Percakapan akan dihapus dari daftar Anda.',
+          UiText.t(
+            dialogContext,
+            isGroup
+                ? 'Anda akan keluar dari grup ini.'
+                : 'Percakapan akan dihapus dari daftar Anda.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Lanjutkan'),
+            child: Text(UiText.t(dialogContext, 'Lanjutkan')),
           ),
         ],
       ),
@@ -1233,7 +1255,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       );
       if (!mounted) return;
       if (result == null) {
-        showErrorSnack(context, 'Panggilan tidak dapat dimulai.');
+        showErrorSnack(
+          context,
+          UiText.t(context, 'Panggilan tidak dapat dimulai.'),
+        );
         return;
       }
       await Navigator.of(context).push(
@@ -1265,7 +1290,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       MaterialPageRoute<void>(
         builder: (_) => GroupMapScreen(
           conversationId: _conversationId,
-          title: _groupTitle ?? 'Peta grup',
+          title: _groupTitle ?? UiText.t(context, 'Peta grup'),
         ),
       ),
     );
@@ -1345,19 +1370,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final title = isGroup
         ? (_groupTitle?.isNotEmpty == true
             ? _groupTitle!
-            : '${widget.conversation['title'] ?? 'Grup'}')
+            : '${widget.conversation['title'] ?? UiText.t(context, 'Grup')}')
         : (peer is Map
             ? '${peer['display_name'] ?? ''}'
-            : '${widget.conversation['title'] ?? 'Percakapan'}');
+            : '${widget.conversation['title'] ?? UiText.t(context, 'Percakapan')}');
     final myId = auth.user?['user_id'];
     final typingLabel = _typingNames.isEmpty
         ? null
         : isGroup
-            ? '${_typingNames.values.join(', ')} sedang mengetik…'
-            : 'sedang mengetik…';
+            ? UiText.t(
+                context,
+                '{0} sedang mengetik…',
+                [_typingNames.values.join(', ')],
+              )
+            : UiText.t(context, 'sedang mengetik…');
     final subtitle = typingLabel ??
         (isGroup
-            ? '${widget.conversation['member_count'] ?? ''} anggota'
+            ? UiText.t(
+                context,
+                '{0} anggota',
+                ['${widget.conversation['member_count'] ?? ''}'],
+              )
             : null);
     final groupAvatarId = widget.conversation['avatar_media_id'];
     return Scaffold(
@@ -1366,7 +1399,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         leading: widget.embedded
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),
-                tooltip: 'Kembali ke daftar chat',
+                tooltip: UiText.t(context, 'Kembali ke daftar chat'),
                 onPressed: _closeRoom,
               )
             : null,
@@ -1431,22 +1464,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             onPressed: () =>
                 isGroup ? _startGroupCall('voice') : _startDirectCall('voice'),
             icon: const Icon(Icons.call_outlined),
-            tooltip: 'Panggilan suara',
+            tooltip: UiText.t(context, 'Panggilan suara'),
           ),
           IconButton(
             onPressed: () =>
                 isGroup ? _startGroupCall('video') : _startDirectCall('video'),
             icon: const Icon(Icons.videocam_outlined),
-            tooltip: 'Panggilan video',
+            tooltip: UiText.t(context, 'Panggilan video'),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Menu percakapan',
+            tooltip: UiText.t(context, 'Menu percakapan'),
             onSelected: _chatMenuAction,
             itemBuilder: (_) => [
               _menuItem(
                 'pin',
                 _pinned ? Icons.push_pin_outlined : Icons.push_pin,
-                _pinned ? 'Lepas pin' : 'Pin percakapan',
+                UiText.t(context, _pinned ? 'Lepas pin' : 'Pin percakapan'),
               ),
               if (isGroup)
                 _menuItem(
@@ -1454,24 +1487,40 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   _muted
                       ? Icons.notifications_active_outlined
                       : Icons.notifications_off_outlined,
-                  _muted ? 'Aktifkan notifikasi' : 'Bisukan notifikasi',
+                  UiText.t(
+                    context,
+                    _muted ? 'Aktifkan notifikasi' : 'Bisukan notifikasi',
+                  ),
                 ),
-              if (isGroup) _menuItem('map', Icons.map_outlined, 'Peta anggota'),
+              if (isGroup)
+                _menuItem(
+                  'map',
+                  Icons.map_outlined,
+                  UiText.t(context, 'Peta anggota'),
+                ),
               _menuItem(
                 'clear',
                 Icons.cleaning_services_outlined,
-                'Bersihkan semua pesan',
+                UiText.t(context, 'Bersihkan semua pesan'),
               ),
               if (!isGroup && _peerAccountId != null && !_peerIsContact)
                 _menuItem(
                   'add_contact',
                   Icons.person_add_alt_1,
-                  'Tambah ke kontak',
+                  UiText.t(context, 'Tambah ke kontak'),
                 ),
               if (isGroup)
-                _menuItem('leave', Icons.logout, 'Keluar dari grup')
+                _menuItem(
+                  'leave',
+                  Icons.logout,
+                  UiText.t(context, 'Keluar dari grup'),
+                )
               else
-                _menuItem('delete', Icons.delete_outline, 'Hapus pesan'),
+                _menuItem(
+                  'delete',
+                  Icons.delete_outline,
+                  UiText.t(context, 'Hapus pesan'),
+                ),
             ],
           ),
         ],
@@ -1483,7 +1532,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _messages.isEmpty
-                    ? const Center(child: Text('Belum ada pesan'))
+                    ? Center(child: Text(UiText.t(context, 'Belum ada pesan')))
                     : NotificationListener<ScrollMetricsNotification>(
                         onNotification: (notification) {
                           if (_autoStickBottom &&
@@ -1542,7 +1591,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   IconButton(
                     onPressed: _sending ? null : _pickAttachment,
                     icon: const Icon(Icons.attach_file),
-                    tooltip: 'Kirim foto atau file',
+                    tooltip: UiText.t(context, 'Kirim foto atau file'),
                   ),
                   Expanded(
                     child: TextField(
@@ -1551,10 +1600,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       minLines: 1,
                       maxLines: 4,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Tulis pesan…',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: InputDecoration(
+                        hintText: UiText.t(context, 'Tulis pesan…'),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
                       ),
                       onChanged: _onTypingChanged,
                       onSubmitted: (_) => _send(),
@@ -1634,7 +1685,7 @@ class _MessageBubble extends StatelessWidget {
     Widget content;
     if (deleted) {
       content = Text(
-        'Pesan ini dihapus',
+        UiText.t(context, 'Pesan ini dihapus'),
         style: TextStyle(
           fontStyle: FontStyle.italic,
           color: bubbleTextColor.withValues(alpha: 0.45),
@@ -1650,9 +1701,9 @@ class _MessageBubble extends StatelessWidget {
           fit: BoxFit.cover,
           lowQuality: true,
           thumbnailWidth: 480,
-          errorWidget: const Padding(
-            padding: EdgeInsets.all(8),
-            child: Text('Gambar tidak tersedia'),
+          errorWidget: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(UiText.t(context, 'Gambar tidak tersedia')),
           ),
         ),
       );
@@ -1672,7 +1723,7 @@ class _MessageBubble extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                '${message['body'] ?? 'File'}',
+                '${message['body'] ?? UiText.t(context, 'File')}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1952,14 +2003,18 @@ class _GroupCallBanner extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Panggilan grup berlangsung',
+                          UiText.t(context, 'Panggilan grup berlangsung'),
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: scheme.onPrimaryContainer,
                           ),
                         ),
                         Text(
-                          '$participants peserta · ketuk untuk gabung',
+                          UiText.t(
+                            context,
+                            '{0} peserta · ketuk untuk gabung',
+                            ['$participants'],
+                          ),
                           style: Theme.of(context)
                               .textTheme
                               .labelSmall
@@ -1969,7 +2024,7 @@ class _GroupCallBanner extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    joined ? 'Kembali' : 'Gabung',
+                    UiText.t(context, joined ? 'Kembali' : 'Gabung'),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: scheme.onPrimaryContainer,

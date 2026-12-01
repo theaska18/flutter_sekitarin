@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_avatar.dart';
@@ -76,7 +77,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       await auth.refresh();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil diperbarui.')),
+        SnackBar(content: Text(UiText.t(context, 'Profil diperbarui.'))),
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
@@ -100,12 +101,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Pilih dari galeri'),
+              title: Text(UiText.t(context, 'Pilih dari galeri')),
               onTap: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Ambil foto'),
+              title: Text(UiText.t(context, 'Ambil foto')),
               onTap: () => Navigator.of(context).pop(ImageSource.camera),
             ),
           ],
@@ -121,6 +122,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (picked == null || !mounted) return;
     setState(() => _avatarBusy = true);
     final auth = context.read<AuthStore>();
+    final uploadFailed = UiText.t(context, 'Upload foto gagal.');
     try {
       final media = await auth.api.uploadFile(
         'media',
@@ -129,7 +131,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
       final mediaData = media['media'];
       if (mediaData is! Map || mediaData['media_id'] is! int) {
-        throw Exception('Upload foto gagal.');
+        throw Exception(uploadFailed);
       }
       final mediaId = mediaData['media_id'] as int;
       await auth.api.patch('accounts/${personal['account_id']}', {
@@ -139,7 +141,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (!mounted) return;
       setState(() => _avatarMediaId = mediaId);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Foto profil diperbarui.')),
+        SnackBar(content: Text(UiText.t(context, 'Foto profil diperbarui.'))),
       );
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -162,7 +164,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final auth = context.watch<AuthStore>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit profil'),
+        title: Text(UiText.t(context, 'Edit profil')),
         actions: [
           TextButton(
             onPressed: _busy ? null : _save,
@@ -172,7 +174,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Simpan'),
+                : Text(UiText.t(context, 'Simpan')),
           ),
         ],
       ),
@@ -218,54 +220,59 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Center(
               child: TextButton(
                 onPressed: _avatarBusy ? null : _pickAvatar,
-                child: const Text('Ganti foto profil'),
+                child: Text(UiText.t(context, 'Ganti foto profil')),
               ),
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Nama tampilan',
-                prefixIcon: Icon(Icons.person_outline),
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Nama tampilan'),
+                prefixIcon: const Icon(Icons.person_outline),
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Nama wajib diisi'
+                  ? UiText.t(context, 'Nama wajib diisi')
                   : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _username,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Username',
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Username'),
                 prefixText: '@',
-                prefixIcon: Icon(Icons.alternate_email),
-                helperText:
-                    'Username dipakai orang lain untuk menambah kontak.',
+                prefixIcon: const Icon(Icons.alternate_email),
+                helperText: UiText.t(
+                    context,
+                    'Username dipakai orang lain untuk menambah kontak.'),
               ),
-              validator: (value) =>
-                  validUsername(value ?? '') ? null : 'Username tidak valid',
+              validator: (value) => validUsername(value ?? '')
+                  ? null
+                  : UiText.t(context, 'Username tidak valid'),
             ),
             const SizedBox(height: 14),
             TextFormField(
               enabled: false,
               initialValue: '${auth.user?['email'] ?? ''}',
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.mail_outline),
-                helperText: 'Email tidak dapat diubah dari aplikasi.',
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Email'),
+                prefixIcon: const Icon(Icons.mail_outline),
+                helperText:
+                    UiText.t(context, 'Email tidak dapat diubah dari aplikasi.'),
               ),
             ),
             const SizedBox(height: 22),
             OutlinedButton.icon(
               onPressed: _changePassword,
               icon: const Icon(Icons.lock_reset),
-              label: const Text('Ganti password'),
+              label: Text(UiText.t(context, 'Ganti password')),
             ),
             const SizedBox(height: 10),
             Text(
-              'Nama tampilan juga diperbarui pada akun personal.',
+              UiText.t(
+                  context,
+                  'Nama tampilan juga diperbarui pada akun personal.'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -307,7 +314,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password berhasil diganti.')),
+        SnackBar(content: Text(UiText.t(context, 'Password berhasil diganti.'))),
       );
       Navigator.of(context).pop();
     } catch (error) {
@@ -328,37 +335,41 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Ganti password',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(UiText.t(context, 'Ganti password'),
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 14),
             TextFormField(
               controller: _current,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password saat ini'),
-              validator: (value) =>
-                  (value == null || value.isEmpty) ? 'Wajib diisi' : null,
+              decoration: InputDecoration(
+                  labelText: UiText.t(context, 'Password saat ini')),
+              validator: (value) => (value == null || value.isEmpty)
+                  ? UiText.t(context, 'Wajib diisi')
+                  : null,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _next,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password baru',
-                helperText: 'Minimal 8 karakter',
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Password baru'),
+                helperText: UiText.t(context, 'Minimal 8 karakter'),
               ),
               validator: (value) => (value == null || value.length < 8)
-                  ? 'Minimal 8 karakter'
+                  ? UiText.t(context, 'Minimal 8 karakter')
                   : null,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _confirm,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Ulangi password baru',
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Ulangi password baru'),
               ),
-              validator: (value) =>
-                  value == _next.text ? null : 'Konfirmasi tidak sama',
+              validator: (value) => value == _next.text
+                  ? null
+                  : UiText.t(context, 'Konfirmasi tidak sama'),
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -369,7 +380,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Simpan password'),
+                  : Text(UiText.t(context, 'Simpan password')),
             ),
           ],
         ),

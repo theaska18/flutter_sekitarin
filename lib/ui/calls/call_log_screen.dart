@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
@@ -142,7 +143,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
       );
       if (!mounted) return;
       if (result == null) {
-        showErrorSnack(context, 'Panggilan tidak dapat dimulai.');
+        showErrorSnack(
+            context, UiText.t(context, 'Panggilan tidak dapat dimulai.'));
         return;
       }
       await Navigator.of(context).push(
@@ -177,9 +179,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Gagal memuat log panggilan'),
+              Text(UiText.t(context, 'Gagal memuat log panggilan')),
               const SizedBox(height: 8),
-              TextButton(onPressed: _load, child: const Text('Coba lagi')),
+              TextButton(
+                onPressed: _load,
+                child: Text(UiText.t(context, 'Coba lagi')),
+              ),
             ],
           ),
         ),
@@ -197,7 +202,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
               Icon(Icons.phone_in_talk_outlined,
                   size: 48, color: scheme.outline),
               const SizedBox(height: 12),
-              const Center(child: Text('Belum ada log panggilan')),
+              Center(child: Text(UiText.t(context, 'Belum ada log panggilan'))),
             ],
           ),
         ),
@@ -241,7 +246,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        '${peer['display_name'] ?? 'Panggilan'}',
+                        '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -253,7 +258,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                   ],
                 ),
                 subtitle: Text(
-                  _describe(item),
+                  _describe(context, item),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -270,7 +275,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                               ? Icons.videocam_outlined
                               : Icons.call_outlined,
                         ),
-                        tooltip: 'Hubungi lagi',
+                        tooltip: UiText.t(context, 'Hubungi lagi'),
                       ),
                 onTap: () => _callBack(item),
               );
@@ -281,44 +286,58 @@ class _CallLogScreenState extends State<CallLogScreen> {
     );
   }
 
-  String _describe(Map<String, dynamic> item) {
+  String _describe(BuildContext context, Map<String, dynamic> item) {
     final status = '${item['status'] ?? ''}';
     final count = item['_group_count'] as int? ?? 1;
-    final kind = item['kind'] == 'video' ? 'Video' : 'Suara';
+    final kind = item['kind'] == 'video'
+        ? UiText.t(context, 'Video')
+        : UiText.t(context, 'Suara');
     String label;
     switch (status) {
       case 'missed':
-        label = 'Tidak dijawab';
+        label = UiText.t(context, 'Tidak dijawab');
         break;
       case 'declined':
-        label = 'Ditolak';
+        label = UiText.t(context, 'Ditolak');
         break;
       case 'canceled':
-        label = 'Dibatalkan';
+        label = UiText.t(context, 'Dibatalkan');
         break;
       case 'ringing':
-        label = 'Berdering';
+        label = UiText.t(context, 'Berdering');
         break;
       case 'answered':
-        label = 'Berlangsung';
+        label = UiText.t(context, 'Berlangsung');
         break;
       default:
         final seconds = item['duration_seconds'] as int? ?? 0;
-        label = seconds > 0 ? _duration(seconds) : 'Selesai';
+        label = seconds > 0
+            ? _duration(context, seconds)
+            : UiText.t(context, 'Selesai');
     }
-    final prefix = item['direction'] == 'outgoing' ? 'Keluar' : 'Masuk';
+    final prefix = item['direction'] == 'outgoing'
+        ? UiText.t(context, 'Keluar')
+        : UiText.t(context, 'Masuk');
     final when = timeAgo(item['created_at']);
     if (count > 1) {
-      final noun = status == 'canceled' ? 'Dibatalkan' : 'Tidak terjawab';
+      final noun = status == 'canceled'
+          ? UiText.t(context, 'Dibatalkan')
+          : UiText.t(context, 'Tidak terjawab');
       return '$prefix · $kind · $noun $count× · $when';
     }
     return '$prefix · $kind · $label · $when';
   }
 
-  String _duration(int seconds) {
+  String _duration(BuildContext context, int seconds) {
     final minutes = seconds ~/ 60;
     final rest = seconds % 60;
-    if (minutes <= 0) return '${rest} dtk';
-    return '$minutes mnt ${rest.toString().padLeft(2, '0')} dtk';
+    if (minutes <= 0) {
+      return UiText.t(context, '{0} dtk', ['$rest']);
+    }
+    return UiText.t(
+      context,
+      '{0} mnt {1} dtk',
+      ['$minutes', rest.toString().padLeft(2, '0')],
+    );
   }
 }

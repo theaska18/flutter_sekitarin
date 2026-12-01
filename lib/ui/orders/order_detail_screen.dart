@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
@@ -95,19 +96,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Batalkan order?'),
+        title: Text(UiText.t(context, 'Batalkan order?')),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(labelText: 'Alasan (opsional)'),
+          decoration: InputDecoration(
+              labelText: UiText.t(context, 'Alasan (opsional)')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Tidak'),
+            child: Text(UiText.t(context, 'Tidak')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Batalkan'),
+            child: Text(UiText.t(context, 'Batalkan')),
           ),
         ],
       ),
@@ -156,8 +158,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
     if (order == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Order')),
-        body: const Center(child: Text('Order tidak ditemukan')),
+        appBar: AppBar(title: Text(UiText.t(context, 'Order'))),
+        body: Center(child: Text(UiText.t(context, 'Order tidak ditemukan'))),
       );
     }
     final provider = order['provider'] is Map
@@ -168,12 +170,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final paymentStatus = '${order['payment_status'] ?? 'unpaid'}';
     return Scaffold(
       appBar: AppBar(
-        title: Text('${order['code'] ?? 'Order'}'),
+        title: Text('${order['code'] ?? UiText.t(context, 'Order')}'),
         actions: [
           IconButton(
             onPressed: _chat,
             icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: 'Chat',
+            tooltip: UiText.t(context, 'Chat'),
           ),
         ],
       ),
@@ -257,28 +259,36 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Pembayaran',
-                          style: TextStyle(fontWeight: FontWeight.w600)),
+                      Text(UiText.t(context, 'Pembayaran'),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text(
-                        '${order['payment_method'] == 'cash' ? 'Tunai' : 'Transfer'} • $paymentStatus',
+                        '${order['payment_method'] == 'cash' ? UiText.t(context, 'Tunai') : UiText.t(context, 'Transfer')} • $paymentStatus',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
                   if ('${order['notes'] ?? ''}'.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Text('Catatan: ${order['notes']}'),
+                    Text(UiText.t(
+                      context,
+                      'Catatan: {0}',
+                      ['${order['notes']}'],
+                    )),
                   ],
                   if (order['delivery'] is Map) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Antar: ${(order['delivery'] as Map)['address'] ?? '${(order['delivery'] as Map)['lat']}, ${(order['delivery'] as Map)['lng']}'}',
+                      UiText.t(context, 'Antar: {0}', [
+                        '${(order['delivery'] as Map)['address'] ?? '${(order['delivery'] as Map)['lat']}, ${(order['delivery'] as Map)['lng']}'}'
+                      ]),
                     ),
                   ],
                   if (order['dropoff'] is Map) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Tujuan: ${(order['dropoff'] as Map)['address'] ?? '${(order['dropoff'] as Map)['lat']}, ${(order['dropoff'] as Map)['lng']}'}',
+                      UiText.t(context, 'Tujuan: {0}', [
+                        '${(order['dropoff'] as Map)['address'] ?? '${(order['dropoff'] as Map)['lat']}, ${(order['dropoff'] as Map)['lng']}'}'
+                      ]),
                     ),
                   ],
                 ],
@@ -287,7 +297,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
           if (events.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text('Riwayat status',
+            Text(UiText.t(context, 'Riwayat status'),
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -326,24 +336,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (_status == 'pending') {
         widgets.add(FilledButton(
           onPressed: _busy ? null : () => _action('accept'),
-          child: const Text('Terima order'),
+          child: Text(UiText.t(context, 'Terima order')),
         ));
       } else if (_status == 'accepted') {
         widgets.add(FilledButton(
           onPressed: _busy ? null : () => _action('progress'),
-          child: const Text('Mulai proses'),
+          child: Text(UiText.t(context, 'Mulai proses')),
         ));
       } else if (_status == 'in_progress' && _order?['type'] == 'food') {
         widgets.add(FilledButton(
           onPressed: _busy ? null : () => _action('deliver'),
-          child: const Text('Mulai antar'),
+          child: Text(UiText.t(context, 'Mulai antar')),
         ));
       }
       if (['accepted', 'in_progress', 'delivering'].contains(_status)) {
         widgets.add(const SizedBox(height: 8));
         widgets.add(OutlinedButton(
           onPressed: _busy ? null : () => _action('complete'),
-          child: const Text('Selesaikan order'),
+          child: Text(UiText.t(context, 'Selesaikan order')),
         ));
       }
       if (_status == 'completed' && _order?['payment_status'] != 'paid') {
@@ -351,7 +361,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         widgets.add(OutlinedButton(
           onPressed:
               _busy ? null : () => _action('payment', {'status': 'paid'}),
-          child: const Text('Tandai sudah dibayar'),
+          child: Text(UiText.t(context, 'Tandai sudah dibayar')),
         ));
       }
     }
@@ -360,7 +370,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       widgets.add(const SizedBox(height: 8));
       widgets.add(TextButton(
         onPressed: _busy ? null : _cancel,
-        child: Text('Batalkan order',
+        child: Text(UiText.t(context, 'Batalkan order'),
             style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ));
     }

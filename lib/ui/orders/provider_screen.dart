@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/business_types.dart';
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
@@ -99,6 +101,15 @@ class _ProviderScreenState extends State<ProviderScreen> {
     final account = _account;
     final type = account?['type_code'] as String?;
     final orderType = orderTypeForAccount(type);
+    final weekdays = [
+      UiText.t(context, 'Min'),
+      UiText.t(context, 'Sen'),
+      UiText.t(context, 'Sel'),
+      UiText.t(context, 'Rab'),
+      UiText.t(context, 'Kam'),
+      UiText.t(context, 'Jum'),
+      UiText.t(context, 'Sab'),
+    ];
     final orderServices = _services
         .where((service) =>
             service['kind'] == (orderType == 'food' ? 'product' : orderType))
@@ -107,7 +118,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
       appBar: AppBar(
         title: Text(account?['display_name'] as String? ??
             widget.initialName ??
-            'Akun'),
+            UiText.t(context, 'Akun')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -115,7 +126,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (account == null)
-                  const Center(child: Text('Akun tidak ditemukan'))
+                  Center(child: Text(UiText.t(context, 'Akun tidak ditemukan')))
                 else ...[
                   Card(
                     child: Padding(
@@ -137,7 +148,9 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                   fontSize: 22, fontWeight: FontWeight.w800)),
                           Text('@${account['handle'] ?? ''}'),
                           const SizedBox(height: 4),
-                          Text('${account['type_label'] ?? ''}',
+                          Text(
+                              businessTypeName(context, type,
+                                  '${account['type_label'] ?? ''}'),
                               style: Theme.of(context).textTheme.bodySmall),
                           if ('${account['bio'] ?? ''}'.isNotEmpty) ...[
                             const SizedBox(height: 10),
@@ -173,15 +186,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                     Chip(
                                       visualDensity: VisualDensity.compact,
                                       label: Text(
-                                        '${[
-                                          'Min',
-                                          'Sen',
-                                          'Sel',
-                                          'Rab',
-                                          'Kam',
-                                          'Jum',
-                                          'Sab'
-                                        ][hour['weekday'] as int? ?? 0]} '
+                                        '${weekdays[hour['weekday'] as int? ?? 0]} '
                                         '${hour['open_time']}-${hour['close_time']}',
                                         style: const TextStyle(fontSize: 10),
                                       ),
@@ -194,17 +199,18 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text('Layanan',
+                  Text(UiText.t(context, 'Layanan'),
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   if (_services.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
-                        padding: EdgeInsets.all(18),
-                        child: Text('Akun ini belum menambahkan layanan.'),
+                        padding: const EdgeInsets.all(18),
+                        child: Text(UiText.t(
+                            context, 'Akun ini belum menambahkan layanan.')),
                       ),
                     )
                   else
@@ -240,7 +246,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         child: OutlinedButton.icon(
                           onPressed: _chat,
                           icon: const Icon(Icons.chat_bubble_outline),
-                          label: const Text('Chat'),
+                          label: Text(UiText.t(context, 'Chat')),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -248,7 +254,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         child: FilledButton.icon(
                           onPressed: orderServices.isEmpty ? null : _order,
                           icon: const Icon(Icons.shopping_bag_outlined),
-                          label: const Text('Pesan'),
+                          label: Text(UiText.t(context, 'Pesan')),
                         ),
                       ),
                     ],

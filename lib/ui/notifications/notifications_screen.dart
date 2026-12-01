@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
+import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
 
@@ -86,11 +87,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifikasi'),
+        title: Text(UiText.t(context, 'Notifikasi')),
         actions: [
           TextButton(
             onPressed: _items.isEmpty ? null : _markAll,
-            child: const Text('Baca semua'),
+            child: Text(UiText.t(context, 'Baca semua')),
           ),
         ],
       ),
@@ -100,9 +101,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               onRefresh: _load,
               child: _items.isEmpty
                   ? ListView(
-                      children: const [
-                        SizedBox(height: 120),
-                        Center(child: Text('Belum ada notifikasi')),
+                      children: [
+                        const SizedBox(height: 120),
+                        Center(
+                          child:
+                              Text(UiText.t(context, 'Belum ada notifikasi')),
+                        ),
                       ],
                     )
                   : ListView.separated(
