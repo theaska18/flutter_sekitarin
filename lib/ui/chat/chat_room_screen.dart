@@ -218,16 +218,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     // Paint cached messages immediately on the first frame (also across app
     // restarts) instead of waiting for the API + spinner.
     ChatCache.hydrate(_conversationId);
-    if (ChatCache.has(_conversationId)) {
-      _messages.addAll(ChatCache.messages(_conversationId));
+    final cached = ChatCache.messages(_conversationId);
+    if (ChatCache.has(_conversationId) && cached.isNotEmpty) {
+      _messages.addAll(cached);
       _lastId = ChatCache.lastId(_conversationId);
       _loading = false;
       // Optimistically allow loading older pages; a short page disables it.
       _hasMore = true;
       _scrollToBottom();
-      if (_messages.isNotEmpty) _markRead(_messages.last);
+      _markRead(_messages.last);
       _pollNew();
     } else {
+      // No usable cache (first open, or every cached message was deleted):
+      // always fetch from the server so the room and polling are alive.
       _load();
     }
     if (widget.conversation['type'] == 'group') {
@@ -410,7 +413,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _pollNew() async {
-    if (_lastId <= 0) return;
+    // Nothing cached/newest id unknown: do a full load instead of stopping.
+    if (_lastId <= 0) {
+      if (!_loading) _load();
+      return;
+    }
     try {
       final data = await context.read<AuthStore>().api.get(
         'conversations/$_conversationId/messages',

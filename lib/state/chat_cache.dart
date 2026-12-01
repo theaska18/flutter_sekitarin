@@ -107,6 +107,12 @@ class ChatCache {
     final list = _messages[conversationId];
     if (list == null) return;
     list.removeWhere((item) => item['message_id'] == messageId);
+    // Recompute the newest cached id: leaving the deleted id behind made the
+    // chat room load/poll from a message that no longer exists for this user.
+    _lastIds[conversationId] = list.fold<int>(
+      0,
+      (value, item) => math.max(value, (item['message_id'] as int?) ?? 0),
+    );
     _persist(conversationId);
   }
 
