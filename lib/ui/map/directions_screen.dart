@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import '../../services/pip_service.dart';
+import '../../services/proximity_service.dart';
 import '../../services/location_service.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
@@ -66,6 +67,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     super.initState();
     _navigating = DirectionService.instance.navigating;
     DirectionService.instance.directionsOpen = true;
+    // Keep the display awake while the route screen is open, even before the
+    // user presses "Mulai".
+    ProximityService.setScreenOn(true);
     PipService.ensureListening();
     PipService.inPip.addListener(_onPipChanged);
     _pip = PipService.inPip.value;
@@ -86,6 +90,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   @override
   void dispose() {
     DirectionService.instance.directionsOpen = false;
+    ProximityService.setScreenOn(false);
     PipService.inPip.removeListener(_onPipChanged);
     _poll?.cancel();
     if (!DirectionService.instance.navigating) {

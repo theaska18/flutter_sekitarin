@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.159+175 | Directions screen keeps the display awake (`FLAG_KEEP_SCREEN_ON`) while the route page is open, even before/after pressing Mulai; released on dispose. |
 | 2026-12-01 | 0.12.158+174 | Directions PiP is **portrait 3:4 (larger)** and reopens the directions page when the app is backgrounded with an active route, so leaving the page then pressing Home still shows the route map in the mini window. |
 | 2026-12-01 | 0.12.157+173 | Directions PiP is **16:9 (wider)** and shows only the map with the route; the directions top card, instruction card, start button and recenter FAB are hidden while in picture-in-picture. |
 | 2026-12-01 | 0.12.156+172 | Directions screen: the **X close button is removed** (stop lives in the instruction card and asks “Hentikan rute aktif?”), and starting navigation enables **Android picture-in-picture** so leaving the app keeps the route in a mini window. |
