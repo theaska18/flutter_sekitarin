@@ -209,13 +209,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   /// soft white halo so it stays readable on any tile.
   Widget _placeMarkerIcon(Map<String, dynamic> place, double scale) {
     final type = place['type_code'] as String?;
-    // Small blue glyph (half the previous size); grey when the business is
-    // inactive.
-    final color =
-        place['is_active'] == false ? Colors.blueGrey : const Color(0xFF2563EB);
+    // Blue glyph for other businesses; grey when it is your own account or the
+    // business is inactive.
+    final isOwn = place['is_own'] == true;
+    final color = (isOwn || place['is_active'] == false)
+        ? const Color(0xFF6B7280)
+        : const Color(0xFF2563EB);
     return Icon(
       typeIcon(type),
-      size: (17 * scale).clamp(10, 17),
+      size: (20.4 * scale).clamp(12, 20.4),
       color: color,
       shadows: const [
         Shadow(color: Colors.white, blurRadius: 3),
@@ -228,7 +230,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Marker _placeMarker(Map<String, dynamic> place) {
     final scale = _markerScale;
     final showLabel = _zoom >= 15.5;
-    final iconSize = (17 * scale).clamp(10, 17).toDouble();
+    final iconSize = (20.4 * scale).clamp(12, 20.4).toDouble();
     final name = '${place['display_name'] ?? ''}'.trim();
     final labelWidth = (110 * scale).clamp(64, 110).toDouble();
     // Labels go on the side with room: markers on the left half keep the name
@@ -240,7 +242,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final iconCenter = hasLabel
         ? (labelRight ? iconSize / 2 : width - iconSize / 2)
         : width / 2;
-    final alignX = (iconCenter - width / 2) / (width / 2);
+    // flutter_map places the point at 0.5*W*(1 - alignment.x) inside the
+    // marker, so this keeps the icon centre exactly on the coordinate.
+    final alignX = 1 - 2 * iconCenter / width;
     final label = Text(
       name,
       maxLines: 1,
@@ -285,7 +289,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     top: -2,
                     child: _markerBadge(
                       Icons.star,
-                      const Color(0xFFF59E0B),
+                      const Color(0xFF6B7280),
                       scale,
                     ),
                   )
