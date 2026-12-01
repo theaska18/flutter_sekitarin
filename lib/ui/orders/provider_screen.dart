@@ -32,6 +32,10 @@ class _ProviderScreenState extends State<ProviderScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _services = [];
   List<Map<String, dynamic>> _posts = [];
+  List<Map<String, dynamic>> _reviews = [];
+  Map<String, dynamic>? _reviewSummary;
+  Map<String, dynamic>? _myReview;
+  bool _canReview = false;
   bool _loading = true;
 
   @override
@@ -47,10 +51,12 @@ class _ProviderScreenState extends State<ProviderScreen> {
         api.get('accounts/${widget.accountId}'),
         api.get('accounts/${widget.accountId}/services'),
         api.get('accounts/${widget.accountId}/posts'),
+        api.get('accounts/${widget.accountId}/reviews'),
       ]);
       final accountData = results[0];
       final serviceData = results[1];
       final postData = results[2];
+      final reviewData = results[3];
       if (!mounted) return;
       setState(() {
         _account = accountData is Map && accountData['account'] is Map
@@ -68,6 +74,19 @@ class _ProviderScreenState extends State<ProviderScreen> {
                 .map((item) => Map<String, dynamic>.from(item))
                 .toList()
             : [];
+        _reviews = reviewData is Map && reviewData['data'] is List
+            ? (reviewData['data'] as List)
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
+            : [];
+        _reviewSummary = reviewData is Map && reviewData['summary'] is Map
+            ? Map<String, dynamic>.from(reviewData['summary'] as Map)
+            : null;
+        _myReview = reviewData is Map && reviewData['mine'] is Map
+            ? Map<String, dynamic>.from(reviewData['mine'] as Map)
+            : null;
+        _canReview = reviewData is Map && reviewData['can_review'] == true;
       });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -108,6 +127,92 @@ class _ProviderScreenState extends State<ProviderScreen> {
       ),
     );
     if (created == true && mounted) Navigator.of(context).pop(true);
+  }
+
+  Future<void> _review() async {
+    var rating = (_myReview?['rating'] as num?)?.toInt() ?? 5;
+    final body = TextEditingController(text: '${_myReview?['body'] ?? ''}');
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(
+            dialogContext,
+            _myReview == null ? 'Beri ulasan' : 'Ubah ulasan',
+          )),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var star = 1; star <= 5; star++)
+                    IconButton(
+                      onPressed: () => setDialogState(() => rating = star),
+                      icon: Icon(
+                        star <= rating ? Icons.star : Icons.star_border,
+                        color: const Color(0xFFF59E0B),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: body,
+                maxLength: 500,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: UiText.t(dialogContext, 'Ulasan (opsional)'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim ulasan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (submitted != true || !mounted) {
+      body.dispose();
+      return;
+    }
+    try {
+      await context.read<AuthStore>().api.post(
+        'accounts/${widget.accountId}/reviews',
+        {'rating': rating, 'body': body.text.trim()},
+      );
+      body.dispose();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Ulasan terkirim.'))),
+        );
+        await _load();
+      }
+    } catch (error) {
+      body.dispose();
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Widget _stars(double rating, {double size = 14}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++)
+          Icon(
+            i <= rating.round() ? Icons.star : Icons.star_border,
+            size: size,
+            color: const Color(0xFFF59E0B),
+          ),
+      ],
+    );
   }
 
   @override
@@ -373,6 +478,67 @@ class _ProviderScreenState extends State<ProviderScreen> {
                       },
                     ),
                   ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Text(UiText.t(context, 'Ulasan'),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      const Spacer(),
+                      if (_canReview)
+                        TextButton(
+                          onPressed: _review,
+                          child: Text(UiText.t(
+                            context,
+                            _myReview == null ? 'Beri ulasan' : 'Ubah ulasan',
+                          )),
+                        ),
+                    ],
+                  ),
+                  if (_reviewSummary != null &&
+                      (_reviewSummary!['count'] as num? ?? 0) > 0)
+                    Row(
+                      children: [
+                        _stars((_reviewSummary!['average'] as num? ?? 0)
+                            .toDouble()),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${_reviewSummary!['average']} · '
+                          '${_reviewSummary!['count']}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  if (_reviews.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(UiText.t(context, 'Belum ada ulasan')),
+                    )
+                  else
+                    for (final review in _reviews.take(5))
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${review['display_name'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            _stars(
+                              (review['rating'] as num? ?? 0).toDouble(),
+                              size: 12,
+                            ),
+                          ],
+                        ),
+                        subtitle: review['body'] == null
+                            ? null
+                            : Text('${review['body']}'),
+                      ),
                 ],
               ],
             ),

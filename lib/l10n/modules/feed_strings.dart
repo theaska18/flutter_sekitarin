@@ -885,4 +885,22 @@ const Map<String, Map<String, String>> feedStrings = {
     'nl': 'Melding verzonden.',
     'fil': 'Naipadala ang ulat.'
   },
+  'Disimpan': {
+    'id': 'Disimpan',
+    'en': 'Saved',
+    'ms': 'Disimpan',
+    'th': 'บันทึกแล้ว',
+    'es': 'Guardado',
+    'zh': '已保存',
+    'ar': 'محفوظ',
+    'ja': '保存済み',
+    'ko': '저장됨',
+    'hi': 'सहेजा गया',
+    'vi': 'Đã lưu',
+    'de': 'Gespeichert',
+    'fr': 'Enregistré',
+    'pt': 'Salvo',
+    'nl': 'Opgeslagen',
+    'fil': 'Nai-save',
+  },
 };

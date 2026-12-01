@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.151+167 | Business **reviews & ratings** (1–5 stars + optional text, average and list in the provider profile), and **save post** (bookmark stored per device in `saved_posts`). |
 | 2026-12-01 | 0.12.150+166 | Promo posts (toggle + text, “Promo” badge), **share** and **report** on post detail, **feed skeleton**, **first-run onboarding**, and a **business gallery** built from the account’s posts. |
 | 2026-12-01 | 0.12.149+165 | Call log polish: compact relative time (`2 mnt`, `4 j`, `6 h`) and a **missed-call badge** on the Call Log nav item (cleared when the tab is opened, stored in `calls_seen_at`). |
 | 2026-12-01 | 0.12.148+164 | Call log: **date separators** (Hari ini/Kemarin/tanggal), and each row’s menu offers **voice call, video call, Chat, and Delete** in addition to tap-to-call. |

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../config.dart';
@@ -32,6 +33,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   List<Map<String, dynamic>> _comments = [];
   bool _loading = true;
   bool _sending = false;
+  bool _saved = false;
   final GlobalKey _focusKey = GlobalKey();
 
   @override
@@ -39,12 +41,32 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     super.initState();
     _post = widget.initial;
     _load();
+    _loadSaved();
   }
 
   @override
   void dispose() {
     _comment.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _saved = (prefs.getStringList('saved_posts') ?? const [])
+        .contains('${widget.postId}'));
+  }
+
+  Future<void> _toggleSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = {...(prefs.getStringList('saved_posts') ?? const <String>[])};
+    if (_saved) {
+      saved.remove('${widget.postId}');
+    } else {
+      saved.add('${widget.postId}');
+    }
+    await prefs.setStringList('saved_posts', saved.toList());
+    if (mounted) setState(() => _saved = !_saved);
   }
 
   Future<void> _load() async {
@@ -310,6 +332,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       appBar: AppBar(
         title: Text(UiText.t(context, 'Post')),
         actions: [
+          IconButton(
+            onPressed: _toggleSaved,
+            icon: Icon(_saved ? Icons.bookmark : Icons.bookmark_border),
+            tooltip: UiText.t(context, _saved ? 'Disimpan' : 'Simpan'),
+          ),
           IconButton(
             onPressed: () => _sharePost(post, account),
             icon: const Icon(Icons.share_outlined),
