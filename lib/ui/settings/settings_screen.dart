@@ -17,6 +17,7 @@ import '../profile/business_location_screen.dart';
 import '../profile/create_account_screen.dart';
 import '../../l10n/business_types.dart';
 import '../profile/identity_verification_screen.dart';
+import '../feed/saved_posts_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
@@ -598,6 +599,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const OrdersScreen(),
+                  ),
+                ),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.bookmark_border, size: 20),
+                title: Text(
+                  UiText.t(context, 'Post disimpan'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SavedPostsScreen(),
                   ),
                 ),
               ),

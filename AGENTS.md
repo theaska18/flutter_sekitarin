@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.152+168 | **Saved posts page** (Settings → Post disimpan) listing locally bookmarked posts with pull-to-refresh; tablet audit verified the rail + list layout at 800 dp logical width. |
 | 2026-12-01 | 0.12.151+167 | Business **reviews & ratings** (1–5 stars + optional text, average and list in the provider profile), and **save post** (bookmark stored per device in `saved_posts`). |
 | 2026-12-01 | 0.12.150+166 | Promo posts (toggle + text, “Promo” badge), **share** and **report** on post detail, **feed skeleton**, **first-run onboarding**, and a **business gallery** built from the account’s posts. |
 | 2026-12-01 | 0.12.149+165 | Call log polish: compact relative time (`2 mnt`, `4 j`, `6 h`) and a **missed-call badge** on the Call Log nav item (cleared when the tab is opened, stored in `calls_seen_at`). |
