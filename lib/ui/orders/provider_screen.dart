@@ -198,6 +198,26 @@ class _ProviderScreenState extends State<ProviderScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _chat,
+                          icon: const Icon(Icons.chat_bubble_outline),
+                          label: Text(UiText.t(context, 'Chat')),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: orderServices.isEmpty ? null : _order,
+                          icon: const Icon(Icons.shopping_bag_outlined),
+                          label: Text(UiText.t(context, 'Pesan')),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 18),
                   Text(UiText.t(context, 'Layanan'),
                       style: Theme.of(context)
@@ -239,26 +259,6 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         ],
                       ),
                     ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _chat,
-                          icon: const Icon(Icons.chat_bubble_outline),
-                          label: Text(UiText.t(context, 'Chat')),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: orderServices.isEmpty ? null : _order,
-                          icon: const Icon(Icons.shopping_bag_outlined),
-                          label: Text(UiText.t(context, 'Pesan')),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ],
             ),

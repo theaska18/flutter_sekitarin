@@ -27,7 +27,10 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   final _mapController = MapController();
+  final _searchController = TextEditingController();
   final List<Map<String, dynamic>> _places = [];
+  String _query = '';
+  String? _typeFilter;
   static const double _minDataZoom = 14.5;
   LatLng _center = const LatLng(-6.9147, 107.6098);
   LatLng? _userLocation;
@@ -94,6 +97,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _searchController.dispose();
     DirectionService.instance.removeListener(_onDirectionChanged);
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
@@ -179,17 +183,115 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       setState(() {
         _places
           ..clear()
-          ..addAll(data is Map && data['data'] is List
-              ? (data['data'] as List)
-                  .whereType<Map>()
-                  .map((item) => Map<String, dynamic>.from(item))
-              : const <Map<String, dynamic>>[]);
+          ..addAll(
+            data is Map && data['data'] is List
+                ? (data['data'] as List).whereType<Map>().map(
+                      (item) => Map<String, dynamic>.from(item),
+                    )
+                : const <Map<String, dynamic>>[],
+          );
       });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  List<Map<String, dynamic>> get _filteredPlaces {
+    final query = _query.trim().toLowerCase();
+    return _places.where((place) {
+      if (_typeFilter != null && place['type_code'] != _typeFilter) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      final haystack = '${place['display_name'] ?? ''} '
+              '${place['handle'] ?? ''} '
+              '${place['bio'] ?? ''} '
+              '${place['type_code'] ?? ''}'
+          .toLowerCase();
+      return haystack.contains(query);
+    }).toList()
+      ..sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
+  }
+
+  Future<void> _showPlaceList() async {
+    final places = _filteredPlaces;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  UiText.t(sheetContext, 'Daftar usaha'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: places.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          UiText.t(sheetContext, 'Tidak ada usaha yang cocok.'),
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: places.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, index) {
+                          final place = places[index];
+                          final type = place['type_code'] as String?;
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor:
+                                  typeColor(type).withValues(alpha: 0.15),
+                              child: Icon(
+                                typeIcon(type),
+                                color: typeColor(type),
+                              ),
+                            ),
+                            title: Text(
+                              '${place['display_name'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')}'
+                              ' • ${_distanceLabel(_distanceTo(place))}',
+                            ),
+                            trailing: place['verified'] == true
+                                ? const Icon(
+                                    Icons.verified,
+                                    size: 16,
+                                    color: Color(0xFF16A34A),
+                                  )
+                                : null,
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              _openPlace(place);
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   int _distanceTo(Map<String, dynamic> place) {
@@ -284,9 +386,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ],
             Stack(
               clipBehavior: Clip.none,
-              children: [
-                _placeMarkerIcon(place, scale),
-              ],
+              children: [_placeMarkerIcon(place, scale)],
             ),
             if (hasLabel && labelRight) ...[
               const SizedBox(width: 4),
@@ -327,9 +427,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${place['display_name'] ?? ''}',
-                            style: const TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.w700)),
+                        Text(
+                          '${place['display_name'] ?? ''}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         Row(
                           children: [
                             Flexible(
@@ -343,7 +447,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 7, vertical: 2),
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF59E0B),
                                   borderRadius: BorderRadius.circular(8),
@@ -362,7 +468,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 7, vertical: 2),
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF16A34A),
                                   borderRadius: BorderRadius.circular(8),
@@ -381,7 +489,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 7, vertical: 2),
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.blueGrey,
                                   borderRadius: BorderRadius.circular(8),
@@ -424,9 +534,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     child: FilledButton.icon(
                       onPressed: () => Navigator.of(sheetContext).pop('view'),
                       icon: const Icon(Icons.storefront_outlined),
-                      label: Text(place['is_own'] == true
-                          ? UiText.t(sheetContext, 'Lihat akun')
-                          : UiText.t(sheetContext, 'Lihat & pesan')),
+                      label: Text(
+                        place['is_own'] == true
+                            ? UiText.t(sheetContext, 'Lihat akun')
+                            : UiText.t(sheetContext, 'Lihat & pesan'),
+                      ),
                     ),
                   ),
                 ],
@@ -487,7 +599,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final lng = place['lng'];
     if (lat is! num || lng is! num) {
       showErrorSnack(
-          context, UiText.t(context, 'Lokasi akun ini belum tersedia.'));
+        context,
+        UiText.t(context, 'Lokasi akun ini belum tersedia.'),
+      );
       return;
     }
     final target = DirectionTarget(
@@ -526,9 +640,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     DirectionService.instance.start(target);
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DirectionsScreen(target: target),
-      ),
+      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
     if (mounted) setState(() {});
   }
@@ -537,11 +649,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final target = DirectionService.instance.active;
     if (target == null) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DirectionsScreen(target: target),
-      ),
+      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
     if (mounted) setState(() {});
+  }
+
+  Widget _typeChip(BuildContext context, String? type, String label) {
+    final selected = _typeFilter == type;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: FilterChip(
+        selected: selected,
+        label: Text(label, style: const TextStyle(fontSize: 11)),
+        onSelected: (_) => setState(() => _typeFilter = selected ? null : type),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
   }
 
   @override
@@ -589,7 +713,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                for (final place in _places) _placeMarker(place),
+                for (final place in _filteredPlaces) _placeMarker(place),
               ],
             ),
           ],
@@ -634,14 +758,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   'Mode freeze. Aktifkan “Bagikan lokasi” di Setelan untuk melihat akun realtime.',
                                 )
                               : _hasLocation
-                                  ? UiText.t(
-                                      context,
-                                      '{0} akun · {1} m',
-                                      [
-                                        '${_places.length}',
-                                        '${_radius.round()}'
-                                      ],
-                                    )
+                                  ? UiText.t(context, '{0} akun · {1} m', [
+                                      '${_filteredPlaces.length}',
+                                      '${_radius.round()}',
+                                    ])
                                   : UiText.t(
                                       context,
                                       'Aktifkan GPS untuk melihat sekitar',
@@ -655,17 +775,28 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
+                  InkResponse(
+                    onTap: _showPlaceList,
+                    radius: 20,
+                    child: Tooltip(
+                      message: UiText.t(context, 'Daftar usaha'),
+                      child: Icon(
+                        Icons.list_alt,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   if (DirectionService.instance.hasActive) ...[
                     const SizedBox(width: 6),
                     InkResponse(
                       onTap: _openActiveDirection,
                       radius: 20,
                       child: Tooltip(
-                        message: UiText.t(
-                          context,
-                          'Rute aktif ke {0}',
-                          [DirectionService.instance.active!.name],
-                        ),
+                        message: UiText.t(context, 'Rute aktif ke {0}', [
+                          DirectionService.instance.active!.name,
+                        ]),
                         child: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
@@ -687,6 +818,65 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 ],
               ),
             ),
+          ),
+        ),
+        Positioned(
+          left: 12,
+          right: 12,
+          top: 76,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Material(
+                elevation: 2,
+                borderRadius: BorderRadius.circular(14),
+                child: TextField(
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: UiText.t(context, 'Cari usaha atau tempat'),
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: UiText.t(context, 'Bersihkan'),
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: Theme.of(context).colorScheme.surface,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 34,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _typeChip(context, null, UiText.t(context, 'Semua')),
+                    for (final type in {
+                      for (final place in _places)
+                        if (place['type_code'] != null) '${place['type_code']}',
+                    })
+                      _typeChip(
+                        context,
+                        type,
+                        businessTypeName(context, type, type),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         Positioned(

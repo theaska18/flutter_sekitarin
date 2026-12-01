@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.142+158 | UI improvements: map **search**, **business-type filter chips**, **list of nearby businesses**, and a filterable feed (Semua/Sekitar/Kontak); provider profile shows **Chat/Pesan actions at the top**; verification screen adds a **1-2-3 step guide**. |
 | 2026-12-01 | 0.12.141+157 | Identity verification is the **first item in Settings**; once verified, the personal account name is locked in the app and enforced by the API (`PATCH /me` and personal account `PATCH` return `identity_locked` 403). The public CMS landing page is redesigned for **Sekitarin** (hero, features, advantages, download CTA using the app icon and latest APK version). |
 | 2026-12-01 | 0.12.140+156 | Video calls keep the screen awake (`FLAG_KEEP_SCREEN_ON` while the call screen is open); voice calls only use the proximity sensor on the earpiece, and switch to keeping the screen on when speakerphone is active. |
 | 2026-12-01 | 0.12.139+155 | Business type badges are **always blue** (`0xFF2563EB`) by default and **green** (`0xFF16A34A`) when the owner is verified — no per-type colours anywhere (chat list/room, contacts, calls/call log, feed, profile, settings, orders, map sheet). Backend call payloads now include `verified`. |

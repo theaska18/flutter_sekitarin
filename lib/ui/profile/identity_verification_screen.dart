@@ -348,6 +348,34 @@ class _IdentityVerificationScreenState
                       ),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    if (!verified) ...[
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _StepTile(
+                              number: '1',
+                              label: UiText.t(context, 'Foto e-KTP'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _StepTile(
+                              number: '2',
+                              label: UiText.t(context, 'Selfie memegang e-KTP'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _StepTile(
+                              number: '3',
+                              label: UiText.t(context, 'Menunggu peninjauan'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (!verified && canSubmit) ...[
                       const SizedBox(height: 20),
                       TextField(
@@ -486,6 +514,51 @@ class _IdentityVerificationScreenState
                       ),
                   ],
                 ),
+    );
+  }
+}
+
+class _StepTile extends StatelessWidget {
+  const _StepTile({required this.number, required this.label});
+
+  final String number;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Color(0xFF16A34A),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              number,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 10, height: 1.25),
+          ),
+        ],
+      ),
     );
   }
 }

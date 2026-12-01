@@ -25,6 +25,7 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen> {
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
+  String _scopeFilter = 'all';
 
   @override
   void initState() {
@@ -274,9 +275,48 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
+  List<Map<String, dynamic>> get _visiblePosts {
+    if (_scopeFilter == 'all') return _posts;
+    return _posts
+        .where((post) => '${post['feed_source'] ?? ''}' == _scopeFilter)
+        .toList();
+  }
+
+  Widget _scopeChips(BuildContext context) {
+    const scopes = <String>['all', 'nearby', 'contact'];
+    return SizedBox(
+      height: 38,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          for (final scope in scopes)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: FilterChip(
+                selected: _scopeFilter == scope,
+                label: Text(
+                  scope == 'all'
+                      ? UiText.t(context, 'Semua')
+                      : scope == 'nearby'
+                          ? UiText.t(context, 'Sekitar')
+                          : UiText.t(context, 'Kontak'),
+                  style: const TextStyle(fontSize: 11),
+                ),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onSelected: (_) => setState(() => _scopeFilter = scope),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
+    final posts = _visiblePosts;
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
@@ -284,51 +324,59 @@ class _FeedScreenState extends State<FeedScreen> {
         tooltip: UiText.t(context, 'Buat post'),
         child: const Icon(Icons.add_a_photo_outlined),
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          // Tablets in landscape show the feed as a grid of columns and rows.
-          // The shell leaves room for the tablet navigation rail, so use
-          // lower breakpoints than the raw screen width.
-          final columns = constraints.maxWidth >= 1000
-              ? 3
-              : (constraints.maxWidth >= 520 ? 2 : 1);
-          if (_posts.isEmpty) {
-            return ReadableWidth(
-              maxWidth: 760,
-              child: RefreshIndicator(
-                onRefresh: _load,
-                child: _emptyState(),
-              ),
-            );
-          }
-          if (columns == 1) {
-            return RefreshIndicator(
-              onRefresh: _load,
-              child: ListView.separated(
-                padding: const EdgeInsets.only(bottom: 92),
-                itemCount: _posts.length,
-                separatorBuilder: (_, __) =>
-                    const Divider(height: 1, thickness: 0.5),
-                itemBuilder: (context, index) =>
-                    _buildPostCard(_posts[index], fullBleed: true),
-              ),
-            );
-          }
-          const spacing = 10.0;
-          return RefreshIndicator(
-            onRefresh: _load,
-            child: MasonryGridView.count(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 92),
-              crossAxisCount: columns,
-              mainAxisSpacing: spacing,
-              crossAxisSpacing: spacing,
-              itemCount: _posts.length,
-              itemBuilder: (context, index) =>
-                  _buildPostCard(_posts[index], grid: true),
+      body: Column(
+        children: [
+          const SizedBox(height: 6),
+          _scopeChips(context),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Tablets in landscape show the feed as a grid of columns and rows.
+                // The shell leaves room for the tablet navigation rail, so use
+                // lower breakpoints than the raw screen width.
+                final columns = constraints.maxWidth >= 1000
+                    ? 3
+                    : (constraints.maxWidth >= 520 ? 2 : 1);
+                if (posts.isEmpty) {
+                  return ReadableWidth(
+                    maxWidth: 760,
+                    child: RefreshIndicator(
+                      onRefresh: _load,
+                      child: _emptyState(),
+                    ),
+                  );
+                }
+                if (columns == 1) {
+                  return RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 92),
+                      itemCount: posts.length,
+                      separatorBuilder: (_, __) =>
+                          const Divider(height: 1, thickness: 0.5),
+                      itemBuilder: (context, index) =>
+                          _buildPostCard(posts[index], fullBleed: true),
+                    ),
+                  );
+                }
+                const spacing = 10.0;
+                return RefreshIndicator(
+                  onRefresh: _load,
+                  child: MasonryGridView.count(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 92),
+                    crossAxisCount: columns,
+                    mainAxisSpacing: spacing,
+                    crossAxisSpacing: spacing,
+                    itemCount: posts.length,
+                    itemBuilder: (context, index) =>
+                        _buildPostCard(posts[index], grid: true),
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
