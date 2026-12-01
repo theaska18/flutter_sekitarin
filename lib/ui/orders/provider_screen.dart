@@ -6,6 +6,8 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
+import '../map/directions_screen.dart';
+import '../../services/direction_service.dart';
 import '../widgets/account_avatar.dart';
 import 'create_order_screen.dart';
 
@@ -101,6 +103,14 @@ class _ProviderScreenState extends State<ProviderScreen> {
     final account = _account;
     final type = account?['type_code'] as String?;
     final orderType = orderTypeForAccount(type);
+    final serviceHeading = orderType == 'food'
+        ? UiText.t(context, 'Menu')
+        : UiText.t(context, 'Layanan');
+    final orderLabel = orderType == 'food'
+        ? UiText.t(context, 'Pesan makanan')
+        : orderType == 'ride'
+            ? UiText.t(context, 'Pesan antar')
+            : UiText.t(context, 'Pesan jasa');
     final weekdays = [
       UiText.t(context, 'Min'),
       UiText.t(context, 'Sen'),
@@ -213,13 +223,41 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         child: FilledButton.icon(
                           onPressed: orderServices.isEmpty ? null : _order,
                           icon: const Icon(Icons.shopping_bag_outlined),
-                          label: Text(UiText.t(context, 'Pesan')),
+                          label: Text(orderLabel),
                         ),
                       ),
                     ],
                   ),
+                  if (account['location'] is Map) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          final loc = account['location'] as Map;
+                          final lat = loc['lat'];
+                          final lng = loc['lng'];
+                          if (lat is! num || lng is! num) return;
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => DirectionsScreen(
+                                target: DirectionTarget(
+                                  accountId: widget.accountId,
+                                  name: '${account['display_name'] ?? ''}',
+                                  lat: lat.toDouble(),
+                                  lng: lng.toDouble(),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.directions),
+                        label: Text(UiText.t(context, 'Rute')),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
-                  Text(UiText.t(context, 'Layanan'),
+                  Text(serviceHeading,
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
