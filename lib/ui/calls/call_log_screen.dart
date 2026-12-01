@@ -7,6 +7,7 @@ import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../chat/chat_room_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import 'call_status_screen.dart';
 
@@ -132,7 +133,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
         left.day == right.day;
   }
 
-  Future<void> _callBack(Map<String, dynamic> item) async {
+  Future<void> _callBack(Map<String, dynamic> item, {String? kind}) async {
     final peer = item['peer'] is Map
         ? Map<String, dynamic>.from(item['peer'] as Map)
         : null;
@@ -142,7 +143,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
     try {
       final result = await CallService.instance.startDirectCall(
         accountId: accountId,
-        kind: '${item['kind'] ?? 'voice'}',
+        kind: kind ?? '${item['kind'] ?? 'voice'}',
         conversationId: item['conversation_id'] as int?,
       );
       if (!mounted) return;
@@ -165,6 +166,78 @@ class _CallLogScreenState extends State<CallLogScreen> {
     } finally {
       if (mounted) setState(() => _busyCallAccount = null);
     }
+  }
+
+  Future<void> _chatPeer(Map<String, dynamic> item) async {
+    final peer = item['peer'] is Map
+        ? Map<String, dynamic>.from(item['peer'] as Map)
+        : null;
+    final accountId = peer?['account_id'];
+    if (accountId is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.post('conversations', {
+        'type': 'direct',
+        'account_id': accountId,
+      });
+      final conversation = data['conversation'];
+      if (!mounted || conversation is! Map) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatRoomScreen(
+            conversation: Map<String, dynamic>.from(conversation),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  List<Object> get _displayRows {
+    final rows = <Object>[];
+    DateTime? lastDay;
+    for (final item in _filteredItems) {
+      final parsed =
+          DateTime.tryParse('${item['created_at'] ?? ''}')?.toLocal();
+      final day = parsed == null
+          ? null
+          : DateTime(parsed.year, parsed.month, parsed.day);
+      if (day != null &&
+          (lastDay == null ||
+              day.year != lastDay.year ||
+              day.month != lastDay.month ||
+              day.day != lastDay.day)) {
+        rows.add(day);
+        lastDay = day;
+      }
+      rows.add(item);
+    }
+    return rows;
+  }
+
+  Widget _dayHeader(BuildContext context, DateTime day) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final label = day == today
+        ? UiText.t(context, 'Hari ini')
+        : day == yesterday
+            ? UiText.t(context, 'Kemarin')
+            : '${day.day.toString().padLeft(2, '0')}/'
+                '${day.month.toString().padLeft(2, '0')}/${day.year}';
+    return Container(
+      width: double.infinity,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
   }
 
   List<Map<String, dynamic>> get _filteredItems {
@@ -361,91 +434,14 @@ class _CallLogScreenState extends State<CallLogScreen> {
                         itemCount: _filteredItems.length,
                         separatorBuilder: (_, __) => const Divider(height: 1),
                         itemBuilder: (context, index) {
-                          final item = _filteredItems[index];
-                          final peer = item['peer'] is Map
-                              ? Map<String, dynamic>.from(item['peer'] as Map)
-                              : <String, dynamic>{};
-                          final direction =
-                              '${item['direction'] ?? 'outgoing'}';
-                          final status = '${item['status'] ?? ''}';
-                          final missed = status == 'missed' ||
-                              status == 'declined' ||
-                              status == 'canceled';
-                          final icon = direction == 'incoming'
-                              ? (missed
-                                  ? Icons.call_missed
-                                  : Icons.call_received)
-                              : Icons.call_made;
-                          final color = missed ? scheme.error : scheme.primary;
-                          final busy = _busyCallAccount != null &&
-                              _busyCallAccount == peer['account_id'];
-                          return Dismissible(
-                            key: ValueKey('call-${item['call_id']}'),
-                            direction: DismissDirection.endToStart,
-                            background: Container(
-                              color: scheme.error,
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 20),
-                              child: const Icon(Icons.delete_outline,
-                                  color: Colors.white),
-                            ),
-                            onDismissed: (_) => _deleteCall(item),
-                            child: ListTile(
-                              leading: AccountTypeAvatar(
-                                account: peer,
-                                radius: 22,
-                                showStatusDot: true,
-                              ),
-                              title: Row(
-                                children: [
-                                  Icon(icon, size: 15, color: color),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontWeight: missed
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                  if (peer['verified'] == true) ...[
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.verified,
-                                      size: 14,
-                                      color: Color(0xFF16A34A),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              subtitle: Text(
-                                _describe(context, item),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              trailing: busy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    )
-                                  : IconButton(
-                                      onPressed: () => _callBack(item),
-                                      icon: Icon(
-                                        item['kind'] == 'video'
-                                            ? Icons.videocam_outlined
-                                            : Icons.call_outlined,
-                                      ),
-                                      tooltip:
-                                          UiText.t(context, 'Hubungi lagi'),
-                                    ),
-                              onTap: () => _callBack(item),
-                            ),
+                          final row = _displayRows[index];
+                          if (row is DateTime) {
+                            return _dayHeader(context, row);
+                          }
+                          return _callTile(
+                            context,
+                            row as Map<String, dynamic>,
+                            scheme,
                           );
                         },
                       ),
@@ -453,6 +449,105 @@ class _CallLogScreenState extends State<CallLogScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _callTile(
+      BuildContext context, Map<String, dynamic> item, ColorScheme scheme) {
+    final peer = item['peer'] is Map
+        ? Map<String, dynamic>.from(item['peer'] as Map)
+        : <String, dynamic>{};
+    final direction = '${item['direction'] ?? 'outgoing'}';
+    final status = '${item['status'] ?? ''}';
+    final missed =
+        status == 'missed' || status == 'declined' || status == 'canceled';
+    final icon = direction == 'incoming'
+        ? (missed ? Icons.call_missed : Icons.call_received)
+        : Icons.call_made;
+    final color = missed ? scheme.error : scheme.primary;
+    final busy =
+        _busyCallAccount != null && _busyCallAccount == peer['account_id'];
+    return Dismissible(
+      key: ValueKey('call-${item['call_id']}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: scheme.error,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: const Icon(Icons.delete_outline, color: Colors.white),
+      ),
+      onDismissed: (_) => _deleteCall(item),
+      child: ListTile(
+        leading: AccountTypeAvatar(
+          account: peer,
+          radius: 22,
+          showStatusDot: true,
+        ),
+        title: Row(
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: missed ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ),
+            if (peer['verified'] == true) ...[
+              const SizedBox(width: 4),
+              const Icon(Icons.verified, size: 14, color: Color(0xFF16A34A)),
+            ],
+          ],
+        ),
+        subtitle: Text(
+          _describe(context, item),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: busy
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : PopupMenuButton<String>(
+                tooltip: UiText.t(context, 'Aksi panggilan'),
+                icon: Icon(
+                  item['kind'] == 'video'
+                      ? Icons.videocam_outlined
+                      : Icons.call_outlined,
+                ),
+                onSelected: (value) {
+                  if (value == 'voice') _callBack(item, kind: 'voice');
+                  if (value == 'video') _callBack(item, kind: 'video');
+                  if (value == 'chat') _chatPeer(item);
+                  if (value == 'delete') _deleteCall(item);
+                },
+                itemBuilder: (menuContext) => [
+                  PopupMenuItem(
+                    value: 'voice',
+                    child: Text(UiText.t(menuContext, 'Panggilan suara')),
+                  ),
+                  PopupMenuItem(
+                    value: 'video',
+                    child: Text(UiText.t(menuContext, 'Panggilan video')),
+                  ),
+                  PopupMenuItem(
+                    value: 'chat',
+                    child: Text(UiText.t(menuContext, 'Chat')),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(UiText.t(menuContext, 'Hapus')),
+                  ),
+                ],
+              ),
+        onTap: () => _callBack(item),
       ),
     );
   }
