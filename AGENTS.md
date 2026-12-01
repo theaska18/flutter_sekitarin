@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.134+150 | Map markers: nearby businesses are grouped into a **cluster bubble** with a count (screen distance ≤52 px at the current zoom, own/verified and nearer places seed the group); tapping it zooms in while far away and opens a **bottom sheet list** (name, type, distance) once zoom ≥17.5, so identical coordinates are reachable without spiderfying; names are hidden when another marker is too close so labels no longer pile up. Clustering lives in `lib/ui/map/marker_cluster.dart` with unit tests. |
 | 2026-12-01 | 0.12.133+149 | Map markers: the name label uses `Expanded` so it fills its slot and the glyph stays exactly on the coordinate when the label is on the **left** (a loose `Flexible` let the icon drift); the star badge on own accounts is removed (own accounts are identified by the grey glyph), verified accounts keep the small check. |
 | 2026-12-01 | 0.12.132+148 | Map markers: the glyph sits exactly on the coordinate (flutter_map anchors `0.5*W*(1-alignment.x)` inside the marker, so the label no longer shifts the pin), icons are 20 % larger (≈20 px), own business accounts get a **grey** icon/star badge while other active businesses stay blue (inactive also grey). |
 | 2026-12-01 | 0.12.131+147 | Map markers: the type glyph is half size and **blue** (grey when inactive), the own/verified badge is smaller, and the business name sits to the **left or right** of the icon depending on which half of the map the marker is on (labels stay on screen). |
@@ -405,9 +406,16 @@ the manifest and downloads/installs the APK.
   the marker, so compute `alignment.x = 1 - 2*iconCenter/width`. Put the business
   **name** beside the icon: right when the marker is on the left half of the
   map, left when it is on the right half (so labels stay on screen), from zoom
-  15.5. Do
-  not put a distance chip on the marker; the distance lives in the bottom
-  sheet.
+  15.5, but only when no other marker is closer than ~85 % of the label width
+  (no stacked labels). Do not put a distance chip on the marker; the distance
+  lives in the bottom sheet.
+- **Marker clustering:** places closer than **52 screen pixels** (current zoom,
+  not metres) collapse into a blue count bubble (grey when every member is your
+  own/inactive). Own and verified places seed a group, then nearer ones. Tap far
+  away (zoom < 17.5) zooms to the group; tap close opens a bottom sheet listing
+  the businesses (name, localized type, distance) that feeds the normal
+  business sheet. Use `clusterByScreenDistance()` in
+  `lib/ui/map/marker_cluster.dart`; never add a clustering package.
 - **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
   road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
   `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The map stays

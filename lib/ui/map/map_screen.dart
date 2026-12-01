@@ -15,6 +15,7 @@ import '../common.dart';
 import '../orders/provider_screen.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import 'directions_screen.dart';
+import 'marker_cluster.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key, this.active = true});
@@ -205,6 +206,180 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   /// on top of each other.
   double get _markerScale => (0.5 + (_zoom - 14.5) * 0.16).clamp(0.5, 1.0);
 
+  /// Camera of the running map; null before the map is laid out.
+  MapCamera? get _camera {
+    try {
+      return _mapController.camera;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Radius (screen pixels at the current zoom) within which markers are
+  /// merged into one cluster bubble.
+  static const double _clusterRadiusPx = 52;
+
+  /// Greedy clustering: own/verified and nearer places seed a cluster, then
+  /// every not-yet-used place within the radius joins it. Screen distance is
+  /// used (not metres), so the grouping matches what the user sees.
+  List<_PlaceCluster> _buildClusters() {
+    int priority(Map<String, dynamic> place) {
+      if (place['is_own'] == true) return 0;
+      if (place['verified'] == true) return 1;
+      return 2;
+    }
+
+    final groups = clusterByScreenDistance<Map<String, dynamic>>(
+      items: _places,
+      project: (place) => _projectPoint(
+        LatLng(
+          (place['lat'] as num).toDouble(),
+          (place['lng'] as num).toDouble(),
+        ),
+      ),
+      priority: priority,
+      radius: _clusterRadiusPx,
+    );
+    return [
+      for (final group in groups) _PlaceCluster(group.first, group),
+    ];
+  }
+
+  /// A label is only drawn when the place is not crowded by another marker,
+  /// so names never pile up on top of each other.
+  bool _labelFits(Offset point, List<Offset> others, double labelWidth) {
+    for (final other in others) {
+      if ((other - point).distance < labelWidth * 0.85) return false;
+    }
+    return true;
+  }
+
+  Marker _clusterMarker(_PlaceCluster cluster) {
+    final scale = _markerScale;
+    final size = (34 * scale).clamp(26, 34).toDouble();
+    final allOwn = cluster.members.every((place) => place['is_own'] == true);
+    final anyActive =
+        cluster.members.any((place) => place['is_active'] != false);
+    final color = (allOwn || !anyActive)
+        ? const Color(0xFF6B7280)
+        : const Color(0xFF2563EB);
+    return Marker(
+      point: cluster.point,
+      width: size + 10,
+      height: size + 10,
+      alignment: Alignment.center,
+      child: GestureDetector(
+        onTap: () => _openCluster(cluster),
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: const [
+              BoxShadow(color: Colors.black26, blurRadius: 6),
+            ],
+          ),
+          child: Text(
+            '${cluster.members.length}',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: (size * 0.42).clamp(11, 14),
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Zoom into a cluster while the map is still far away; once the user is
+  /// close enough, show the list of businesses at that spot.
+  void _openCluster(_PlaceCluster cluster) {
+    if (_zoom < 17.5 && cluster.members.length > 1) {
+      _mapController.move(
+        cluster.point,
+        (_zoom + 2).clamp(_zoom, 19).toDouble(),
+      );
+      return;
+    }
+    _showClusterSheet(cluster);
+  }
+
+  Future<void> _showClusterSheet(_PlaceCluster cluster) async {
+    final members = [...cluster.members]
+      ..sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
+    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.6,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: Text(
+                  UiText.t(
+                    sheetContext,
+                    '{0} bisnis di lokasi ini',
+                    ['${members.length}'],
+                  ),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: members.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (_, index) {
+                    final place = members[index];
+                    final type = place['type_code'] as String?;
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor:
+                            typeColor(type).withValues(alpha: 0.15),
+                        child: Icon(typeIcon(type), color: typeColor(type)),
+                      ),
+                      title: Text(
+                        '${place['display_name'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')}'
+                        ' • ${_distanceLabel(_distanceTo(place))}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: place['is_own'] == true
+                          ? Text(UiText.t(sheetContext, 'Akunmu'))
+                          : null,
+                      onTap: () => Navigator.of(sheetContext).pop(place),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) await _openPlace(picked);
+  }
+
   /// Google-Maps style POI: the original type glyph (no circular chip) with a
   /// soft white halo so it stays readable on any tile.
   Widget _placeMarkerIcon(Map<String, dynamic> place, double scale) {
@@ -227,9 +402,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
-  Marker _placeMarker(Map<String, dynamic> place) {
+  Marker _placeMarker(Map<String, dynamic> place, {required bool showLabel}) {
     final scale = _markerScale;
-    final showLabel = _zoom >= 15.5;
     final iconSize = (20.4 * scale).clamp(12, 20.4).toDouble();
     final name = '${place['display_name'] ?? ''}'.trim();
     final labelWidth = (110 * scale).clamp(64, 110).toDouble();
@@ -317,6 +491,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       ),
       child: Icon(icon, size: size * 0.68, color: Colors.white),
     );
+  }
+
+  Offset _projectPoint(LatLng point) {
+    final camera = _camera;
+    if (camera != null) return camera.projectAtZoom(point, _zoom);
+    return Offset(point.longitude * 1e5, -point.latitude * 1e5);
   }
 
   String _distanceLabel(int meters) {
@@ -556,6 +736,29 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (mounted) _loadPlaces(showLoading: false);
       });
     }
+    final clusters = _buildClusters();
+    final scale = _markerScale;
+    final labelWidth = (110 * scale).clamp(64, 110).toDouble();
+    final spots = [for (final cluster in clusters) cluster.point];
+    final markers = <Marker>[
+      for (var i = 0; i < clusters.length; i++)
+        if (clusters[i].members.length > 1)
+          _clusterMarker(clusters[i])
+        else
+          _placeMarker(
+            clusters[i].seed,
+            showLabel: _zoom >= 15.5 &&
+                '${clusters[i].seed['display_name'] ?? ''}'.trim().isNotEmpty &&
+                _labelFits(
+                  _projectPoint(spots[i]),
+                  [
+                    for (var j = 0; j < spots.length; j++)
+                      if (j != i) _projectPoint(spots[j]),
+                  ],
+                  labelWidth,
+                ),
+          ),
+    ];
     return Stack(
       children: [
         FlutterMap(
@@ -591,7 +794,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                for (final place in _places) _placeMarker(place),
+                ...markers,
               ],
             ),
           ],
@@ -714,5 +917,24 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         ),
       ],
     );
+  }
+}
+
+class _PlaceCluster {
+  _PlaceCluster(this.seed, this.members);
+
+  final Map<String, dynamic> seed;
+  final List<Map<String, dynamic>> members;
+
+  /// Centre of the grouped places (they are only a few pixels apart, so the
+  /// average keeps the bubble exactly where the user sees the pile).
+  LatLng get point {
+    var lat = 0.0;
+    var lng = 0.0;
+    for (final place in members) {
+      lat += (place['lat'] as num).toDouble();
+      lng += (place['lng'] as num).toDouble();
+    }
+    return LatLng(lat / members.length, lng / members.length);
   }
 }
