@@ -7,6 +7,9 @@ import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../chat/chat_room_screen.dart';
+import '../map/directions_screen.dart';
+import '../../services/direction_service.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_network_image.dart';
@@ -226,6 +229,46 @@ class _FeedScreenState extends State<FeedScreen> {
     if (created == true && mounted) _load();
   }
 
+  Future<void> _chatAccount(Map<String, dynamic> account) async {
+    final accountId = account['account_id'];
+    if (accountId is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.post('conversations', {
+        'type': 'direct',
+        'account_id': accountId,
+      });
+      final conversation = data['conversation'];
+      if (!mounted || conversation is! Map) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatRoomScreen(
+            conversation: Map<String, dynamic>.from(conversation),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _routeToAccount(Map<String, dynamic> account) async {
+    final lat = account['lat'];
+    final lng = account['lng'];
+    if (lat is! num || lng is! num) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(
+          target: DirectionTarget(
+            accountId: account['account_id'] as int?,
+            name: '${account['display_name'] ?? ''}',
+            lat: lat.toDouble(),
+            lng: lng.toDouble(),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPostCard(
     Map<String, dynamic> post, {
     bool fullBleed = false,
@@ -240,6 +283,15 @@ class _FeedScreenState extends State<FeedScreen> {
       onLike: () => _toggleLike(post),
       onComments: () => _openComments(post),
       onOpen: () => _openDetail(post),
+      onChat: post['account'] is Map
+          ? () =>
+              _chatAccount(Map<String, dynamic>.from(post['account'] as Map))
+          : null,
+      onRoute: post['account'] is Map
+          ? () => _routeToAccount(
+                Map<String, dynamic>.from(post['account'] as Map),
+              )
+          : null,
       onProfile: () {
         final accountId = post['account'] is Map
             ? (post['account'] as Map)['account_id']
@@ -392,6 +444,8 @@ class _PostCard extends StatelessWidget {
     required this.onComments,
     required this.onOpen,
     required this.onProfile,
+    this.onChat,
+    this.onRoute,
     this.onEdit,
     this.onDelete,
   });
@@ -404,6 +458,8 @@ class _PostCard extends StatelessWidget {
   final VoidCallback onComments;
   final VoidCallback onOpen;
   final VoidCallback onProfile;
+  final VoidCallback? onChat;
+  final VoidCallback? onRoute;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -484,6 +540,29 @@ class _PostCard extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (type != null && type != 'personal') ...[
+                              const SizedBox(width: 5),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  UiText.t(context, 'Bisnis'),
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (account['verified'] == true &&
                                 (type == null || type == 'personal')) ...[
                               const SizedBox(width: 4),
@@ -574,6 +653,33 @@ class _PostCard extends StatelessWidget {
                   count: '${post['comment_count'] ?? 0}',
                   onTap: onComments,
                 ),
+                if (!own && type != null && type != 'personal') ...[
+                  const Spacer(),
+                  if (onChat != null)
+                    TextButton.icon(
+                      onPressed: onChat,
+                      icon: const Icon(Icons.chat_bubble_outline, size: 15),
+                      label: Text(UiText.t(context, 'Chat'),
+                          style: const TextStyle(fontSize: 11)),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                    ),
+                  if (onRoute != null &&
+                      account['lat'] is num &&
+                      account['lng'] is num)
+                    TextButton.icon(
+                      onPressed: onRoute,
+                      icon: const Icon(Icons.directions, size: 15),
+                      label: Text(UiText.t(context, 'Rute'),
+                          style: const TextStyle(fontSize: 11)),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),

@@ -1000,4 +1000,22 @@ const Map<String, Map<String, String>> mapStrings = {
     'nl': 'Geen passend bedrijf.',
     'fil': 'Walang tugmang negosyo.'
   },
+  'Rute': {
+    'id': 'Rute',
+    'en': 'Route',
+    'ms': 'Laluan',
+    'th': 'เส้นทาง',
+    'es': 'Ruta',
+    'zh': '路线',
+    'ar': 'المسار',
+    'ja': 'ルート',
+    'ko': '경로',
+    'hi': 'रास्ता',
+    'vi': 'Lộ trình',
+    'de': 'Route',
+    'fr': 'Itinéraire',
+    'pt': 'Rota',
+    'nl': 'Route',
+    'fil': 'Ruta',
+  },
 };
