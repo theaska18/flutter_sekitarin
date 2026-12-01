@@ -2076,4 +2076,54 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'Mijn locatie delen (1 uur)',
     'fil': 'Ibahagi ang aking lokasyon (1 oras)',
   },
+  'Hapus percakapan': {
+    'id': 'Hapus percakapan',
+    'en': 'Delete chat',
+    'ms': 'Hapus sembang',
+    'th': 'ลบแชท',
+    'es': 'Eliminar chat',
+    'zh': '删除聊天',
+    'ar': 'حذف المحادثة',
+    'ja': 'チャットを削除',
+    'ko': '채팅 삭제',
+    'hi': 'चैट हटाएँ',
+    'vi': 'Xóa trò chuyện',
+    'de': 'Chat löschen',
+    'fr': 'Supprimer la discussion',
+    'pt': 'Excluir conversa',
+    'nl': 'Chat verwijderen',
+    'fil': 'Burahin ang chat'
+  },
+  'Percakapan akan dihapus dari daftar Anda. Pesan baru dari kontak akan memunculkannya lagi.':
+      {
+    'id':
+        'Percakapan akan dihapus dari daftar Anda. Pesan baru dari kontak akan memunculkannya lagi.',
+    'en':
+        'The chat will be removed from your list. A new message from the contact will bring it back.',
+    'ms':
+        'Sembang akan dihapus daripada senarai anda. Mesej baharu daripada kenalan akan memunculkannya semula.',
+    'th':
+        'แชทจะถูกลบออกจากรายการของคุณ ข้อความใหม่จากผู้ติดต่อจะทำให้ปรากฏอีกครั้ง',
+    'es':
+        'El chat se quitará de tu lista. Un mensaje nuevo del contacto lo volverá a mostrar.',
+    'zh': '聊天将从列表中移除。联系人发来新消息时会重新出现。',
+    'ar':
+        'ستتم إزالة المحادثة من قائمتك. ستظهر مرة أخرى عند وصول رسالة جديدة من جهة الاتصال.',
+    'ja': 'チャットは一覧から削除されます。連絡先から新しいメッセージが届くと再表示されます。',
+    'ko': '채팅이 목록에서 삭제됩니다. 연락처에서 새 메시지가 오면 다시 표시됩니다.',
+    'hi':
+        'चैट आपकी सूची से हटा दी जाएगी। संपर्क से नया संदेश आने पर यह फिर दिखेगी।',
+    'vi':
+        'Cuộc trò chuyện sẽ bị xóa khỏi danh sách. Tin nhắn mới từ liên hệ sẽ hiện lại.',
+    'de':
+        'Der Chat wird aus deiner Liste entfernt. Eine neue Nachricht des Kontakts bringt ihn zurück.',
+    'fr':
+        'La discussion sera retirée de votre liste. Un nouveau message du contact la fera réapparaître.',
+    'pt':
+        'A conversa será removida da sua lista. Uma nova mensagem do contato fará ela voltar.',
+    'nl':
+        'De chat wordt uit je lijst verwijderd. Een nieuw bericht van het contact laat hem terugkomen.',
+    'fil':
+        'Aalisin ang chat sa iyong listahan. Ibabalik ito ng bagong mensahe mula sa contact.'
+  },
 };

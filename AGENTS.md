@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.167+183 | Chat menu **Hapus pesan** is renamed **Hapus percakapan**; deleting a direct chat only hides it (history cleared) and a new message reactivates it with notifications plus a `conversation.revived` WS event so an open chat list reloads; groups keep permanent leave. The open room also polls every 20 s as a safety net while the WebSocket is connected. |
 | 2026-12-01 | 0.12.166+182 | Fix chat after **Hapus untuk saya**: the cache now recomputes the newest cached id when a message is removed, and the room always fetches from the server when the cache is empty (previously the deleted newest message left the room with no load and polling disabled). |
 | 2026-12-01 | 0.12.165+181 | **Memory reduction**: decoded image cache is capped (64 MiB / 150 entries) with `didHaveMemoryPressure` clearing it, map tile layers keep 1 off-screen ring instead of 2 (no pan buffer), and feed/detail/chat thumbnails decode smaller (600/720/420 px). Idle PSS on the test phone dropped from ~400 MB to ~112 MB. |
 | 2026-12-01 | 0.12.164+180 | The **Promo** toggle and promo text only render for business accounts when creating a post; personal accounts never send promo and the API forces `is_promo=false` / `promo_text=null` for personal posts (create and update). |

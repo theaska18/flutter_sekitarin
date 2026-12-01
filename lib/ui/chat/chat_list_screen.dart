@@ -261,9 +261,16 @@ class _ChatListScreenState extends State<ChatListScreen>
   }
 
   void _onWsEvent(Map<String, dynamic> event) {
+    final name = '${event['event']}';
+    if (name == 'conversation.revived') {
+      // A deleted direct chat came back because the contact sent a message.
+      if (!_paused) {
+        _load();
+      }
+      return;
+    }
     final conversationId = event['conversation_id'];
     if (conversationId is! int) return;
-    final name = '${event['event']}';
     if (name == 'message.created') {
       _clearTyping(conversationId);
       if (_paused) return;
@@ -415,7 +422,7 @@ class _ChatListScreenState extends State<ChatListScreen>
             'Anggota lain tidak terpengaruh.'
         : isGroup
             ? 'Anda akan keluar dari grup ini.'
-            : 'Percakapan akan dihapus dari daftar Anda.';
+            : 'Percakapan akan dihapus dari daftar Anda. Pesan baru dari kontak akan memunculkannya lagi.';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -585,7 +592,7 @@ class _ChatListScreenState extends State<ChatListScreen>
           _menuItem(
             'delete',
             Icons.delete_outline,
-            UiText.t(context, 'Hapus pesan'),
+            UiText.t(context, 'Hapus percakapan'),
           ),
       ],
     );

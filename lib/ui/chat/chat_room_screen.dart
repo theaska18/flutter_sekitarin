@@ -249,11 +249,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         const Duration(milliseconds: 380), () => _scrollToBottom(force: true));
   }
 
+  int _pollTicks = 0;
+
   void _startPoll() {
     if (_paused) return;
     _poll ??= Timer.periodic(const Duration(seconds: 5), (_) {
-      // Poll only as a fallback; WebSocket is the primary transport.
-      if (!_ws.connected) _pollNew();
+      // WebSocket is the primary transport. When it is connected we still do a
+      // light poll every 20 s so a missed event can never leave the open room
+      // without new messages.
+      _pollTicks++;
+      if (!_ws.connected || _pollTicks % 4 == 0) _pollNew();
     });
   }
 
@@ -1180,7 +1185,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         title: Text(
           UiText.t(
             dialogContext,
-            isGroup ? 'Keluar dari grup?' : 'Hapus pesan?',
+            isGroup ? 'Keluar dari grup?' : 'Hapus percakapan?',
           ),
         ),
         content: Text(
@@ -1188,7 +1193,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             dialogContext,
             isGroup
                 ? 'Anda akan keluar dari grup ini.'
-                : 'Percakapan akan dihapus dari daftar Anda.',
+                : 'Percakapan akan dihapus dari daftar Anda. Pesan baru dari kontak akan memunculkannya lagi.',
           ),
         ),
         actions: [
@@ -1544,7 +1549,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 _menuItem(
                   'delete',
                   Icons.delete_outline,
-                  UiText.t(context, 'Hapus pesan'),
+                  UiText.t(context, 'Hapus percakapan'),
                 ),
             ],
           ),
