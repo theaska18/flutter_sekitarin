@@ -25,6 +25,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   bool _loading = true;
   String? _error;
   int? _busyCallAccount;
+  String _filter = 'all';
   Timer? _poll;
 
   @override
@@ -163,6 +164,54 @@ class _CallLogScreenState extends State<CallLogScreen> {
     }
   }
 
+  List<Map<String, dynamic>> get _filteredItems {
+    if (_filter == 'all') return _items;
+    if (_filter == 'missed') {
+      return _items.where((item) {
+        final status = '${item['status'] ?? ''}';
+        return status == 'missed' ||
+            status == 'declined' ||
+            status == 'canceled';
+      }).toList();
+    }
+    return _items
+        .where((item) => '${item['direction'] ?? 'outgoing'}' == _filter)
+        .toList();
+  }
+
+  Widget _filters(BuildContext context) {
+    const filters = <String>['all', 'missed', 'incoming', 'outgoing'];
+    return SizedBox(
+      height: 38,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          for (final filter in filters)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: FilterChip(
+                selected: _filter == filter,
+                label: Text(
+                  filter == 'all'
+                      ? UiText.t(context, 'Semua')
+                      : filter == 'missed'
+                          ? UiText.t(context, 'Tidak dijawab')
+                          : filter == 'incoming'
+                              ? UiText.t(context, 'Panggilan masuk')
+                              : UiText.t(context, 'Panggilan keluar'),
+                  style: const TextStyle(fontSize: 11),
+                ),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onSelected: (_) => setState(() => _filter = filter),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -212,75 +261,91 @@ class _CallLogScreenState extends State<CallLogScreen> {
       backgroundColor: Colors.transparent,
       body: ReadableWidth(
         maxWidth: 720,
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: _items.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final item = _items[index];
-              final peer = item['peer'] is Map
-                  ? Map<String, dynamic>.from(item['peer'] as Map)
-                  : <String, dynamic>{};
-              final direction = '${item['direction'] ?? 'outgoing'}';
-              final status = '${item['status'] ?? ''}';
-              final missed = status == 'missed' ||
-                  status == 'declined' ||
-                  status == 'canceled';
-              final icon = direction == 'incoming'
-                  ? (missed ? Icons.call_missed : Icons.call_received)
-                  : Icons.call_made;
-              final color = missed ? scheme.error : scheme.primary;
-              final busy = _busyCallAccount != null &&
-                  _busyCallAccount == peer['account_id'];
-              return ListTile(
-                leading: AccountTypeAvatar(
-                  account: peer,
-                  radius: 22,
-                  showStatusDot: true,
-                ),
-                title: Row(
-                  children: [
-                    Icon(icon, size: 15, color: color),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}',
-                        maxLines: 1,
+        child: Column(
+          children: [
+            const SizedBox(height: 6),
+            _filters(context),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: _filteredItems.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final item = _filteredItems[index];
+                    final peer = item['peer'] is Map
+                        ? Map<String, dynamic>.from(item['peer'] as Map)
+                        : <String, dynamic>{};
+                    final direction = '${item['direction'] ?? 'outgoing'}';
+                    final status = '${item['status'] ?? ''}';
+                    final missed = status == 'missed' ||
+                        status == 'declined' ||
+                        status == 'canceled';
+                    final icon = direction == 'incoming'
+                        ? (missed ? Icons.call_missed : Icons.call_received)
+                        : Icons.call_made;
+                    final color = missed ? scheme.error : scheme.primary;
+                    final busy = _busyCallAccount != null &&
+                        _busyCallAccount == peer['account_id'];
+                    return ListTile(
+                      leading: AccountTypeAvatar(
+                        account: peer,
+                        radius: 22,
+                        showStatusDot: true,
+                      ),
+                      title: Row(
+                        children: [
+                          Icon(icon, size: 15, color: color),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight:
+                                    missed ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (peer['verified'] == true) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.verified,
+                              size: 14,
+                              color: Color(0xFF16A34A),
+                            ),
+                          ],
+                        ],
+                      ),
+                      subtitle: Text(
+                        _describe(context, item),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight:
-                              missed ? FontWeight.w600 : FontWeight.w500,
-                        ),
                       ),
-                    ),
-                  ],
+                      trailing: busy
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : IconButton(
+                              onPressed: () => _callBack(item),
+                              icon: Icon(
+                                item['kind'] == 'video'
+                                    ? Icons.videocam_outlined
+                                    : Icons.call_outlined,
+                              ),
+                              tooltip: UiText.t(context, 'Hubungi lagi'),
+                            ),
+                      onTap: () => _callBack(item),
+                    );
+                  },
                 ),
-                subtitle: Text(
-                  _describe(context, item),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        onPressed: () => _callBack(item),
-                        icon: Icon(
-                          item['kind'] == 'video'
-                              ? Icons.videocam_outlined
-                              : Icons.call_outlined,
-                        ),
-                        tooltip: UiText.t(context, 'Hubungi lagi'),
-                      ),
-                onTap: () => _callBack(item),
-              );
-            },
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -316,8 +381,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
             : UiText.t(context, 'Selesai');
     }
     final prefix = item['direction'] == 'outgoing'
-        ? UiText.t(context, 'Keluar')
-        : UiText.t(context, 'Masuk');
+        ? UiText.t(context, 'Panggilan keluar')
+        : UiText.t(context, 'Panggilan masuk');
     final when = timeAgo(item['created_at']);
     if (count > 1) {
       final noun = status == 'canceled'

@@ -48,6 +48,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.146+162 | Call-log filter labels use **Panggilan keluar/masuk** so the logout string (“Sign out”) can no longer appear in the call log. |
+| 2026-12-01 | 0.12.145+161 | Call log: filter chips (Semua/Tidak dijawab/Masuk/Keluar), **verified badge** next to the peer name, outgoing/incoming labels disambiguated as **Panggilan keluar/masuk** (no more “Sign out”), and two-line summaries so the time is not cut off. |
 | 2026-12-01 | 0.12.144+160 | Business UI follows the business type: the feed chip reads **“Bisnis · <type>”** (Warung, Restoran, Car driver, …), the provider profile titles its catalog **Menu** for food and **Layanan** for ride/service, the order button says **Pesan makanan / Pesan antar / Pesan jasa**, and a **Rute** button opens directions to the business. |
 | 2026-12-01 | 0.12.143+159 | Business posts now show a **“Bisnis” chip** (never “UMKM” in the app UI) and **Chat / Rute** quick actions on the post card; post payloads include the business location so the route opens directly. |
 | 2026-12-01 | 0.12.142+158 | UI improvements: map **search**, **business-type filter chips**, **list of nearby businesses**, and a filterable feed (Semua/Sekitar/Kontak); provider profile shows **Chat/Pesan actions at the top**; verification screen adds a **1-2-3 step guide**. |
