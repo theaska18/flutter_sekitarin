@@ -584,7 +584,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
     final prefix = item['direction'] == 'outgoing'
         ? UiText.t(context, 'Panggilan keluar')
         : UiText.t(context, 'Panggilan masuk');
-    final when = timeAgo(item['created_at']);
+    final when = timeAgoShort(item['created_at']);
     if (count > 1) {
       final noun = status == 'canceled'
           ? UiText.t(context, 'Dibatalkan')

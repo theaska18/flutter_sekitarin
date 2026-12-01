@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../state/auth_store.dart';
 import '../../services/push_service.dart';
@@ -32,6 +33,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int? _lastActiveAccountId;
   Timer? _badgePoll;
   Map<String, dynamic>? _selectedConversation;
+  int _missedCalls = 0;
+  DateTime _callsSeenAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   String _titleFor(AppLocalizations l10n) {
     switch (_index) {
@@ -50,6 +53,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadCallSeen();
     _startBadgePoll();
     PushService.conversationToOpen.addListener(_openPushedConversation);
     UpdateService.instance.maybeAutoCheck();
@@ -93,10 +97,39 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _loadCallSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    final parsed = DateTime.tryParse(prefs.getString('calls_seen_at') ?? '');
+    if (parsed != null) _callsSeenAt = parsed.toLocal();
+    await _refreshSignals();
+  }
+
+  Future<void> _refreshSignals() async {
+    if (!mounted) return;
+    final auth = context.read<AuthStore>();
+    await auth.refresh();
+    if (!mounted || _index == 3) return;
+    try {
+      final data = await auth.api.get('calls', query: {'limit': '50'});
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List).whereType<Map>()
+          : const Iterable<Map>.empty();
+      var missed = 0;
+      for (final row in rows) {
+        if ('${row['status'] ?? ''}' != 'missed') continue;
+        final when = DateTime.tryParse('${row['created_at'] ?? ''}')?.toLocal();
+        if (when != null && when.isAfter(_callsSeenAt)) missed++;
+      }
+      if (mounted) setState(() => _missedCalls = missed);
+    } catch (_) {
+      // Keep the previous count when the call log cannot be loaded.
+    }
+  }
+
   void _startBadgePoll() {
     _badgePoll ??= Timer.periodic(
       const Duration(seconds: 25),
-      (_) => context.read<AuthStore>().refresh(),
+      (_) => _refreshSignals(),
     );
   }
 
@@ -108,7 +141,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       _startBadgePoll();
       chatListRefreshTick.value++;
-      context.read<AuthStore>().refresh();
+      _refreshSignals();
       UpdateService.instance.maybeAutoCheck();
     }
   }
@@ -140,6 +173,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (_index == 0 && value != 0) {
       context.read<AuthStore>().markChatNotificationsRead(force: true);
     }
+    if (value == 3) {
+      _callsSeenAt = DateTime.now();
+      SharedPreferences.getInstance().then(
+        (prefs) => prefs.setString(
+          'calls_seen_at',
+          _callsSeenAt.toUtc().toIso8601String(),
+        ),
+      );
+      setState(() => _missedCalls = 0);
+    }
     setState(() => _index = value);
     if (value == 0) _openChatTab();
   }
@@ -165,8 +208,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         label: Text(l10n.navPost),
       ),
       NavigationRailDestination(
-        icon: const Icon(Icons.phone_in_talk_outlined),
-        selectedIcon: const Icon(Icons.phone_in_talk),
+        icon: _badgedIcon(
+          Icons.phone_in_talk_outlined,
+          _index == 3 ? 0 : _missedCalls,
+        ),
+        selectedIcon: _badgedIcon(
+          Icons.phone_in_talk,
+          _index == 3 ? 0 : _missedCalls,
+        ),
         label: Text(l10n.navCallLog),
       ),
     ];
@@ -471,8 +520,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   label: l10n.navPost,
                 ),
                 NavigationDestination(
-                  icon: const Icon(Icons.phone_in_talk_outlined),
-                  selectedIcon: const Icon(Icons.phone_in_talk),
+                  icon: _badgedIcon(
+                    Icons.phone_in_talk_outlined,
+                    _index == 3 ? 0 : _missedCalls,
+                  ),
+                  selectedIcon: _badgedIcon(
+                    Icons.phone_in_talk,
+                    _index == 3 ? 0 : _missedCalls,
+                  ),
                   label: l10n.navCallLog,
                 ),
               ],

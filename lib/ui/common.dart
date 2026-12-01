@@ -77,6 +77,28 @@ String timeRemaining(dynamic iso) {
   return UiText.global('Sisa {0}', ['$hours:$minutes:$seconds']);
 }
 
+String timeAgoShort(dynamic iso) {
+  final parsed = DateTime.tryParse('$iso')?.toLocal();
+  if (parsed == null) return '';
+  final diff = DateTime.now().difference(parsed);
+  if (diff.isNegative || diff.inMinutes < 1) {
+    return UiText.global('baru saja');
+  }
+  if (diff.inMinutes < 60) {
+    return UiText.global('{0} mnt', ['${diff.inMinutes}']);
+  }
+  if (diff.inHours < 24) {
+    return UiText.global('{0} j', ['${diff.inHours}']);
+  }
+  if (diff.inDays < 30) {
+    return UiText.global('{0} h', ['${diff.inDays}']);
+  }
+  if (diff.inDays < 365) {
+    return UiText.global('{0} bln', ['${diff.inDays ~/ 30}']);
+  }
+  return UiText.global('{0} th', ['${diff.inDays ~/ 365}']);
+}
+
 String timeAgo(dynamic iso) {
   if (iso == null) return '';
   final parsed = DateTime.tryParse('$iso')?.toLocal();
