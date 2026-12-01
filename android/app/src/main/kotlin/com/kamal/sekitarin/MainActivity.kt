@@ -24,11 +24,12 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var autoPip = false
+    private var pipLandscape = false
     private var proximityWakeLock: PowerManager.WakeLock? = null
     private var pipChannel: MethodChannel? = null
 
     @RequiresApi(Build.VERSION_CODES.O)
-    private fun buildPipParams(landscape: Boolean = false): PictureInPictureParams {
+    private fun buildPipParams(landscape: Boolean = pipLandscape): PictureInPictureParams {
         val ratio = if (landscape) Rational(16, 9) else Rational(9, 16)
         val builder = PictureInPictureParams.Builder().setAspectRatio(ratio)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -164,11 +165,12 @@ class MainActivity : FlutterActivity() {
                     }
                     "setAutoEnter" -> {
                         autoPip = call.argument<Boolean>("enabled") ?: false
+                        pipLandscape = call.argument<Boolean>("landscape")
+                            ?: (resources.configuration.orientation ==
+                                Configuration.ORIENTATION_LANDSCAPE)
                         if (supportsPip() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             try {
-                                val landscape = resources.configuration.orientation ==
-                                    Configuration.ORIENTATION_LANDSCAPE
-                                setPictureInPictureParams(buildPipParams(landscape))
+                                setPictureInPictureParams(buildPipParams(pipLandscape))
                             } catch (_: Exception) {
                             }
                         }
@@ -189,9 +191,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onUserLeaveHint() {
         if (autoPip && supportsPip() && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            val landscape = resources.configuration.orientation ==
-                Configuration.ORIENTATION_LANDSCAPE
-            enterPip(landscape)
+            enterPip(pipLandscape)
         }
         super.onUserLeaveHint()
     }

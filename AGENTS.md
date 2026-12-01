@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.157+173 | Directions PiP is **16:9 (wider)** and shows only the map with the route; the directions top card, instruction card, start button and recenter FAB are hidden while in picture-in-picture. |
 | 2026-12-01 | 0.12.156+172 | Directions screen: the **X close button is removed** (stop lives in the instruction card and asks “Hentikan rute aktif?”), and starting navigation enables **Android picture-in-picture** so leaving the app keeps the route in a mini window. |
 | 2026-12-01 | 0.12.155+171 | Map header: the **active-direction button beside the business-list button is removed**; the pulsing route icon in the app header is now the single entry point. |
 | 2026-12-01 | 0.12.154+170 | Opening **Rute** from a post or business profile now registers the route in `DirectionService` (with the replace confirmation when another route is active), so the pulsing directions icon appears in the app header. |

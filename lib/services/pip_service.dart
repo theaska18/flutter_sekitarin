@@ -75,9 +75,12 @@ class PipService {
 
   /// When enabled, swiping home or locking the phone during a call moves the
   /// app into the mini call window automatically (Android 12+).
-  static Future<void> setAutoEnter(bool enabled) async {
+  static Future<void> setAutoEnter(bool enabled, {bool? landscape}) async {
     try {
-      await _channel.invokeMethod<void>('setAutoEnter', {'enabled': enabled});
+      await _channel.invokeMethod<void>('setAutoEnter', {
+        'enabled': enabled,
+        if (landscape != null) 'landscape': landscape,
+      });
     } catch (_) {}
   }
 }

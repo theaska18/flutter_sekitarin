@@ -57,6 +57,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   bool _fitted = false;
   bool _mapReady = false;
   bool _navigating = false;
+  bool _pip = false;
 
   LatLng get _target => LatLng(widget.target.lat, widget.target.lng);
 
@@ -64,6 +65,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   void initState() {
     super.initState();
     _navigating = DirectionService.instance.navigating;
+    PipService.ensureListening();
+    PipService.inPip.addListener(_onPipChanged);
+    _pip = PipService.inPip.value;
     _refreshPosition();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _mapReady = true;
@@ -74,8 +78,13 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     });
   }
 
+  void _onPipChanged() {
+    if (mounted) setState(() => _pip = PipService.inPip.value);
+  }
+
   @override
   void dispose() {
+    PipService.inPip.removeListener(_onPipChanged);
     _poll?.cancel();
     if (!DirectionService.instance.navigating) {
       PipService.setAutoEnter(false);
@@ -348,7 +357,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   void _startNavigation() {
     setState(() => _navigating = true);
     DirectionService.instance.setNavigating(true);
-    PipService.setAutoEnter(true);
+    PipService.setAutoEnter(true, landscape: true);
     if (_mapReady) {
       _followUser();
     }
@@ -535,98 +544,99 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
               ),
             ],
           ),
-          Positioned(
-            left: 12,
-            right: 12,
-            top: MediaQuery.of(context).padding.top + 8,
-            child: Material(
-              elevation: 4,
-              borderRadius: BorderRadius.circular(16),
-              color: scheme.surface,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: UiText.t(context, 'Kembali'),
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.arrow_back),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.target.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              Text(
-                                _navigating
-                                    ? UiText.t(context, 'Navigasi aktif')
-                                    : UiText.t(context, 'Rute aktif'),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: _navigating
-                                      ? const Color(0xFF16A34A)
-                                      : scheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+          if (!_pip)
+            Positioned(
+              left: 12,
+              right: 12,
+              top: MediaQuery.of(context).padding.top + 8,
+              child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(16),
+                color: scheme.surface,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: UiText.t(context, 'Kembali'),
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.arrow_back),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: UiText.t(context, 'Fokus rute'),
-                          onPressed: _recenter,
-                          icon: const Icon(Icons.center_focus_strong),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        _metric(
-                          UiText.t(context, 'Jarak'),
-                          _distanceLabel,
-                          scheme.primary,
-                        ),
-                        const SizedBox(width: 18),
-                        _metric(
-                          UiText.t(context, 'Perkiraan'),
-                          _etaLabel,
-                          scheme.primary,
-                        ),
-                        const Spacer(),
-                        if (_loading || _routing)
-                          const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.target.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                Text(
+                                  _navigating
+                                      ? UiText.t(context, 'Navigasi aktif')
+                                      : UiText.t(context, 'Rute aktif'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: _navigating
+                                        ? const Color(0xFF16A34A)
+                                        : scheme.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                      ],
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        _error!,
-                        style: TextStyle(fontSize: 11, color: scheme.error),
+                          IconButton(
+                            tooltip: UiText.t(context, 'Fokus rute'),
+                            onPressed: _recenter,
+                            icon: const Icon(Icons.center_focus_strong),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          _metric(
+                            UiText.t(context, 'Jarak'),
+                            _distanceLabel,
+                            scheme.primary,
+                          ),
+                          const SizedBox(width: 18),
+                          _metric(
+                            UiText.t(context, 'Perkiraan'),
+                            _etaLabel,
+                            scheme.primary,
+                          ),
+                          const Spacer(),
+                          if (_loading || _routing)
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                        ],
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          _error!,
+                          style: TextStyle(fontSize: 11, color: scheme.error),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-          if (_navigating && step != null)
+          if (!_pip && _navigating && step != null)
             Positioned(
               left: 12,
               right: 12,
@@ -685,7 +695,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                 ),
               ),
             )
-          else
+          else if (!_pip)
             Positioned(
               left: 20,
               right: 20,
@@ -699,16 +709,17 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                 label: Text(UiText.t(context, 'Mulai')),
               ),
             ),
-          Positioned(
-            right: 14,
-            bottom: _navigating ? 104 : 86,
-            child: FloatingActionButton.small(
-              heroTag: 'directions-recenter',
-              onPressed: _recenter,
-              tooltip: UiText.t(context, 'Fokus rute'),
-              child: const Icon(Icons.my_location),
+          if (!_pip)
+            Positioned(
+              right: 14,
+              bottom: _navigating ? 104 : 86,
+              child: FloatingActionButton.small(
+                heroTag: 'directions-recenter',
+                onPressed: _recenter,
+                tooltip: UiText.t(context, 'Fokus rute'),
+                child: const Icon(Icons.my_location),
+              ),
             ),
-          ),
         ],
       ),
     );
