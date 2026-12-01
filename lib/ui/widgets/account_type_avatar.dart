@@ -52,7 +52,9 @@ class AccountTypeAvatar extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.all(radius * 0.1 + 0.8),
               decoration: BoxDecoration(
-                color: verified ? const Color(0xFF16A34A) : typeColor(type),
+                color: verified
+                    ? const Color(0xFF16A34A)
+                    : const Color(0xFF2563EB),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Theme.of(context).colorScheme.surface,
