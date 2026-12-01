@@ -40,6 +40,17 @@ Every user-visible change must ship as a documented app update:
 6. Verify `GET /api/v1/app/latest` shows the new version and
    `"available": true`.
 7. Add a row to the changelog below and update `README.md`.
+8. **If the UI change affects the public landing page** (`cms_sekitarin` →
+   `/`), retake the app screenshots and update the landing content:
+   - Capture from the real Android app after the change.
+   - The smartphone **status bar must be clean**: keep only the clock and the
+     signal/Wi-Fi/battery indicators. Remove the notification/message icon,
+     fake-GPS icon, Google icon, and warning icon near the clock (crop or
+     paint them out with the status-bar background colour).
+   - Replace `/assets/app/*.png` in `cms_sekitarin` and bump the `?v=` query
+     so Cloudflare/browsers fetch the new image.
+   - Update the landing copy (features, promo/UMKM, version) to match the new
+     UI, and rebuild Tailwind CSS if new classes were added.
 
 The in-app **Setelan → Cek update** button compares `PackageInfo.version` with
 the manifest and downloads/installs the APK.
@@ -359,6 +370,13 @@ the manifest and downloads/installs the APK.
     so the comment is highlighted/scrolled into view.
   - Titles/body are capped by the notifier (150/500 chars). Keep the sentence
     as the title; use a short excerpt (post caption/comment body) as body.
+- **Landing-page screenshots:** when a UI change affects the public landing
+  page, retake the screenshots from the real app and refresh the landing
+  content. The phone status bar must stay clean: only the clock and the
+  signal/Wi-Fi/battery cluster; no message/notification, fake-GPS, Google, or
+  warning icons near the clock. Replace `cms_sekitarin/web/assets/app/*.png`,
+  bump the `?v=` query and update the copy/version so the page matches the
+  release.
 - **Images:** always use `AppNetworkImage` (`lib/ui/widgets/app_network_image.dart`)
   so every image shows a loading progress indicator and an error placeholder.
   Profile photos/avatars must use the **lowest quality** (`lowQuality: true`,
