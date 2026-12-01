@@ -34,6 +34,18 @@ class AuthStore extends ChangeNotifier {
 
   Map<String, dynamic>? user;
   List<Map<String, dynamic>> accounts = <Map<String, dynamic>>[];
+
+  /// Personal account owned by the signed-in user. Business chats are always
+  /// started from the personal account, not the currently active account.
+  int? get personalAccountId {
+    for (final account in accounts) {
+      if (account['type_code'] == 'personal' && account['account_id'] is int) {
+        return account['account_id'] as int;
+      }
+    }
+    return null;
+  }
+
   int? activeAccountId;
   int unreadNotifications = 0;
   int unreadChatNotifications = 0;

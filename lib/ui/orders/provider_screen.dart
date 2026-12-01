@@ -97,9 +97,12 @@ class _ProviderScreenState extends State<ProviderScreen> {
 
   Future<void> _chat() async {
     try {
-      final data = await context.read<AuthStore>().api.post('conversations', {
+      final auth = context.read<AuthStore>();
+      final data = await auth.api.post('conversations', {
         'type': 'direct',
         'account_id': widget.accountId,
+        if (auth.personalAccountId != null)
+          'my_account_id': auth.personalAccountId,
       });
       final conversation = data['conversation'];
       if (!mounted || conversation is! Map) return;
