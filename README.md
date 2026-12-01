@@ -55,7 +55,7 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   menyesuaikan zoom (mengecil saat zoom out, label jarak muncul mulai zoom 16).
   Peta otomatis memakai filter gelap pada tile OSM saat mode gelap, tanpa API
   key. Pencarian peta punya mode **Bisnis** dan **Alamat** (autocomplete
-  Photon/OSM lewat backend); tombol **Pilih tujuan** membuka crosshair presisi
+  Photon/OSM lewat backend, hasil negara perangkat diutamakan); tombol **Pilih tujuan** membuka crosshair presisi
   dengan alamat terdekat (reverse geocode) dan tombol **Rute ke sini**, tekan
   lama peta menaruh pin merah, dan ikon **bookmark** membuka daftar **titik
   favorit per pengguna** (simpan, rute, hapus). Ikon profil di header

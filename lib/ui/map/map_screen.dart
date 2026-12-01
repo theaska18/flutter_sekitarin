@@ -234,6 +234,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           'q': query,
           if (_userLocation != null) 'lat': '${_userLocation!.latitude}',
           if (_userLocation != null) 'lng': '${_userLocation!.longitude}',
+          if (_deviceCountry != null) 'country': _deviceCountry!,
         },
       );
       if (!mounted || query != _query.trim()) return;
@@ -985,6 +986,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
     if (mounted) setState(() {});
+  }
+
+  /// Country of the device (system locale), independent from the in-app
+  /// language so Indonesian users searching in English still get local
+  /// results first.
+  String? get _deviceCountry {
+    for (final locale in WidgetsBinding.instance.platformDispatcher.locales) {
+      final code = locale.countryCode;
+      if (code != null && code.length == 2) return code.toUpperCase();
+    }
+    return null;
   }
 
   bool get _resultsVisible =>
