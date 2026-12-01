@@ -278,6 +278,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 36),
       children: [
         Card(
+          child: ListTile(
+            leading: Icon(
+              identityVerified ? Icons.verified : Icons.verified_user_outlined,
+              color: identityVerified ? const Color(0xFF16A34A) : null,
+            ),
+            title: Text(UiText.t(context, 'Verifikasi identitas')),
+            subtitle: Text(
+              identityVerified
+                  ? UiText.t(context, 'Terverifikasi')
+                  : UiText.t(context, 'Belum terverifikasi'),
+              style: TextStyle(
+                fontSize: 11,
+                color: identityVerified ? const Color(0xFF16A34A) : null,
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const IdentityVerificationScreen(),
+                ),
+              );
+              if (context.mounted) await auth.refresh();
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Row(
@@ -520,35 +548,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: Icon(
-              identityVerified ? Icons.verified : Icons.verified_user_outlined,
-              color: identityVerified ? const Color(0xFF16A34A) : null,
-            ),
-            title: Text(UiText.t(context, 'Verifikasi identitas')),
-            subtitle: Text(
-              identityVerified
-                  ? UiText.t(context, 'Terverifikasi')
-                  : UiText.t(context, 'Belum terverifikasi'),
-              style: TextStyle(
-                fontSize: 11,
-                color: identityVerified ? const Color(0xFF16A34A) : null,
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const IdentityVerificationScreen(),
-                ),
-              );
-              if (context.mounted) await auth.refresh();
-            },
           ),
         ),
         _SectionTitle(l10n.sectionPrivacy),

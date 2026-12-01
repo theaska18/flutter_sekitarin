@@ -23,6 +23,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _avatarBusy = false;
   int? _avatarMediaId;
 
+  bool get _identityVerified {
+    final user = context.read<AuthStore>().user;
+    return user?['identity_verified'] == true ||
+        user?['identity_status'] == 'verified';
+  }
+
   Map<String, dynamic>? get _personalAccount {
     final accounts = context.read<AuthStore>().accounts;
     for (final account in accounts) {
@@ -65,7 +71,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final personal = _personalAccount;
     try {
       final name = _name.text.trim();
-      if (name != '${auth.user?['display_name'] ?? ''}') {
+      if (!_identityVerified && name != '${auth.user?['display_name'] ?? ''}') {
         await api.patch('me', {'display_name': name});
       }
       final username = normalizeUsername(_username.text);
@@ -226,10 +232,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             const SizedBox(height: 10),
             TextFormField(
               controller: _name,
+              enabled: !_identityVerified,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
                 labelText: UiText.t(context, 'Nama tampilan'),
                 prefixIcon: const Icon(Icons.person_outline),
+                helperText: _identityVerified
+                    ? UiText.t(
+                        context,
+                        'Nama tidak dapat diubah karena identitas sudah terverifikasi.',
+                      )
+                    : null,
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? UiText.t(context, 'Nama wajib diisi')
@@ -243,8 +256,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 labelText: UiText.t(context, 'Username'),
                 prefixText: '@',
                 prefixIcon: const Icon(Icons.alternate_email),
-                helperText: UiText.t(
-                    context,
+                helperText: UiText.t(context,
                     'Username dipakai orang lain untuk menambah kontak.'),
               ),
               validator: (value) => validUsername(value ?? '')
@@ -258,8 +270,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               decoration: InputDecoration(
                 labelText: UiText.t(context, 'Email'),
                 prefixIcon: const Icon(Icons.mail_outline),
-                helperText:
-                    UiText.t(context, 'Email tidak dapat diubah dari aplikasi.'),
+                helperText: UiText.t(
+                    context, 'Email tidak dapat diubah dari aplikasi.'),
               ),
             ),
             const SizedBox(height: 22),
@@ -271,8 +283,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             const SizedBox(height: 10),
             Text(
               UiText.t(
-                  context,
-                  'Nama tampilan juga diperbarui pada akun personal.'),
+                  context, 'Nama tampilan juga diperbarui pada akun personal.'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -314,7 +325,8 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Password berhasil diganti.'))),
+        SnackBar(
+            content: Text(UiText.t(context, 'Password berhasil diganti.'))),
       );
       Navigator.of(context).pop();
     } catch (error) {

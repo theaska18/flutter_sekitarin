@@ -754,4 +754,25 @@ const Map<String, Map<String, String>> identityStrings = {
     'nl': 'Privacybeleid openen',
     'fil': 'Buksan ang patakaran sa privacy',
   },
+  'Nama tidak dapat diubah karena identitas sudah terverifikasi.': {
+    'id': 'Nama tidak dapat diubah karena identitas sudah terverifikasi.',
+    'en': 'The name cannot be changed because the identity is verified.',
+    'ms': 'Nama tidak boleh diubah kerana identiti telah disahkan.',
+    'th': 'ไม่สามารถเปลี่ยนชื่อได้เนื่องจากยืนยันตัวตนแล้ว',
+    'es': 'El nombre no se puede cambiar porque la identidad está verificada.',
+    'zh': '身份已验证，姓名不可更改。',
+    'ar': 'لا يمكن تغيير الاسم لأن الهوية موثّقة.',
+    'ja': '本人確認済みのため名前は変更できません。',
+    'ko': '본인 인증이 완료되어 이름을 변경할 수 없습니다.',
+    'hi': 'पहचान सत्यापित होने के कारण नाम बदला नहीं जा सकता।',
+    'vi': 'Không thể đổi tên vì danh tính đã được xác minh.',
+    'de':
+        'Der Name kann nicht geändert werden, da die Identität bestätigt ist.',
+    'fr': 'Le nom ne peut pas être modifié car l’identité est vérifiée.',
+    'pt': 'O nome não pode ser alterado porque a identidade está verificada.',
+    'nl':
+        'De naam kan niet worden gewijzigd omdat de identiteit is geverifieerd.',
+    'fil':
+        'Hindi mababago ang pangalan dahil na-verify na ang pagkakakilanlan.',
+  },
 };
