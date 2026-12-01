@@ -237,7 +237,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // to the right, markers on the right half put it to the left.
     final labelRight = (place['lng'] as num).toDouble() <= _center.longitude;
     final hasLabel = showLabel && name.isNotEmpty;
-    final width = hasLabel ? iconSize + 4 + labelWidth : iconSize + 8;
+    final width = hasLabel ? iconSize + 4 + labelWidth : iconSize;
     final height = iconSize + 6;
     final iconCenter = hasLabel
         ? (labelRight ? iconSize / 2 : width - iconSize / 2)
@@ -276,24 +276,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (hasLabel && !labelRight) ...[
-              Flexible(child: label),
+              Expanded(child: label),
               const SizedBox(width: 4),
             ],
             Stack(
               clipBehavior: Clip.none,
               children: [
                 _placeMarkerIcon(place, scale),
-                if (place['is_own'] == true)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: _markerBadge(
-                      Icons.star,
-                      const Color(0xFF6B7280),
-                      scale,
-                    ),
-                  )
-                else if (place['verified'] == true)
+                if (place['is_own'] != true && place['verified'] == true)
                   Positioned(
                     right: -2,
                     top: -2,
@@ -307,7 +297,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
             if (hasLabel && labelRight) ...[
               const SizedBox(width: 4),
-              Flexible(child: label),
+              Expanded(child: label),
             ],
           ],
         ),

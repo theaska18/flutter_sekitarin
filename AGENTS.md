@@ -48,6 +48,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-01 | 0.12.133+149 | Map markers: the name label uses `Expanded` so it fills its slot and the glyph stays exactly on the coordinate when the label is on the **left** (a loose `Flexible` let the icon drift); the star badge on own accounts is removed (own accounts are identified by the grey glyph), verified accounts keep the small check. |
 | 2026-12-01 | 0.12.132+148 | Map markers: the glyph sits exactly on the coordinate (flutter_map anchors `0.5*W*(1-alignment.x)` inside the marker, so the label no longer shifts the pin), icons are 20 % larger (≈20 px), own business accounts get a **grey** icon/star badge while other active businesses stay blue (inactive also grey). |
 | 2026-12-01 | 0.12.131+147 | Map markers: the type glyph is half size and **blue** (grey when inactive), the own/verified badge is smaller, and the business name sits to the **left or right** of the icon depending on which half of the map the marker is on (labels stay on screen). |
 | 2026-12-01 | 0.12.130+146 | **All app screens localized** in 16 languages: chat (room/list/groups/sheets, 111 keys), feed (37), profile (71), orders (58), contacts (29), calls (55), map + turn-by-turn (51), auth (28), home/settings/notifications (20) and shared helpers (status/type labels, time-ago, months, currency, distance); business/account type names use `businessTypeName()`; `UiText` transitional tables total ~456 keys. |
@@ -397,7 +398,9 @@ the manifest and downloads/installs the APK.
   when the map is rotated. Google-Maps style — use the original `typeIcon` glyph
   at **20 px** in **blue** (`0xFF2563EB`) for other businesses and **grey**
   (`0xFF6B7280`) for your own accounts or inactive businesses, with a white
-  halo. Keep the own/verified badge tiny (≤8 px). The glyph must sit exactly on
+  halo. Keep the verified badge tiny (≤8 px); own accounts have **no star** —
+  they are grey. Use `Expanded` for the label so the glyph stays anchored when
+  the label is on the left. The glyph must sit exactly on
   the coordinate: flutter_map places the point at `0.5*W*(1-alignment.x)` inside
   the marker, so compute `alignment.x = 1 - 2*iconCenter/width`. Put the business
   **name** beside the icon: right when the marker is on the left half of the
