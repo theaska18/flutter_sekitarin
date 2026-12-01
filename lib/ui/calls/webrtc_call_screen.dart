@@ -151,6 +151,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       _session.client!.onDebug = widget.onDebug;
     }
     _client.onReaction = _onReaction;
+    if (widget.video) unawaited(ProximityService.setScreenOn(true));
     _session.addListener(_onSessionUpdate);
     _session.endedTick.addListener(_onSessionEnded);
     _connected = _client.connected;
@@ -200,7 +201,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       _speaker = _client.speakerOn;
     });
     if (!wasConnected && _connected) {
-      if (!widget.video) unawaited(_syncProximity());
+      unawaited(_syncProximity());
       _startHideTimer();
       widget.onConnected?.call();
     }
@@ -252,6 +253,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _endOverlay?.remove();
     _endOverlay = null;
     unawaited(ProximityService.setEnabled(false));
+    unawaited(ProximityService.setScreenOn(false));
     CallService.instance.endSignal.removeListener(_onRemoteEnd);
     CallService.instance.markCallScreenClosed(widget.callId);
     PipService.inPip.removeListener(_onPipChanged);
@@ -362,8 +364,12 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   Future<void> _syncProximity() async {
     if (widget.video) {
       await ProximityService.setEnabled(false);
+      await ProximityService.setScreenOn(true);
       return;
     }
+    // Voice on the earpiece uses the proximity sensor; speakerphone keeps the
+    // display awake like a normal video call.
+    await ProximityService.setScreenOn(_connected && _speaker);
     await ProximityService.setEnabled(_connected && !_speaker);
   }
 

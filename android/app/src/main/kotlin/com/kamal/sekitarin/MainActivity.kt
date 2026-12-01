@@ -16,6 +16,7 @@ import android.os.PowerManager
 import android.util.Rational
 import androidx.annotation.RequiresApi
 import android.provider.Settings
+import android.view.WindowManager
 import com.hiennv.flutter_callkit_incoming.CallkitIncomingActivity
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -120,6 +121,19 @@ class MainActivity : FlutterActivity() {
                                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
                             }
                             startActivity(intent)
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "keepScreenOn" -> {
+                        val keep = call.argument<Boolean>("enable") ?: false
+                        try {
+                            if (keep) {
+                                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            } else {
+                                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            }
                             result.success(true)
                         } catch (error: Exception) {
                             result.success(false)
