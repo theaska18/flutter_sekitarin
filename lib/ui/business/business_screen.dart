@@ -29,6 +29,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
     'revenue': 0,
     'rating': 0.0,
     'ratingCount': 0,
+    'total': 0,
+    'done': 0,
+    'cancel': 0,
   };
 
   @override
@@ -59,9 +62,13 @@ class _BusinessScreenState extends State<BusinessScreen> {
       var active = 0;
       var todayCount = 0;
       var revenue = 0;
+      var done = 0;
+      var cancel = 0;
       for (final row in rows) {
         final status = '${row['status']}';
         if (!['selesai', 'dibatalkan'].contains(status)) active++;
+        if (status == 'selesai') done++;
+        if (status == 'dibatalkan') cancel++;
         final at = DateTime.tryParse('${row['created_at']}')?.toLocal();
         final isToday = at != null &&
             at.year == today.year &&
@@ -100,6 +107,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
           'revenue': revenue,
           'rating': ratingTotal == 0 ? 0.0 : ratingSum / ratingTotal,
           'ratingCount': ratingTotal,
+          'total': rows.length,
+          'done': done,
+          'cancel': cancel,
         };
       });
     } catch (_) {}
@@ -142,6 +152,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
                 ),
                 ButtonSegment(
                   value: 1,
+                  icon: const Icon(Icons.bar_chart_outlined),
+                  label: Text(UiText.t(context, 'Laporan')),
+                ),
+                ButtonSegment(
+                  value: 2,
                   icon: const Icon(Icons.star_outline),
                   label: Text(UiText.t(context, 'Rating')),
                 ),
@@ -149,7 +164,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
               selected: {_tab},
               onSelectionChanged: (value) {
                 setState(() => _tab = value.first);
-                if (_tab == 1) chatOrdersRefreshTick.value++;
+                if (_tab == 2) chatOrdersRefreshTick.value++;
               },
             ),
           ),
@@ -160,54 +175,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
             children: [
               Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _SummaryCard(
-                            icon: Icons.local_taxi_outlined,
-                            label: UiText.t(context, 'Order aktif'),
-                            value: '${_summary['active']}',
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _SummaryCard(
-                            icon: Icons.today_outlined,
-                            label: UiText.t(context, 'Hari ini'),
-                            value: '${_summary['today']}',
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _SummaryCard(
-                            icon: Icons.payments_outlined,
-                            label: UiText.t(context, 'Pendapatan'),
-                            value: '${_summary['revenue']}',
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _SummaryCard(
-                            icon: Icons.star_outline,
-                            label: UiText.t(context, 'Rating'),
-                            value: ((_summary['rating'] as num?) ?? 0)
-                                .toDouble()
-                                .toStringAsFixed(1),
-                            hint: _summary['ratingCount'] is int &&
-                                    (_summary['ratingCount'] as int) > 0
-                                ? UiText.t(
-                                    context,
-                                    '{0} orang',
-                                    ['${_summary['ratingCount']}'],
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const SizedBox(height: 4),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                     child: SegmentedButton<int>(
@@ -241,6 +209,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   ),
                 ],
               ),
+              _BusinessReport(summary: _summary, onRefresh: _loadSummary),
               if (businessAccountIds.isNotEmpty)
                 _BusinessReviews(accountIds: businessAccountIds)
               else
@@ -249,6 +218,92 @@ class _BusinessScreenState extends State<BusinessScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Business report tab: order and revenue summary cards.
+class _BusinessReport extends StatelessWidget {
+  const _BusinessReport({required this.summary, required this.onRefresh});
+
+  final Map<String, dynamic> summary;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ratingCount = summary['ratingCount'] as int? ?? 0;
+    final cards = <Widget>[
+      _SummaryCard(
+        icon: Icons.local_taxi_outlined,
+        label: UiText.t(context, 'Order aktif'),
+        value: '${summary['active'] ?? 0}',
+      ),
+      _SummaryCard(
+        icon: Icons.today_outlined,
+        label: UiText.t(context, 'Hari ini'),
+        value: '${summary['today'] ?? 0}',
+      ),
+      _SummaryCard(
+        icon: Icons.payments_outlined,
+        label: UiText.t(context, 'Pendapatan'),
+        value: '${summary['revenue'] ?? 0}',
+        hint: UiText.t(context, 'Hari ini'),
+      ),
+      _SummaryCard(
+        icon: Icons.star_outline,
+        label: UiText.t(context, 'Rating'),
+        value: ((summary['rating'] as num?) ?? 0).toDouble().toStringAsFixed(1),
+        hint: ratingCount > 0
+            ? UiText.t(context, '{0} orang', ['$ratingCount'])
+            : null,
+      ),
+      _SummaryCard(
+        icon: Icons.receipt_long_outlined,
+        label: UiText.t(context, 'Total order'),
+        value: '${summary['total'] ?? 0}',
+      ),
+      _SummaryCard(
+        icon: Icons.check_circle_outline,
+        label: UiText.t(context, 'Selesai'),
+        value: '${summary['done'] ?? 0}',
+      ),
+      _SummaryCard(
+        icon: Icons.cancel_outlined,
+        label: UiText.t(context, 'Batal'),
+        value: '${summary['cancel'] ?? 0}',
+      ),
+    ];
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 130),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 6),
+            child: Text(
+              UiText.t(context, 'Ringkasan'),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = (constraints.maxWidth - 8) / 2;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final card in cards) SizedBox(width: width, child: card),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }
