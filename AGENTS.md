@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.197+213 | Business order cards no longer open the map on tap; they show status-appropriate **icon actions** (accept/offer/cancel, direction/finish/cancel, route/rating) plus **Chat**, and the chat keeps a **permanent list of every order** (new `?all=1` history endpoint) instead of only the latest. |
 | 2026-12-02 | 0.12.196+212 | Active-order list icon lives in the **main app header** (all requester accounts, hidden when none); orders are always created with the **personal account** even when a business account is selected; removed the redundant **Chat** button from the order card and the order icon from the chat header. |
 | 2026-12-02 | 0.12.195+211 | Business **Pesanan** tab lists chat orders directly (no extra “Order chat” heading, no “active account” row); requester actions are icon buttons and the sent state shows only **route** + cancel; finished orders keep a **map** button in the chat history; the requester app header shows an **active-order list** with count that opens each order’s chat (hidden when none). |
 | 2026-12-02 | 0.12.194+210 | Orders now live in the business **Pesanan** tab (chat orders section above marketplace orders, no separate tab) and the order card is rendered **inside the chat message list** as history; requester/driver roles are detected from the user's accounts so action buttons (offer/accept/cancel/rate) always appear. |

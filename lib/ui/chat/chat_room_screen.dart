@@ -117,7 +117,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               );
         }
       } else if (name == 'chat_order.updated') {
-        setState(() => _activeOrder = message);
+        _loadActiveOrder();
       } else if (name == 'typing') {
         final userId = payload['user_id'] as int?;
         if (userId != null &&
@@ -256,7 +256,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   int _pollTicks = 0;
-  Map<String, dynamic>? _activeOrder;
+  List<Map<String, dynamic>> _orderHistory = [];
   final GlobalKey _scrollViewKey = GlobalKey();
   final Map<String, GlobalKey> _dateKeys = <String, GlobalKey>{};
   String? _stickyDayLabel;
@@ -317,14 +317,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _loadActiveOrder() async {
     try {
       final data = await context.read<AuthStore>().api.get(
-            'conversations/$_conversationId/chat-orders',
-          );
+        'conversations/$_conversationId/chat-orders',
+        query: {'all': '1'},
+      );
       if (!mounted) return;
-      setState(() {
-        _activeOrder = data is Map && data['order'] is Map
-            ? Map<String, dynamic>.from(data['order'] as Map)
-            : null;
-      });
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+      setState(() => _orderHistory = rows);
     } catch (_) {}
   }
 
@@ -384,7 +387,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
       );
       if (result != null && mounted) {
-        setState(() => _activeOrder = result);
+        await _loadActiveOrder();
       }
     }
   }
@@ -1699,15 +1702,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
       );
     });
-    if (_activeOrder != null) {
+    for (final historyOrder in _orderHistory.reversed) {
       slivers.add(
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            child: _chatOrderCard(context),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: _chatOrderCard(context, order: historyOrder),
           ),
         ),
       );
+    }
+    if (_orderHistory.isNotEmpty) {
+      slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 12)));
     }
     return slivers;
   }
@@ -1722,9 +1728,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     return buffer.toString();
   }
 
-  Widget _chatOrderCard(BuildContext context, {bool sheet = false}) {
-    final order = _activeOrder;
-    if (order == null) return const SizedBox.shrink();
+  Widget _chatOrderCard(
+    BuildContext context, {
+    required Map<String, dynamic> order,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final status = '${order['status'] ?? ''}';
     final accounts = context.read<AuthStore>().accounts;
@@ -1836,7 +1843,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
 
     return Container(
-      margin: EdgeInsets.fromLTRB(10, sheet ? 0 : 6, 10, sheet ? 0 : 8),
+      margin: const EdgeInsets.fromLTRB(10, 6, 10, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(16),

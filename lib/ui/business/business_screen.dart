@@ -5,6 +5,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../common.dart';
+import '../chat/chat_room_screen.dart';
 import '../orders/orders_screen.dart';
 import 'order_track_screen.dart';
 
@@ -365,7 +366,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
   @override
   void initState() {
     super.initState();
+    chatOrdersRefreshTick.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    chatOrdersRefreshTick.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -404,6 +412,173 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
     return UiText.t(context, labels[status] ?? 'Order');
   }
 
+  List<Widget> _actionsFor(Map<String, dynamic> order) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = '${order['status']}';
+    final widgets = <Widget>[];
+    void icon(String action, IconData data, String tooltip,
+        {bool danger = false, bool primary = false}) {
+      widgets.add(IconButton(
+        tooltip: UiText.t(context, tooltip),
+        visualDensity: VisualDensity.compact,
+        onPressed: () => _run(order, action),
+        style: primary
+            ? IconButton.styleFrom(
+                backgroundColor: scheme.primary.withValues(alpha: 0.12))
+            : null,
+        icon: Icon(data,
+            size: 20,
+            color: danger ? scheme.error : (primary ? scheme.primary : null)),
+      ));
+    }
+
+    if (status == 'terkirim' || status == 'ditawar') {
+      if (order['requester_price'] != null) {
+        icon('accept', Icons.check_circle_outline, 'Setuju', primary: true);
+      }
+      icon('offer', Icons.price_change_outlined, 'Tawar');
+      icon('cancel', Icons.close, 'Cancel', danger: true);
+    } else if (status == 'disetujui') {
+      icon('map', Icons.directions_outlined, 'Direction', primary: true);
+      icon('finish', Icons.flag_outlined, 'Selesai');
+      icon('cancel', Icons.close, 'Cancel', danger: true);
+    } else if (status == 'selesai') {
+      icon('map', Icons.route_outlined, 'Jalur');
+      icon('rating', Icons.star_outline, 'Rating');
+    } else if (status == 'dibatalkan') {
+      icon('map', Icons.route_outlined, 'Jalur');
+    }
+    if (!['selesai', 'dibatalkan'].contains(status)) {
+      widgets.add(IconButton(
+        tooltip: UiText.t(context, 'Chat'),
+        visualDensity: VisualDensity.compact,
+        onPressed: () => _openChat(order),
+        icon: const Icon(Icons.chat_bubble_outline, size: 20),
+      ));
+    }
+    return widgets;
+  }
+
+  Future<void> _run(Map<String, dynamic> order, String action) async {
+    final id = order['order_id'];
+    if (id is! int) return;
+    if (action == 'map') {
+      final driverId = order['driver_account_id'];
+      if (driverId is int) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => OrderTrackScreen(
+              order: order,
+              driverAccountId: driverId,
+              driverName: '${order['driver_name'] ?? ''}',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    if (action == 'rating') {
+      final rating = order['rating'] as int?;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Rating')),
+          content: Text(
+            rating == null
+                ? UiText.t(dialogContext, 'Belum ada penilaian')
+                : '${'★' * rating}${'☆' * (5 - rating)}\n'
+                    '${order['rating_body'] ?? ''}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Tutup')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    String path = '';
+    Map<String, dynamic>? body;
+    if (action == 'offer') {
+      final controller = TextEditingController();
+      final value = await showDialog<int>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Tawar harga')),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration:
+                InputDecoration(labelText: UiText.t(dialogContext, 'Harga')),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext)
+                  .pop(int.tryParse(controller.text.replaceAll('.', ''))),
+              child: Text(UiText.t(dialogContext, 'Kirim')),
+            ),
+          ],
+        ),
+      );
+      controller.dispose();
+      if (value == null || value <= 0) return;
+      path = 'chat-orders/$id/offer';
+      body = {'price': value, 'lock_price': false};
+    } else {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Lanjutkan?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Ya')),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      path = 'chat-orders/$id/$action';
+    }
+    try {
+      await context.read<AuthStore>().api.post(path, body);
+      await _load();
+      chatOrdersRefreshTick.value++;
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _openChat(Map<String, dynamic> order) async {
+    final id = order['conversation_id'];
+    if (id is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.get('conversations/$id');
+      final conversation = data is Map && data['conversation'] is Map
+          ? Map<String, dynamic>.from(data['conversation'] as Map)
+          : null;
+      if (conversation != null && mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ChatRoomScreen(conversation: conversation),
+          ),
+        );
+        if (mounted) _load();
+      }
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -415,7 +590,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
         children: [
           if (_orders.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 60),
+              padding: const EdgeInsets.only(top: 40),
               child: Center(
                 child: Text(UiText.t(context, 'Belum ada order chat')),
               ),
@@ -423,41 +598,41 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
           for (final order in _orders)
             Card(
               margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: const Icon(Icons.local_taxi),
-                title: Text(
-                  '${order['requester_name'] ?? ''}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  '${_statusLabel('${order['status']}')} · '
-                  '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-                ),
-                trailing:
-                    (order['driver_price'] ?? order['requester_price']) != null
-                        ? Text(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.local_taxi, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${order['requester_name'] ?? ''}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if ((order['driver_price'] ??
+                                order['requester_price']) !=
+                            null)
+                          Text(
                             '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: scheme.primary,
                             ),
-                          )
-                        : null,
-                onTap: () {
-                  final driverId = order['driver_account_id'];
-                  final driverName = '${order['driver_name'] ?? ''}';
-                  if (driverId is int) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => OrderTrackScreen(
-                          order: order,
-                          driverAccountId: driverId,
-                          driverName: driverName,
-                        ),
-                      ),
-                    );
-                  }
-                },
+                          ),
+                      ],
+                    ),
+                    Text(
+                      '${_statusLabel('${order['status']}')} · '
+                      '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    Wrap(spacing: 2, children: _actionsFor(order)),
+                  ],
+                ),
               ),
             ),
         ],
