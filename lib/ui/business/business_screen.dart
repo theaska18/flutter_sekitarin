@@ -684,6 +684,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   bool _loadingMore = false;
   bool _chatMore = false;
   bool _marketMore = false;
+  bool _suppressReload = false;
   int _chatCursor = 0;
   int _marketCursor = 0;
   final ScrollController _scroll = ScrollController();
@@ -783,6 +784,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   Future<void> _load() async {
+    if (_suppressReload) {
+      _suppressReload = false;
+      return;
+    }
     if (mounted) setState(() => _loading = true);
     _chatCursor = 0;
     _marketCursor = 0;
@@ -910,11 +915,15 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       ));
     }
 
+    final waiting =
+        status == 'ditawar' && '${order['last_offer_by']}' == 'driver';
     if (status == 'terkirim' || status == 'ditawar') {
-      if (order['requester_price'] != null) {
+      if (!waiting && order['requester_price'] != null) {
         icon('accept', Icons.check_circle_outline, 'Setuju', primary: true);
       }
-      icon('offer', Icons.price_change_outlined, 'Tawar');
+      if (!waiting) {
+        icon('offer', Icons.price_change_outlined, 'Tawar');
+      }
       icon('cancel', Icons.close, 'Cancel', danger: true);
     } else if (status == 'disetujui') {
       icon('finish', Icons.flag_outlined, 'Selesai', primary: true);
@@ -998,9 +1007,28 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       path = 'chat-orders/$id/$action';
     }
     try {
-      await context.read<AuthStore>().api.post(path, body);
-      await _load();
-      chatOrdersRefreshTick.value++;
+      final response = await context.read<AuthStore>().api.post(path, body);
+      final updated = response['order'] is Map
+          ? <String, dynamic>{
+              ...Map<String, dynamic>.from(response['order'] as Map),
+              '_kind': 'chat',
+            }
+          : null;
+      if (mounted && updated != null) {
+        setState(() {
+          _orders = _orders
+              .map((row) => '${row['_kind']}' == 'chat' &&
+                      row['order_id'] == updated['order_id']
+                  ? updated
+                  : row)
+              .toList();
+        });
+        _suppressReload = true;
+        chatOrdersRefreshTick.value++;
+      } else {
+        await _load();
+        chatOrdersRefreshTick.value++;
+      }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -1289,6 +1317,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final status = '${order['status']}';
     final price = order['driver_price'] ?? order['requester_price'];
     final cancelled = status == 'dibatalkan';
+    final waiting =
+        status == 'ditawar' && '${order['last_offer_by']}' == 'driver';
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 8, 6),
       child: Column(
@@ -1376,6 +1406,18 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             '${chatMessageTime(order['created_at']).isEmpty ? '' : ' · ${chatMessageTime(order['created_at'])}'}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (waiting)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Text(
+                UiText.t(context, 'Menunggu penawaran pemesan'),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [

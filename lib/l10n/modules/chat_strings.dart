@@ -3674,4 +3674,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'The customer cannot counter after this',
     'fil': 'The customer cannot counter after this'
   },
+  'Menunggu penawaran pemesan': {
+    'id': 'Menunggu penawaran pemesan',
+    'en': 'Waiting for the customer offer',
+    'ms': 'Menunggu tawaran pelanggan',
+    'th': 'Waiting for the customer offer',
+    'es': 'Waiting for the customer offer',
+    'zh': 'Waiting for the customer offer',
+    'ar': 'Waiting for the customer offer',
+    'ja': 'Waiting for the customer offer',
+    'ko': 'Waiting for the customer offer',
+    'hi': 'Waiting for the customer offer',
+    'vi': 'Waiting for the customer offer',
+    'de': 'Waiting for the customer offer',
+    'fr': 'Waiting for the customer offer',
+    'pt': 'Waiting for the customer offer',
+    'nl': 'Waiting for the customer offer',
+    'fil': 'Waiting for the customer offer'
+  },
 };

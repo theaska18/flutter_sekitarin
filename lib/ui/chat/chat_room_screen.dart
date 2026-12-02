@@ -1753,13 +1753,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       ));
     }
 
+    final lastOfferBy = '${order['last_offer_by']}';
+    final waitingForRequester = status == 'ditawar' && lastOfferBy == 'driver';
+    final waitingForDriver = status == 'ditawar' && lastOfferBy == 'requester';
     if (driver) {
       if (status == 'terkirim' || status == 'ditawar') {
         action('map', Icons.map_outlined, 'Lihat peta');
-        if (requesterPrice != null) {
+        if (!waitingForRequester && requesterPrice != null) {
           action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
         }
-        action('offer', Icons.price_change_outlined, 'Tawar');
+        if (!waitingForRequester) {
+          action('offer', Icons.price_change_outlined, 'Tawar');
+        }
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'disetujui') {
         action('map', Icons.map_outlined, 'Lihat peta');
@@ -1775,8 +1780,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         action('map', Icons.route_outlined, 'Jalur');
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'ditawar') {
-        action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
-        if (!locked) action('counter', Icons.swap_horiz, 'Tawar balik');
+        if (!waitingForDriver) {
+          action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
+          if (!locked) action('counter', Icons.swap_horiz, 'Tawar balik');
+        }
         action('map', Icons.route_outlined, 'Jalur');
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'disetujui') {
