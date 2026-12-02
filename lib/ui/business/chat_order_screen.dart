@@ -418,123 +418,124 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 ),
               ],
             ),
-            Positioned(
-              left: 10,
-              right: 10,
-              top: 8,
-              child: Material(
-                elevation: 3,
-                borderRadius: BorderRadius.circular(16),
-                color: scheme.surface,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          _PointChip(
-                            label: UiText.t(context, 'Titik awal'),
-                            icon: Icons.trip_origin,
-                            color: const Color(0xFF2563EB),
-                            selected: _pickStart,
-                            onTap: () => setState(() => _pickStart = true),
+            if (!_review)
+              Positioned(
+                left: 10,
+                right: 10,
+                top: 8,
+                child: Material(
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(16),
+                  color: scheme.surface,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            _PointChip(
+                              label: UiText.t(context, 'Titik awal'),
+                              icon: Icons.trip_origin,
+                              color: const Color(0xFF2563EB),
+                              selected: _pickStart,
+                              onTap: () => setState(() => _pickStart = true),
+                            ),
+                            const SizedBox(width: 6),
+                            _PointChip(
+                              label: UiText.t(context, 'Tujuan'),
+                              icon: Icons.location_on,
+                              color: const Color(0xFFE11D48),
+                              selected: !_pickStart,
+                              onTap: () => setState(() => _pickStart = false),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _search,
+                          onChanged: _onSearchChanged,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: _pickStart
+                                ? UiText.t(context, 'Cari alamat titik awal…')
+                                : UiText.t(context, 'Cari alamat tujuan…'),
+                            prefixIcon: const Icon(Icons.search, size: 18),
+                            prefixIconConstraints: const BoxConstraints(
+                                minWidth: 36, minHeight: 36),
+                            suffixIcon: _searching
+                                ? const Padding(
+                                    padding: EdgeInsets.all(10),
+                                    child: SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    ),
+                                  )
+                                : (_search.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () {
+                                          _search.clear();
+                                          setState(() => _results = const []);
+                                        },
+                                        icon: const Icon(Icons.close, size: 16),
+                                      )),
+                            suffixIconConstraints: const BoxConstraints(
+                                minWidth: 36, minHeight: 36),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
-                          const SizedBox(width: 6),
-                          _PointChip(
-                            label: UiText.t(context, 'Tujuan'),
-                            icon: Icons.location_on,
-                            color: const Color(0xFFE11D48),
-                            selected: !_pickStart,
-                            onTap: () => setState(() => _pickStart = false),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _search,
-                        onChanged: _onSearchChanged,
-                        textInputAction: TextInputAction.search,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: _pickStart
-                              ? UiText.t(context, 'Cari alamat titik awal…')
-                              : UiText.t(context, 'Cari alamat tujuan…'),
-                          prefixIcon: const Icon(Icons.search, size: 18),
-                          prefixIconConstraints:
-                              const BoxConstraints(minWidth: 36, minHeight: 36),
-                          suffixIcon: _searching
-                              ? const Padding(
-                                  padding: EdgeInsets.all(10),
-                                  child: SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
+                        ),
+                        if (_results.isNotEmpty)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 210),
+                            child: ListView.separated(
+                              shrinkWrap: true,
+                              padding: const EdgeInsets.only(top: 4),
+                              itemCount: _results.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final item = _results[index];
+                                return ListTile(
+                                  dense: true,
+                                  visualDensity: VisualDensity.compact,
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(horizontal: 2),
+                                  leading: const Icon(Icons.place_outlined,
+                                      size: 18),
+                                  title: Text(
+                                    '${item['name'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600),
                                   ),
-                                )
-                              : (_search.text.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () {
-                                        _search.clear();
-                                        setState(() => _results = const []);
-                                      },
-                                      icon: const Icon(Icons.close, size: 16),
-                                    )),
-                          suffixIconConstraints:
-                              const BoxConstraints(minWidth: 36, minHeight: 36),
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 10),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                                  subtitle: Text(
+                                    '${item['address'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  onTap: () => _selectResult(item),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      ),
-                      if (_results.isNotEmpty)
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 210),
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            padding: const EdgeInsets.only(top: 4),
-                            itemCount: _results.length,
-                            separatorBuilder: (_, __) =>
-                                const Divider(height: 1),
-                            itemBuilder: (context, index) {
-                              final item = _results[index];
-                              return ListTile(
-                                dense: true,
-                                visualDensity: VisualDensity.compact,
-                                contentPadding:
-                                    const EdgeInsets.symmetric(horizontal: 2),
-                                leading:
-                                    const Icon(Icons.place_outlined, size: 18),
-                                title: Text(
-                                  '${item['name'] ?? ''}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600),
-                                ),
-                                subtitle: Text(
-                                  '${item['address'] ?? ''}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                                onTap: () => _selectResult(item),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
             Positioned(
               left: 12,
               right: 12,
@@ -579,6 +580,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             ? UiText.t(context, 'Belum dipilih')
                             : _startLabel,
                         selected: _pickStart,
+                        editable: !_review,
                         onTap: () => setState(() => _pickStart = true),
                       ),
                       const SizedBox(height: 2),
@@ -589,6 +591,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             ? UiText.t(context, 'Belum dipilih')
                             : _endLabel,
                         selected: !_pickStart,
+                        editable: !_review,
                         onTap: () => setState(() => _pickStart = false),
                       ),
                       if (_error != null)
@@ -784,6 +787,7 @@ class _PointRow extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.editable = true,
   });
 
   final IconData icon;
@@ -791,13 +795,14 @@ class _PointRow extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool editable;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
+      onTap: editable ? onTap : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
@@ -819,7 +824,9 @@ class _PointRow extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(Icons.edit_outlined, size: 14, color: scheme.onSurfaceVariant),
+            if (editable)
+              Icon(Icons.edit_outlined,
+                  size: 14, color: scheme.onSurfaceVariant),
           ],
         ),
       ),
