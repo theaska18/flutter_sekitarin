@@ -1748,13 +1748,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final currency = '${order['currency'] ?? 'IDR'}';
     final locked = order['price_locked'] == true;
     final rating = order['rating'] as int?;
-    final startLabel = (order['start'] is Map
-            ? '${(order['start'] as Map)['label'] ?? ''}'
-            : '')
-        .trim();
-    final endLabel =
-        (order['end'] is Map ? '${(order['end'] as Map)['label'] ?? ''}' : '')
-            .trim();
     const statusLabels = {
       'mengirim': 'Mengirim',
       'terkirim': 'Terkirim',
@@ -1919,57 +1912,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ],
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  children: [
-                    Icon(Icons.trip_origin, size: 14, color: scheme.primary),
-                    Container(
-                        width: 2, height: 14, color: scheme.outlineVariant),
-                    Icon(Icons.location_on, size: 14, color: scheme.error),
-                  ],
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        startLabel.isEmpty
-                            ? UiText.t(context, 'Titik awal')
-                            : startLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        endLabel.isEmpty
-                            ? UiText.t(context, 'Tujuan')
-                            : endLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+            const SizedBox(height: 6),
+            if (price != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  '$currency ${_groupDigits(price)}',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
                   ),
                 ),
-                if (price != null)
-                  Text(
-                    '$currency ${_groupDigits(price)}',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: scheme.primary,
-                    ),
-                  ),
-              ],
-            ),
+              ),
             if (status == 'selesai' && rating != null) ...[
               const SizedBox(height: 6),
               Row(

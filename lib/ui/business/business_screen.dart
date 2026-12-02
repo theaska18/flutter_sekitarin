@@ -1468,11 +1468,6 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             : phase == 'pickup'
                 ? UiText.t(context, 'Sedang dijemput')
                 : _statusLabel(status);
-    final startRaw = '${(order['start'] as Map?)?['label'] ?? ''}'.trim();
-    final endRaw = '${(order['end'] as Map?)?['label'] ?? ''}'.trim();
-    final startLabel =
-        startRaw.isEmpty ? UiText.t(context, 'Titik awal') : startRaw;
-    final endLabel = endRaw.isEmpty ? UiText.t(context, 'Tujuan') : endRaw;
     final distanceKm =
         ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final minutes = ((order['duration_s'] as num? ?? 0) / 60).round();
@@ -1569,39 +1564,6 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 fontWeight: FontWeight.w600,
                 color: scheme.primary,
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Row(
-              children: [
-                const Icon(Icons.trip_origin,
-                    size: 10, color: Color(0xFF0F6B57)),
-                const SizedBox(width: 3),
-                Flexible(
-                  child: Text(
-                    startLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10.5),
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 3),
-                  child: Icon(Icons.arrow_forward, size: 11),
-                ),
-                const Icon(Icons.location_on,
-                    size: 12, color: Color(0xFFE11D48)),
-                const SizedBox(width: 3),
-                Flexible(
-                  child: Text(
-                    endLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10.5),
-                  ),
-                ),
-              ],
             ),
           ),
           Padding(
