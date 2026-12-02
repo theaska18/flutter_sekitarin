@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.199+215 | Order history cards redesigned: driver avatar with **business-type badge** and realtime status dot, **verified** check next to the name, @handle, status chip, distance/price, and actions **Chat / Jalur / rating** (rate when missing, stars dialog when rated); tapping the card no longer opens the map. |
 | 2026-12-02 | 0.12.198+214 | Chat no longer keeps finished orders in the message history (only the active order card shows); a **Riwayat order** entry in Settings opens the personal account's chat-order history, while the business **Pesanan** tab keeps the driver-side history. |
 | 2026-12-02 | 0.12.197+213 | Business order cards no longer open the map on tap; they show status-appropriate **icon actions** (accept/offer/cancel, direction/finish/cancel, route/rating) plus **Chat**, and the chat keeps a **permanent list of every order** (new `?all=1` history endpoint) instead of only the latest. |
 | 2026-12-02 | 0.12.196+212 | Active-order list icon lives in the **main app header** (all requester accounts, hidden when none); orders are always created with the **personal account** even when a business account is selected; removed the redundant **Chat** button from the order card and the order icon from the chat header. |

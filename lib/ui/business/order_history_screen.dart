@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../chat/chat_room_screen.dart';
 import '../common.dart';
+import '../widgets/account_type_avatar.dart';
 import 'order_track_screen.dart';
 
 /// Personal-account chat order history (orders this user placed).
@@ -60,6 +62,131 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return UiText.t(context, labels[status] ?? 'Order');
   }
 
+  Color _statusColor(ColorScheme scheme, String status) {
+    return switch (status) {
+      'selesai' => const Color(0xFF16A34A),
+      'dibatalkan' => scheme.error,
+      'disetujui' => scheme.primary,
+      'ditawar' => const Color(0xFFF59E0B),
+      _ => scheme.onSurfaceVariant,
+    };
+  }
+
+  Future<void> _openChat(Map<String, dynamic> order) async {
+    final id = order['conversation_id'];
+    if (id is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.get('conversations/$id');
+      final conversation = data is Map && data['conversation'] is Map
+          ? Map<String, dynamic>.from(data['conversation'] as Map)
+          : null;
+      if (conversation != null && mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ChatRoomScreen(conversation: conversation),
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _openMap(Map<String, dynamic> order) {
+    final driverId = order['driver_account_id'];
+    if (driverId is int) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderTrackScreen(
+            order: order,
+            driverAccountId: driverId,
+            driverName: '${order['driver_name'] ?? ''}',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _rate(Map<String, dynamic> order) async {
+    var stars = 5;
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Beri penilaian')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    IconButton(
+                      onPressed: () => setDialogState(() => stars = i),
+                      icon: Icon(
+                        i <= stars ? Icons.star : Icons.star_border,
+                        color: const Color(0xFFF59E0B),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: controller,
+                maxLength: 500,
+                minLines: 2,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  hintText: UiText.t(dialogContext, 'Tulis ulasan…'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final text = controller.text;
+    controller.dispose();
+    if (ok != true || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post(
+        'chat-orders/${order['order_id']}/rate',
+        {'rating': stars, 'body': text.trim()},
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  void _showRating(Map<String, dynamic> order) {
+    final rating = order['rating'] as int? ?? 0;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Rating')),
+        content: Text(
+          '${'★' * rating}${'☆' * (5 - rating)}\n'
+          '${order['rating_body'] ?? ''}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Tutup')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -72,7 +199,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                 itemCount: _orders.isEmpty ? 1 : _orders.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 6),
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   if (_orders.isEmpty) {
                     return Padding(
@@ -85,44 +212,158 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     );
                   }
                   final order = _orders[index];
+                  final status = '${order['status']}';
                   final price =
                       order['driver_price'] ?? order['requester_price'];
+                  final rating = order['rating'] as int?;
+                  final driver = <String, dynamic>{
+                    'account_id': order['driver_account_id'],
+                    'display_name': order['driver_name'],
+                    'handle': order['driver_handle'],
+                    'type_code': order['driver_type'],
+                    'avatar_media_id': order['driver_avatar_media_id'],
+                    'verified': order['driver_verified'] == true,
+                    'is_active': order['driver_active'] == true,
+                    'is_online': order['driver_online'] == true,
+                  };
+                  final color = _statusColor(scheme, status);
                   return Card(
                     margin: EdgeInsets.zero,
-                    child: ListTile(
-                      leading: const Icon(Icons.local_taxi_outlined),
-                      title: Text(
-                        '${order['driver_name'] ?? ''}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        '${_status('${order['status']}')} · '
-                        '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km · '
-                        '${timeAgo(order['created_at'])}',
-                      ),
-                      trailing: price != null
-                          ? Text(
-                              '${order['currency']} $price',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: scheme.primary,
+                    clipBehavior: Clip.antiAlias,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AccountTypeAvatar(
+                                account: driver,
+                                radius: 22,
+                                token:
+                                    context.read<AuthStore>().api.accessToken,
+                                showStatusDot: true,
                               ),
-                            )
-                          : null,
-                      onTap: () {
-                        final driverId = order['driver_account_id'];
-                        if (driverId is int) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => OrderTrackScreen(
-                                order: order,
-                                driverAccountId: driverId,
-                                driverName: '${order['driver_name'] ?? ''}',
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            '${order['driver_name'] ?? ''}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        if (order['driver_verified'] ==
+                                            true) ...[
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.verified,
+                                            size: 16,
+                                            color: Color(0xFF16A34A),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    Text(
+                                      '@${order['driver_handle'] ?? ''} · '
+                                      '${timeAgo(order['created_at'])}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        }
-                      },
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  _status(status),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: color,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Icon(Icons.route,
+                                  size: 15, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              const Spacer(),
+                              if (price != null)
+                                Text(
+                                  '${order['currency']} $price',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const Divider(height: 16),
+                          Wrap(
+                            spacing: 4,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () => _openChat(order),
+                                icon: const Icon(Icons.chat_bubble_outline,
+                                    size: 17),
+                                label: Text(UiText.t(context, 'Chat')),
+                              ),
+                              TextButton.icon(
+                                onPressed: () => _openMap(order),
+                                icon: const Icon(Icons.map_outlined, size: 17),
+                                label: Text(UiText.t(context, 'Jalur')),
+                              ),
+                              if (status == 'selesai')
+                                rating == null
+                                    ? TextButton.icon(
+                                        onPressed: () => _rate(order),
+                                        icon: const Icon(Icons.star_outline,
+                                            size: 17),
+                                        label: Text(
+                                          UiText.t(context, 'Beri penilaian'),
+                                        ),
+                                      )
+                                    : TextButton.icon(
+                                        onPressed: () => _showRating(order),
+                                        icon: const Icon(Icons.star,
+                                            size: 17, color: Color(0xFFF59E0B)),
+                                        label: Text(
+                                          '${'★' * rating}',
+                                          style: const TextStyle(
+                                              color: Color(0xFFF59E0B)),
+                                        ),
+                                      ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },

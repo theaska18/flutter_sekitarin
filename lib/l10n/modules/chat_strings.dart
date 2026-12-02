@@ -3062,4 +3062,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'No order history yet',
     'fil': 'No order history yet'
   },
+  'Jalur': {
+    'id': 'Jalur',
+    'en': 'Route',
+    'ms': 'Route',
+    'th': 'Route',
+    'es': 'Route',
+    'zh': 'Route',
+    'ar': 'Route',
+    'ja': 'Route',
+    'ko': 'Route',
+    'hi': 'Route',
+    'vi': 'Route',
+    'de': 'Route',
+    'fr': 'Route',
+    'pt': 'Route',
+    'nl': 'Route',
+    'fil': 'Route'
+  },
 };
