@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_callkit_incoming/entities/entities.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
@@ -11,6 +13,7 @@ import 'services/update_service.dart';
 import 'state/auth_store.dart';
 import 'state/chat_cache.dart';
 import 'state/locale_controller.dart';
+import 'state/order_navigation.dart';
 import 'state/theme_controller.dart';
 
 Future<void> main() async {
@@ -31,6 +34,17 @@ Future<void> main() async {
   final auth = AuthStore(api, store, ws);
   await auth.bootstrap();
   CallService.instance.attach(auth);
+  FlutterCallkitIncoming.onEvent.listen((event) {
+    if (event is! CallEventActionCallAccept) return;
+    final extra = event.callKitParams.extra;
+    if (extra == null || '${extra['kind']}' != 'chat_order') return;
+    final driver = int.tryParse('${extra['driver_account_id']}');
+    if (driver != null) {
+      auth.switchAccount(driver);
+    }
+    orderOpenRequest.value = Map<String, dynamic>.from(extra);
+    businessTabRequest.value = 0;
+  });
   UpdateService.instance.maybeAutoCheck();
   runApp(
     MultiProvider(

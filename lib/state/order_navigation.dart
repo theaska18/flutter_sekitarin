@@ -1,0 +1,9 @@
+import 'package:flutter/foundation.dart';
+
+/// Set when an order notification is opened ("Lihat"), so the shell can switch
+/// to the business tab and the business screen can show its orders.
+final ValueNotifier<Map<String, dynamic>?> orderOpenRequest =
+    ValueNotifier<Map<String, dynamic>?>(null);
+
+/// 0 = orders, 1 = ratings in the business tab.
+final ValueNotifier<int> businessTabRequest = ValueNotifier<int>(0);

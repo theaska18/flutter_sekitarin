@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../../state/order_navigation.dart';
 import '../common.dart';
 import '../orders/orders_screen.dart';
 
@@ -19,6 +20,23 @@ class BusinessScreen extends StatefulWidget {
 
 class _BusinessScreenState extends State<BusinessScreen> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    businessTabRequest.addListener(_onTabRequest);
+    _tab = businessTabRequest.value;
+  }
+
+  @override
+  void dispose() {
+    businessTabRequest.removeListener(_onTabRequest);
+    super.dispose();
+  }
+
+  void _onTabRequest() {
+    if (mounted) setState(() => _tab = businessTabRequest.value);
+  }
 
   @override
   Widget build(BuildContext context) {

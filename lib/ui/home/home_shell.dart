@@ -15,6 +15,7 @@ import '../contacts/contacts_screen.dart';
 import '../feed/feed_screen.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
+import '../../state/order_navigation.dart';
 import '../../state/search_focus.dart';
 import '../map/active_direction_button.dart';
 import '../map/directions_screen.dart';
@@ -67,6 +68,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     searchFocusMode.addListener(_onSearchFocus);
+    orderOpenRequest.addListener(_onOrderOpen);
     WidgetsBinding.instance.addObserver(this);
     _loadCallSeen();
     _startBadgePoll();
@@ -148,6 +150,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  void _onOrderOpen() {
+    if (!mounted || orderOpenRequest.value == null) return;
+    setState(() => _index = 2);
+    orderOpenRequest.value = null;
+  }
+
   void _onSearchFocus() {
     if (!mounted || _searchFocus == searchFocusMode.value) return;
     setState(() => _searchFocus = searchFocusMode.value);
@@ -190,6 +198,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     searchFocusMode.removeListener(_onSearchFocus);
+    orderOpenRequest.removeListener(_onOrderOpen);
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);
     _badgePoll?.cancel();

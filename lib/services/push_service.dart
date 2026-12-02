@@ -23,6 +23,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
   try {
     final data = message.data;
+    if ('${data['kind'] ?? ''}' == 'chat_order' && data['order_id'] != null) {
+      await _showBackgroundIncomingOrder(data);
+      return;
+    }
     final callEvent = data['call_event'];
     if (callEvent == 'incoming') {
       await _showBackgroundIncomingCall(data);
@@ -92,6 +96,48 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
   );
   await FlutterCallkitIncoming.showCallkitIncoming(params);
   unawaited(_ackRinging(callId, data['ring_token']));
+}
+
+Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
+  final orderId = data['order_id'];
+  if (orderId == null) return;
+  final params = CallKitParams(
+    id: 'order-$orderId',
+    nameCaller: 'Order baru',
+    appName: 'Sekitarin',
+    handle: '${data['order_label'] ?? 'Pesanan masuk'}',
+    type: 0,
+    duration: 60000,
+    extra: {
+      'kind': 'chat_order',
+      'order_id': '$orderId',
+      'conversation_id': '${data['conversation_id'] ?? 0}',
+      'driver_account_id': '${data['driver_account_id'] ?? 0}',
+    },
+    missedCallNotification: const NotificationParams(
+      showNotification: true,
+      isShowCallback: false,
+      subtitle: 'Order menunggu',
+    ),
+    android: const AndroidParams(
+      isCustomNotification: true,
+      isShowLogo: false,
+      ringtonePath: 'system_ringtone_default',
+      backgroundColor: '#0F6B57',
+      actionColor: '#0F6B57',
+      textAccept: 'Lihat',
+      textDecline: 'Tutup',
+      incomingCallNotificationChannelName: 'Order masuk',
+      missedCallNotificationChannelName: 'Order menunggu',
+    ),
+    ios: const IOSParams(
+      handleType: 'generic',
+      supportsVideo: false,
+      maximumCallGroups: 1,
+      maximumCallsPerCallGroup: 1,
+    ),
+  );
+  await FlutterCallkitIncoming.showCallkitIncoming(params);
 }
 
 /// Tells the backend that the incoming notification is actually visible on
@@ -174,7 +220,16 @@ class PushService {
       FirebaseMessaging.onBackgroundMessage(
         firebaseMessagingBackgroundHandler,
       );
-      FirebaseMessaging.onMessage.listen(_foreground.add);
+      FirebaseMessaging.onMessage.listen((message) {
+        final data = message.data;
+        if ('${data['kind'] ?? ''}' == 'chat_order' &&
+            data['order_id'] != null) {
+          unawaited(_showBackgroundIncomingOrder(
+            Map<String, dynamic>.from(data),
+          ));
+        }
+        _foreground.add(message);
+      });
       FirebaseMessaging.onMessageOpenedApp.listen(_handleOpened);
       final initial = await messaging.getInitialMessage();
       if (initial != null) _handleOpened(initial);
