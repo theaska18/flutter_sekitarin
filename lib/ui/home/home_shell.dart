@@ -584,6 +584,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       selectedIcon: const Icon(Icons.public),
                       label: l10n.navMap,
                     ),
+                    if (_businessActive)
+                      NavigationDestination(
+                        icon: const Icon(Icons.storefront_outlined),
+                        selectedIcon: const Icon(Icons.storefront),
+                        label: UiText.t(context, 'Bisnis'),
+                      ),
                     NavigationDestination(
                       icon: const Icon(Icons.photo_library_outlined),
                       selectedIcon: const Icon(Icons.photo_library),
