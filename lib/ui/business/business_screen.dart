@@ -689,40 +689,37 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          if (status == 'selesai')
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: rating == null || rating <= 0
-                  ? Text(
-                      UiText.t(context, 'Belum dinilai'),
-                      style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant),
-                    )
-                  : Row(
-                      children: [
-                        for (var i = 1; i <= 5; i++)
-                          Icon(
-                            i <= rating ? Icons.star : Icons.star_border,
-                            size: 14,
-                            color: const Color(0xFFF59E0B),
-                          ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '${order['rating_body'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Wrap(spacing: 2, children: _actionsFor(order)),
+                child: status == 'selesai'
+                    ? (rating == null || rating <= 0
+                        ? Text(
+                            UiText.t(context, 'Belum dinilai'),
+                            style: TextStyle(
+                                fontSize: 11, color: scheme.onSurfaceVariant),
+                          )
+                        : Row(
+                            children: [
+                              for (var i = 1; i <= 5; i++)
+                                Icon(
+                                  i <= rating ? Icons.star : Icons.star_border,
+                                  size: 14,
+                                  color: const Color(0xFFF59E0B),
+                                ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  '${order['rating_body'] ?? ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ))
+                    : Wrap(spacing: 2, children: _actionsFor(order)),
               ),
               if (price != null)
                 Padding(
@@ -867,20 +864,23 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+        padding: const EdgeInsets.only(bottom: 120),
         children: [
-          Row(
-            children: [
-              Text(average.toStringAsFixed(1),
-                  style: const TextStyle(
-                      fontSize: 28, fontWeight: FontWeight.w800)),
-              const SizedBox(width: 6),
-              const Icon(Icons.star, color: Color(0xFFF59E0B), size: 22),
-              const SizedBox(width: 8),
-              Text(UiText.t(context, '{0} ulasan', ['$count'])),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: Row(
+              children: [
+                Text(average.toStringAsFixed(1),
+                    style: const TextStyle(
+                        fontSize: 28, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 6),
+                const Icon(Icons.star, color: Color(0xFFF59E0B), size: 22),
+                const SizedBox(width: 8),
+                Text(UiText.t(context, '{0} ulasan', ['$count'])),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const Divider(height: 1),
           if (_reviews.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 40),
@@ -888,88 +888,96 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                 child: Text(UiText.t(context, 'Belum ada ulasan')),
               ),
             ),
-          for (final review in _reviews)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+          for (var index = 0; index < _reviews.length; index++) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${_reviews[index]['display_name'] ?? ''}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            if (businessNames[
+                                    _reviews[index]['account_id'] as int?] !=
+                                null)
                               Text(
-                                '${review['display_name'] ?? ''}',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700),
-                              ),
-                              if (businessNames[review['account_id'] as int?] !=
-                                  null)
-                                Text(
-                                  '${UiText.t(context, 'Bisnis')}: '
-                                  '${businessNames[review['account_id'] as int?]}',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
+                                '${UiText.t(context, 'Bisnis')}: '
+                                '${businessNames[_reviews[index]['account_id'] as int?]}',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
-                        for (var i = 1; i <= 5; i++)
-                          Icon(
-                            i <= (review['rating'] as int? ?? 0)
-                                ? Icons.star
-                                : Icons.star_border,
-                            size: 15,
-                            color: const Color(0xFFF59E0B),
-                          ),
-                      ],
-                    ),
-                    if ('${review['body'] ?? ''}'.trim().isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text('${review['body']}'),
                       ),
+                      for (var i = 1; i <= 5; i++)
+                        Icon(
+                          i <= (_reviews[index]['rating'] as int? ?? 0)
+                              ? Icons.star
+                              : Icons.star_border,
+                          size: 15,
+                          color: const Color(0xFFF59E0B),
+                        ),
+                    ],
+                  ),
+                  if ('${_reviews[index]['body'] ?? ''}'.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text('${_reviews[index]['body']}'),
+                    ),
+                  Text(
+                    timeAgo(_reviews[index]['created_at']),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if ('${_reviews[index]['reply_body'] ?? ''}'
+                      .trim()
+                      .isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        timeAgo(review['created_at']),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                    const Divider(height: 18),
-                    if ('${review['reply_body'] ?? ''}'.trim().isNotEmpty)
-                      Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Icon(Icons.storefront, size: 14),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: Text('${review['reply_body']}',
-                                style: const TextStyle(fontSize: 13)),
+                            child: Text(
+                              '${_reviews[index]['reply_body']}',
+                              style: const TextStyle(fontSize: 13),
+                            ),
                           ),
                         ],
-                      )
-                    else
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => _reply(review),
-                          icon: const Icon(Icons.reply, size: 16),
-                          label: Text(UiText.t(context, 'Balas')),
-                        ),
                       ),
-                  ],
-                ),
+                    )
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => _reply(_reviews[index]),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.reply, size: 16),
+                        label: Text(UiText.t(context, 'Balas')),
+                      ),
+                    ),
+                ],
               ),
             ),
+            if (index < _reviews.length - 1) const Divider(height: 1),
+          ],
         ],
       ),
     );
