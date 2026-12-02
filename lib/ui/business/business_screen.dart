@@ -44,7 +44,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
             'dibatalkan',
           ].contains('${row['status']}'));
       if (active && mounted && _tab == 0) {
-        setState(() => _tab = 2);
+        chatOrdersRefreshTick.value++;
       }
     } catch (_) {}
   }
@@ -98,12 +98,41 @@ class _BusinessScreenState extends State<BusinessScreen> {
           child: IndexedStack(
             index: _tab,
             children: [
-              const OrdersScreen(initialRole: 'provider', embedded: true),
+              Column(
+                children: [
+                  SizedBox(
+                    height: 210,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.local_taxi_outlined, size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                UiText.t(context, 'Order chat'),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Expanded(child: _BusinessChatOrders()),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  const Expanded(
+                    child:
+                        OrdersScreen(initialRole: 'provider', embedded: true),
+                  ),
+                ],
+              ),
               if (accountId is int)
                 _BusinessReviews(accountId: accountId)
               else
                 const SizedBox.shrink(),
-              const _BusinessChatOrders(),
             ],
           ),
         ),

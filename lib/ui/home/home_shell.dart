@@ -164,7 +164,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         if (driver != null && driver != auth.activeAccountId) {
           await auth.switchAccount(driver);
         }
-        businessTabRequest.value = 2;
+        businessTabRequest.value = 0;
         chatOrdersRefreshTick.value++;
         if (mounted) setState(() => _index = 2);
         break;

@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.194+210 | Orders now live in the business **Pesanan** tab (chat orders section above marketplace orders, no separate tab) and the order card is rendered **inside the chat message list** as history; requester/driver roles are detected from the user's accounts so action buttons (offer/accept/cancel/rate) always appear. |
 | 2026-12-02 | 0.12.193+209 | Business orders visibility: accepting an order switches to the **Order chat** segment, the business tab auto-selects it when an active order exists, pending CallKit order calls are picked up on app start/resume (works even after a cold start), and the segment row scrolls so nothing is clipped. |
 | 2026-12-02 | 0.12.192+208 | Fix business orders visibility: opening an order (CallKit **Lihat**) now selects the **Order chat** segment, the segment row scrolls horizontally so the third tab is never clipped, and the chat-order list reloads whenever the tab is opened. |
 | 2026-12-02 | 0.12.191+207 | Order phase 2: driver avatars/markers turn **red (busy)** while an order is active (`order_busy` in API payloads), the business tab adds **Order chat** history from `GET /me/chat-orders`, and the order card gets a **Chat** button plus thousands-grouped prices. |

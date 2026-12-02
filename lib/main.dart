@@ -43,7 +43,7 @@ Future<void> main() async {
       auth.switchAccount(driver);
     }
     orderOpenRequest.value = Map<String, dynamic>.from(extra);
-    businessTabRequest.value = 2;
+    businessTabRequest.value = 0;
     chatOrdersRefreshTick.value++;
   });
   UpdateService.instance.maybeAutoCheck();

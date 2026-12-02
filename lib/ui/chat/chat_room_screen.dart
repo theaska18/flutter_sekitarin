@@ -1699,6 +1699,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
       );
     });
+    if (_activeOrder != null) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: _chatOrderCard(context),
+          ),
+        ),
+      );
+    }
     return slivers;
   }
 
@@ -1717,9 +1727,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (order == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final status = '${order['status'] ?? ''}';
-    final myId = _sendAccountId;
-    final driver = myId != null && myId == order['driver_account_id'];
-    final requester = myId != null && myId == order['requester_account_id'];
+    final accounts = context.read<AuthStore>().accounts;
+    bool owns(dynamic id) =>
+        id is int && accounts.any((account) => account['account_id'] == id);
+    final driver = owns(order['driver_account_id']);
+    final requester = owns(order['requester_account_id']);
     final driverPrice = order['driver_price'] as int?;
     final requesterPrice = order['requester_price'] as int?;
     final price = driverPrice ?? requesterPrice;
@@ -2250,7 +2262,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         ),
                       ),
           ),
-          if (_activeOrder != null) _chatOrderCard(context),
           SafeArea(
             top: false,
             child: Padding(
