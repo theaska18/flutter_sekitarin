@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -311,8 +312,7 @@ class _BusinessReport extends StatelessWidget {
           DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
     }
     final statusRows = <List<String>>[
-      [t('Baru'), '${_countStatus('terkirim')}'],
-      [t('Nego'), '${_countStatus('ditawar')}'],
+      [t('Baru'), '${_countStatus('terkirim') + _countStatus('ditawar')}'],
       [
         t('Aktif'),
         '${_countStatus('disetujui') + _countStatus('batal_diminta')}'
@@ -407,9 +407,10 @@ class _BusinessReport extends StatelessWidget {
             data: [
               for (final order in recentOrders)
                 [
-                  chatMessageTime(order['created_at']),
+                  '${chatDateLabel(order['created_at'])} '
+                      '${_pdfTime(order['created_at'])}',
                   '${order['requester_name'] ?? ''}',
-                  '${order['status'] ?? ''}',
+                  _statusText(t, '${order['status'] ?? ''}'),
                   '$currency ${order['driver_price'] ?? order['requester_price'] ?? 0}',
                 ],
             ],
@@ -444,6 +445,26 @@ class _BusinessReport extends StatelessWidget {
 
   int _countStatus(String status) =>
       orders.where((order) => '${order['status']}' == status).length;
+
+  String _pdfTime(dynamic iso) {
+    final parsed = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+    if (parsed == null) return '';
+    return DateFormat('HH:mm').format(parsed);
+  }
+
+  String _statusText(
+      String Function(String, [List<String>?]) t, String status) {
+    const labels = {
+      'mengirim': 'Mengirim',
+      'terkirim': 'Terkirim',
+      'ditawar': 'Ditawar',
+      'disetujui': 'Disetujui',
+      'batal_diminta': 'Minta batal',
+      'dibatalkan': 'Dibatalkan',
+      'selesai': 'Selesai',
+    };
+    return t(labels[status] ?? 'Order');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -524,7 +545,7 @@ class _BusinessReport extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 76, 10, 130),
+        padding: const EdgeInsets.fromLTRB(10, 62, 10, 130),
         children: [
           Row(
             children: [
@@ -566,10 +587,9 @@ class _BusinessReport extends StatelessWidget {
             child: Column(
               children: [
                 rowLine(
-                    UiText.t(context, 'Baru'), '${_countStatus('terkirim')}'),
-                const Divider(height: 1),
-                rowLine(
-                    UiText.t(context, 'Nego'), '${_countStatus('ditawar')}'),
+                  UiText.t(context, 'Baru'),
+                  '${_countStatus('terkirim') + _countStatus('ditawar')}',
+                ),
                 const Divider(height: 1),
                 rowLine(UiText.t(context, 'Aktif'),
                     '${_countStatus('disetujui') + _countStatus('batal_diminta')}'),
