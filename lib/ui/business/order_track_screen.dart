@@ -85,7 +85,6 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
         if (moved) {
           _driver = next;
           await _loadRoute();
-          if (moved && _mapReady) _map.move(next, 16);
         }
       }
     } catch (_) {}
@@ -130,19 +129,27 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
     setState(() {
       _route = points.isNotEmpty ? points : [driver, start, end];
     });
-    if (points.isNotEmpty) _fit();
+    _fit();
   }
 
   void _fit() {
     if (!_mapReady || _route.isEmpty) return;
-    try {
-      _map.fitCamera(
-        CameraFit.bounds(
-          bounds: LatLngBounds.fromPoints(_route),
-          padding: const EdgeInsets.fromLTRB(40, 90, 40, 90),
-        ),
-      );
-    } catch (_) {}
+    void apply() {
+      try {
+        _map.fitCamera(
+          CameraFit.bounds(
+            bounds: LatLngBounds.fromPoints(_route),
+            padding: const EdgeInsets.fromLTRB(36, 80, 36, 110),
+          ),
+        );
+      } catch (_) {}
+    }
+
+    apply();
+    WidgetsBinding.instance.addPostFrameCallback((_) => apply());
+    Future<void>.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) apply();
+    });
   }
 
   @override
@@ -214,6 +221,16 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
               right: 0,
               child: Center(child: CircularProgressIndicator()),
             ),
+          Positioned(
+            right: 12,
+            bottom: 88,
+            child: FloatingActionButton.small(
+              heroTag: 'track-fit',
+              tooltip: UiText.t(context, 'Lihat seluruh jalur'),
+              onPressed: _fit,
+              child: const Icon(Icons.zoom_out_map),
+            ),
+          ),
           Positioned(
             left: 12,
             right: 12,

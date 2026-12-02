@@ -3584,4 +3584,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'people',
     'fil': 'people'
   },
+  'Lihat seluruh jalur': {
+    'id': 'Lihat seluruh jalur',
+    'en': 'Show whole route',
+    'ms': 'Lihat seluruh laluan',
+    'th': 'Show whole route',
+    'es': 'Show whole route',
+    'zh': 'Show whole route',
+    'ar': 'Show whole route',
+    'ja': 'Show whole route',
+    'ko': 'Show whole route',
+    'hi': 'Show whole route',
+    'vi': 'Show whole route',
+    'de': 'Show whole route',
+    'fr': 'Show whole route',
+    'pt': 'Show whole route',
+    'nl': 'Show whole route',
+    'fil': 'Show whole route'
+  },
 };
