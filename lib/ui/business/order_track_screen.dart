@@ -35,6 +35,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
   final Distance _distance = const Distance();
   LatLng? _driver;
   List<LatLng> _route = const [];
+  List<LatLng> _toPickup = const [];
+  List<LatLng> _toDrop = const [];
   Timer? _poll;
   bool _loading = true;
 
@@ -94,41 +96,47 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
 
   bool _mapReady = false;
 
+  Future<List<LatLng>> _legRoute(LatLng from, LatLng to) async {
+    try {
+      final url = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/'
+        '${from.longitude},${from.latitude};'
+        '${to.longitude},${to.latitude}'
+        '?overview=full&geometries=geojson',
+      );
+      final res = await http.get(url).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final routes = data is Map ? data['routes'] : null;
+        if (routes is List && routes.isNotEmpty) {
+          final geometry = routes[0]['geometry'];
+          final coords = geometry is Map ? geometry['coordinates'] : null;
+          if (coords is List) {
+            return coords
+                .whereType<List>()
+                .map((c) =>
+                    LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
+                .toList();
+          }
+        }
+      }
+    } catch (_) {}
+    return [from, to];
+  }
+
   Future<void> _loadRoute() async {
     final start = _start;
     final end = _end;
     final driver = _driver ?? start;
     if (start == null || end == null || driver == null) return;
-    final points = <LatLng>[];
-    for (final leg in [
-      [driver, start],
-      [start, end],
-    ]) {
-      try {
-        final url = Uri.parse(
-          'https://router.project-osrm.org/route/v1/driving/'
-          '${leg[0].longitude},${leg[0].latitude};'
-          '${leg[1].longitude},${leg[1].latitude}'
-          '?overview=full&geometries=geojson',
-        );
-        final res = await http.get(url).timeout(const Duration(seconds: 8));
-        if (res.statusCode == 200) {
-          final data = jsonDecode(res.body);
-          final routes = data is Map ? data['routes'] : null;
-          if (routes is List && routes.isNotEmpty) {
-            final geometry = routes[0]['geometry'];
-            final coords = geometry is Map ? geometry['coordinates'] : null;
-            if (coords is List) {
-              points.addAll(coords.whereType<List>().map((c) =>
-                  LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble())));
-            }
-          }
-        }
-      } catch (_) {}
-    }
+    // Pick the customer up first, then drive to the destination.
+    final pickup = await _legRoute(driver, start);
+    final drop = await _legRoute(start, end);
     if (!mounted) return;
     setState(() {
-      _route = points.isNotEmpty ? points : [driver, start, end];
+      _toPickup = pickup;
+      _toDrop = drop;
+      _route = [...pickup, ...drop];
     });
     _fit();
   }
@@ -172,16 +180,25 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
             ),
             children: [
               const ThemeMapTileLayer(),
-              if (_route.length >= 2)
+              if (_toDrop.length >= 2 || _toPickup.length >= 2)
                 PolylineLayer(
                   polylines: [
-                    Polyline(
-                      points: _route,
-                      strokeWidth: 5,
-                      color: scheme.primary,
-                      borderStrokeWidth: 2,
-                      borderColor: Colors.white,
-                    ),
+                    if (_toPickup.length >= 2)
+                      Polyline(
+                        points: _toPickup,
+                        strokeWidth: 5,
+                        color: const Color(0xFF2563EB),
+                        borderStrokeWidth: 2,
+                        borderColor: Colors.white,
+                      ),
+                    if (_toDrop.length >= 2)
+                      Polyline(
+                        points: _toDrop,
+                        strokeWidth: 5,
+                        color: scheme.primary,
+                        borderStrokeWidth: 2,
+                        borderColor: Colors.white,
+                      ),
                   ],
                 ),
               MarkerLayer(
@@ -197,10 +214,10 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                   if (_start != null)
                     Marker(
                       point: _start!,
-                      width: 30,
-                      height: 30,
+                      width: 34,
+                      height: 34,
                       child: const Icon(Icons.trip_origin,
-                          color: Color(0xFF0F6B57), size: 26),
+                          color: Color(0xFF2563EB), size: 28),
                     ),
                   if (_end != null)
                     Marker(
@@ -262,14 +279,52 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                                   .bodySmall
                                   ?.copyWith(fontSize: 11),
                             ),
+                          Builder(builder: (context) {
+                            final pickupFirst = _driver != null &&
+                                _start != null &&
+                                _distance.as(
+                                        LengthUnit.Meter, _driver!, _start!) >
+                                    60;
+                            return Text(
+                              UiText.t(
+                                context,
+                                pickupFirst
+                                    ? 'Menuju titik jemput'
+                                    : 'Mengantar ke tujuan',
+                              ),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: pickupFirst
+                                    ? const Color(0xFF2563EB)
+                                    : scheme.primary,
+                              ),
+                            );
+                          }),
                         ],
                       ),
                     ),
                     if (_driver != null)
-                      Text(
-                        '${_distance.as(LengthUnit.Meter, _driver!, _start ?? _driver!).round()} m',
-                        style: TextStyle(color: scheme.primary),
-                      ),
+                      Builder(builder: (context) {
+                        final toPickup = _start == null
+                            ? 0
+                            : _distance
+                                .as(LengthUnit.Meter, _driver!, _start!)
+                                .round();
+                        final target = toPickup > 60 ? _start : _end;
+                        if (target == null) return const SizedBox.shrink();
+                        final meters = _distance
+                            .as(LengthUnit.Meter, _driver!, target)
+                            .round();
+                        return Text(
+                          '$meters m',
+                          style: TextStyle(
+                            color: toPickup > 60
+                                ? const Color(0xFF2563EB)
+                                : scheme.primary,
+                          ),
+                        );
+                      }),
                   ],
                 ),
               ),
