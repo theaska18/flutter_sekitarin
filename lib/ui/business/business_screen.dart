@@ -158,7 +158,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
             children: [
               Column(
                 children: [
-                  const SizedBox(height: 72),
+                  const SizedBox(height: 58),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                     child: SegmentedButton<int>(
@@ -545,7 +545,7 @@ class _BusinessReport extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 62, 10, 130),
+        padding: const EdgeInsets.fromLTRB(10, 52, 10, 130),
         children: [
           Row(
             children: [
@@ -1330,7 +1330,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.only(top: 76, bottom: 120),
+        padding: const EdgeInsets.only(top: 54, bottom: 120),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
