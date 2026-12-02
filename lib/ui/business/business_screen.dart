@@ -550,6 +550,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             ],
           ),
         ),
+        const SizedBox(height: 10),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
