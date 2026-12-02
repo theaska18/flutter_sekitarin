@@ -1852,6 +1852,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (((order['duration_s'] as num? ?? 0) / 60).round() > 0) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '· ${((order['duration_s'] as num? ?? 0) / 60).round()} ${UiText.t(context, 'mnt')}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+                if (chatMessageTime(order['created_at']).isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '· ${chatMessageTime(order['created_at'])}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 8),
