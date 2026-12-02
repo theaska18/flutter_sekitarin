@@ -62,7 +62,21 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accountId = context.watch<AuthStore>().activeAccount?['account_id'];
+    final auth = context.watch<AuthStore>();
+    final active = auth.activeAccount;
+    final activeType = '${active?['type_code'] ?? ''}';
+    int? accountId = activeType.isNotEmpty && activeType != 'personal'
+        ? (active?['account_id'] as int?)
+        : null;
+    if (accountId == null) {
+      for (final candidate in auth.accounts) {
+        if ('${candidate['type_code']}' != 'personal' &&
+            candidate['account_id'] is int) {
+          accountId = candidate['account_id'] as int;
+          break;
+        }
+      }
+    }
     return Column(
       children: [
         Padding(
@@ -624,6 +638,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
                             ),
                           ),
                       ],
+                    ),
+                    Text(
+                      '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
+                      ),
                     ),
                     Text(
                       '${_statusLabel('${order['status']}')} · '

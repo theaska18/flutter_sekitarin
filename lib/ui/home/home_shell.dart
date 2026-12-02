@@ -46,9 +46,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _requesterOrders = [];
   Timer? _orderPoll;
 
+  /// The Bisnis tab is shown as soon as the user owns any business account,
+  /// even while a personal account is selected.
   bool get _businessActive {
-    final type = context.read<AuthStore>().activeAccount?['type_code'];
-    return type != null && '$type' != 'personal';
+    final accounts = context.read<AuthStore>().accounts;
+    return accounts.any((account) => '${account['type_code']}' != 'personal');
   }
 
   int get _callIndex => _businessActive ? 4 : 3;
