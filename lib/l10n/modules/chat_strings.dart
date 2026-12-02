@@ -3854,4 +3854,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'Being delivered',
     'fil': 'Being delivered'
   },
+  'Mulai dari lokasi Anda': {
+    'id': 'Mulai dari lokasi Anda',
+    'en': 'Start from your location',
+    'ms': 'Mula dari lokasi anda',
+    'th': 'Start from your location',
+    'es': 'Start from your location',
+    'zh': 'Start from your location',
+    'ar': 'Start from your location',
+    'ja': 'Start from your location',
+    'ko': 'Start from your location',
+    'hi': 'Start from your location',
+    'vi': 'Start from your location',
+    'de': 'Start from your location',
+    'fr': 'Start from your location',
+    'pt': 'Start from your location',
+    'nl': 'Start from your location',
+    'fil': 'Start from your location'
+  },
 };

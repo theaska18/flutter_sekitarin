@@ -464,12 +464,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       case 'map':
         final start = order['start'];
         if ('${order['status']}' == 'disetujui' && start is Map) {
-          final target = DirectionTarget(
+          final end = order['end'];
+          final delivering = '${order['trip_phase'] ?? ''}' == 'delivering';
+          final pickup = DirectionTarget(
             name: '${start['label'] ?? UiText.t(context, 'Titik awal')}',
             lat: (start['lat'] as num).toDouble(),
             lng: (start['lng'] as num).toDouble(),
           );
-          final end = order['end'];
           final dropOff = end is Map
               ? DirectionTarget(
                   name: '${end['label'] ?? UiText.t(context, 'Tujuan')}',
@@ -477,11 +478,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   lng: (end['lng'] as num).toDouble(),
                 )
               : null;
+          final target = delivering && dropOff != null ? dropOff : pickup;
+          final next = delivering ? null : dropOff;
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => DirectionsScreen(
                 target: target,
-                nextTarget: dropOff,
+                nextTarget: next,
                 onPickupStarted: () => _setTripPhase(order, 'pickup'),
                 onDeliveryStarted: () => _setTripPhase(order, 'delivering'),
               ),

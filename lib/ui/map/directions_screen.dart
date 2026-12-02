@@ -7,12 +7,14 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import '../../services/pip_service.dart';
 import '../../services/proximity_service.dart';
 import '../../services/location_service.dart';
+import '../../state/auth_store.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
 class _RouteStep {
@@ -22,6 +24,7 @@ class _RouteStep {
     required this.point,
     required this.distance,
     required this.type,
+    this.street = '',
   });
 
   final String instruction;
@@ -29,6 +32,7 @@ class _RouteStep {
   final LatLng point;
   final double distance;
   final String type;
+  final String street;
 }
 
 /// In-app route to a business: current position, destination, OSRM route,
@@ -74,6 +78,8 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   Timer? _poll;
   bool _fitted = false;
   bool _mapReady = false;
+  String? _currentStreet;
+  LatLng? _streetAt;
   bool _navigating = false;
   bool _follow = true;
   final FlutterTts _tts = FlutterTts();
@@ -190,6 +196,11 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _user = position;
       _loading = false;
     });
+    if (_streetAt == null ||
+        _distance.as(LengthUnit.Meter, _streetAt!, position) > 80) {
+      _streetAt = position;
+      _resolveStreet(position);
+    }
     if (_navigating) {
       _followUser();
       _maybeSpeak();
@@ -197,6 +208,42 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     if (moved || _route.isEmpty) {
       await _fetchRoute(position);
     }
+  }
+
+  Future<void> _resolveStreet(LatLng point) async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'geocode/reverse',
+        query: {
+          'lat': '${point.latitude}',
+          'lng': '${point.longitude}',
+        },
+      );
+      final first = data is Map && data['data'] is Map
+          ? Map<String, dynamic>.from(data['data'] as Map)
+          : null;
+      final street = '${first?['street'] ?? ''}'.trim();
+      final name = '${first?['name'] ?? ''}'.trim();
+      final address = '${first?['address'] ?? ''}'.trim();
+      final label = street.isNotEmpty
+          ? street
+          : (name.isNotEmpty
+              ? name
+              : (address.isNotEmpty ? address.split(',').first.trim() : ''));
+      if (!mounted || label.isEmpty) return;
+      setState(() => _currentStreet = label);
+    } catch (_) {}
+  }
+
+  String _displayInstruction(_RouteStep step) {
+    if (step.type == 'depart' && step.street.isEmpty) {
+      final street = _currentStreet;
+      if (street == null || street.isEmpty) {
+        return UiText.t(context, 'Mulai dari lokasi Anda');
+      }
+      return UiText.t(context, 'Mulai dari {0}', [street]);
+    }
+    return step.instruction;
   }
 
   Future<void> _switchToNext() async {
@@ -292,10 +339,16 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       if (location is! List || location.length < 2) continue;
       final type = maneuver is Map ? '${maneuver['type'] ?? ''}' : '';
       final modifier = maneuver is Map ? '${maneuver['modifier'] ?? ''}' : '';
-      final name = '${item['name'] ?? ''}'.trim();
+      var name = '${item['name'] ?? ''}'.trim();
+      if (name.isEmpty) name = '${item['ref'] ?? ''}'.trim();
+      if (name.isEmpty && maneuver is Map) {
+        final destinations = maneuver['destinations'];
+        if (destinations is String) name = destinations.trim();
+      }
       final exit = maneuver is Map ? maneuver['exit'] : null;
       steps.add(
         _RouteStep(
+          street: name,
           instruction: _stepText(type, modifier, name, exit),
           icon: _stepIcon(type, modifier),
           point: LatLng(
@@ -314,6 +367,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     final street = name.isEmpty ? UiText.t(context, 'jalan ini') : name;
     switch (type) {
       case 'depart':
+        if (name.isEmpty) {
+          return UiText.t(context, 'Mulai dari lokasi Anda');
+        }
         return UiText.t(context, 'Mulai dari {0}', [street]);
       case 'arrive':
         return UiText.t(context, 'Anda tiba di tujuan');
@@ -849,7 +905,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                               ),
                             ),
                             Text(
-                              step.instruction,
+                              _displayInstruction(step),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -910,7 +966,8 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
           if (!_pip)
             Positioned(
               right: 14,
-              bottom: _navigating ? 104 : 86,
+              bottom: (_navigating ? 104 : 86) +
+                  ((widget.nextTarget != null && !_switchedToNext) ? 58 : 0),
               child: FloatingActionButton.small(
                 heroTag: 'directions-recenter',
                 onPressed: _recenter,

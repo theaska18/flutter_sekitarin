@@ -1218,13 +1218,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
 
   Future<void> _openDirections(Map<String, dynamic> order) async {
     final start = order['start'];
+    final end = order['end'];
+    final delivering = '${order['trip_phase'] ?? ''}' == 'delivering';
     if (start is! Map) return;
-    final target = DirectionTarget(
+    final pickup = DirectionTarget(
       name: '${start['label'] ?? UiText.t(context, 'Titik awal')}',
       lat: (start['lat'] as num).toDouble(),
       lng: (start['lng'] as num).toDouble(),
     );
-    final end = order['end'];
     final dropOff = end is Map
         ? DirectionTarget(
             name: '${end['label'] ?? UiText.t(context, 'Tujuan')}',
@@ -1232,6 +1233,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             lng: (end['lng'] as num).toDouble(),
           )
         : null;
+    // Once the driver is delivering, navigate straight to the destination.
+    final target = delivering && dropOff != null ? dropOff : pickup;
+    final next = delivering ? null : dropOff;
     final previous = DirectionService.instance.active;
     // Same destination (within ~1 m): reuse the active route, no confirmation.
     final sameTarget = previous != null &&
@@ -1271,7 +1275,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       MaterialPageRoute<void>(
         builder: (_) => DirectionsScreen(
           target: target,
-          nextTarget: dropOff,
+          nextTarget: next,
           onPickupStarted: () => _updatePhase(order, 'pickup'),
           onDeliveryStarted: () => _updatePhase(order, 'delivering'),
         ),
