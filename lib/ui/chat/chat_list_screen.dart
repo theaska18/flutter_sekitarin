@@ -623,7 +623,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     ];
     return Container(
       key: _filterKey,
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       decoration: BoxDecoration(
         // Slightly translucent so the list stays visible at the edges while
         // scrolling behind the floating filter.
@@ -642,7 +642,7 @@ class _ChatListScreenState extends State<ChatListScreen>
               setState(() => _query = '');
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           SizedBox(
             height: 34,
             child: ListView(
@@ -882,8 +882,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                                 child: InkWell(
                                   onTap: () => _openConversation(item),
                                   child: Padding(
-                                    padding:
-                                        const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                                    padding: EdgeInsets.fromLTRB(
+                                        12, index == 0 ? 2 : 8, 4, 8),
                                     child: Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,

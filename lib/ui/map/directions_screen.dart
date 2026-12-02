@@ -371,16 +371,23 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     });
   }
 
-  void _startNavigation() {
+  Future<void> _startNavigation() async {
     setState(() {
       _navigating = true;
       _follow = true;
     });
     DirectionService.instance.setNavigating(true);
     PipService.setAutoEnter(true, landscape: false);
-    if (_mapReady) {
-      _followUser();
+    // Focus immediately: wait for the first position if the screen just
+    // opened, then centre on the user after the map has rebuilt at zoom 18.
+    if (_user == null) {
+      await _refreshPosition();
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _mapReady = true;
+      _followUser();
+    });
   }
 
   /// Keeps the route ahead on top: centers on the user, zooms in and rotates
@@ -412,7 +419,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     final bearing = ahead != null
         ? _bearing(user, ahead) * 180 / math.pi
         : -rotation * 180 / math.pi;
-    final factor = _pip ? 0.10 : 0.08;
+    final factor = _pip ? 0.16 : 0.14;
     return _distance.offset(user, viewportMeters * factor, bearing);
   }
 
