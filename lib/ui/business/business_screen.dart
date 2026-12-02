@@ -155,12 +155,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
           child: IndexedStack(
             index: _tab,
             children: [
-              Column(
-                children: const [
-                  SizedBox(height: 58),
-                  Expanded(child: _BusinessChatOrders()),
-                ],
-              ),
+              const _BusinessChatOrders(),
               _BusinessReport(
                 summary: _summary,
                 orders: _orders,
@@ -946,93 +941,100 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     } catch (_) {}
   }
 
+  Widget _filters() {
+    return SizedBox(
+      height: 30,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          for (final entry in <String, String>{
+            'all': 'Semua',
+            'new': 'Baru',
+            'active': 'Aktif',
+            'done': 'Selesai',
+            'cancel': 'Batal',
+          }.entries)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                label: Text(UiText.t(context, entry.value),
+                    style: const TextStyle(fontSize: 11)),
+                selected: _filter == entry.key,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onSelected: (_) => setState(() => _filter = entry.key),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     final scheme = Theme.of(context).colorScheme;
     final rows = _visible;
-    return Column(
-      children: [
-        SizedBox(
-          height: 30,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            children: [
-              for (final entry in <String, String>{
-                'all': 'Semua',
-                'new': 'Baru',
-                'active': 'Aktif',
-                'done': 'Selesai',
-                'cancel': 'Batal',
-              }.entries)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(UiText.t(context, entry.value),
-                        style: const TextStyle(fontSize: 11)),
-                    selected: _filter == entry.key,
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onSelected: (_) => setState(() => _filter = entry.key),
-                  ),
-                ),
-            ],
-          ),
+    if (rows.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 130),
+          children: [
+            const SizedBox(height: 52),
+            _filters(),
+            const SizedBox(height: 60),
+            Center(child: Text(UiText.t(context, 'Belum ada pesanan'))),
+          ],
         ),
-        const SizedBox(height: 10),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: rows.isEmpty
-                ? ListView(
-                    children: [
-                      const SizedBox(height: 60),
-                      Center(
-                        child: Text(UiText.t(context, 'Belum ada pesanan')),
-                      ),
-                    ],
-                  )
-                : Builder(builder: (context) {
-                    final items = <Widget>[];
-                    String? lastDay;
-                    for (final order in rows) {
-                      final label = _dayLabel('${order['created_at']}');
-                      if (label != lastDay) {
-                        items.add(_dayHeader(context, label, scheme));
-                        lastDay = label;
-                      }
-                      final isMarket = '${order['_kind']}' == 'market';
-                      items.add(
-                        AnimatedBuilder(
-                          animation: _blink,
-                          builder: (context, child) {
-                            final isActive = _isOngoing(order);
-                            final glow =
-                                isActive ? 0.10 + 0.10 * _blink.value : 0.0;
-                            return Container(
-                              color: isActive
-                                  ? scheme.primary.withValues(alpha: glow)
-                                  : scheme.surface,
-                              child: child,
-                            );
-                          },
-                          child: isMarket
-                              ? _marketTile(context, order, scheme)
-                              : _orderTile(context, order, scheme),
-                        ),
-                      );
-                    }
-                    return ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 130),
-                      itemCount: items.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (_, index) => items[index],
-                    );
-                  }),
-          ),
+      );
+    }
+    final items = <Widget>[];
+    String? lastDay;
+    for (final order in rows) {
+      final label = _dayLabel('${order['created_at']}');
+      if (label != lastDay) {
+        items.add(_dayHeader(context, label, scheme));
+        lastDay = label;
+      }
+      final isMarket = '${order['_kind']}' == 'market';
+      items.add(
+        AnimatedBuilder(
+          animation: _blink,
+          builder: (context, child) {
+            final isActive = _isOngoing(order);
+            final glow = isActive ? 0.10 + 0.10 * _blink.value : 0.0;
+            return Container(
+              color: isActive
+                  ? scheme.primary.withValues(alpha: glow)
+                  : scheme.surface,
+              child: child,
+            );
+          },
+          child: isMarket
+              ? _marketTile(context, order, scheme)
+              : _orderTile(context, order, scheme),
         ),
-      ],
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.separated(
+        padding: const EdgeInsets.only(bottom: 130),
+        itemCount: items.length + 1,
+        separatorBuilder: (_, index) =>
+            index == 0 ? const SizedBox(height: 8) : const Divider(height: 1),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 52),
+              child: _filters(),
+            );
+          }
+          return items[index - 1];
+        },
+      ),
     );
   }
 
