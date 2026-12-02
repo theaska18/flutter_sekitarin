@@ -358,13 +358,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: const Icon(Icons.storefront),
-              title: Text(UiText.t(sheetContext, 'Bisnis')),
-              subtitle: Text(
-                peer is Map ? '${peer['display_name'] ?? ''}' : '',
-              ),
-            ),
             if (_peerDriver)
               ListTile(
                 leading: const Icon(Icons.local_taxi_outlined),
