@@ -34,16 +34,25 @@ class AccountTypeAvatar extends StatelessWidget {
         ? (account?['is_active'] ?? account?['is_online']) == true
         : account?['is_online'] == true;
     final verified = account?['verified'] == true;
+    final busy = account?['order_busy'] == true;
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        AccountAvatar(
-          account: account,
-          radius: radius,
-          token: token,
-          fallbackIcon: typeIcon(type),
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
+        Container(
+          decoration: busy
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFDC2626), width: 2),
+                )
+              : null,
+          child: AccountAvatar(
+            account: account,
+            radius: radius,
+            token: token,
+            fallbackIcon: typeIcon(type),
+            backgroundColor: backgroundColor,
+            foregroundColor: foregroundColor,
+          ),
         ),
         if (showBadge && isBusiness)
           Positioned(
@@ -52,9 +61,11 @@ class AccountTypeAvatar extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.all(radius * 0.1 + 0.8),
               decoration: BoxDecoration(
-                color: verified
-                    ? const Color(0xFF16A34A)
-                    : const Color(0xFF2563EB),
+                color: busy
+                    ? const Color(0xFFDC2626)
+                    : verified
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFF2563EB),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Theme.of(context).colorScheme.surface,
@@ -76,8 +87,11 @@ class AccountTypeAvatar extends StatelessWidget {
               width: radius * 0.6,
               height: radius * 0.6,
               decoration: BoxDecoration(
-                color:
-                    active ? const Color(0xFF22C55E) : const Color(0xFF94A3B8),
+                color: busy
+                    ? const Color(0xFFDC2626)
+                    : active
+                        ? const Color(0xFF22C55E)
+                        : const Color(0xFF94A3B8),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Theme.of(context).colorScheme.surface,

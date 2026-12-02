@@ -24,9 +24,8 @@ import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/report_account_dialog.dart';
-import '../../services/direction_service.dart';
 import '../business/chat_order_screen.dart';
-import '../map/directions_screen.dart';
+import '../business/order_track_screen.dart';
 import '../widgets/group_avatar.dart';
 import 'group_info_screen.dart';
 import 'group_map_screen.dart';
@@ -460,18 +459,21 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           );
           body['lock_price'] = lock == true;
         }
+      case 'chat':
+        _inputFocus.requestFocus();
+        return;
       case 'map':
-        final end = order['end'];
-        if (end is Map) {
+        final driverId = order['driver_account_id'];
+        final peer = widget.conversation['peer'];
+        if (driverId is int) {
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => DirectionsScreen(
-                target: DirectionTarget(
-                  accountId: null,
-                  name: UiText.t(context, 'Tujuan'),
-                  lat: (end['lat'] as num).toDouble(),
-                  lng: (end['lng'] as num).toDouble(),
-                ),
+              builder: (_) => OrderTrackScreen(
+                order: order,
+                driverAccountId: driverId,
+                driverName: peer is Map
+                    ? '${peer['display_name'] ?? ''}'
+                    : UiText.t(context, 'Driver'),
               ),
             ),
           );
@@ -521,6 +523,68 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
     controller.dispose();
     return value;
+  }
+
+  Future<void> _rateOrder(Map<String, dynamic> order) async {
+    var stars = 5;
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Beri penilaian')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    IconButton(
+                      onPressed: () => setDialogState(() => stars = i),
+                      icon: Icon(
+                        i <= stars ? Icons.star : Icons.star_border,
+                        color: const Color(0xFFF59E0B),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: controller,
+                maxLength: 500,
+                minLines: 2,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  hintText: UiText.t(dialogContext, 'Tulis ulasan…'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final text = controller.text;
+    controller.dispose();
+    if (ok != true || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post(
+        'chat-orders/${order['order_id']}/rate',
+        {'rating': stars, 'body': text.trim()},
+      );
+      await _loadActiveOrder();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Future<void> _load() async {
@@ -1638,6 +1702,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     return slivers;
   }
 
+  String _groupDigits(int value) {
+    final text = value.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < text.length; i++) {
+      if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(text[i]);
+    }
+    return buffer.toString();
+  }
+
   Widget _chatOrderCard(BuildContext context, {bool sheet = false}) {
     final order = _activeOrder;
     if (order == null) return const SizedBox.shrink();
@@ -1651,7 +1725,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final price = driverPrice ?? requesterPrice;
     final currency = '${order['currency'] ?? 'IDR'}';
     final locked = order['price_locked'] == true;
-    final statusLabels = {
+    final rating = order['rating'] as int?;
+    final startLabel = (order['start'] is Map
+            ? '${(order['start'] as Map)['label'] ?? ''}'
+            : '')
+        .trim();
+    final endLabel =
+        (order['end'] is Map ? '${(order['end'] as Map)['label'] ?? ''}' : '')
+            .trim();
+    const statusLabels = {
       'mengirim': 'Mengirim',
       'terkirim': 'Terkirim',
       'ditawar': 'Ditawar',
@@ -1660,89 +1742,207 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       'dibatalkan': 'Dibatalkan',
       'selesai': 'Selesai',
     };
+    final statusColor = switch (status) {
+      'selesai' => const Color(0xFF16A34A),
+      'dibatalkan' => scheme.error,
+      'disetujui' => scheme.primary,
+      'ditawar' => const Color(0xFFF59E0B),
+      'batal_diminta' => scheme.error,
+      _ => scheme.onSurfaceVariant,
+    };
     final buttons = <Widget>[];
-    void action(String name, String label, {bool danger = false}) {
-      buttons.add(TextButton(
-        onPressed: () => _orderAction(name, order),
-        child: Text(
-          UiText.t(context, label),
-          style: danger ? TextStyle(color: scheme.error) : null,
-        ),
-      ));
+    void action(String name, String label,
+        {bool primary = false, bool danger = false}) {
+      final child = Text(UiText.t(context, label),
+          style: danger ? TextStyle(color: scheme.error) : null);
+      buttons.add(primary
+          ? FilledButton.tonal(
+              onPressed: () => _orderAction(name, order),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                visualDensity: VisualDensity.compact,
+              ),
+              child: child,
+            )
+          : TextButton(
+              onPressed: () => _orderAction(name, order),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                visualDensity: VisualDensity.compact,
+              ),
+              child: child,
+            ));
     }
 
-    final open = !['dibatalkan', 'selesai', 'batal_diminta'].contains(status);
-    if (open && driver) {
+    if (driver) {
       if (status == 'terkirim' || status == 'ditawar') {
         action('map', 'Lihat peta');
-        if (requesterPrice != null) action('accept', 'Setuju');
+        if (requesterPrice != null) action('accept', 'Setuju', primary: true);
         action('offer', 'Tawar');
         action('cancel', 'Cancel', danger: true);
       } else if (status == 'disetujui') {
         action('map', 'Lihat peta');
-        action('finish', 'Selesai');
+        action('chat', 'Chat');
+        action('finish', 'Selesai', primary: true);
         action('cancel', 'Cancel', danger: true);
+      } else if (status == 'batal_diminta') {
+        action('approve-cancel', 'Setujui batal', primary: true);
+        action('reject-cancel', 'Tolak');
       }
-    } else if (open && requester) {
+    } else if (requester) {
       if (status == 'ditawar') {
-        action('accept', 'Setuju');
+        action('accept', 'Setuju', primary: true);
         if (!locked) action('counter', 'Tawar balik');
         action('cancel', 'Cancel', danger: true);
       } else if (status == 'terkirim') {
-        if (requesterPrice == null) {
-          action('counter', 'Tawar');
-        }
+        if (requesterPrice == null) action('counter', 'Tawar');
         action('cancel', 'Cancel', danger: true);
       } else if (status == 'disetujui') {
         action('map', 'Lihat peta');
+        action('chat', 'Chat');
         action('request-cancel', 'Minta batal', danger: true);
+      } else if (status == 'selesai' && rating == null) {
+        buttons.add(FilledButton.icon(
+          onPressed: () => _rateOrder(order),
+          icon: const Icon(Icons.star_outline, size: 16),
+          label: Text(UiText.t(context, 'Beri penilaian')),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 36),
+            visualDensity: VisualDensity.compact,
+          ),
+        ));
       }
-    }
-    if (status == 'batal_diminta' && driver) {
-      action('approve-cancel', 'Setujui batal');
-      action('reject-cancel', 'Tolak');
     }
 
     return Container(
-      margin: EdgeInsets.fromLTRB(10, sheet ? 0 : 6, 10, sheet ? 0 : 0),
-      padding: const EdgeInsets.all(12),
+      margin: EdgeInsets.fromLTRB(10, sheet ? 0 : 6, 10, sheet ? 0 : 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.local_taxi, size: 18, color: scheme.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  UiText.t(context, statusLabels[status] ?? 'Order'),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    UiText.t(context, statusLabels[status] ?? 'Order'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: statusColor,
+                    ),
+                  ),
                 ),
-              ),
-              Text(
-                '${(order['distance_m'] as num? ?? 0) / 1000} km',
-                style: Theme.of(context).textTheme.bodySmall,
+                const Spacer(),
+                Icon(Icons.route, size: 14, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 4),
+                Text(
+                  '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  children: [
+                    Icon(Icons.trip_origin, size: 14, color: scheme.primary),
+                    Container(
+                        width: 2, height: 14, color: scheme.outlineVariant),
+                    Icon(Icons.location_on, size: 14, color: scheme.error),
+                  ],
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        startLabel.isEmpty
+                            ? UiText.t(context, 'Titik awal')
+                            : startLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        endLabel.isEmpty
+                            ? UiText.t(context, 'Tujuan')
+                            : endLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (price != null)
+                  Text(
+                    '$currency ${_groupDigits(price)}',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+              ],
+            ),
+            if (status == 'selesai' && rating != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    Icon(
+                      i <= rating ? Icons.star : Icons.star_border,
+                      size: 15,
+                      color: const Color(0xFFF59E0B),
+                    ),
+                  if ('${order['rating_body'] ?? ''}'.trim().isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${order['rating_body']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ],
-          ),
-          if (price != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '$currency ${price.toString()}',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                ),
-              ),
-            ),
-          if (buttons.isNotEmpty) Wrap(spacing: 0, children: buttons),
-        ],
+            if (buttons.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 4, children: buttons),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.191+207 | Order phase 2: driver avatars/markers turn **red (busy)** while an order is active (`order_busy` in API payloads), the business tab adds **Order chat** history from `GET /me/chat-orders`, and the order card gets a **Chat** button plus thousands-grouped prices. |
+| 2026-12-02 | 0.12.190+206 | Order polish: completed orders can be **rated** by the requester (stars + review, also saved as an account review), the finished order stays in the chat as history, **Lihat peta** opens a read-only tracking map (driver position + pickup→destination route, no Start), and the order card got a cleaner professional layout. |
 | 2026-12-02 | 0.12.189+205 | Incoming chat orders now **ring like a call** via CallKit (full-screen, high-priority, “Lihat”/“Tutup”); accepting switches to the driver business account and opens the Bisnis tab, and the push carries the destination label. |
 | 2026-12-02 | 0.12.188+204 | Chat orders (stage 1): business icon in the chat composer opens the business menu, drivers get **Order** with a map to pick start/destination, optional starting price, and an order card in the chat with status, price and role-based actions (offer/counter/accept/cancel/request-cancel/approve/reject/finish/map); backend adds `sek_chat_order`, currency per account, driver-busy guard and WS/push events. |
 | 2026-12-02 | 0.12.187+203 | Fix: the business tab was only added to the tablet rail; the phone **bottom navigation** now really includes the centre **Bisnis** destination (business accounts only). |

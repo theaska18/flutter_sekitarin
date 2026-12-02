@@ -6,6 +6,7 @@ import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../common.dart';
 import '../orders/orders_screen.dart';
+import 'order_track_screen.dart';
 
 /// Business dashboard shown as the centre tab for business accounts:
 /// incoming orders and ratings (with owner replies).
@@ -57,6 +58,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
                 icon: const Icon(Icons.star_outline),
                 label: Text(UiText.t(context, 'Rating')),
               ),
+              ButtonSegment(
+                value: 2,
+                icon: const Icon(Icons.local_taxi_outlined),
+                label: Text(UiText.t(context, 'Order chat')),
+              ),
             ],
             selected: {_tab},
             onSelectionChanged: (value) => setState(() => _tab = value.first),
@@ -71,6 +77,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                 _BusinessReviews(accountId: accountId)
               else
                 const SizedBox.shrink(),
+              const _BusinessChatOrders(),
             ],
           ),
         ),
@@ -274,6 +281,121 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                       ),
                   ],
                 ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BusinessChatOrders extends StatefulWidget {
+  const _BusinessChatOrders();
+
+  @override
+  State<_BusinessChatOrders> createState() => _BusinessChatOrdersState();
+}
+
+class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
+  List<Map<String, dynamic>> _orders = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'me/chat-orders',
+        query: {'role': 'driver', 'limit': '50'},
+      );
+      if (!mounted) return;
+      setState(() {
+        _orders = data is Map && data['data'] is List
+            ? (data['data'] as List)
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
+            : [];
+      });
+    } catch (_) {
+      if (mounted) setState(() => _orders = []);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String _statusLabel(String status) {
+    const labels = {
+      'mengirim': 'Mengirim',
+      'terkirim': 'Terkirim',
+      'ditawar': 'Ditawar',
+      'disetujui': 'Disetujui',
+      'batal_diminta': 'Minta batal',
+      'dibatalkan': 'Dibatalkan',
+      'selesai': 'Selesai',
+    };
+    return UiText.t(context, labels[status] ?? 'Order');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    final scheme = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 120),
+        children: [
+          if (_orders.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 60),
+              child: Center(
+                child: Text(UiText.t(context, 'Belum ada order chat')),
+              ),
+            ),
+          for (final order in _orders)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const Icon(Icons.local_taxi),
+                title: Text(
+                  '${order['requester_name'] ?? ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${_statusLabel('${order['status']}')} · '
+                  '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                ),
+                trailing:
+                    (order['driver_price'] ?? order['requester_price']) != null
+                        ? Text(
+                            '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: scheme.primary,
+                            ),
+                          )
+                        : null,
+                onTap: () {
+                  final driverId = order['driver_account_id'];
+                  final driverName = '${order['driver_name'] ?? ''}';
+                  if (driverId is int) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => OrderTrackScreen(
+                          order: order,
+                          driverAccountId: driverId,
+                          driverName: driverName,
+                        ),
+                      ),
+                    );
+                  }
+                },
               ),
             ),
         ],

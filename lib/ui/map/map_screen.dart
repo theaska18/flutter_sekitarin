@@ -563,11 +563,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // business is inactive.
     final isOwn = place['is_own'] == true;
     final verified = place['verified'] == true;
-    final color = verified
-        ? const Color(0xFF16A34A)
-        : (isOwn || place['is_active'] == false)
-            ? const Color(0xFF6B7280)
-            : const Color(0xFF2563EB);
+    final busy = place['order_busy'] == true;
+    final color = busy
+        ? const Color(0xFFDC2626)
+        : verified
+            ? const Color(0xFF16A34A)
+            : (isOwn || place['is_active'] == false)
+                ? const Color(0xFF6B7280)
+                : const Color(0xFF2563EB);
     return Icon(
       typeIcon(type),
       size: (20.4 * scale).clamp(12, 20.4),
