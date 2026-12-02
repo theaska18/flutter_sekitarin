@@ -1060,7 +1060,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           _orders = _orders
               .map((row) => '${row['_kind']}' == 'chat' &&
                       row['order_id'] == updated['order_id']
-                  ? updated
+                  ? {...row, ...updated}
                   : row)
               .toList();
         });
