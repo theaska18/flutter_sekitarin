@@ -204,45 +204,47 @@ class _BusinessScreenState extends State<BusinessScreen> {
           ),
         ),
         Positioned(
-          top: 0,
+          top: 6,
           left: 0,
           right: 0,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+          child: Center(
             child: Material(
-              elevation: 4,
-              borderRadius: BorderRadius.circular(26),
-              color: scheme.surface.withValues(alpha: 0.94),
-              child: Padding(
-                padding: const EdgeInsets.all(3),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: 0,
-                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                        label: Text(UiText.t(context, 'Pesanan')),
-                      ),
-                      ButtonSegment(
-                        value: 1,
-                        icon: const Icon(Icons.bar_chart_outlined, size: 18),
-                        label: Text(UiText.t(context, 'Laporan')),
-                      ),
-                      ButtonSegment(
-                        value: 2,
-                        icon: const Icon(Icons.star_outline, size: 18),
-                        label: Text(UiText.t(context, 'Rating')),
-                      ),
-                    ],
-                    selected: {_tab},
-                    onSelectionChanged: (value) {
-                      setState(() => _tab = value.first);
-                      if (_tab == 2) chatOrdersRefreshTick.value++;
-                    },
+              type: MaterialType.transparency,
+              child: SegmentedButton<int>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  backgroundColor: scheme.surface.withValues(alpha: 0.96),
+                  selectedBackgroundColor: scheme.secondaryContainer,
+                  elevation: 4,
+                  shadowColor: Colors.black38,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
                   ),
                 ),
+                segments: [
+                  ButtonSegment(
+                    value: 0,
+                    icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                    label: Text(UiText.t(context, 'Pesanan')),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    icon: const Icon(Icons.bar_chart_outlined, size: 17),
+                    label: Text(UiText.t(context, 'Laporan')),
+                  ),
+                  ButtonSegment(
+                    value: 2,
+                    icon: const Icon(Icons.star_outline, size: 17),
+                    label: Text(UiText.t(context, 'Rating')),
+                  ),
+                ],
+                selected: {_tab},
+                onSelectionChanged: (value) {
+                  setState(() => _tab = value.first);
+                  if (_tab == 2) chatOrdersRefreshTick.value++;
+                },
               ),
             ),
           ),
