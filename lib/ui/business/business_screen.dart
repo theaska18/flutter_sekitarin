@@ -680,58 +680,128 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   )..repeat(reverse: true);
   List<Map<String, dynamic>> _orders = [];
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _chatMore = false;
+  bool _marketMore = false;
+  int _chatCursor = 0;
+  int _marketCursor = 0;
+  final ScrollController _scroll = ScrollController();
   String _filter = 'all';
 
   @override
   void initState() {
     super.initState();
     chatOrdersRefreshTick.addListener(_load);
+    _scroll.addListener(() {
+      if (!_scroll.hasClients) return;
+      if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
+        _loadMore();
+      }
+    });
     _load();
   }
 
   @override
   void dispose() {
     _blink.dispose();
+    _scroll.dispose();
     chatOrdersRefreshTick.removeListener(_load);
     super.dispose();
   }
 
-  Future<void> _load() async {
-    if (mounted) setState(() => _loading = true);
-    final api = context.read<AuthStore>().api;
-    final rows = <Map<String, dynamic>>[];
-    try {
-      final data = await api.get(
-        'me/chat-orders',
-        query: {'role': 'driver', 'limit': '50'},
-      );
-      if (data is Map && data['data'] is List) {
-        rows.addAll(
-          (data['data'] as List).whereType<Map>().map(
-                (item) => {
+  Future<({List<Map<String, dynamic>> rows, bool more, int cursor})> _fetchChat(
+      int before) async {
+    final data = await context.read<AuthStore>().api.get(
+      'me/chat-orders',
+      query: {
+        'role': 'driver',
+        'limit': '30',
+        if (before > 0) 'before_id': '$before',
+      },
+    );
+    final rows = data is Map && data['data'] is List
+        ? (data['data'] as List)
+            .whereType<Map>()
+            .map((item) => {
                   ...Map<String, dynamic>.from(item),
                   '_kind': 'chat',
-                },
-              ),
-        );
-      }
-    } catch (_) {}
-    try {
-      final data = await api.get(
-        'orders',
-        query: {'role': 'provider', 'limit': '30', 'all_accounts': '1'},
-      );
-      if (data is Map && data['data'] is List) {
-        rows.addAll(
-          (data['data'] as List).whereType<Map>().map(
-                (item) => {
+                })
+            .toList()
+        : <Map<String, dynamic>>[];
+    return (
+      rows: rows,
+      more: data is Map && data['has_more'] == true,
+      cursor: rows.isEmpty ? before : (rows.last['order_id'] as int? ?? before),
+    );
+  }
+
+  Future<({List<Map<String, dynamic>> rows, bool more, int cursor})>
+      _fetchMarket(int before) async {
+    final data = await context.read<AuthStore>().api.get(
+      'orders',
+      query: {
+        'role': 'provider',
+        'limit': '20',
+        'all_accounts': '1',
+        if (before > 0) 'before_id': '$before',
+      },
+    );
+    final rows = data is Map && data['data'] is List
+        ? (data['data'] as List)
+            .whereType<Map>()
+            .map((item) => {
                   ...Map<String, dynamic>.from(item),
                   '_kind': 'market',
-                },
-              ),
-        );
+                })
+            .toList()
+        : <Map<String, dynamic>>[];
+    return (
+      rows: rows,
+      more: data is Map && data['has_more'] == true,
+      cursor: rows.isEmpty ? before : (rows.last['order_id'] as int? ?? before),
+    );
+  }
+
+  List<Map<String, dynamic>> _merge(
+    List<Map<String, dynamic>> base,
+    List<Map<String, dynamic>> extra,
+  ) {
+    final seen = <String>{
+      for (final row in base) '${row['_kind']}:${row['order_id']}',
+    };
+    final merged = <Map<String, dynamic>>[...base];
+    for (final row in extra) {
+      if (seen.add('${row['_kind']}:${row['order_id']}')) {
+        merged.add(row);
       }
-    } catch (_) {}
+    }
+    merged.sort(
+      (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
+    );
+    return merged;
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    _chatCursor = 0;
+    _marketCursor = 0;
+    final rows = <Map<String, dynamic>>[];
+    try {
+      final page = await _fetchChat(0);
+      rows.addAll(page.rows);
+      _chatMore = page.more;
+      _chatCursor = page.cursor;
+    } catch (_) {
+      _chatMore = false;
+    }
+    try {
+      final page = await _fetchMarket(0);
+      rows.addAll(page.rows);
+      _marketMore = page.more;
+      _marketCursor = page.cursor;
+    } catch (_) {
+      _marketMore = false;
+    }
     rows.sort(
       (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
     );
@@ -739,6 +809,37 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     setState(() {
       _orders = rows;
       _loading = false;
+    });
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !(_chatMore || _marketMore)) return;
+    setState(() => _loadingMore = true);
+    var merged = _orders;
+    if (_chatMore) {
+      try {
+        final page = await _fetchChat(_chatCursor);
+        merged = _merge(merged, page.rows);
+        _chatMore = page.more;
+        _chatCursor = page.cursor;
+      } catch (_) {
+        _chatMore = false;
+      }
+    }
+    if (_marketMore) {
+      try {
+        final page = await _fetchMarket(_marketCursor);
+        merged = _merge(merged, page.rows);
+        _marketMore = page.more;
+        _marketCursor = page.cursor;
+      } catch (_) {
+        _marketMore = false;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _orders = merged;
+      _loadingMore = false;
     });
   }
 
@@ -1018,11 +1119,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ),
       );
     }
+    final showFooter = _chatMore || _marketMore || _loadingMore;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
+        controller: _scroll,
         padding: const EdgeInsets.only(bottom: 130),
-        itemCount: items.length + 1,
+        itemCount: items.length + 1 + (showFooter ? 1 : 0),
         separatorBuilder: (_, index) =>
             index == 0 ? const SizedBox(height: 8) : const Divider(height: 1),
         itemBuilder: (context, index) {
@@ -1030,6 +1133,23 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             return Padding(
               padding: const EdgeInsets.only(top: 52),
               child: _filters(),
+            );
+          }
+          if (index == items.length + 1) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: _loadingMore
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : TextButton(
+                        onPressed: _loadMore,
+                        child: Text(UiText.t(context, 'Muat lagi')),
+                      ),
+              ),
             );
           }
           return items[index - 1];
@@ -1341,53 +1461,114 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
   List<Map<String, dynamic>> _reviews = [];
   Map<String, dynamic> _summary = {};
   bool _loading = true;
+  bool _more = false;
+  bool _loadingMore = false;
+  int _cursor = 0;
+  final ScrollController _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     chatOrdersRefreshTick.addListener(_load);
+    _scroll.addListener(() {
+      if (!_scroll.hasClients) return;
+      if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
+        _loadMore();
+      }
+    });
     _load();
   }
 
   @override
   void dispose() {
+    _scroll.dispose();
     chatOrdersRefreshTick.removeListener(_load);
     super.dispose();
   }
 
+  Future<({List<Map<String, dynamic>> rows, bool more, int cursor})> _fetch(
+    int before,
+  ) async {
+    final data = await context.read<AuthStore>().api.get(
+      'me/business-reviews',
+      query: {
+        'limit': '15',
+        if (before > 0) 'before_id': '$before',
+      },
+    );
+    final rows = data is Map && data['data'] is List
+        ? (data['data'] as List)
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList()
+        : <Map<String, dynamic>>[];
+    return (
+      rows: rows,
+      more: data is Map && data['has_more'] == true,
+      cursor:
+          rows.isEmpty ? before : (rows.last['review_id'] as int? ?? before),
+    );
+  }
+
   Future<void> _load() async {
     setState(() => _loading = true);
-    final api = context.read<AuthStore>().api;
-    final rows = <Map<String, dynamic>>[];
-    var total = 0;
-    var sum = 0.0;
-    for (final accountId in widget.accountIds) {
-      try {
-        final data = await api.get('accounts/$accountId/reviews');
-        if (data is Map && data['data'] is List) {
-          for (final item in (data['data'] as List).whereType<Map>()) {
-            rows.add({
-              ...Map<String, dynamic>.from(item),
-              'account_id': accountId,
-            });
-          }
-          final summary = data['summary'] is Map
-              ? Map<String, dynamic>.from(data['summary'] as Map)
-              : {};
-          final count = summary['count'] as int? ?? 0;
-          final average = (summary['average'] as num? ?? 0).toDouble();
-          total += count;
-          sum += average * count;
-        }
-      } catch (_) {}
+    _cursor = 0;
+    try {
+      final page = await _fetch(0);
+      if (!mounted) return;
+      setState(() {
+        _reviews = page.rows;
+        _more = page.more;
+        _cursor = page.cursor;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _reviews = [];
+        _more = false;
+        _loading = false;
+      });
     }
-    rows.sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
-    if (!mounted) return;
-    setState(() {
-      _reviews = rows;
-      _summary = {'count': total, 'average': total == 0 ? 0 : sum / total};
-      _loading = false;
-    });
+    _loadSummary();
+  }
+
+  Future<void> _loadSummary() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'me/business-reviews',
+        query: {'limit': '1'},
+      );
+      if (!mounted) return;
+      if (data is Map && data['summary'] is Map) {
+        setState(() {
+          _summary = Map<String, dynamic>.from(data['summary'] as Map);
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_more) return;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await _fetch(_cursor);
+      if (!mounted) return;
+      final seen = <int>{
+        for (final row in _reviews) row['review_id'] as int,
+      };
+      setState(() {
+        _reviews = [
+          ..._reviews,
+          ...page.rows.where((row) => seen.add(row['review_id'] as int)),
+        ];
+        _more = page.more;
+        _cursor = page.cursor;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingMore = false);
+    }
   }
 
   Future<void> _reply(Map<String, dynamic> review) async {
@@ -1448,6 +1629,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.only(top: 54, bottom: 120),
         children: [
           Padding(
@@ -1489,12 +1671,14 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                               style:
                                   const TextStyle(fontWeight: FontWeight.w700),
                             ),
-                            if (businessNames[
-                                    _reviews[index]['account_id'] as int?] !=
-                                null)
+                            if (('${_reviews[index]['account_name'] ?? ''}'
+                                    .isNotEmpty) ||
+                                businessNames[_reviews[index]['account_id']
+                                        as int?] !=
+                                    null)
                               Text(
                                 '${UiText.t(context, 'Bisnis')}: '
-                                '${businessNames[_reviews[index]['account_id'] as int?]}',
+                                '${('${_reviews[index]['account_name'] ?? ''}').isNotEmpty ? _reviews[index]['account_name'] : businessNames[_reviews[index]['account_id'] as int?]}',
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
@@ -1562,6 +1746,22 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
             ),
             if (index < _reviews.length - 1) const Divider(height: 1),
           ],
+          if (_more)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Center(
+                child: _loadingMore
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : TextButton(
+                        onPressed: _loadMore,
+                        child: Text(UiText.t(context, 'Muat lagi')),
+                      ),
+              ),
+            ),
         ],
       ),
     );
