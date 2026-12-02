@@ -27,6 +27,26 @@ class _BusinessScreenState extends State<BusinessScreen> {
     super.initState();
     businessTabRequest.addListener(_onTabRequest);
     _tab = businessTabRequest.value;
+    _loadInitialTab();
+  }
+
+  Future<void> _loadInitialTab() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'me/chat-orders',
+        query: {'role': 'driver', 'limit': '10'},
+      );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List).whereType<Map>()
+          : const Iterable<Map>.empty();
+      final active = rows.any((row) => ![
+            'selesai',
+            'dibatalkan',
+          ].contains('${row['status']}'));
+      if (active && mounted && _tab == 0) {
+        setState(() => _tab = 2);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -46,26 +66,32 @@ class _BusinessScreenState extends State<BusinessScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-          child: SegmentedButton<int>(
-            segments: [
-              ButtonSegment(
-                value: 0,
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: Text(UiText.t(context, 'Pesanan masuk')),
-              ),
-              ButtonSegment(
-                value: 1,
-                icon: const Icon(Icons.star_outline),
-                label: Text(UiText.t(context, 'Rating')),
-              ),
-              ButtonSegment(
-                value: 2,
-                icon: const Icon(Icons.local_taxi_outlined),
-                label: Text(UiText.t(context, 'Order chat')),
-              ),
-            ],
-            selected: {_tab},
-            onSelectionChanged: (value) => setState(() => _tab = value.first),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(
+                  value: 0,
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: Text(UiText.t(context, 'Pesanan')),
+                ),
+                ButtonSegment(
+                  value: 1,
+                  icon: const Icon(Icons.star_outline),
+                  label: Text(UiText.t(context, 'Rating')),
+                ),
+                ButtonSegment(
+                  value: 2,
+                  icon: const Icon(Icons.local_taxi_outlined),
+                  label: Text(UiText.t(context, 'Order chat')),
+                ),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (value) {
+                setState(() => _tab = value.first);
+                if (_tab == 2) chatOrdersRefreshTick.value++;
+              },
+            ),
           ),
         ),
         Expanded(
@@ -104,7 +130,14 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
   @override
   void initState() {
     super.initState();
+    chatOrdersRefreshTick.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    chatOrdersRefreshTick.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

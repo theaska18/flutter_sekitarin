@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.193+209 | Business orders visibility: accepting an order switches to the **Order chat** segment, the business tab auto-selects it when an active order exists, pending CallKit order calls are picked up on app start/resume (works even after a cold start), and the segment row scrolls so nothing is clipped. |
+| 2026-12-02 | 0.12.192+208 | Fix business orders visibility: opening an order (CallKit **Lihat**) now selects the **Order chat** segment, the segment row scrolls horizontally so the third tab is never clipped, and the chat-order list reloads whenever the tab is opened. |
 | 2026-12-02 | 0.12.191+207 | Order phase 2: driver avatars/markers turn **red (busy)** while an order is active (`order_busy` in API payloads), the business tab adds **Order chat** history from `GET /me/chat-orders`, and the order card gets a **Chat** button plus thousands-grouped prices. |
 | 2026-12-02 | 0.12.190+206 | Order polish: completed orders can be **rated** by the requester (stars + review, also saved as an account review), the finished order stays in the chat as history, **Lihat peta** opens a read-only tracking map (driver position + pickup→destination route, no Start), and the order card got a cleaner professional layout. |
 | 2026-12-02 | 0.12.189+205 | Incoming chat orders now **ring like a call** via CallKit (full-screen, high-priority, “Lihat”/“Tutup”); accepting switches to the driver business account and opens the Bisnis tab, and the push carries the destination label. |

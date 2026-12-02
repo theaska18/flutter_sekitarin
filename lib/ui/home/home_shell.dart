@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -69,6 +70,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.initState();
     searchFocusMode.addListener(_onSearchFocus);
     orderOpenRequest.addListener(_onOrderOpen);
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _checkPendingOrderCalls());
     WidgetsBinding.instance.addObserver(this);
     _loadCallSeen();
     _startBadgePoll();
@@ -148,6 +151,25 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const Duration(seconds: 25),
       (_) => _refreshSignals(),
     );
+  }
+
+  Future<void> _checkPendingOrderCalls() async {
+    try {
+      final calls = await FlutterCallkitIncoming.activeCalls();
+      for (final call in calls) {
+        final extra = call.extra;
+        if (extra == null || '${extra['kind']}' != 'chat_order') continue;
+        final driver = int.tryParse('${extra['driver_account_id']}');
+        final auth = context.read<AuthStore>();
+        if (driver != null && driver != auth.activeAccountId) {
+          await auth.switchAccount(driver);
+        }
+        businessTabRequest.value = 2;
+        chatOrdersRefreshTick.value++;
+        if (mounted) setState(() => _index = 2);
+        break;
+      }
+    } catch (_) {}
   }
 
   void _onOrderOpen() {

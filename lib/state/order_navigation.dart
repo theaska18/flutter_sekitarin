@@ -7,3 +7,6 @@ final ValueNotifier<Map<String, dynamic>?> orderOpenRequest =
 
 /// 0 = orders, 1 = ratings in the business tab.
 final ValueNotifier<int> businessTabRequest = ValueNotifier<int>(0);
+
+/// Bumped when the chat-order list should reload (new order, tab opened).
+final ValueNotifier<int> chatOrdersRefreshTick = ValueNotifier<int>(0);
