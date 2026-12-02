@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.179+195 | Filter-to-list gap increased to **14 px** (chat/call/feed) and the first chat row uses the normal 8 px top padding, so the message list no longer looks cramped against the filter buttons. |
 | 2026-12-02 | 0.12.178+194 | Small breathing space (6 px) under the floating filters again; directions now has **voice guidance** (flutter_tts, Indonesian) announcing each maneuver when it changes and again near 200 m / 80 m / 30 m, stopped on stop/dispose. |
 | 2026-12-02 | 0.12.177+193 | Chat list now really uses the measured filter height (the main list still had a hard-coded 126 px top padding); directions computes the focus offset from zoom/DPR instead of `visibleBounds` and moves to the user immediately when **Mulai** is pressed, so a failed offset can no longer leave the camera elsewhere. |
 | 2026-12-02 | 0.12.176+192 | Starting guidance now always fetches the position if needed and re-centres after the map rebuilds at zoom 18 (previously it could stay put until the next 6 s poll); the focus offset is larger (14%, 16% in PiP) and the chat filter lost its bottom padding plus the first row is flush. |

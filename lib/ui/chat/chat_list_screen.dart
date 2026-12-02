@@ -717,7 +717,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                 onRefresh: _load,
                 child: _error != null
                     ? ListView(
-                        padding: EdgeInsets.only(top: _filterHeight + 6),
+                        padding: EdgeInsets.only(top: _filterHeight + 14),
                         children: [
                           const SizedBox(height: 120),
                           Center(child: Text(_error!)),
@@ -725,7 +725,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                       )
                     : visible.isEmpty
                         ? ListView(
-                            padding: EdgeInsets.only(top: _filterHeight + 6),
+                            padding: EdgeInsets.only(top: _filterHeight + 14),
                             children: [
                               const SizedBox(height: 90),
                               const Icon(Icons.chat_bubble_outline, size: 48),
@@ -754,7 +754,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                           )
                         : ListView.separated(
                             padding: EdgeInsets.only(
-                                top: _filterHeight, bottom: 130),
+                                top: _filterHeight + 14, bottom: 130),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) => const Divider(
                               height: 1,
@@ -882,8 +882,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                 child: InkWell(
                                   onTap: () => _openConversation(item),
                                   child: Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                        12, index == 0 ? 2 : 8, 4, 8),
+                                    padding: EdgeInsets.fromLTRB(12, 8, 4, 8),
                                     child: Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,
