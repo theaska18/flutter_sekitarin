@@ -23,6 +23,7 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/report_account_dialog.dart';
 import '../widgets/group_avatar.dart';
 import 'group_info_screen.dart';
 import 'group_map_screen.dart';
@@ -1272,6 +1273,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _clearAllMessages();
       case 'add_contact':
         await _addPeerContact();
+      case 'report':
+        final accountId = _peerAccountId;
+        if (accountId != null) {
+          await showReportAccountDialog(
+            context,
+            accountId: accountId,
+            accountName: peerName(widget.conversation),
+          );
+        }
       case 'delete':
       case 'leave':
         await _deleteOrLeave();
@@ -1581,6 +1591,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   'add_contact',
                   Icons.person_add_alt_1,
                   UiText.t(context, 'Tambah ke kontak'),
+                ),
+              if (!isGroup && _peerAccountId != null)
+                _menuItem(
+                  'report',
+                  Icons.flag_outlined,
+                  UiText.t(context, 'Laporkan akun'),
                 ),
               if (isGroup)
                 _menuItem(

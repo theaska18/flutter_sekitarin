@@ -2126,4 +2126,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'fil':
         'Aalisin ang chat sa iyong listahan. Ibabalik ito ng bagong mensahe mula sa contact.'
   },
+  'Laporkan akun': {
+    'id': 'Laporkan akun',
+    'en': 'Report account',
+    'ms': 'Laporkan akaun',
+    'th': 'รายงานบัญชี',
+    'es': 'Reportar cuenta',
+    'zh': '举报账户',
+    'ar': 'الإبلاغ عن الحساب',
+    'ja': 'アカウントを報告',
+    'ko': '계정 신고',
+    'hi': 'खाता रिपोर्ट करें',
+    'vi': 'Báo cáo tài khoản',
+    'de': 'Konto melden',
+    'fr': 'Signaler le compte',
+    'pt': 'Denunciar conta',
+    'nl': 'Account rapporteren',
+    'fil': 'I-report ang account'
+  },
 };

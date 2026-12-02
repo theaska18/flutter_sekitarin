@@ -7,6 +7,7 @@ import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
+import '../widgets/report_account_dialog.dart';
 import '../feed/post_detail_screen.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_network_image.dart';
@@ -112,7 +113,20 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         ? (widget.initialName ?? UiText.t(context, 'Profil'))
         : accountName(account);
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      appBar: AppBar(
+        title: Text(name),
+        actions: [
+          IconButton(
+            tooltip: UiText.t(context, 'Laporkan akun'),
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () => showReportAccountDialog(
+              context,
+              accountId: widget.accountId,
+              accountName: name,
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
