@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.204+220 | Business order cards show the **requester's profile photo** (with type badge, online dot, verified check and @handle) instead of the taxi icon; the API adds requester avatar/type/active/verified fields. |
 | 2026-12-02 | 0.12.203+219 | Business order list shows the **rating** on completed orders (filled stars + review excerpt, or “Belum dinilai”), and the rating action icon switches to a filled star once rated. |
 | 2026-12-02 | 0.12.202+218 | Business **Pesanan** tab redesigned: summary cards (active/today/revenue/rating), status filter chips (Semua/Baru/Nego/Aktif/Selesai/Batal) and sub-tabs **Order chat** vs **Marketplace**, both aggregated across every business account with the “Bisnis: …” label. |
 | 2026-12-02 | 0.12.201+217 | Marketplace provider orders are aggregated across **all business accounts** too (`GET /orders?role=provider&all_accounts=1`), with a “Bisnis: …” label on each card, matching the chat-order list. |

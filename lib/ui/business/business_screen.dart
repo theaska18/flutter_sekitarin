@@ -7,6 +7,7 @@ import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/orders_screen.dart';
+import '../widgets/account_type_avatar.dart';
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
 class BusinessScreen extends StatefulWidget {
@@ -549,14 +550,60 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              const Icon(Icons.local_taxi, size: 18),
+                              AccountTypeAvatar(
+                                account: {
+                                  'account_id': order['requester_account_id'],
+                                  'display_name': order['requester_name'],
+                                  'handle': order['requester_handle'],
+                                  'type_code': order['requester_type'],
+                                  'avatar_media_id':
+                                      order['requester_avatar_media_id'],
+                                  'verified':
+                                      order['requester_verified'] == true,
+                                  'is_active':
+                                      order['requester_active'] == true,
+                                  'is_online':
+                                      order['requester_online'] == true,
+                                },
+                                radius: 18,
+                                showStatusDot: true,
+                                token:
+                                    context.read<AuthStore>().api.accessToken,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Text(
-                                  '${order['requester_name'] ?? ''}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            '${order['requester_name'] ?? ''}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700),
+                                          ),
+                                        ),
+                                        if (order['requester_verified'] ==
+                                            true) ...[
+                                          const SizedBox(width: 3),
+                                          const Icon(
+                                            Icons.verified,
+                                            size: 14,
+                                            color: Color(0xFF16A34A),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    Text(
+                                      '@${order['requester_handle'] ?? ''}',
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ],
                                 ),
                               ),
                               if ((order['driver_price'] ??
