@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.206+222 | Business cards: route + chat icons moved under the price to save space; the Rating tab reloads when selected and after any rating, and a migration backfills `sek_review` from earlier order ratings. |
 | 2026-12-02 | 0.12.205+221 | Business order cards: working **route** and **chat** icon buttons below the price row (star button removed), and the **Rating** tab now aggregates reviews from every business account and refreshes whenever an order is rated. |
 | 2026-12-02 | 0.12.204+220 | Business order cards show the **requester's profile photo** (with type badge, online dot, verified check and @handle) instead of the taxi icon; the API adds requester avatar/type/active/verified fields. |
 | 2026-12-02 | 0.12.203+219 | Business order list shows the **rating** on completed orders (filled stars + review excerpt, or “Belum dinilai”), and the rating action icon switches to a filled star once rated. |

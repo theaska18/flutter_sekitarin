@@ -133,7 +133,10 @@ class _BusinessScreenState extends State<BusinessScreen> {
                 ),
               ],
               selected: {_tab},
-              onSelectionChanged: (value) => setState(() => _tab = value.first),
+              onSelectionChanged: (value) {
+                setState(() => _tab = value.first);
+                if (_tab == 1) chatOrdersRefreshTick.value++;
+              },
             ),
           ),
         ),
@@ -609,16 +612,48 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
                                   ],
                                 ),
                               ),
-                              if ((order['driver_price'] ??
-                                      order['requester_price']) !=
-                                  null)
-                                Text(
-                                  '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.primary,
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  if ((order['driver_price'] ??
+                                          order['requester_price']) !=
+                                      null)
+                                    Text(
+                                      '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: scheme.primary,
+                                      ),
+                                    ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        tooltip:
+                                            UiText.t(context, 'Lihat peta'),
+                                        visualDensity: VisualDensity.compact,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                            minWidth: 32, minHeight: 32),
+                                        onPressed: () => _run(order, 'map'),
+                                        icon: const Icon(Icons.route_outlined,
+                                            size: 19),
+                                      ),
+                                      IconButton(
+                                        tooltip: UiText.t(context, 'Chat'),
+                                        visualDensity: VisualDensity.compact,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                            minWidth: 32, minHeight: 32),
+                                        onPressed: () => _openChat(order),
+                                        icon: const Icon(
+                                            Icons.chat_bubble_outline,
+                                            size: 19),
+                                      ),
+                                    ],
                                   ),
-                                ),
+                                ],
+                              ),
                             ],
                           ),
                           Text(
@@ -673,26 +708,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
                                 );
                               }),
                             ),
-                          Row(
-                            children: [
-                              IconButton(
-                                tooltip: UiText.t(context, 'Lihat peta'),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => _run(order, 'map'),
-                                icon:
-                                    const Icon(Icons.route_outlined, size: 20),
-                              ),
-                              IconButton(
-                                tooltip: UiText.t(context, 'Chat'),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => _openChat(order),
-                                icon: const Icon(Icons.chat_bubble_outline,
-                                    size: 20),
-                              ),
-                              const Spacer(),
-                              ..._actionsFor(order),
-                            ],
-                          ),
+                          Wrap(spacing: 2, children: _actionsFor(order)),
                         ],
                       ),
                     ),
