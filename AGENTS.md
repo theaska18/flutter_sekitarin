@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.202+218 | Business **Pesanan** tab redesigned: summary cards (active/today/revenue/rating), status filter chips (Semua/Baru/Nego/Aktif/Selesai/Batal) and sub-tabs **Order chat** vs **Marketplace**, both aggregated across every business account with the “Bisnis: …” label. |
 | 2026-12-02 | 0.12.201+217 | Marketplace provider orders are aggregated across **all business accounts** too (`GET /orders?role=provider&all_accounts=1`), with a “Bisnis: …” label on each card, matching the chat-order list. |
 | 2026-12-02 | 0.12.200+216 | The Bisnis tab now appears whenever the user **owns any business account** (even with a personal account selected) and lists incoming chat orders **across all business accounts**, each labelled with the business account it belongs to. |
 | 2026-12-02 | 0.12.199+215 | Order history cards redesigned: driver avatar with **business-type badge** and realtime status dot, **verified** check next to the name, @handle, status chip, distance/price, and actions **Chat / Jalur / rating** (rate when missing, stars dialog when rated); tapping the card no longer opens the map. |
