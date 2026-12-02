@@ -918,7 +918,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final waiting =
         status == 'ditawar' && '${order['last_offer_by']}' == 'driver';
     if (status == 'terkirim' || status == 'ditawar') {
-      if (!waiting && order['requester_price'] != null) {
+      if (order['requester_price'] != null) {
         icon('accept', Icons.check_circle_outline, 'Setuju', primary: true);
       }
       if (!waiting) {
@@ -1406,18 +1406,6 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             '${chatMessageTime(order['created_at']).isEmpty ? '' : ' · ${chatMessageTime(order['created_at'])}'}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          if (waiting)
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Text(
-                UiText.t(context, 'Menunggu penawaran pemesan'),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontStyle: FontStyle.italic,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -1448,7 +1436,24 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                               ),
                             ],
                           ))
-                    : Wrap(spacing: 2, children: _actionsFor(order)),
+                    : Row(
+                        children: [
+                          Wrap(spacing: 2, children: _actionsFor(order)),
+                          if (waiting)
+                            Flexible(
+                              child: Text(
+                                '· ${UiText.t(context, 'Menunggu penawaran pemesan')}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontStyle: FontStyle.italic,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
               ),
               if (price != null)
                 Padding(

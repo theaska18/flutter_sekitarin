@@ -1759,7 +1759,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (driver) {
       if (status == 'terkirim' || status == 'ditawar') {
         action('map', Icons.map_outlined, 'Lihat peta');
-        if (!waitingForRequester && requesterPrice != null) {
+        if (requesterPrice != null) {
           action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
         }
         if (!waitingForRequester) {
