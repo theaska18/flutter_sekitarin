@@ -440,8 +440,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           title: UiText.t(
               context, action == 'offer' ? 'Tawar harga' : 'Tawar balik'),
           initial: action == 'offer'
-              ? order['driver_price'] as int?
-              : order['requester_price'] as int?,
+              ? (order['driver_price'] ?? order['requester_price']) as int?
+              : (order['requester_price'] ?? order['driver_price']) as int?,
           reference: action == 'offer'
               ? order['requester_price'] as int?
               : order['driver_price'] as int?,

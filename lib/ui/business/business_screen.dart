@@ -969,7 +969,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       final result = await showPriceOfferDialog(
         context,
         title: UiText.t(context, 'Tawar harga'),
-        initial: order['driver_price'] as int?,
+        initial: (order['driver_price'] ?? order['requester_price']) as int?,
         reference: order['requester_price'] as int?,
         currency: '${order['currency'] ?? 'IDR'}',
       );
