@@ -130,10 +130,12 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     if (!mounted) return;
     setState(() {
       _routing = false;
-      _routePoints = points.isNotEmpty ? points : [start, end];
+      _routePoints = _review
+          ? (points.isNotEmpty ? points : [start, end])
+          : const [];
       _error = _meters > 0 ? null : UiText.t(context, 'Rute tidak ditemukan.');
     });
-    _fitRoute();
+    if (_review) _fitRoute();
   }
 
   void _fitRoute() {
@@ -596,10 +598,14 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         child: FilledButton.icon(
                           onPressed: _start == null || _end == null || _routing
                               ? null
-                              : () {
+                              : () async {
                                   FocusManager.instance.primaryFocus?.unfocus();
                                   setState(() => _review = true);
-                                  _fitRoute();
+                                  if (_routePoints.isEmpty) {
+                                    await _route();
+                                  } else {
+                                    _fitRoute();
+                                  }
                                 },
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(46),
