@@ -559,7 +559,6 @@ class _PostCard extends StatelessWidget {
     final distance = post['distance_m'];
     final distanceLabel = formatDistance(distance);
     final showDistance = !isOwnSource;
-    final showSourceBadge = source != null && !isOwnSource && !grid;
     final bleed = fullBleed || grid;
     final content = Padding(
       padding: bleed
@@ -671,8 +670,6 @@ class _PostCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (showSourceBadge)
-                  _FeedSourceBadge(source: source, distance: distance as int?),
                 if (onEdit != null || onDelete != null)
                   Transform.translate(
                     offset: const Offset(6, 0),
@@ -913,67 +910,6 @@ class _FeedSkeleton extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _FeedSourceBadge extends StatelessWidget {
-  const _FeedSourceBadge({required this.source, required this.distance});
-
-  final String source;
-  final int? distance;
-
-  @override
-  Widget build(BuildContext context) {
-    late final String label;
-    late final Color color;
-    if (source == 'nearby') {
-      final shown = formatDistance(distance);
-      label = shown.isEmpty
-          ? UiText.t(context, 'Sekitar')
-          : UiText.t(context, 'Sekitar {0}', [shown]);
-      color = Theme.of(context).colorScheme.primary;
-    } else if (source == 'own') {
-      return const SizedBox.shrink();
-    } else if (source == 'contact') {
-      return Tooltip(
-        message: UiText.t(context, 'Kontak'),
-        child: Icon(
-          Icons.people_outline,
-          size: 15,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      );
-    } else if (source == 'recent') {
-      label = UiText.t(context, 'Terbaru');
-      color = const Color(0xFF475569);
-    } else {
-      label = UiText.t(context, 'Kontak');
-      color = Colors.blueGrey;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (source == 'nearby') ...[
-            Icon(Icons.near_me, size: 10, color: color),
-            const SizedBox(width: 2),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
