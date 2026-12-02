@@ -252,6 +252,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   void _onInputFocus() {
+    if (mounted) setState(() {});
     if (!_inputFocus.hasFocus) return;
     Future.delayed(
         const Duration(milliseconds: 120), () => _scrollToBottom(force: true));
@@ -353,23 +354,25 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (accountId == null) return;
     final action = await showModalBottomSheet<String>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_peerDriver)
-              ListTile(
-                leading: const Icon(Icons.local_taxi_outlined),
-                title: Text(UiText.t(sheetContext, 'Order')),
-                onTap: () => Navigator.of(sheetContext).pop('order'),
-              )
-            else
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(UiText.t(sheetContext, 'Belum ada menu')),
-              ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_peerDriver)
+                ListTile(
+                  leading: const Icon(Icons.local_taxi_outlined),
+                  title: Text(UiText.t(sheetContext, 'Order')),
+                  onTap: () => Navigator.of(sheetContext).pop('order'),
+                )
+              else
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(UiText.t(sheetContext, 'Belum ada menu')),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -2244,7 +2247,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (_peerBusiness)
+                  if (_peerBusiness &&
+                      MediaQuery.viewInsetsOf(context).bottom == 0)
                     IconButton(
                       onPressed: _openBusinessMenu,
                       icon: const Icon(Icons.storefront_outlined),
