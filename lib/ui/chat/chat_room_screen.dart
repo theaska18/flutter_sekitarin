@@ -1702,7 +1702,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
       );
     });
-    for (final historyOrder in _orderHistory.reversed) {
+    for (final historyOrder in _orderHistory.reversed.where(
+        (row) => !['selesai', 'dibatalkan'].contains('${row['status']}'))) {
       slivers.add(
         SliverToBoxAdapter(
           child: Padding(
@@ -1712,9 +1713,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
       );
     }
-    if (_orderHistory.isNotEmpty) {
-      slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 12)));
-    }
+
     return slivers;
   }
 
