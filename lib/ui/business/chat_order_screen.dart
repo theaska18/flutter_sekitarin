@@ -49,6 +49,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   bool _sending = false;
   double _meters = 0;
   double _seconds = 0;
+  List<LatLng> _routePoints = const [];
   String? _error;
 
   @override
@@ -90,11 +91,12 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
       _routing = true;
       _error = null;
     });
+    var points = <LatLng>[];
     try {
       final url = Uri.parse(
         'https://router.project-osrm.org/route/v1/driving/'
         '${start.longitude},${start.latitude};${end.longitude},${end.latitude}'
-        '?overview=false',
+        '?overview=full&geometries=geojson',
       );
       final res = await http.get(url).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
@@ -106,6 +108,18 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         if (route is Map) {
           _meters = (route['distance'] as num? ?? 0).toDouble();
           _seconds = (route['duration'] as num? ?? 0).toDouble();
+          final geometry = route['geometry'];
+          final coords = geometry is Map ? geometry['coordinates'] : null;
+          if (coords is List) {
+            points = coords
+                .whereType<List>()
+                .where((c) => c.length >= 2)
+                .map((c) => LatLng(
+                      (c[1] as num).toDouble(),
+                      (c[0] as num).toDouble(),
+                    ))
+                .toList();
+          }
         }
       }
     } catch (_) {
@@ -115,8 +129,28 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     if (!mounted) return;
     setState(() {
       _routing = false;
+      _routePoints = points.isNotEmpty ? points : [start, end];
       _error = _meters > 0 ? null : UiText.t(context, 'Rute tidak ditemukan.');
     });
+    _fitRoute();
+  }
+
+  void _fitRoute() {
+    final points = _routePoints;
+    if (points.length < 2) return;
+    void apply() {
+      try {
+        _map.fitCamera(
+          CameraFit.bounds(
+            bounds: LatLngBounds.fromPoints(points),
+            padding: const EdgeInsets.fromLTRB(28, 170, 28, 250),
+          ),
+        );
+      } catch (_) {}
+    }
+
+    apply();
+    WidgetsBinding.instance.addPostFrameCallback((_) => apply());
   }
 
   void _onSearchChanged(String value) {
@@ -211,6 +245,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         _end = point;
         _endLabel = label;
       }
+      _routePoints = const [];
       _search.clear();
       _results = const [];
     });
@@ -224,6 +259,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   void _onMapTap(LatLng point) {
     final setStart = _pickStart || _start == null;
     setState(() {
+      _routePoints = const [];
       if (setStart) {
         _start = point;
         _startLabel = UiText.t(context, 'Titik peta');
@@ -327,6 +363,18 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
             ),
             children: [
               const ThemeMapTileLayer(),
+              if (_routePoints.length >= 2)
+                PolylineLayer(
+                  polylines: [
+                    Polyline(
+                      points: _routePoints,
+                      strokeWidth: 5,
+                      color: scheme.primary,
+                      borderStrokeWidth: 2,
+                      borderColor: Colors.white,
+                    ),
+                  ],
+                ),
               MarkerLayer(
                 markers: [
                   if (_start != null)
