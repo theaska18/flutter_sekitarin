@@ -563,35 +563,80 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       ),
                     ],
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.only(bottom: 130),
-                    itemCount: rows.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final order = rows[index];
-                      return AnimatedBuilder(
-                        animation: _blink,
-                        builder: (context, child) {
-                          final isActive = ![
-                            'selesai',
-                            'dibatalkan',
-                          ].contains('${order['status']}');
-                          final glow =
-                              isActive ? 0.10 + 0.10 * _blink.value : 0.0;
-                          return Container(
-                            color: isActive
-                                ? scheme.primary.withValues(alpha: glow)
-                                : scheme.surface,
-                            child: child,
-                          );
-                        },
-                        child: _orderTile(context, order, scheme),
+                : Builder(builder: (context) {
+                    final items = <Widget>[];
+                    String? lastDay;
+                    for (final order in rows) {
+                      final label = _dayLabel('${order['created_at']}');
+                      if (label != lastDay) {
+                        items.add(_dayHeader(context, label, scheme));
+                        lastDay = label;
+                      }
+                      items.add(
+                        AnimatedBuilder(
+                          animation: _blink,
+                          builder: (context, child) {
+                            final isActive = ![
+                              'selesai',
+                              'dibatalkan',
+                            ].contains('${order['status']}');
+                            final glow =
+                                isActive ? 0.10 + 0.10 * _blink.value : 0.0;
+                            return Container(
+                              color: isActive
+                                  ? scheme.primary.withValues(alpha: glow)
+                                  : scheme.surface,
+                              child: child,
+                            );
+                          },
+                          child: _orderTile(context, order, scheme),
+                        ),
                       );
-                    },
-                  ),
+                    }
+                    return ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 130),
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, index) => items[index],
+                    );
+                  }),
           ),
         ),
       ],
+    );
+  }
+
+  String _dayLabel(String iso) {
+    final parsed = DateTime.tryParse(iso)?.toLocal();
+    if (parsed == null) return '';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(parsed.year, parsed.month, parsed.day);
+    if (day == today) return UiText.t(context, 'Hari ini');
+    if (day == today.subtract(const Duration(days: 1))) {
+      return UiText.t(context, 'Kemarin');
+    }
+    return chatDateLabel(iso);
+  }
+
+  Widget _dayHeader(
+    BuildContext context,
+    String label,
+    ColorScheme scheme,
+  ) {
+    if (label.isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 
@@ -687,7 +732,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           ),
           Text(
             '${_statusLabel(status)} · '
-            '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+            '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km'
+            '${chatMessageTime(order['created_at']).isEmpty ? '' : ' · ${chatMessageTime(order['created_at'])}'}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           Row(

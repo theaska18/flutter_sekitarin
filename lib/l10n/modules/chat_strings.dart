@@ -3206,4 +3206,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'Not rated yet',
     'fil': 'Not rated yet'
   },
+  'Kemarin': {
+    'id': 'Kemarin',
+    'en': 'Yesterday',
+    'ms': 'Semalam',
+    'th': 'เมื่อวาน',
+    'es': 'Ayer',
+    'zh': '昨天',
+    'ar': 'أمس',
+    'ja': '昨日',
+    'ko': '어제',
+    'hi': 'कल',
+    'vi': 'Hôm qua',
+    'de': 'Gestern',
+    'fr': 'Hier',
+    'pt': 'Ontem',
+    'nl': 'Gisteren',
+    'fil': 'Kahapon'
+  },
 };
