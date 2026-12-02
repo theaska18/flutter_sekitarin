@@ -127,10 +127,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 ],
                               )
                             : ListView.separated(
-                                padding: const EdgeInsets.all(12),
+                                padding: widget.embedded
+                                    ? EdgeInsets.zero
+                                    : const EdgeInsets.all(12),
                                 itemCount: _orders.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 8),
+                                separatorBuilder: (_, __) => widget.embedded
+                                    ? const Divider(height: 1)
+                                    : const SizedBox(height: 8),
                                 itemBuilder: (context, index) {
                                   final order = _orders[index];
                                   final counterpart = _role == 'customer'
@@ -144,6 +147,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       : '';
                                   final status = '${order['status'] ?? ''}';
                                   return Card(
+                                    margin: widget.embedded
+                                        ? EdgeInsets.zero
+                                        : null,
+                                    elevation: widget.embedded ? 0 : null,
+                                    shape: widget.embedded
+                                        ? const RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.zero,
+                                          )
+                                        : null,
                                     child: ListTile(
                                       onTap: () => _open(order),
                                       leading: CircleAvatar(

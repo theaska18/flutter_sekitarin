@@ -146,31 +146,40 @@ class _BusinessScreenState extends State<BusinessScreen> {
             children: [
               Column(
                 children: [
-                  SizedBox(
-                    height: 78,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                    child: Row(
                       children: [
-                        _SummaryCard(
-                          icon: Icons.local_taxi_outlined,
-                          label: UiText.t(context, 'Order aktif'),
-                          value: '${_summary['active']}',
+                        Expanded(
+                          child: _SummaryCard(
+                            icon: Icons.local_taxi_outlined,
+                            label: UiText.t(context, 'Order aktif'),
+                            value: '${_summary['active']}',
+                          ),
                         ),
-                        _SummaryCard(
-                          icon: Icons.today_outlined,
-                          label: UiText.t(context, 'Hari ini'),
-                          value: '${_summary['today']}',
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _SummaryCard(
+                            icon: Icons.today_outlined,
+                            label: UiText.t(context, 'Hari ini'),
+                            value: '${_summary['today']}',
+                          ),
                         ),
-                        _SummaryCard(
-                          icon: Icons.payments_outlined,
-                          label: UiText.t(context, 'Pendapatan'),
-                          value: '${_summary['revenue']}',
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _SummaryCard(
+                            icon: Icons.payments_outlined,
+                            label: UiText.t(context, 'Pendapatan'),
+                            value: '${_summary['revenue']}',
+                          ),
                         ),
-                        _SummaryCard(
-                          icon: Icons.star_outline,
-                          label: UiText.t(context, 'Rating'),
-                          value: '${_summary['rating']}',
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _SummaryCard(
+                            icon: Icons.star_outline,
+                            label: UiText.t(context, 'Rating'),
+                            value: '${_summary['rating']}',
+                          ),
                         ),
                       ],
                     ),
@@ -235,9 +244,7 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: 128,
-      margin: const EdgeInsets.only(right: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(14),
@@ -252,11 +259,14 @@ class _SummaryCard extends StatelessWidget {
               Icon(icon, size: 15, color: scheme.primary),
               const SizedBox(width: 4),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 10),
+                  ),
                 ),
               ),
             ],
@@ -264,7 +274,7 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
         ],
       ),
@@ -543,214 +553,190 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
-              children: [
-                if (rows.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 40),
-                    child: Center(
-                      child: Text(UiText.t(context, 'Belum ada order chat')),
-                    ),
-                  ),
-                for (final order in rows)
-                  AnimatedBuilder(
-                    animation: _blink,
-                    builder: (context, child) {
-                      final isActive = ![
-                        'selesai',
-                        'dibatalkan',
-                      ].contains('${order['status']}');
-                      final glow = isActive ? 0.10 + 0.10 * _blink.value : 0.0;
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          color: isActive
-                              ? scheme.primary.withValues(alpha: glow)
-                              : null,
-                          border: isActive
-                              ? Border.all(
-                                  color: scheme.primary.withValues(
-                                      alpha: 0.4 + 0.4 * _blink.value),
-                                )
-                              : null,
-                        ),
-                        child: child,
+            child: rows.isEmpty
+                ? ListView(
+                    children: [
+                      const SizedBox(height: 60),
+                      Center(
+                        child: Text(UiText.t(context, 'Belum ada order chat')),
+                      ),
+                    ],
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 130),
+                    itemCount: rows.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final order = rows[index];
+                      return AnimatedBuilder(
+                        animation: _blink,
+                        builder: (context, child) {
+                          final isActive = ![
+                            'selesai',
+                            'dibatalkan',
+                          ].contains('${order['status']}');
+                          final glow =
+                              isActive ? 0.10 + 0.10 * _blink.value : 0.0;
+                          return Container(
+                            color: isActive
+                                ? scheme.primary.withValues(alpha: glow)
+                                : scheme.surface,
+                            child: child,
+                          );
+                        },
+                        child: _orderTile(context, order, scheme),
                       );
                     },
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 6, 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                AccountTypeAvatar(
-                                  account: {
-                                    'account_id': order['requester_account_id'],
-                                    'display_name': order['requester_name'],
-                                    'handle': order['requester_handle'],
-                                    'type_code': order['requester_type'],
-                                    'avatar_media_id':
-                                        order['requester_avatar_media_id'],
-                                    'verified':
-                                        order['requester_verified'] == true,
-                                    'is_active':
-                                        order['requester_active'] == true,
-                                    'is_online':
-                                        order['requester_online'] == true,
-                                  },
-                                  radius: 18,
-                                  showStatusDot: true,
-                                  token:
-                                      context.read<AuthStore>().api.accessToken,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              '${order['requester_name'] ?? ''}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.w700),
-                                            ),
-                                          ),
-                                          if (order['requester_verified'] ==
-                                              true) ...[
-                                            const SizedBox(width: 3),
-                                            const Icon(
-                                              Icons.verified,
-                                              size: 14,
-                                              color: Color(0xFF16A34A),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                      Text(
-                                        '@${order['requester_handle'] ?? ''}',
-                                        style: const TextStyle(fontSize: 11),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    if ((order['driver_price'] ??
-                                            order['requester_price']) !=
-                                        null)
-                                      Text(
-                                        '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          color: scheme.primary,
-                                        ),
-                                      ),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          tooltip:
-                                              UiText.t(context, 'Lihat peta'),
-                                          visualDensity: VisualDensity.compact,
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(
-                                              minWidth: 32, minHeight: 32),
-                                          onPressed: () => _run(order, 'map'),
-                                          icon: const Icon(Icons.route_outlined,
-                                              size: 19),
-                                        ),
-                                        IconButton(
-                                          tooltip: UiText.t(context, 'Chat'),
-                                          visualDensity: VisualDensity.compact,
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(
-                                              minWidth: 32, minHeight: 32),
-                                          onPressed: () => _openChat(order),
-                                          icon: const Icon(
-                                              Icons.chat_bubble_outline,
-                                              size: 19),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            Text(
-                              '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: scheme.primary,
-                              ),
-                            ),
-                            Text(
-                              '${_statusLabel('${order['status']}')} · '
-                              '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            if ('${order['status']}' == 'selesai')
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Builder(builder: (context) {
-                                  final rating = order['rating'] as int?;
-                                  if (rating == null || rating <= 0) {
-                                    return Text(
-                                      UiText.t(context, 'Belum dinilai'),
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    );
-                                  }
-                                  return Row(
-                                    children: [
-                                      for (var i = 1; i <= 5; i++)
-                                        Icon(
-                                          i <= rating
-                                              ? Icons.star
-                                              : Icons.star_border,
-                                          size: 14,
-                                          color: const Color(0xFFF59E0B),
-                                        ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          '${order['rating_body'] ?? ''}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                }),
-                              ),
-                            Wrap(spacing: 2, children: _actionsFor(order)),
-                          ],
-                        ),
-                      ),
-                    ),
                   ),
-              ],
-            ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _orderTile(
+    BuildContext context,
+    Map<String, dynamic> order,
+    ColorScheme scheme,
+  ) {
+    final rating = order['rating'] as int?;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AccountTypeAvatar(
+                account: {
+                  'account_id': order['requester_account_id'],
+                  'display_name': order['requester_name'],
+                  'handle': order['requester_handle'],
+                  'type_code': order['requester_type'],
+                  'avatar_media_id': order['requester_avatar_media_id'],
+                  'verified': order['requester_verified'] == true,
+                  'is_active': order['requester_active'] == true,
+                  'is_online': order['requester_online'] == true,
+                },
+                radius: 18,
+                showStatusDot: true,
+                token: context.read<AuthStore>().api.accessToken,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${order['requester_name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (order['requester_verified'] == true) ...[
+                          const SizedBox(width: 3),
+                          const Icon(Icons.verified,
+                              size: 14, color: Color(0xFF16A34A)),
+                        ],
+                      ],
+                    ),
+                    Text(
+                      '@${order['requester_handle'] ?? ''}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if ((order['driver_price'] ?? order['requester_price']) !=
+                      null)
+                    Text(
+                      '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: UiText.t(context, 'Lihat peta'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints:
+                            const BoxConstraints(minWidth: 32, minHeight: 32),
+                        onPressed: () => _run(order, 'map'),
+                        icon: const Icon(Icons.route_outlined, size: 19),
+                      ),
+                      IconButton(
+                        tooltip: UiText.t(context, 'Chat'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints:
+                            const BoxConstraints(minWidth: 32, minHeight: 32),
+                        onPressed: () => _openChat(order),
+                        icon: const Icon(Icons.chat_bubble_outline, size: 19),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: scheme.primary,
+            ),
+          ),
+          Text(
+            '${_statusLabel('${order['status']}')} · '
+            '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if ('${order['status']}' == 'selesai')
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: rating == null || rating <= 0
+                  ? Text(
+                      UiText.t(context, 'Belum dinilai'),
+                      style: TextStyle(
+                          fontSize: 11, color: scheme.onSurfaceVariant),
+                    )
+                  : Row(
+                      children: [
+                        for (var i = 1; i <= 5; i++)
+                          Icon(
+                            i <= rating ? Icons.star : Icons.star_border,
+                            size: 14,
+                            color: const Color(0xFFF59E0B),
+                          ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${order['rating_body'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          Wrap(spacing: 2, children: _actionsFor(order)),
+        ],
+      ),
     );
   }
 }

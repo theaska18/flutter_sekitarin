@@ -59,6 +59,9 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.210+226 | Summary labels auto-shrink so “Pendapatan” is no longer truncated; chat-order list verified on device as full-bleed rows with dividers. |
+| 2026-12-02 | 0.12.209+225 | Business chat-order list is now truly full-bleed: square rows, no side margins, divider lines between orders, and the four summary cards share one compact row. |
+| 2026-12-02 | 0.12.208+224 | Business page tightened: four summary cards fit one row, and the order lists are **full-bleed with square corners and divider lines** (chat orders + marketplace embedded). |
 | 2026-12-02 | 0.12.207+223 | Active business orders now **blink** (pulsing background + border) in the list, and the **Bisnis** navigation icon pulses while any business order is still unfinished; the order poll also reloads the requester/business counts every 20 s. |
 | 2026-12-02 | 0.12.206+222 | Business cards: route + chat icons moved under the price to save space; the Rating tab reloads when selected and after any rating, and a migration backfills `sek_review` from earlier order ratings. |
 | 2026-12-02 | 0.12.205+221 | Business order cards: working **route** and **chat** icon buttons below the price row (star button removed), and the **Rating** tab now aggregates reviews from every business account and refreshes whenever an order is rated. |
