@@ -1797,7 +1797,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'disetujui') {
         action('map', Icons.map_outlined, 'Lihat peta');
-        action('chat', Icons.chat_bubble_outline, 'Chat');
         action('finish', Icons.flag_outlined, 'Selesai', primary: true);
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'batal_diminta') {
@@ -1816,7 +1815,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'disetujui') {
         action('map', Icons.route_outlined, 'Jalur');
-        action('chat', Icons.chat_bubble_outline, 'Chat');
         action('request-cancel', Icons.cancel_outlined, 'Minta batal',
             danger: true);
       } else if (status == 'selesai' && rating == null) {
@@ -2088,24 +2086,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           ),
         ),
         actions: [
-          if (_activeOrder != null)
-            IconButton(
-              tooltip: UiText.t(context, 'Order aktif'),
-              icon: Badge(
-                smallSize: 8,
-                backgroundColor: Theme.of(context).colorScheme.error,
-                child: const Icon(Icons.receipt_long_outlined),
-              ),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                showDragHandle: true,
-                builder: (sheetContext) => SafeArea(
-                  child: SingleChildScrollView(
-                    child: _chatOrderCard(sheetContext, sheet: true),
-                  ),
-                ),
-              ),
-            ),
           IconButton(
             onPressed: () =>
                 isGroup ? _startGroupCall('voice') : _startDirectCall('voice'),

@@ -162,13 +162,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         'me/chat-orders',
         query: {'role': 'requester', 'limit': '20'},
       );
-      final activeAccountId = context.read<AuthStore>().activeAccountId;
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
               .where((order) =>
-                  order['requester_account_id'] == activeAccountId &&
                   !['selesai', 'dibatalkan'].contains('${order['status']}'))
               .toList()
           : <Map<String, dynamic>>[];
