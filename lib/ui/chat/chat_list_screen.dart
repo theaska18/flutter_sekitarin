@@ -725,7 +725,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                       )
                     : visible.isEmpty
                         ? ListView(
-                            padding: const EdgeInsets.only(top: 92),
+                            padding: EdgeInsets.only(top: _filterHeight),
                             children: [
                               const SizedBox(height: 90),
                               const Icon(Icons.chat_bubble_outline, size: 48),
@@ -753,8 +753,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                             ],
                           )
                         : ListView.separated(
-                            padding:
-                                const EdgeInsets.only(top: 126, bottom: 130),
+                            padding: EdgeInsets.only(
+                                top: _filterHeight, bottom: 130),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) => const Divider(
                               height: 1,

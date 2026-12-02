@@ -383,6 +383,12 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     if (_user == null) {
       await _refreshPosition();
     }
+    if (_mapReady && _user != null) {
+      // Instant visible focus, then the subtle below-centre framing.
+      try {
+        _map.move(_user!, 18);
+      } catch (_) {}
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _mapReady = true;
@@ -407,20 +413,26 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   /// see the road ahead) while the map stays centred on the user.
   LatLng _userBelowCenter(LatLng? ahead, double rotation) {
     final user = _user!;
-    double viewportMeters = 400;
+    double viewportMeters = 500;
     try {
-      final bounds = _map.camera.visibleBounds;
-      viewportMeters = _distance.as(
-        LengthUnit.Meter,
-        bounds.northWest,
-        bounds.southWest,
-      );
+      final zoom = _map.camera.zoom;
+      final screenHeight = MediaQuery.sizeOf(context).height;
+      final latRad = user.latitude * math.pi / 180;
+      // Web-Mercator metres per logical pixel at this zoom.
+      final metersPerPixel =
+          156543.03392 * math.cos(latRad) / math.pow(2, zoom);
+      final estimate = metersPerPixel * screenHeight;
+      if (estimate.isFinite && estimate > 0) viewportMeters = estimate;
     } catch (_) {}
     final bearing = ahead != null
         ? _bearing(user, ahead) * 180 / math.pi
         : -rotation * 180 / math.pi;
     final factor = _pip ? 0.16 : 0.14;
-    return _distance.offset(user, viewportMeters * factor, bearing);
+    final distance = viewportMeters * factor;
+    if (!distance.isFinite || distance <= 0 || distance > 20000) {
+      return user;
+    }
+    return _distance.offset(user, distance, bearing);
   }
 
   LatLng? _lookAhead(LatLng user) {

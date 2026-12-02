@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.177+193 | Chat list now really uses the measured filter height (the main list still had a hard-coded 126 px top padding); directions computes the focus offset from zoom/DPR instead of `visibleBounds` and moves to the user immediately when **Mulai** is pressed, so a failed offset can no longer leave the camera elsewhere. |
 | 2026-12-02 | 0.12.176+192 | Starting guidance now always fetches the position if needed and re-centres after the map rebuilds at zoom 18 (previously it could stay put until the next 6 s poll); the focus offset is larger (14%, 16% in PiP) and the chat filter lost its bottom padding plus the first row is flush. |
 | 2026-12-02 | 0.12.175+191 | Filter panels now report their real height, so lists start with **zero gap** under them; the header direction icon only appears after **Mulai**; in directions the user marker sits slightly below centre (a bit more in PiP) and PiP always re-centres on the user. |
 | 2026-12-02 | 0.12.174+190 | Chat-list gap under the floating filter tightened; the Post and Call-log filter panels are now fully **transparent** (no element covering the list behind); directions follow is centred on the user again (the 25% forward offset is reverted) while manual pan still stops auto-follow. |
