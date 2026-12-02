@@ -1767,8 +1767,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         }
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'disetujui') {
-        action('map', Icons.map_outlined, 'Lihat peta');
-        action('finish', Icons.flag_outlined, 'Selesai', primary: true);
+        action('map', Icons.directions, 'Rute', primary: true);
+        action('finish', Icons.flag_outlined, 'Selesai');
         action('cancel', Icons.close, 'Cancel', danger: true);
       } else if (status == 'batal_diminta') {
         action('approve-cancel', Icons.check, 'Setujui batal', primary: true);

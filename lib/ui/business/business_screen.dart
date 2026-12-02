@@ -1432,7 +1432,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                 onPressed: () => _run(order, 'map'),
-                icon: const Icon(Icons.route_outlined, size: 18),
+                icon: Icon(
+                  status == 'disetujui'
+                      ? Icons.directions
+                      : Icons.route_outlined,
+                  size: 18,
+                  color: status == 'disetujui' ? scheme.primary : null,
+                ),
               ),
               IconButton(
                 tooltip: UiText.t(context, 'Chat'),
