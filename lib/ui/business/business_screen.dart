@@ -1,5 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
@@ -23,6 +29,7 @@ class BusinessScreen extends StatefulWidget {
 class _BusinessScreenState extends State<BusinessScreen> {
   int _tab = 0;
   int _subTab = 0;
+  List<Map<String, dynamic>> _orders = [];
   Map<String, dynamic> _summary = {
     'active': 0,
     'today': 0,
@@ -111,6 +118,10 @@ class _BusinessScreenState extends State<BusinessScreen> {
           'done': done,
           'cancel': cancel,
         };
+        _orders = rows
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
       });
     } catch (_) {}
   }
@@ -209,7 +220,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   ),
                 ],
               ),
-              _BusinessReport(summary: _summary, onRefresh: _loadSummary),
+              _BusinessReport(
+                summary: _summary,
+                orders: _orders,
+                onRefresh: _loadSummary,
+              ),
               if (businessAccountIds.isNotEmpty)
                 _BusinessReviews(accountIds: businessAccountIds)
               else
@@ -222,17 +237,209 @@ class _BusinessScreenState extends State<BusinessScreen> {
   }
 }
 
-/// Business report tab: order and revenue summary cards.
+/// Business report tab: order/revenue summary, breakdown and PDF export.
 class _BusinessReport extends StatelessWidget {
-  const _BusinessReport({required this.summary, required this.onRefresh});
+  const _BusinessReport({
+    required this.summary,
+    required this.orders,
+    required this.onRefresh,
+  });
 
   final Map<String, dynamic> summary;
+  final List<Map<String, dynamic>> orders;
   final Future<void> Function() onRefresh;
+
+  static DateTime? _dayOf(dynamic iso) {
+    final parsed = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+    if (parsed == null) return null;
+    return DateTime(parsed.year, parsed.month, parsed.day);
+  }
+
+  Map<DateTime, List<Map<String, dynamic>>> _groupByDay() {
+    final grouped = <DateTime, List<Map<String, dynamic>>>{};
+    for (final order in orders) {
+      final day = _dayOf(order['created_at']);
+      if (day == null) continue;
+      grouped.putIfAbsent(day, () => []).add(order);
+    }
+    return grouped;
+  }
+
+  int _revenueOf(Iterable<Map<String, dynamic>> rows) {
+    var total = 0;
+    for (final row in rows) {
+      if ('${row['status']}' != 'selesai') continue;
+      total += (row['driver_price'] ?? row['requester_price'] ?? 0) as int;
+    }
+    return total;
+  }
+
+  String _currencyOf(String? code) {
+    for (final order in orders) {
+      final currency = '${order['currency'] ?? ''}';
+      if (currency.isNotEmpty) return currency;
+    }
+    return code ?? 'IDR';
+  }
+
+  Future<void> _downloadPdf(BuildContext context) async {
+    String t(String key, [List<String>? args]) => UiText.t(context, key, args);
+    final grouped = _groupByDay();
+    final now = DateTime.now();
+    final currency = _currencyOf(null);
+    final doc = pw.Document();
+    final days = <DateTime>[];
+    for (var i = 0; i < 7; i++) {
+      days.add(
+          DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
+    }
+    final statusRows = <List<String>>[
+      [t('Baru'), '${_countStatus('terkirim')}'],
+      [t('Nego'), '${_countStatus('ditawar')}'],
+      [
+        t('Aktif'),
+        '${_countStatus('disetujui') + _countStatus('batal_diminta')}'
+      ],
+      [t('Selesai'), '${_countStatus('selesai')}'],
+      [t('Batal'), '${_countStatus('dibatalkan')}'],
+    ];
+    final recentOrders = orders.take(100).toList();
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        build: (context) => [
+          pw.Text(t('Laporan Bisnis'),
+              style:
+                  pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            '${t('Dibuat')} ${chatDateLabel(now.toIso8601String())} '
+            '${now.hour.toString().padLeft(2, '0')}:'
+            '${now.minute.toString().padLeft(2, '0')}',
+            style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(t('Ringkasan'),
+              style:
+                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: [t('Keterangan'), t('Nilai')],
+            data: [
+              [t('Order aktif'), '${summary['active'] ?? 0}'],
+              [t('Order hari ini'), '${summary['today'] ?? 0}'],
+              [
+                t('Pendapatan hari ini'),
+                '$currency ${summary['revenue'] ?? 0}'
+              ],
+              [
+                t('Rating'),
+                '${((summary['rating'] as num?) ?? 0).toDouble().toStringAsFixed(1)}'
+                    ' (${summary['ratingCount'] ?? 0} ${t('orang')})'
+              ],
+              [t('Total order'), '${summary['total'] ?? 0}'],
+              [t('Order selesai'), '${summary['done'] ?? 0}'],
+              [t('Order dibatalkan'), '${summary['cancel'] ?? 0}'],
+            ],
+            headerStyle:
+                pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            cellStyle: const pw.TextStyle(fontSize: 10),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(t('Rincian status'),
+              style:
+                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: [t('Status'), t('Jumlah')],
+            data: statusRows,
+            headerStyle:
+                pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            cellStyle: const pw.TextStyle(fontSize: 10),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(t('7 hari terakhir'),
+              style:
+                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: [t('Tanggal'), t('Order'), t('Pendapatan')],
+            data: [
+              for (final day in days)
+                [
+                  chatDateLabel(day.toIso8601String()),
+                  '${grouped[day]?.length ?? 0}',
+                  '$currency ${_revenueOf(grouped[day] ?? const [])}',
+                ],
+            ],
+            headerStyle:
+                pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            cellStyle: const pw.TextStyle(fontSize: 10),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text(t('Daftar order'),
+              style:
+                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 6),
+          pw.TableHelper.fromTextArray(
+            headers: [t('Tanggal'), t('Pemesan'), t('Status'), t('Nilai')],
+            data: [
+              for (final order in recentOrders)
+                [
+                  chatMessageTime(order['created_at']),
+                  '${order['requester_name'] ?? ''}',
+                  '${order['status'] ?? ''}',
+                  '$currency ${order['driver_price'] ?? order['requester_price'] ?? 0}',
+                ],
+            ],
+            headerStyle:
+                pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+            cellStyle: const pw.TextStyle(fontSize: 9),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            columnWidths: const {
+              0: pw.FlexColumnWidth(1.1),
+              1: pw.FlexColumnWidth(2),
+              2: pw.FlexColumnWidth(1.3),
+              3: pw.FlexColumnWidth(1.6),
+            },
+          ),
+        ],
+      ),
+    );
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/laporan-bisnis-${DateTime.now().millisecondsSinceEpoch}.pdf',
+      );
+      await file.writeAsBytes(await doc.save(), flush: true);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'application/pdf')],
+        subject: UiText.t(context, 'Laporan Bisnis'),
+      );
+    } catch (error) {
+      if (context.mounted) showErrorSnack(context, error);
+    }
+  }
+
+  int _countStatus(String status) =>
+      orders.where((order) => '${order['status']}' == status).length;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final ratingCount = summary['ratingCount'] as int? ?? 0;
+    final grouped = _groupByDay();
+    final now = DateTime.now();
+    final days = <DateTime>[];
+    for (var i = 0; i < 7; i++) {
+      days.add(
+          DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
+    }
+    final currency = _currencyOf(null);
     final cards = <Widget>[
       _SummaryCard(
         icon: Icons.local_taxi_outlined,
@@ -247,7 +454,7 @@ class _BusinessReport extends StatelessWidget {
       _SummaryCard(
         icon: Icons.payments_outlined,
         label: UiText.t(context, 'Pendapatan'),
-        value: '${summary['revenue'] ?? 0}',
+        value: '$currency ${summary['revenue'] ?? 0}',
         hint: UiText.t(context, 'Hari ini'),
       ),
       _SummaryCard(
@@ -274,21 +481,55 @@ class _BusinessReport extends StatelessWidget {
         value: '${summary['cancel'] ?? 0}',
       ),
     ];
+    Widget sectionTitle(String text) => Padding(
+          padding: const EdgeInsets.only(left: 2, top: 14, bottom: 6),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        );
+    Widget rowLine(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                  child: Text(label, style: const TextStyle(fontSize: 13))),
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        );
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 130),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 6),
-            child: Text(
-              UiText.t(context, 'Ringkasan'),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurfaceVariant,
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 2),
+                  child: Text(
+                    UiText.t(context, 'Ringkasan'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              TextButton.icon(
+                onPressed: () => _downloadPdf(context),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: Text(UiText.t(context, 'Unduh PDF')),
+              ),
+            ],
           ),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -301,6 +542,44 @@ class _BusinessReport extends StatelessWidget {
                 ],
               );
             },
+          ),
+          sectionTitle(UiText.t(context, 'Rincian status')),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                rowLine(
+                    UiText.t(context, 'Baru'), '${_countStatus('terkirim')}'),
+                const Divider(height: 1),
+                rowLine(
+                    UiText.t(context, 'Nego'), '${_countStatus('ditawar')}'),
+                const Divider(height: 1),
+                rowLine(UiText.t(context, 'Aktif'),
+                    '${_countStatus('disetujui') + _countStatus('batal_diminta')}'),
+                const Divider(height: 1),
+                rowLine(
+                    UiText.t(context, 'Selesai'), '${_countStatus('selesai')}'),
+                const Divider(height: 1),
+                rowLine(UiText.t(context, 'Batal'),
+                    '${_countStatus('dibatalkan')}'),
+              ],
+            ),
+          ),
+          sectionTitle(UiText.t(context, '7 hari terakhir')),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var index = 0; index < days.length; index++) ...[
+                  rowLine(
+                    chatDateLabel(days[index].toIso8601String()),
+                    '${grouped[days[index]]?.length ?? 0} · '
+                    '$currency ${_revenueOf(grouped[days[index]] ?? const [])}',
+                  ),
+                  if (index < days.length - 1) const Divider(height: 1),
+                ],
+              ],
+            ),
           ),
         ],
       ),
