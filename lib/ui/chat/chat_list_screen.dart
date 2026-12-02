@@ -698,10 +698,17 @@ class _ChatListScreenState extends State<ChatListScreen>
     final visible = _visibleItems;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(
-        onPressed: _newChat,
-        tooltip: UiText.t(context, 'Chat baru'),
-        child: const Icon(Icons.add_comment_outlined),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.sizeOf(context).width < 700
+              ? 86 + MediaQuery.viewPaddingOf(context).bottom
+              : 0,
+        ),
+        child: FloatingActionButton(
+          onPressed: _newChat,
+          tooltip: UiText.t(context, 'Chat baru'),
+          child: const Icon(Icons.add_comment_outlined),
+        ),
       ),
       body: ReadableWidth(
         maxWidth: 680,

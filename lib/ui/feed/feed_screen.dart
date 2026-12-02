@@ -400,10 +400,17 @@ class _FeedScreenState extends State<FeedScreen> {
     final posts = _visiblePosts;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(
-        onPressed: _createPost,
-        tooltip: UiText.t(context, 'Buat post'),
-        child: const Icon(Icons.add_a_photo_outlined),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.sizeOf(context).width < 700
+              ? 86 + MediaQuery.viewPaddingOf(context).bottom
+              : 0,
+        ),
+        child: FloatingActionButton(
+          onPressed: _createPost,
+          tooltip: UiText.t(context, 'Buat post'),
+          child: const Icon(Icons.add_a_photo_outlined),
+        ),
       ),
       body: Column(
         children: [
