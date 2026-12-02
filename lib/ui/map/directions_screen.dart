@@ -383,29 +383,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     final ahead = _lookAhead(user);
     final rotation = ahead != null ? -_bearing(user, ahead) : 0.0;
     try {
-      _map.move(_userCenterOffset(ahead, rotation), 18);
+      _map.move(user, 18);
       _map.rotate(_normalizeRotation(rotation));
     } catch (_) {}
-  }
-
-  /// Puts the user marker roughly 25% above the bottom edge so the road ahead
-  /// stays visible. With heading-up rotation the offset must follow the
-  /// direction of travel, not north.
-  LatLng _userCenterOffset(LatLng? ahead, double rotation) {
-    final user = _user!;
-    double viewportMeters = 400;
-    try {
-      final bounds = _map.camera.visibleBounds;
-      viewportMeters = _distance.as(
-        LengthUnit.Meter,
-        bounds.northWest,
-        bounds.southWest,
-      );
-    } catch (_) {}
-    final bearing = ahead != null
-        ? _bearing(user, ahead) * 180 / math.pi
-        : -rotation * 180 / math.pi;
-    return _distance.offset(user, viewportMeters * 0.25, bearing);
   }
 
   LatLng? _lookAhead(LatLng user) {

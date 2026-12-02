@@ -439,7 +439,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   return RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
-                      padding: const EdgeInsets.only(top: 52, bottom: 130),
+                      padding: const EdgeInsets.only(top: 44, bottom: 130),
                       itemCount: posts.length,
                       separatorBuilder: (_, __) =>
                           const Divider(height: 1, thickness: 0.5),
@@ -453,7 +453,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   onRefresh: _load,
                   child: MasonryGridView.count(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 52, 12, 130),
+                    padding: const EdgeInsets.fromLTRB(12, 44, 12, 130),
                     crossAxisCount: columns,
                     mainAxisSpacing: spacing,
                     crossAxisSpacing: spacing,
@@ -471,15 +471,7 @@ class _FeedScreenState extends State<FeedScreen> {
             top: 0,
             child: Container(
               padding: const EdgeInsets.only(bottom: 4),
-              decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .surface
-                    .withValues(alpha: 0.92),
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(18),
-                ),
-              ),
+              decoration: const BoxDecoration(color: Colors.transparent),
               child: _scopeChips(context),
             ),
           ),

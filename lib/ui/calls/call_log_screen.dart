@@ -433,15 +433,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
               top: 0,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .surface
-                      .withValues(alpha: 0.92),
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(18),
-                  ),
-                ),
+                decoration: const BoxDecoration(color: Colors.transparent),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
