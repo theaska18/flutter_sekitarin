@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
@@ -59,6 +60,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   bool _mapReady = false;
   bool _navigating = false;
   bool _follow = true;
+  final FlutterTts _tts = FlutterTts();
+  int _spokenStep = -1;
+  int _spokenBucket = -1;
   bool _pip = false;
 
   LatLng get _target => LatLng(widget.target.lat, widget.target.lng);
@@ -68,6 +72,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     super.initState();
     _navigating = DirectionService.instance.navigating;
     _follow = _navigating;
+    _configureTts();
     DirectionService.instance.directionsOpen = true;
     // Keep the display awake while the route screen is open, even before the
     // user presses "Mulai".
@@ -83,6 +88,43 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     _poll = Timer.periodic(const Duration(seconds: 6), (_) {
       _refreshPosition();
     });
+  }
+
+  Future<void> _configureTts() async {
+    try {
+      await _tts.setLanguage('id-ID');
+      await _tts.setSpeechRate(0.48);
+      await _tts.setVolume(1.0);
+      await _tts.setPitch(1.0);
+    } catch (_) {}
+  }
+
+  /// Speaks the next maneuver when it changes and again near 200 m / 80 m /
+  /// 30 m, like a navigation voice prompt.
+  void _maybeSpeak() {
+    if (!_navigating || _steps.isEmpty) return;
+    final step = _nextStep;
+    if (step == null) return;
+    final index = _steps.indexOf(step);
+    final remaining = _stepDistance(step);
+    final bucket = remaining > 500
+        ? 500
+        : remaining > 200
+            ? 200
+            : remaining > 80
+                ? 80
+                : remaining > 30
+                    ? 30
+                    : 0;
+    final changed = index != _spokenStep || bucket < _spokenBucket;
+    if (!changed) return;
+    _spokenStep = index;
+    _spokenBucket = bucket;
+    final distance = _shortDistance(remaining);
+    final text =
+        bucket > 0 ? 'Dalam $distance, ${step.instruction}' : step.instruction;
+    _tts.stop();
+    _tts.speak(text);
   }
 
   void _onPipChanged() {
@@ -102,6 +144,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     DirectionService.instance.directionsOpen = false;
     ProximityService.setScreenOn(false);
     PipService.inPip.removeListener(_onPipChanged);
+    _tts.stop();
     _poll?.cancel();
     if (!DirectionService.instance.navigating) {
       PipService.setAutoEnter(false);
@@ -130,6 +173,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     });
     if (_navigating) {
       _followUser();
+      _maybeSpeak();
     }
     if (moved || _route.isEmpty) {
       await _fetchRoute(position);
@@ -393,6 +437,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       if (!mounted) return;
       _mapReady = true;
       _followUser();
+      _maybeSpeak();
     });
   }
 
@@ -532,6 +577,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     );
     if (confirmed != true || !mounted) return;
     DirectionService.instance.stop();
+    await _tts.stop();
     await PipService.setAutoEnter(false);
     if (mounted) Navigator.of(context).pop();
   }

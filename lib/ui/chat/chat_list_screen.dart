@@ -717,7 +717,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                 onRefresh: _load,
                 child: _error != null
                     ? ListView(
-                        padding: EdgeInsets.only(top: _filterHeight),
+                        padding: EdgeInsets.only(top: _filterHeight + 6),
                         children: [
                           const SizedBox(height: 120),
                           Center(child: Text(_error!)),
@@ -725,7 +725,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                       )
                     : visible.isEmpty
                         ? ListView(
-                            padding: EdgeInsets.only(top: _filterHeight),
+                            padding: EdgeInsets.only(top: _filterHeight + 6),
                             children: [
                               const SizedBox(height: 90),
                               const Icon(Icons.chat_bubble_outline, size: 48),
