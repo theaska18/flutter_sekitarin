@@ -44,6 +44,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _pipDirectionPushed = false;
   bool _searchFocus = false;
   List<Map<String, dynamic>> _requesterOrders = [];
+  int _businessActiveOrders = 0;
   Timer? _orderPoll;
 
   /// The Bisnis tab is shown as soon as the user owns any business account,
@@ -77,6 +78,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _checkPendingOrderCalls());
     WidgetsBinding.instance.addObserver(this);
+    _loadRequesterOrders();
+    _loadBusinessOrders();
+    _orderPoll = Timer.periodic(const Duration(seconds: 20), (_) {
+      _loadRequesterOrders();
+      _loadBusinessOrders();
+    });
     _loadCallSeen();
     _startBadgePoll();
     PushService.conversationToOpen.addListener(_openPushedConversation);
@@ -155,6 +162,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const Duration(seconds: 25),
       (_) => _refreshSignals(),
     );
+  }
+
+  Future<void> _loadBusinessOrders() async {
+    if (!mounted) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'me/chat-orders',
+        query: {'role': 'driver', 'limit': '50'},
+      );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List).whereType<Map>()
+          : const Iterable<Map>.empty();
+      final active = rows
+          .where(
+              (row) => !['selesai', 'dibatalkan'].contains('${row['status']}'))
+          .length;
+      if (mounted) setState(() => _businessActiveOrders = active);
+    } catch (_) {}
   }
 
   Future<void> _loadRequesterOrders() async {
@@ -357,8 +382,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       if (_businessActive)
         NavigationRailDestination(
-          icon: const Icon(Icons.storefront_outlined),
-          selectedIcon: const Icon(Icons.storefront),
+          icon: _businessActiveOrders > 0
+              ? const _PulsingIcon(icon: Icons.storefront_outlined)
+              : const Icon(Icons.storefront_outlined),
+          selectedIcon: _businessActiveOrders > 0
+              ? const _PulsingIcon(icon: Icons.storefront)
+              : const Icon(Icons.storefront),
           label: Text(UiText.t(context, 'Bisnis')),
         ),
       NavigationRailDestination(
@@ -702,8 +731,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     ),
                     if (_businessActive)
                       NavigationDestination(
-                        icon: const Icon(Icons.storefront_outlined),
-                        selectedIcon: const Icon(Icons.storefront),
+                        icon: _businessActiveOrders > 0
+                            ? const _PulsingIcon(
+                                icon: Icons.storefront_outlined)
+                            : const Icon(Icons.storefront_outlined),
+                        selectedIcon: _businessActiveOrders > 0
+                            ? const _PulsingIcon(icon: Icons.storefront)
+                            : const Icon(Icons.storefront),
                         label: UiText.t(context, 'Bisnis'),
                       ),
                     NavigationDestination(
@@ -843,6 +877,42 @@ class _NavItem extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Icon that gently pulses (used for the Bisnis tab while an order is active).
+class _PulsingIcon extends StatefulWidget {
+  const _PulsingIcon({required this.icon});
+
+  final IconData icon;
+
+  @override
+  State<_PulsingIcon> createState() => _PulsingIconState();
+}
+
+class _PulsingIconState extends State<_PulsingIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) => Transform.scale(
+        scale: 1 + 0.18 * _controller.value,
+        child: child,
+      ),
+      child: Icon(widget.icon),
     );
   }
 }
