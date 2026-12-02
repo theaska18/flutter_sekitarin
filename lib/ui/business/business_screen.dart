@@ -674,31 +674,15 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             ],
           ),
           const SizedBox(height: 2),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.primary,
-                  ),
-                ),
-              ),
-              if (price != null)
-                Text(
-                  '${order['currency']} $price',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: cancelled ? scheme.onSurfaceVariant : scheme.primary,
-                    decoration: cancelled ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-            ],
+          Text(
+            '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: scheme.primary,
+            ),
           ),
           Text(
             '${_statusLabel(status)} · '
@@ -734,7 +718,29 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       ],
                     ),
             ),
-          Wrap(spacing: 2, children: _actionsFor(order)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Wrap(spacing: 2, children: _actionsFor(order)),
+              ),
+              if (price != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8, right: 8),
+                  child: Text(
+                    '${order['currency']} $price',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: cancelled ? scheme.error : scheme.primary,
+                      decoration: cancelled ? TextDecoration.lineThrough : null,
+                      decorationColor: scheme.error,
+                      decorationThickness: 2.5,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -849,6 +855,13 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
+    final businessNames = <int, String>{};
+    for (final account in context.read<AuthStore>().accounts) {
+      final id = account['account_id'];
+      if (id is int && '${account['type_code']}' != 'personal') {
+        businessNames[id] = '${account['display_name'] ?? ''}';
+      }
+    }
     final average = (_summary['average'] as num? ?? 0).toDouble();
     final count = _summary['count'] as int? ?? 0;
     return RefreshIndicator(
@@ -886,9 +899,27 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            '${review['display_name'] ?? ''}',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${review['display_name'] ?? ''}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                              if (businessNames[review['account_id'] as int?] !=
+                                  null)
+                                Text(
+                                  '${UiText.t(context, 'Bisnis')}: '
+                                  '${businessNames[review['account_id'] as int?]}',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         for (var i = 1; i <= 5; i++)
