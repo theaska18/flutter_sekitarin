@@ -469,9 +469,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             lat: (start['lat'] as num).toDouble(),
             lng: (start['lng'] as num).toDouble(),
           );
+          final end = order['end'];
+          final dropOff = end is Map
+              ? DirectionTarget(
+                  name: '${end['label'] ?? UiText.t(context, 'Tujuan')}',
+                  lat: (end['lat'] as num).toDouble(),
+                  lng: (end['lng'] as num).toDouble(),
+                )
+              : null;
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => DirectionsScreen(target: target),
+              builder: (_) =>
+                  DirectionsScreen(target: target, nextTarget: dropOff),
             ),
           );
           return;

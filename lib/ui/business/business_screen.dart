@@ -1224,6 +1224,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       lat: (start['lat'] as num).toDouble(),
       lng: (start['lng'] as num).toDouble(),
     );
+    final end = order['end'];
+    final dropOff = end is Map
+        ? DirectionTarget(
+            name: '${end['label'] ?? UiText.t(context, 'Tujuan')}',
+            lat: (end['lat'] as num).toDouble(),
+            lng: (end['lng'] as num).toDouble(),
+          )
+        : null;
     final previous = DirectionService.instance.active;
     // Same destination (within ~1 m): reuse the active route, no confirmation.
     final sameTarget = previous != null &&
@@ -1260,7 +1268,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     }
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target, nextTarget: dropOff),
+      ),
     );
   }
 

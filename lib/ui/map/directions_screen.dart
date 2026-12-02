@@ -34,9 +34,13 @@ class _RouteStep {
 /// In-app route to a business: current position, destination, OSRM route,
 /// distance/eta and turn-by-turn guidance once navigation is started.
 class DirectionsScreen extends StatefulWidget {
-  const DirectionsScreen({super.key, required this.target});
+  const DirectionsScreen({super.key, required this.target, this.nextTarget});
 
   final DirectionTarget target;
+
+  /// When set, the route continues to this destination as soon as the first
+  /// target is reached (order pickup → drop-off).
+  final DirectionTarget? nextTarget;
 
   @override
   State<DirectionsScreen> createState() => _DirectionsScreenState();
@@ -65,7 +69,10 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   int _spokenBucket = -1;
   bool _pip = false;
 
-  LatLng get _target => LatLng(widget.target.lat, widget.target.lng);
+  late DirectionTarget _currentTarget = widget.target;
+  bool _switchedToNext = false;
+
+  LatLng get _target => LatLng(_currentTarget.lat, _currentTarget.lng);
 
   @override
   void initState() {
@@ -171,12 +178,48 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _user = position;
       _loading = false;
     });
+    final next = widget.nextTarget;
+    if (_navigating &&
+        next != null &&
+        !_switchedToNext &&
+        _distance.as(LengthUnit.Meter, position, _target) <= 30) {
+      _switchedToNext = true;
+      setState(() {
+        _currentTarget = next;
+        _route = const [];
+        _steps = const [];
+        _stepIndexes = const [];
+        _fitted = false;
+      });
+      DirectionService.instance.start(_currentTarget);
+      await _fetchRoute(position);
+      if (mounted) _fitRoute();
+    }
     if (_navigating) {
       _followUser();
       _maybeSpeak();
     }
     if (moved || _route.isEmpty) {
       await _fetchRoute(position);
+    }
+  }
+
+  Future<void> _switchToNext() async {
+    final next = widget.nextTarget;
+    final user = _user;
+    if (next == null || _switchedToNext) return;
+    _switchedToNext = true;
+    setState(() {
+      _currentTarget = next;
+      _route = const [];
+      _steps = const [];
+      _stepIndexes = const [];
+      _fitted = false;
+    });
+    DirectionService.instance.start(_currentTarget);
+    if (user != null) {
+      await _fetchRoute(user);
+      if (mounted) _fitRoute();
     }
   }
 
@@ -420,7 +463,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _navigating = true;
       _follow = true;
     });
-    DirectionService.instance.start(widget.target);
+    DirectionService.instance.start(_currentTarget);
     DirectionService.instance.setNavigating(true);
     PipService.setAutoEnter(true, landscape: false);
     // Focus immediately: wait for the first position if the screen just
@@ -558,7 +601,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
           UiText.t(
             dialogContext,
             'Rute ke {0}',
-            [widget.target.name],
+            [_currentTarget.name],
           ),
         ),
         actions: [
@@ -685,7 +728,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  widget.target.name,
+                                  _currentTarget.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -705,6 +748,43 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
+                                if (widget.nextTarget != null &&
+                                    !_switchedToNext)
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          UiText.t(
+                                            context,
+                                            'Lanjut ke {0} setelah tiba',
+                                            [widget.nextTarget!.name],
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: _switchToNext,
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          minimumSize: const Size(0, 28),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6),
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: Text(
+                                          UiText.t(context, 'Ke tujuan'),
+                                          style:
+                                              const TextStyle(fontSize: 10.5),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                               ],
                             ),
                           ),
