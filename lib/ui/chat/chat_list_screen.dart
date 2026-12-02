@@ -11,6 +11,7 @@ import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
+import '../../state/search_focus.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
@@ -119,6 +120,7 @@ class _ChatListScreenState extends State<ChatListScreen>
 
   @override
   void dispose() {
+    searchFocusMode.value = false;
     _filterController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     chatListRefreshTick.removeListener(_load);
@@ -636,6 +638,7 @@ class _ChatListScreenState extends State<ChatListScreen>
             controller: _filterController,
             hint: UiText.t(context, 'Cari nama atau isi pesan…'),
             onChanged: (value) => setState(() => _query = value),
+            onFocusChange: (focused) => searchFocusMode.value = focused,
             showClear: _query.isNotEmpty,
             onClear: () {
               _filterController.clear();

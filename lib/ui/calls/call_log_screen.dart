@@ -9,6 +9,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../chat/chat_room_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../../state/search_focus.dart';
 import '../widgets/app_search_field.dart';
 import 'call_status_screen.dart';
 
@@ -57,6 +58,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
 
   @override
   void dispose() {
+    searchFocusMode.value = false;
     CallLogScreen.clearRequests.removeListener(_onClearRequest);
     _search.dispose();
     _poll?.cancel();
@@ -458,6 +460,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                       controller: _search,
                       hint: UiText.t(context, 'Cari nama…'),
                       onChanged: (value) => setState(() => _query = value),
+                      onFocusChange: (focused) => searchFocusMode.value = focused,
                       showClear: _query.isNotEmpty,
                       onClear: () {
                         _search.clear();

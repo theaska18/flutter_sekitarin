@@ -14,6 +14,7 @@ import '../contacts/contacts_screen.dart';
 import '../feed/feed_screen.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
+import '../../state/search_focus.dart';
 import '../map/active_direction_button.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
@@ -38,6 +39,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _missedCalls = 0;
   DateTime _callsSeenAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _pipDirectionPushed = false;
+  bool _searchFocus = false;
 
   String _titleFor(AppLocalizations l10n) {
     switch (_index) {
@@ -55,6 +57,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    searchFocusMode.addListener(_onSearchFocus);
     WidgetsBinding.instance.addObserver(this);
     _loadCallSeen();
     _startBadgePoll();
@@ -136,6 +139,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  void _onSearchFocus() {
+    if (!mounted || _searchFocus == searchFocusMode.value) return;
+    setState(() => _searchFocus = searchFocusMode.value);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
@@ -172,6 +180,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    searchFocusMode.removeListener(_onSearchFocus);
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);
     _badgePoll?.cancel();
@@ -194,6 +203,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   void _selectTab(int value) {
+    if (searchFocusMode.value) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      searchFocusMode.value = false;
+    }
     if (_index == 0 && value != 0) {
       context.read<AuthStore>().markChatNotificationsRead(force: true);
     }
@@ -365,206 +378,215 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return Scaffold(
       // Let maps/lists continue behind the floating pill navigation.
       extendBody: true,
-      appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SekitarinLogo(height: 24, showWordmark: false),
-            const SizedBox(width: 10),
-            Container(
-              width: 1,
-              height: 18,
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-            const SizedBox(width: 10),
-            Text(
-              _titleFor(l10n),
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        actions: [
-          if (_index == 3)
-            IconButton(
-              tooltip: UiText.t(context, 'Hapus semua'),
-              icon: const Icon(Icons.delete_sweep_outlined),
-              onPressed: () => CallLogScreen.clearRequests.value++,
-            ),
-          const ActiveDirectionButton(),
-          AnimatedBuilder(
-            animation: UpdateService.instance,
-            builder: (context, _) {
-              if (!UpdateService.instance.ready) {
-                return const SizedBox.shrink();
-              }
-              return IconButton(
-                tooltip: UiText.t(context, 'Update siap dipasang'),
-                icon: const Badge(
-                  smallSize: 8,
-                  child: Icon(Icons.system_update),
-                ),
-                onPressed: _showUpdateReady,
-              );
-            },
-          ),
-          if (_index == 0)
-            IconButton(
-              icon: const Icon(Icons.contacts_outlined),
-              tooltip: UiText.t(context, 'Kontak'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ContactsScreen(),
-                ),
+      appBar: _searchFocus
+          ? null
+          : AppBar(
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SekitarinLogo(height: 24, showWordmark: false),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 1,
+                    height: 18,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    _titleFor(l10n),
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                ],
               ),
-            ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_none),
-                tooltip: UiText.t(context, 'Notifikasi'),
-                onPressed: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NotificationsScreen(),
+              actions: [
+                if (_index == 3)
+                  IconButton(
+                    tooltip: UiText.t(context, 'Hapus semua'),
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                    onPressed: () => CallLogScreen.clearRequests.value++,
+                  ),
+                const ActiveDirectionButton(),
+                AnimatedBuilder(
+                  animation: UpdateService.instance,
+                  builder: (context, _) {
+                    if (!UpdateService.instance.ready) {
+                      return const SizedBox.shrink();
+                    }
+                    return IconButton(
+                      tooltip: UiText.t(context, 'Update siap dipasang'),
+                      icon: const Badge(
+                        smallSize: 8,
+                        child: Icon(Icons.system_update),
+                      ),
+                      onPressed: _showUpdateReady,
+                    );
+                  },
+                ),
+                if (_index == 0)
+                  IconButton(
+                    icon: const Icon(Icons.contacts_outlined),
+                    tooltip: UiText.t(context, 'Kontak'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ContactsScreen(),
+                      ),
                     ),
-                  );
-                  if (context.mounted) {
-                    await context.read<AuthStore>().refresh();
-                  }
-                },
-              ),
-              if (auth.unreadNotifications > 0)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.error,
-                      borderRadius: BorderRadius.circular(10),
+                  ),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.notifications_none),
+                      tooltip: UiText.t(context, 'Notifikasi'),
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const NotificationsScreen(),
+                          ),
+                        );
+                        if (context.mounted) {
+                          await context.read<AuthStore>().refresh();
+                        }
+                      },
                     ),
-                    child: Text(
-                      auth.unreadNotifications > 9
-                          ? '9+'
-                          : '${auth.unreadNotifications}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                    if (auth.unreadNotifications > 0)
+                      Positioned(
+                        right: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.error,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            auth.unreadNotifications > 9
+                                ? '9+'
+                                : '${auth.unreadNotifications}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                Tooltip(
+                  message: UiText.t(context, 'Profil'),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ProfileScreen(),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: AccountTypeAvatar(
+                        account: auth.activeAccount,
+                        radius: 15,
+                        token: auth.api.accessToken,
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
-          Tooltip(
-            message: UiText.t(context, 'Profil'),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ProfileScreen(),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: AccountTypeAvatar(
-                  account: auth.activeAccount,
-                  radius: 15,
-                  token: auth.api.accessToken,
-                ),
-              ),
+                const SizedBox(width: 6),
+              ],
             ),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final twoPane = constraints.maxWidth >= 980;
-          final listWidth = (constraints.maxWidth * 0.3).clamp(320.0, 420.0);
-          final content = IndexedStack(
-            index: _index,
-            children: [
-              twoPane
-                  ? _twoPaneChat(auth, listWidth)
-                  : ChatListScreen(active: _index == 0),
-              MapScreen(active: _index == 1),
-              const FeedScreen(),
-              CallLogScreen(active: _index == 3),
-            ],
-          );
-          // Tablets and wide screens get a left navigation rail so the
-          // landscape layout uses the width instead of a bottom bar.
-          if (constraints.maxWidth < 700) return content;
-          final scheme = Theme.of(context).colorScheme;
-          return Row(
-            children: [
-              Material(
-                color: scheme.surface,
-                child: SafeArea(
-                  right: false,
-                  child: NavigationRail(
-                    selectedIndex: _index,
-                    onDestinationSelected: _selectTab,
-                    labelType: NavigationRailLabelType.all,
-                    groupAlignment: -0.92,
-                    minWidth: 76,
-                    destinations: _railDestinations(
-                      _index == 0 ? 0 : auth.unreadChatNotifications,
-                      l10n,
+      body: SafeArea(
+        top: _searchFocus,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final twoPane = constraints.maxWidth >= 980;
+            final listWidth = (constraints.maxWidth * 0.3).clamp(320.0, 420.0);
+            final content = IndexedStack(
+              index: _index,
+              children: [
+                twoPane
+                    ? _twoPaneChat(auth, listWidth)
+                    : ChatListScreen(active: _index == 0),
+                MapScreen(active: _index == 1),
+                const FeedScreen(),
+                CallLogScreen(active: _index == 3),
+              ],
+            );
+            // Tablets and wide screens get a left navigation rail so the
+            // landscape layout uses the width instead of a bottom bar.
+            if (constraints.maxWidth < 700) return content;
+            final scheme = Theme.of(context).colorScheme;
+            return Row(
+              children: [
+                Material(
+                  color: scheme.surface,
+                  child: SafeArea(
+                    right: false,
+                    child: NavigationRail(
+                      selectedIndex: _index,
+                      onDestinationSelected: _selectTab,
+                      labelType: NavigationRailLabelType.all,
+                      groupAlignment: -0.92,
+                      minWidth: 76,
+                      destinations: _railDestinations(
+                        _index == 0 ? 0 : auth.unreadChatNotifications,
+                        l10n,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              VerticalDivider(width: 1, color: scheme.outlineVariant),
-              Expanded(child: content),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: MediaQuery.sizeOf(context).width < 700
-          ? _BottomNavigation(
-              selectedIndex: _index,
-              onDestinationSelected: _selectTab,
-              destinations: [
-                NavigationDestination(
-                  icon: _badgedIcon(
-                    Icons.chat_bubble_outline,
-                    _index == 0 ? 0 : auth.unreadChatNotifications,
-                  ),
-                  selectedIcon: _badgedIcon(
-                    Icons.chat_bubble,
-                    _index == 0 ? 0 : auth.unreadChatNotifications,
-                  ),
-                  label: l10n.navChat,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.public_outlined),
-                  selectedIcon: const Icon(Icons.public),
-                  label: l10n.navMap,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.photo_library_outlined),
-                  selectedIcon: const Icon(Icons.photo_library),
-                  label: l10n.navPost,
-                ),
-                NavigationDestination(
-                  icon: _badgedIcon(
-                    Icons.phone_in_talk_outlined,
-                    _index == 3 ? 0 : _missedCalls,
-                  ),
-                  selectedIcon: _badgedIcon(
-                    Icons.phone_in_talk,
-                    _index == 3 ? 0 : _missedCalls,
-                  ),
-                  label: l10n.navCallLog,
-                ),
+                VerticalDivider(width: 1, color: scheme.outlineVariant),
+                Expanded(child: content),
               ],
-            )
-          : null,
+            );
+          },
+        ),
+      ),
+      bottomNavigationBar: _searchFocus
+          ? null
+          : MediaQuery.sizeOf(context).width < 700
+              ? _BottomNavigation(
+                  selectedIndex: _index,
+                  onDestinationSelected: _selectTab,
+                  destinations: [
+                    NavigationDestination(
+                      icon: _badgedIcon(
+                        Icons.chat_bubble_outline,
+                        _index == 0 ? 0 : auth.unreadChatNotifications,
+                      ),
+                      selectedIcon: _badgedIcon(
+                        Icons.chat_bubble,
+                        _index == 0 ? 0 : auth.unreadChatNotifications,
+                      ),
+                      label: l10n.navChat,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.public_outlined),
+                      selectedIcon: const Icon(Icons.public),
+                      label: l10n.navMap,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.photo_library_outlined),
+                      selectedIcon: const Icon(Icons.photo_library),
+                      label: l10n.navPost,
+                    ),
+                    NavigationDestination(
+                      icon: _badgedIcon(
+                        Icons.phone_in_talk_outlined,
+                        _index == 3 ? 0 : _missedCalls,
+                      ),
+                      selectedIcon: _badgedIcon(
+                        Icons.phone_in_talk,
+                        _index == 3 ? 0 : _missedCalls,
+                      ),
+                      label: l10n.navCallLog,
+                    ),
+                  ],
+                )
+              : null,
     );
   }
 }

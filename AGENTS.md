@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.180+196 | Focusing a filter/search field now enters **search mode**: the app header and bottom navigation hide (body gets a top safe area) so only the field, chips and results are visible, and the field's leading icon turns into a **back arrow** that leaves search mode (chat, call log and map). |
 | 2026-12-02 | 0.12.179+195 | Filter-to-list gap increased to **14 px** (chat/call/feed) and the first chat row uses the normal 8 px top padding, so the message list no longer looks cramped against the filter buttons. |
 | 2026-12-02 | 0.12.178+194 | Small breathing space (6 px) under the floating filters again; directions now has **voice guidance** (flutter_tts, Indonesian) announcing each maneuver when it changes and again near 200 m / 80 m / 30 m, stopped on stop/dispose. |
 | 2026-12-02 | 0.12.177+193 | Chat list now really uses the measured filter height (the main list still had a hard-coded 126 px top padding); directions computes the focus offset from zoom/DPR instead of `visibleBounds` and moves to the user immediately when **Mulai** is pressed, so a failed offset can no longer leave the camera elsewhere. |

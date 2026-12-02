@@ -10,6 +10,7 @@ import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../state/search_focus.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
@@ -105,6 +106,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    searchFocusMode.value = false;
     _searchController.dispose();
     _addressDebounce?.cancel();
     DirectionService.instance.removeListener(_onDirectionChanged);
@@ -1025,6 +1027,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     _addressMode ? 'Cari alamat…' : 'Cari usaha atau tempat',
                   ),
                   onChanged: _onQueryChanged,
+                  onFocusChange: (focused) => searchFocusMode.value = focused,
                   showClear: _query.isNotEmpty,
                   onClear: () {
                     _searchController.clear();
