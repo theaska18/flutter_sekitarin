@@ -479,8 +479,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               : null;
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  DirectionsScreen(target: target, nextTarget: dropOff),
+              builder: (_) => DirectionsScreen(
+                target: target,
+                nextTarget: dropOff,
+                onPickupStarted: () => _setTripPhase(order, 'pickup'),
+                onDeliveryStarted: () => _setTripPhase(order, 'delivering'),
+              ),
             ),
           );
           return;
@@ -510,6 +514,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
+  }
+
+  Future<void> _setTripPhase(Map<String, dynamic> order, String phase) async {
+    final id = order['order_id'];
+    if (id is! int || '${order['trip_phase'] ?? ''}' == phase) return;
+    try {
+      await context.read<AuthStore>().api.post(
+        'chat-orders/$id/phase',
+        {'phase': phase},
+      );
+      await _loadActiveOrder();
+    } catch (_) {}
   }
 
   Future<void> _rateOrder(Map<String, dynamic> order) async {
@@ -1862,7 +1878,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    UiText.t(context, statusLabels[status] ?? 'Order'),
+                    UiText.t(
+                      context,
+                      status == 'disetujui'
+                          ? ('${order['trip_phase'] ?? ''}' == 'delivering'
+                              ? 'Sedang diantar'
+                              : 'Sedang dijemput')
+                          : (statusLabels[status] ?? 'Order'),
+                    ),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,

@@ -50,7 +50,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
   }
 
-  String _status(String status) {
+  String _status(String status, {String? phase}) {
+    if (status == 'disetujui') {
+      return UiText.t(
+        context,
+        phase == 'delivering' ? 'Sedang diantar' : 'Sedang dijemput',
+      );
+    }
     const labels = {
       'mengirim': 'Mengirim',
       'terkirim': 'Terkirim',
@@ -295,7 +301,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
-                                  _status(status),
+                                  _status(status,
+                                      phase: '${order['trip_phase'] ?? ''}'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,

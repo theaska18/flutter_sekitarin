@@ -34,13 +34,25 @@ class _RouteStep {
 /// In-app route to a business: current position, destination, OSRM route,
 /// distance/eta and turn-by-turn guidance once navigation is started.
 class DirectionsScreen extends StatefulWidget {
-  const DirectionsScreen({super.key, required this.target, this.nextTarget});
+  const DirectionsScreen({
+    super.key,
+    required this.target,
+    this.nextTarget,
+    this.onPickupStarted,
+    this.onDeliveryStarted,
+  });
 
   final DirectionTarget target;
 
   /// When set, the route continues to this destination as soon as the first
   /// target is reached (order pickup → drop-off).
   final DirectionTarget? nextTarget;
+
+  /// Called when navigation starts for the pickup leg.
+  final Future<void> Function()? onPickupStarted;
+
+  /// Called when the driver switches to the delivery leg.
+  final Future<void> Function()? onDeliveryStarted;
 
   @override
   State<DirectionsScreen> createState() => _DirectionsScreenState();
@@ -178,23 +190,6 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _user = position;
       _loading = false;
     });
-    final next = widget.nextTarget;
-    if (_navigating &&
-        next != null &&
-        !_switchedToNext &&
-        _distance.as(LengthUnit.Meter, position, _target) <= 30) {
-      _switchedToNext = true;
-      setState(() {
-        _currentTarget = next;
-        _route = const [];
-        _steps = const [];
-        _stepIndexes = const [];
-        _fitted = false;
-      });
-      DirectionService.instance.start(_currentTarget);
-      await _fetchRoute(position);
-      if (mounted) _fitRoute();
-    }
     if (_navigating) {
       _followUser();
       _maybeSpeak();
@@ -217,6 +212,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _fitted = false;
     });
     DirectionService.instance.start(_currentTarget);
+    unawaited(widget.onDeliveryStarted?.call() ?? Future<void>.value());
     if (user != null) {
       await _fetchRoute(user);
       if (mounted) _fitRoute();
@@ -465,6 +461,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     });
     DirectionService.instance.start(_currentTarget);
     DirectionService.instance.setNavigating(true);
+    if (!_switchedToNext) {
+      unawaited(widget.onPickupStarted?.call() ?? Future<void>.value());
+    }
     PipService.setAutoEnter(true, landscape: false);
     // Focus immediately: wait for the first position if the screen just
     // opened, then centre on the user after the map has rebuilt at zoom 18.
@@ -767,22 +766,6 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                                           ),
                                         ),
                                       ),
-                                      TextButton(
-                                        onPressed: _switchToNext,
-                                        style: TextButton.styleFrom(
-                                          visualDensity: VisualDensity.compact,
-                                          minimumSize: const Size(0, 28),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 6),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                        child: Text(
-                                          UiText.t(context, 'Ke tujuan'),
-                                          style:
-                                              const TextStyle(fontSize: 10.5),
-                                        ),
-                                      ),
                                     ],
                                   ),
                               ],
@@ -901,6 +884,27 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                 ),
                 icon: const Icon(Icons.navigation),
                 label: Text(UiText.t(context, 'Mulai')),
+              ),
+            ),
+          if (!_pip && widget.nextTarget != null && !_switchedToNext)
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: _navigating ? 96 : 82,
+              child: FilledButton.icon(
+                onPressed: _loading
+                    ? null
+                    : () async {
+                        await _switchToNext();
+                        if (!_navigating) await _startNavigation();
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                icon: const Icon(Icons.flag_outlined, size: 18),
+                label: Text(UiText.t(context, 'Lanjut antar ke tujuan')),
               ),
             ),
           if (!_pip)

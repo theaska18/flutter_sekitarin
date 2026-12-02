@@ -1269,9 +1269,41 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DirectionsScreen(target: target, nextTarget: dropOff),
+        builder: (_) => DirectionsScreen(
+          target: target,
+          nextTarget: dropOff,
+          onPickupStarted: () => _updatePhase(order, 'pickup'),
+          onDeliveryStarted: () => _updatePhase(order, 'delivering'),
+        ),
       ),
     );
+  }
+
+  Future<void> _updatePhase(Map<String, dynamic> order, String phase) async {
+    final id = order['order_id'];
+    if (id is! int) return;
+    if ('${order['trip_phase'] ?? ''}' == phase) return;
+    try {
+      final response = await context.read<AuthStore>().api.post(
+        'chat-orders/$id/phase',
+        {'phase': phase},
+      );
+      final updated = response['order'] is Map
+          ? <String, dynamic>{
+              ...Map<String, dynamic>.from(response['order'] as Map),
+              '_kind': 'chat',
+            }
+          : <String, dynamic>{'trip_phase': phase};
+      order['trip_phase'] = phase;
+      if (!mounted) return;
+      setState(() {
+        _orders = _orders
+            .map((row) => '${row['_kind']}' == 'chat' && row['order_id'] == id
+                ? {...row, ...updated}
+                : row)
+            .toList();
+      });
+    } catch (_) {}
   }
 
   Future<void> _openMarket(Map<String, dynamic> order) async {
@@ -1424,6 +1456,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final cancelled = status == 'dibatalkan';
     final waiting =
         status == 'ditawar' && '${order['last_offer_by']}' == 'driver';
+    final phase = '${order['trip_phase'] ?? ''}';
+    final displayStatus = status != 'disetujui'
+        ? _statusLabel(status)
+        : phase == 'delivering'
+            ? UiText.t(context, 'Sedang diantar')
+            : phase == 'pickup'
+                ? UiText.t(context, 'Sedang dijemput')
+                : _statusLabel(status);
     final startRaw = '${(order['start'] as Map?)?['label'] ?? ''}'.trim();
     final endRaw = '${(order['end'] as Map?)?['label'] ?? ''}'.trim();
     final startLabel =
@@ -1563,7 +1603,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              '${_statusLabel(status)} · $distanceKm km'
+              '$displayStatus · $distanceKm km'
               '${minutes > 0 ? ' · $minutes ${UiText.t(context, 'mnt')}' : ''}'
               '${time.isEmpty ? '' : ' · $time'}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
