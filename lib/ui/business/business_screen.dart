@@ -523,7 +523,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return Column(
       children: [
         SizedBox(
-          height: 34,
+          height: 30,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -601,7 +601,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   ) {
     final rating = order['rating'] as int?;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(12, 2, 8, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
