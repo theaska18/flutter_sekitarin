@@ -44,6 +44,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   String _startLabel = '';
   String _endLabel = '';
   bool _pickStart = false;
+  bool _review = false;
   bool _routing = false;
   bool _locating = false;
   bool _sending = false;
@@ -246,6 +247,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         _endLabel = label;
       }
       _routePoints = const [];
+      _review = false;
       _search.clear();
       _results = const [];
     });
@@ -260,6 +262,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     final setStart = _pickStart || _start == null;
     setState(() {
       _routePoints = const [];
+      _review = false;
       if (setStart) {
         _start = point;
         _startLabel = UiText.t(context, 'Titik peta');
@@ -578,58 +581,114 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         ),
                       ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _price,
-                            keyboardType: TextInputType.number,
-                            style: const TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w700),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText:
-                                  UiText.t(context, 'Harga awal (opsional)'),
-                              prefixIcon:
-                                  const Icon(Icons.payments_outlined, size: 18),
-                              prefixIconConstraints: const BoxConstraints(
-                                  minWidth: 36, minHeight: 36),
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 10),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
+                    if (!_review) ...[
+                      Text(
+                        UiText.t(context,
+                            'Ketuk peta, cari alamat, atau pakai lokasi saya.'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _start == null || _end == null || _routing
+                              ? null
+                              : () {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+                                  setState(() => _review = true);
+                                  _fitRoute();
+                                },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(46),
+                          ),
+                          icon: const Icon(Icons.arrow_forward, size: 18),
+                          label: Text(UiText.t(context, 'Berikutnya')),
+                        ),
+                      ),
+                    ] else ...[
+                      Row(
+                        children: [
+                          Icon(Icons.route, size: 15, color: scheme.primary),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              UiText.t(context, 'Review rute'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        FilledButton.icon(
-                          onPressed: _sending || _routing ? null : _submit,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 46),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                          TextButton(
+                            onPressed: () => setState(() => _review = false),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              minimumSize: const Size(0, 28),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 6),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              UiText.t(context, 'Ubah titik'),
+                              style: const TextStyle(fontSize: 11),
+                            ),
                           ),
-                          icon: _sending
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.send, size: 18),
-                          label: Text(UiText.t(context, 'Pesan')),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      UiText.t(context,
-                          'Ketuk peta, cari alamat, atau pakai lokasi saya.'),
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: scheme.onSurfaceVariant,
+                        ],
                       ),
-                    ),
+                      if (_routing)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 6),
+                          child: LinearProgressIndicator(minHeight: 2),
+                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _price,
+                              keyboardType: TextInputType.number,
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                hintText:
+                                    UiText.t(context, 'Harga awal (opsional)'),
+                                prefixIcon: const Icon(Icons.payments_outlined,
+                                    size: 18),
+                                prefixIconConstraints: const BoxConstraints(
+                                    minWidth: 36, minHeight: 36),
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 10),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton.icon(
+                            onPressed: _sending || _routing ? null : _submit,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 46),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 14),
+                            ),
+                            icon: _sending
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.send, size: 18),
+                            label: Text(UiText.t(context, 'Pesan driver')),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
