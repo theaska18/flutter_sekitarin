@@ -1225,9 +1225,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       lng: (start['lng'] as num).toDouble(),
     );
     final previous = DirectionService.instance.active;
+    // Same destination (within ~1 m): reuse the active route, no confirmation.
+    final sameTarget = previous != null &&
+        (previous.lat - target.lat).abs() < 0.00001 &&
+        (previous.lng - target.lng).abs() < 0.00001;
     if (previous != null &&
         DirectionService.instance.navigating &&
-        previous.name != target.name) {
+        !sameTarget) {
       final replace = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
