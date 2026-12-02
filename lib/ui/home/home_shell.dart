@@ -363,6 +363,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       });
     }
     return Scaffold(
+      // Let maps/lists continue behind the floating pill navigation.
+      extendBody: true,
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,

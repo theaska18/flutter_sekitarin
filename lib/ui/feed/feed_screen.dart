@@ -431,7 +431,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   return RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 92),
+                      padding: const EdgeInsets.only(bottom: 130),
                       itemCount: posts.length,
                       separatorBuilder: (_, __) =>
                           const Divider(height: 1, thickness: 0.5),
@@ -844,7 +844,7 @@ class _FeedSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.surfaceContainerHighest;
     return ListView(
-      padding: const EdgeInsets.only(bottom: 92),
+      padding: const EdgeInsets.only(bottom: 130),
       children: [
         for (var i = 0; i < 3; i++)
           Padding(

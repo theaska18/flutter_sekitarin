@@ -747,7 +747,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                             ],
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.only(bottom: 96),
+                            padding: const EdgeInsets.only(bottom: 130),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) => const Divider(
                               height: 1,

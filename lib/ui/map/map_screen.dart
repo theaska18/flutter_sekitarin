@@ -940,6 +940,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final consent = context.watch<AuthStore>().locationConsent;
+    // Floating pill navigation overlays the map (Scaffold.extendBody).
+    final navInset = 86.0 + MediaQuery.viewPaddingOf(context).bottom;
     final selfMarkerSize = (42 * _markerScale).clamp(24, 42).toDouble();
     if (_lastConsent != consent) {
       _lastConsent = consent;
@@ -1133,7 +1135,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 126,
+            bottom: 126 + navInset,
             child: FloatingActionButton.small(
               heroTag: 'favourite-places',
               onPressed: _showFavorites,
@@ -1144,7 +1146,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 72,
+            bottom: 72 + navInset,
             child: FloatingActionButton.small(
               heroTag: 'pick-destination',
               onPressed: () => setState(() => _pickingPoint = true),
@@ -1173,7 +1175,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           Positioned(
             left: 12,
             right: 12,
-            bottom: 90,
+            bottom: 90 + navInset,
             child: Material(
               elevation: 4,
               borderRadius: BorderRadius.circular(16),
@@ -1224,7 +1226,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 18,
+            bottom: 18 + navInset,
             child: FloatingActionButton.small(
               onPressed: _refresh,
               tooltip: UiText.t(context, 'Muat ulang sekitar'),
@@ -1233,7 +1235,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
         Positioned(
           left: 12,
-          bottom: 10,
+          bottom: 10 + navInset,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             color: Colors.white70,

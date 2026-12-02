@@ -444,6 +444,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                       onRefresh: _load,
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 130),
                         itemCount: _filteredItems.length,
                         separatorBuilder: (_, __) => const Divider(
                           height: 1,
