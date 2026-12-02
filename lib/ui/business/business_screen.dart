@@ -14,6 +14,8 @@ import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
+import '../../services/direction_service.dart';
+import '../map/directions_screen.dart';
 import '../orders/order_detail_screen.dart';
 import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
@@ -976,6 +978,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   Future<void> _run(Map<String, dynamic> order, String action) async {
     final id = order['order_id'];
     if (id is! int) return;
+    if (action == 'map' && '${order['status']}' == 'disetujui') {
+      await _openDirections(order);
+      return;
+    }
     if (action == 'map') {
       final driverId = order['driver_account_id'];
       if (driverId is int) {
@@ -1207,6 +1213,48 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           return items[index - 1];
         },
       ),
+    );
+  }
+
+  Future<void> _openDirections(Map<String, dynamic> order) async {
+    final start = order['start'];
+    if (start is! Map) return;
+    final target = DirectionTarget(
+      name: '${start['label'] ?? UiText.t(context, 'Titik awal')}',
+      lat: (start['lat'] as num).toDouble(),
+      lng: (start['lng'] as num).toDouble(),
+    );
+    final previous = DirectionService.instance.active;
+    if (previous != null) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
+          content: Text(
+            UiText.t(
+              dialogContext,
+              'Rute ke {0} sedang aktif. Matikan rute itu dan buat rute baru ke {1}?',
+              [previous.name, target.name],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Matikan & ganti')),
+            ),
+          ],
+        ),
+      );
+      if (replace != true) return;
+    }
+    DirectionService.instance.start(target);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
   }
 

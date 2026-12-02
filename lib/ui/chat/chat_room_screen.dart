@@ -13,6 +13,7 @@ import '../../config.dart';
 import '../../core/ws_client.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
+import '../../services/direction_service.dart';
 import '../../services/media_opener.dart';
 import '../../services/message_sound.dart';
 import '../../state/auth_store.dart';
@@ -28,6 +29,7 @@ import '../widgets/price_offer_dialog.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
 import '../business/order_track_screen.dart';
+import '../map/directions_screen.dart';
 import '../widgets/group_avatar.dart';
 import 'group_info_screen.dart';
 import 'group_map_screen.dart';
@@ -460,6 +462,21 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         _inputFocus.requestFocus();
         return;
       case 'map':
+        final start = order['start'];
+        if ('${order['status']}' == 'disetujui' && start is Map) {
+          final target = DirectionTarget(
+            name: '${start['label'] ?? UiText.t(context, 'Titik awal')}',
+            lat: (start['lat'] as num).toDouble(),
+            lng: (start['lng'] as num).toDouble(),
+          );
+          DirectionService.instance.start(target);
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DirectionsScreen(target: target),
+            ),
+          );
+          return;
+        }
         final driverId = order['driver_account_id'];
         final peer = widget.conversation['peer'];
         if (driverId is int) {
