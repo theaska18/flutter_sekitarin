@@ -26,6 +26,8 @@ class CallLogScreen extends StatefulWidget {
 }
 
 class _CallLogScreenState extends State<CallLogScreen> {
+  final GlobalKey _filterKey = GlobalKey();
+  double _filterHeight = 92;
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
@@ -313,6 +315,17 @@ class _CallLogScreenState extends State<CallLogScreen> {
     }
   }
 
+  void _measureFilter() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _filterKey.currentContext?.findRenderObject() as RenderBox?;
+      if (!mounted || box == null) return;
+      final height = box.size.height;
+      if ((height - _filterHeight).abs() > 0.5) {
+        setState(() => _filterHeight = height);
+      }
+    });
+  }
+
   Widget _filters(BuildContext context) {
     const filters = <String>['all', 'missed', 'incoming', 'outgoing'];
     return SizedBox(
@@ -391,6 +404,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
         ),
       );
     }
+    _measureFilter();
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: ReadableWidth(
@@ -407,7 +421,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
                       onRefresh: _load,
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(top: 112, bottom: 130),
+                        padding:
+                            EdgeInsets.only(top: _filterHeight, bottom: 130),
                         itemCount: _filteredItems.length,
                         separatorBuilder: (_, __) => const Divider(
                           height: 1,
@@ -432,11 +447,13 @@ class _CallLogScreenState extends State<CallLogScreen> {
               right: 0,
               top: 0,
               child: Container(
+                key: _filterKey,
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
                 decoration: const BoxDecoration(color: Colors.transparent),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // ignore: prefer_const_constructors
                     AppSearchField(
                       controller: _search,
                       hint: UiText.t(context, 'Cari nama…'),

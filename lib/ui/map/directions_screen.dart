@@ -86,7 +86,15 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   }
 
   void _onPipChanged() {
-    if (mounted) setState(() => _pip = PipService.inPip.value);
+    if (!mounted) return;
+    final pip = PipService.inPip.value;
+    setState(() {
+      _pip = pip;
+      if (pip && _navigating) _follow = true;
+    });
+    if (pip && _navigating) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _followUser());
+    }
   }
 
   @override
@@ -383,9 +391,29 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     final ahead = _lookAhead(user);
     final rotation = ahead != null ? -_bearing(user, ahead) : 0.0;
     try {
-      _map.move(user, 18);
+      _map.move(_userBelowCenter(ahead, rotation), 18);
       _map.rotate(_normalizeRotation(rotation));
     } catch (_) {}
+  }
+
+  /// Keeps the user marker slightly below the centre (a little more room to
+  /// see the road ahead) while the map stays centred on the user.
+  LatLng _userBelowCenter(LatLng? ahead, double rotation) {
+    final user = _user!;
+    double viewportMeters = 400;
+    try {
+      final bounds = _map.camera.visibleBounds;
+      viewportMeters = _distance.as(
+        LengthUnit.Meter,
+        bounds.northWest,
+        bounds.southWest,
+      );
+    } catch (_) {}
+    final bearing = ahead != null
+        ? _bearing(user, ahead) * 180 / math.pi
+        : -rotation * 180 / math.pi;
+    final factor = _pip ? 0.10 : 0.08;
+    return _distance.offset(user, viewportMeters * factor, bearing);
   }
 
   LatLng? _lookAhead(LatLng user) {

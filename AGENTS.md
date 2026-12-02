@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.175+191 | Filter panels now report their real height, so lists start with **zero gap** under them; the header direction icon only appears after **Mulai**; in directions the user marker sits slightly below centre (a bit more in PiP) and PiP always re-centres on the user. |
 | 2026-12-02 | 0.12.174+190 | Chat-list gap under the floating filter tightened; the Post and Call-log filter panels are now fully **transparent** (no element covering the list behind); directions follow is centred on the user again (the 25% forward offset is reverted) while manual pan still stops auto-follow. |
 | 2026-12-02 | 0.12.173+189 | Shared `AppSearchField` (radius 22, 13 pt) in chat/call/map; floating translucent filters so lists stay visible while scrolling behind them; call-log **Hapus semua** moved to a header icon; address search debounced 300 ms and nearest-first on the server; directions stop auto-following after a manual pan and place the user marker ~25% above the bottom. |
 | 2026-12-02 | 0.12.172+188 | The **Buat post** and **Chat baru** FABs are lifted above the floating pill navigation (86 + safe area) so they no longer sit behind the bar; tablet rail layout keeps the default position. |

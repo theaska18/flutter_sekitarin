@@ -44,6 +44,8 @@ class ChatListScreen extends StatefulWidget {
 
 class _ChatListScreenState extends State<ChatListScreen>
     with WidgetsBindingObserver {
+  final GlobalKey _filterKey = GlobalKey();
+  double _filterHeight = 92;
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
@@ -599,7 +601,19 @@ class _ChatListScreenState extends State<ChatListScreen>
     );
   }
 
+  void _measureFilter() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _filterKey.currentContext?.findRenderObject() as RenderBox?;
+      if (!mounted || box == null) return;
+      final height = box.size.height;
+      if ((height - _filterHeight).abs() > 0.5) {
+        setState(() => _filterHeight = height);
+      }
+    });
+  }
+
   Widget _filterBar() {
+    _measureFilter();
     final scheme = Theme.of(context).colorScheme;
     final scopes = [
       ('all', 'Semua'),
@@ -608,6 +622,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       ('business', 'Bisnis'),
     ];
     return Container(
+      key: _filterKey,
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
       decoration: BoxDecoration(
         // Slightly translucent so the list stays visible at the edges while
@@ -702,7 +717,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                 onRefresh: _load,
                 child: _error != null
                     ? ListView(
-                        padding: const EdgeInsets.only(top: 92),
+                        padding: EdgeInsets.only(top: _filterHeight),
                         children: [
                           const SizedBox(height: 120),
                           Center(child: Text(_error!)),

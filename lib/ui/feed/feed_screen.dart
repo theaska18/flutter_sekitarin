@@ -26,6 +26,8 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> {
+  final GlobalKey _filterKey = GlobalKey();
+  double _filterHeight = 44;
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
   String _scopeFilter = 'all';
@@ -363,6 +365,17 @@ class _FeedScreenState extends State<FeedScreen> {
         .toList();
   }
 
+  void _measureFilter() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _filterKey.currentContext?.findRenderObject() as RenderBox?;
+      if (!mounted || box == null) return;
+      final height = box.size.height;
+      if ((height - _filterHeight).abs() > 0.5) {
+        setState(() => _filterHeight = height);
+      }
+    });
+  }
+
   Widget _scopeChips(BuildContext context) {
     const scopes = <String>['all', 'nearby', 'contact'];
     return SizedBox(
@@ -397,6 +410,7 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const _FeedSkeleton();
+    _measureFilter();
     final posts = _visiblePosts;
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -439,7 +453,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   return RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
-                      padding: const EdgeInsets.only(top: 44, bottom: 130),
+                      padding: EdgeInsets.only(top: _filterHeight, bottom: 130),
                       itemCount: posts.length,
                       separatorBuilder: (_, __) =>
                           const Divider(height: 1, thickness: 0.5),
@@ -453,7 +467,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   onRefresh: _load,
                   child: MasonryGridView.count(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 44, 12, 130),
+                    padding: EdgeInsets.fromLTRB(12, _filterHeight, 12, 130),
                     crossAxisCount: columns,
                     mainAxisSpacing: spacing,
                     crossAxisSpacing: spacing,
@@ -470,6 +484,7 @@ class _FeedScreenState extends State<FeedScreen> {
             right: 0,
             top: 0,
             child: Container(
+              key: _filterKey,
               padding: const EdgeInsets.only(bottom: 4),
               decoration: const BoxDecoration(color: Colors.transparent),
               child: _scopeChips(context),

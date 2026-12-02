@@ -41,7 +41,10 @@ class _ActiveDirectionButtonState extends State<ActiveDirectionButton>
       animation: DirectionService.instance,
       builder: (context, _) {
         final target = DirectionService.instance.active;
-        if (target == null) return const SizedBox.shrink();
+        // Only advertise the route once guidance has actually started.
+        if (target == null || !DirectionService.instance.navigating) {
+          return const SizedBox.shrink();
+        }
         return AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
