@@ -86,166 +86,168 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 6, 0),
-              child: Row(
-                children: [
-                  Icon(Icons.price_change_outlined,
-                      size: 20, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 20),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (reference != null && reference > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 6, 0),
+                child: Row(
+                  children: [
+                    Icon(Icons.price_change_outlined,
+                        size: 20, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
                       child: Text(
-                        '${UiText.t(context, 'Harga saat ini')}: '
-                        '$currency ${_thousands.format(reference)}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        widget.title,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w700),
                       ),
                     ),
-                  TextField(
-                    controller: _controller,
-                    keyboardType: TextInputType.number,
-                    autofocus: true,
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.w800),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      _ThousandsFormatter(_thousands),
-                    ],
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      prefixIcon: Padding(
-                        padding: const EdgeInsets.only(left: 12, right: 6),
-                        child: Center(
-                          widthFactor: 1,
-                          child: Text(
-                            currency,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                      prefixIconConstraints:
-                          const BoxConstraints(minWidth: 0, minHeight: 0),
-                      hintText: '0',
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final amount in const [1000, 5000, 10000])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ActionChip(
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            labelPadding:
-                                const EdgeInsets.symmetric(horizontal: 4),
-                            label: Text(
-                              '+${_thousands.format(amount)}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            onPressed: () => _add(amount),
-                          ),
-                        ),
-                      const Spacer(),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: UiText.t(context, 'Hapus'),
-                        onPressed: () {
-                          _controller.clear();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.backspace_outlined, size: 18),
-                      ),
-                    ],
-                  ),
-                  if (widget.allowLock)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        title: Text(
-                          UiText.t(context, 'Kunci harga'),
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        subtitle: Text(
-                          UiText.t(context,
-                              'Pemesan tidak bisa menawar lagi setelah ini'),
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                        value: _lock,
-                        onChanged: (value) => setState(() => _lock = value),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
                       onPressed: () => Navigator.of(context).pop(),
-                      child: Text(UiText.t(context, 'Batal')),
+                      icon: const Icon(Icons.close, size: 20),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _value <= 0
-                          ? null
-                          : () => Navigator.of(context)
-                              .pop((price: _value, lock: _lock)),
-                      child: Text(UiText.t(context, 'Kirim')),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (reference != null && reference > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          '${UiText.t(context, 'Harga saat ini')}: '
+                          '$currency ${_thousands.format(reference)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    TextField(
+                      controller: _controller,
+                      keyboardType: TextInputType.number,
+                      autofocus: true,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                          fontSize: 24, fontWeight: FontWeight.w800),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        _ThousandsFormatter(_thousands),
+                      ],
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.only(left: 12, right: 6),
+                          child: Center(
+                            widthFactor: 1,
+                            child: Text(
+                              currency,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        prefixIconConstraints:
+                            const BoxConstraints(minWidth: 0, minHeight: 0),
+                        hintText: '0',
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        for (final amount in const [1000, 5000, 10000])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              labelPadding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              label: Text(
+                                '+${_thousands.format(amount)}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              onPressed: () => _add(amount),
+                            ),
+                          ),
+                        const Spacer(),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: UiText.t(context, 'Hapus'),
+                          onPressed: () {
+                            _controller.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.backspace_outlined, size: 18),
+                        ),
+                      ],
+                    ),
+                    if (widget.allowLock)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          title: Text(
+                            UiText.t(context, 'Kunci harga'),
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          subtitle: Text(
+                            UiText.t(context,
+                                'Pemesan tidak bisa menawar lagi setelah ini'),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          value: _lock,
+                          onChanged: (value) => setState(() => _lock = value),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(UiText.t(context, 'Batal')),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _value <= 0
+                            ? null
+                            : () => Navigator.of(context)
+                                .pop((price: _value, lock: _lock)),
+                        child: Text(UiText.t(context, 'Kirim')),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

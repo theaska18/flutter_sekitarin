@@ -972,10 +972,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         initial: (order['driver_price'] ?? order['requester_price']) as int?,
         reference: order['requester_price'] as int?,
         currency: '${order['currency'] ?? 'IDR'}',
+        allowLock: true,
       );
       if (result == null || result.price == null || result.price! <= 0) return;
       path = 'chat-orders/$id/offer';
-      body = {'price': result.price, 'lock_price': false};
+      body = {'price': result.price, 'lock_price': result.lock};
     } else {
       final ok = await showDialog<bool>(
         context: context,
