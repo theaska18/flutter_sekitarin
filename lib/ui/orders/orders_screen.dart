@@ -7,9 +7,11 @@ import '../common.dart';
 import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key, this.initialRole = 'customer'});
+  const OrdersScreen(
+      {super.key, this.initialRole = 'customer', this.embedded = false});
 
   final String initialRole;
+  final bool embedded;
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -67,10 +69,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
     final providerAccount = auth.activeAccount;
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Pesanan'))),
-      body: Column(
-        children: [
+    final content = Column(
+      children: [
+        if (!widget.embedded)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: SegmentedButton<String>(
@@ -93,114 +94,117 @@ class _OrdersScreenState extends State<OrdersScreen> {
               },
             ),
           ),
-          if (_role == 'provider')
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                children: [
-                  const Icon(Icons.store, size: 16),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      providerAccount == null
-                          ? UiText.t(context, 'Pilih akun terlebih dahulu.')
-                          : UiText.t(
-                              context,
-                              'Akun aktif: {0}',
-                              ['${providerAccount['display_name']}'],
-                            ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+        if (_role == 'provider')
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: [
+                const Icon(Icons.store, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    providerAccount == null
+                        ? UiText.t(context, 'Pilih akun terlebih dahulu.')
+                        : UiText.t(
+                            context,
+                            'Akun aktif: {0}',
+                            ['${providerAccount['display_name']}'],
+                          ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: _error != null
-                        ? ListView(
-                            children: [
-                              const SizedBox(height: 120),
-                              Center(child: Text(_error!)),
-                            ],
-                          )
-                        : _orders.isEmpty
-                            ? ListView(
-                                children: [
-                                  const SizedBox(height: 140),
-                                  const Icon(Icons.receipt_long_outlined,
-                                      size: 48),
-                                  const SizedBox(height: 12),
-                                  Center(
-                                      child: Text(UiText.t(
-                                          context, 'Belum ada pesanan'))),
-                                ],
-                              )
-                            : ListView.separated(
-                                padding: const EdgeInsets.all(12),
-                                itemCount: _orders.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 8),
-                                itemBuilder: (context, index) {
-                                  final order = _orders[index];
-                                  final counterpart = _role == 'customer'
-                                      ? order['provider']
-                                      : order['customer'];
-                                  final name = counterpart is Map
-                                      ? '${counterpart['display_name'] ?? ''}'
-                                      : '';
-                                  final status = '${order['status'] ?? ''}';
-                                  return Card(
-                                    child: ListTile(
-                                      onTap: () => _open(order),
-                                      leading: CircleAvatar(
-                                        backgroundColor:
-                                            orderStatusColor(status)
-                                                .withValues(alpha: 0.15),
-                                        child: Icon(
-                                          order['type'] == 'ride'
-                                              ? Icons.two_wheeler
-                                              : order['type'] == 'food'
-                                                  ? Icons.fastfood
-                                                  : Icons.handyman,
-                                          color: orderStatusColor(status),
-                                        ),
-                                      ),
-                                      title: Text('${order['code'] ?? ''}',
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w700)),
-                                      subtitle: Text(
-                                          '$name • ${orderTypeLabel(order['type'] as String?)}'),
-                                      trailing: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          Text(rupiah(
-                                              (order['total'] as num?) ?? 0)),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            orderStatusLabel(status),
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: orderStatusColor(status),
-                                            ),
-                                          ),
-                                        ],
+          ),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: _error != null
+                      ? ListView(
+                          children: [
+                            const SizedBox(height: 120),
+                            Center(child: Text(_error!)),
+                          ],
+                        )
+                      : _orders.isEmpty
+                          ? ListView(
+                              children: [
+                                const SizedBox(height: 140),
+                                const Icon(Icons.receipt_long_outlined,
+                                    size: 48),
+                                const SizedBox(height: 12),
+                                Center(
+                                    child: Text(UiText.t(
+                                        context, 'Belum ada pesanan'))),
+                              ],
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.all(12),
+                              itemCount: _orders.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, index) {
+                                final order = _orders[index];
+                                final counterpart = _role == 'customer'
+                                    ? order['provider']
+                                    : order['customer'];
+                                final name = counterpart is Map
+                                    ? '${counterpart['display_name'] ?? ''}'
+                                    : '';
+                                final status = '${order['status'] ?? ''}';
+                                return Card(
+                                  child: ListTile(
+                                    onTap: () => _open(order),
+                                    leading: CircleAvatar(
+                                      backgroundColor: orderStatusColor(status)
+                                          .withValues(alpha: 0.15),
+                                      child: Icon(
+                                        order['type'] == 'ride'
+                                            ? Icons.two_wheeler
+                                            : order['type'] == 'food'
+                                                ? Icons.fastfood
+                                                : Icons.handyman,
+                                        color: orderStatusColor(status),
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
-                  ),
-          ),
-        ],
-      ),
+                                    title: Text('${order['code'] ?? ''}',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700)),
+                                    subtitle: Text(
+                                        '$name • ${orderTypeLabel(order['type'] as String?)}'),
+                                    trailing: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Text(rupiah(
+                                            (order['total'] as num?) ?? 0)),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          orderStatusLabel(status),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: orderStatusColor(status),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                ),
+        ),
+      ],
+    );
+    if (widget.embedded) return content;
+    return Scaffold(
+      appBar: AppBar(title: Text(UiText.t(context, 'Pesanan'))),
+      body: content,
     );
   }
 }

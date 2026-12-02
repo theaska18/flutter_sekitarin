@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.186+202 | Business accounts get a **centre nav tab (Bisnis)** with **Pesanan masuk** and **Rating**: average score, review list and an owner **reply** dialog; the reviews API route (previously missing → 404) and a `reviews/{id}/reply` endpoint were added, with `reply_body`/`replied_at` on `sek_review`. |
 | 2026-12-02 | 0.12.185+201 | **Report account** from the chat menu and the read-only profile (reason dialog → `POST /reports`); the CMS gets an **Account reports** menu with per-account report counts, report details, block (suspends the owner and revokes sessions) and reactivate. |
 | 2026-12-02 | 0.12.184+200 | Inline date chips are back in the message list; the floating sticky chip only appears after a day chip scrolls above the viewport, so there is never a duplicate. |
 | 2026-12-02 | 0.12.183+199 | Sticky date reworked to a **single floating chip** at the top of the chat (day markers are zero-height, the label updates on scroll), so pinned day headers can no longer stack; inline date chips were removed. |

@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
+import '../common.dart';
+import '../orders/orders_screen.dart';
+
+/// Business dashboard shown as the centre tab for business accounts:
+/// incoming orders and ratings (with owner replies).
+class BusinessScreen extends StatefulWidget {
+  const BusinessScreen({super.key, this.active = true});
+
+  final bool active;
+
+  @override
+  State<BusinessScreen> createState() => _BusinessScreenState();
+}
+
+class _BusinessScreenState extends State<BusinessScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final accountId = context.watch<AuthStore>().activeAccount?['account_id'];
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+          child: SegmentedButton<int>(
+            segments: [
+              ButtonSegment(
+                value: 0,
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: Text(UiText.t(context, 'Pesanan masuk')),
+              ),
+              ButtonSegment(
+                value: 1,
+                icon: const Icon(Icons.star_outline),
+                label: Text(UiText.t(context, 'Rating')),
+              ),
+            ],
+            selected: {_tab},
+            onSelectionChanged: (value) => setState(() => _tab = value.first),
+          ),
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              const OrdersScreen(initialRole: 'provider', embedded: true),
+              if (accountId is int)
+                _BusinessReviews(accountId: accountId)
+              else
+                const SizedBox.shrink(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BusinessReviews extends StatefulWidget {
+  const _BusinessReviews({required this.accountId});
+
+  final int accountId;
+
+  @override
+  State<_BusinessReviews> createState() => _BusinessReviewsState();
+}
+
+class _BusinessReviewsState extends State<_BusinessReviews> {
+  List<Map<String, dynamic>> _reviews = [];
+  Map<String, dynamic> _summary = {};
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'accounts/${widget.accountId}/reviews',
+          );
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _summary = data is Map && data['summary'] is Map
+            ? Map<String, dynamic>.from(data['summary'] as Map)
+            : {};
+        _reviews = data is Map && data['data'] is List
+            ? (data['data'] as List)
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
+            : [];
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _reply(Map<String, dynamic> review) async {
+    final controller = TextEditingController(
+      text: '${review['reply_body'] ?? ''}',
+    );
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Balas ulasan')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 5,
+          maxLength: 500,
+          decoration: InputDecoration(
+            hintText: UiText.t(dialogContext, 'Tulis balasan…'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: Text(UiText.t(dialogContext, 'Kirim')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post(
+        'reviews/${review['review_id']}/reply',
+        {'body': text.trim()},
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return ListView(
+        children: [
+          const SizedBox(height: 100),
+          Center(child: Text(_error!)),
+        ],
+      );
+    }
+    final average = (_summary['average'] as num? ?? 0).toDouble();
+    final count = _summary['count'] as int? ?? 0;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+        children: [
+          Row(
+            children: [
+              Text(
+                average.toStringAsFixed(1),
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.star, color: Color(0xFFF59E0B), size: 22),
+              const SizedBox(width: 8),
+              Text(UiText.t(context, '{0} ulasan', ['$count'])),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_reviews.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: Center(
+                child: Text(UiText.t(context, 'Belum ada ulasan')),
+              ),
+            ),
+          for (final review in _reviews)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${review['display_name'] ?? ''}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        for (var i = 1; i <= 5; i++)
+                          Icon(
+                            i <= (review['rating'] as int? ?? 0)
+                                ? Icons.star
+                                : Icons.star_border,
+                            size: 15,
+                            color: const Color(0xFFF59E0B),
+                          ),
+                      ],
+                    ),
+                    if ('${review['body'] ?? ''}'.trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('${review['body']}'),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        timeAgo(review['created_at']),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    const Divider(height: 18),
+                    if ('${review['reply_body'] ?? ''}'.trim().isNotEmpty)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.storefront, size: 14),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${review['reply_body']}',
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => _reply(review),
+                          icon: const Icon(Icons.reply, size: 16),
+                          label: Text(UiText.t(context, 'Balas')),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../state/auth_store.dart';
 import '../../services/push_service.dart';
 import '../../services/update_service.dart';
+import '../business/business_screen.dart';
 import '../calls/call_log_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../chat/chat_room_screen.dart';
@@ -41,7 +42,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _pipDirectionPushed = false;
   bool _searchFocus = false;
 
+  bool get _businessActive {
+    final type = context.read<AuthStore>().activeAccount?['type_code'];
+    return type != null && '$type' != 'personal';
+  }
+
+  int get _callIndex => _businessActive ? 4 : 3;
+
   String _titleFor(AppLocalizations l10n) {
+    if (_businessActive && _index == 2) return UiText.t(context, 'Bisnis');
     switch (_index) {
       case 0:
         return l10n.navChat;
@@ -114,7 +123,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (!mounted) return;
     final auth = context.read<AuthStore>();
     await auth.refresh();
-    if (!mounted || _index == 3) return;
+    if (!mounted || _index == _callIndex) return;
     try {
       final data = await auth.api.get('calls', query: {'limit': '50'});
       final rows = data is Map && data['data'] is List
@@ -210,7 +219,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (_index == 0 && value != 0) {
       context.read<AuthStore>().markChatNotificationsRead(force: true);
     }
-    if (value == 3) {
+    if (value == _callIndex) {
       _callsSeenAt = DateTime.now();
       SharedPreferences.getInstance().then(
         (prefs) => prefs.setString(
@@ -239,6 +248,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         selectedIcon: const Icon(Icons.public),
         label: Text(l10n.navMap),
       ),
+      if (_businessActive)
+        NavigationRailDestination(
+          icon: const Icon(Icons.storefront_outlined),
+          selectedIcon: const Icon(Icons.storefront),
+          label: Text(UiText.t(context, 'Bisnis')),
+        ),
       NavigationRailDestination(
         icon: const Icon(Icons.photo_library_outlined),
         selectedIcon: const Icon(Icons.photo_library),
@@ -247,11 +262,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       NavigationRailDestination(
         icon: _badgedIcon(
           Icons.phone_in_talk_outlined,
-          _index == 3 ? 0 : _missedCalls,
+          _index == _callIndex ? 0 : _missedCalls,
         ),
         selectedIcon: _badgedIcon(
           Icons.phone_in_talk,
-          _index == 3 ? 0 : _missedCalls,
+          _index == _callIndex ? 0 : _missedCalls,
         ),
         label: Text(l10n.navCallLog),
       ),
@@ -400,7 +415,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ],
               ),
               actions: [
-                if (_index == 3)
+                if (_index == _callIndex)
                   IconButton(
                     tooltip: UiText.t(context, 'Hapus semua'),
                     icon: const Icon(Icons.delete_sweep_outlined),
@@ -511,8 +526,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     ? _twoPaneChat(auth, listWidth)
                     : ChatListScreen(active: _index == 0),
                 MapScreen(active: _index == 1),
+                if (_businessActive) BusinessScreen(active: _index == 2),
                 const FeedScreen(),
-                CallLogScreen(active: _index == 3),
+                CallLogScreen(active: _index == _callIndex),
               ],
             );
             // Tablets and wide screens get a left navigation rail so the
@@ -576,11 +592,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     NavigationDestination(
                       icon: _badgedIcon(
                         Icons.phone_in_talk_outlined,
-                        _index == 3 ? 0 : _missedCalls,
+                        _index == _callIndex ? 0 : _missedCalls,
                       ),
                       selectedIcon: _badgedIcon(
                         Icons.phone_in_talk,
-                        _index == 3 ? 0 : _missedCalls,
+                        _index == _callIndex ? 0 : _missedCalls,
                       ),
                       label: l10n.navCallLog,
                     ),
