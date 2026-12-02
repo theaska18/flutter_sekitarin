@@ -43,6 +43,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   DateTime _callsSeenAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _pipDirectionPushed = false;
   bool _searchFocus = false;
+  List<Map<String, dynamic>> _requesterOrders = [];
+  Timer? _orderPoll;
 
   bool get _businessActive {
     final type = context.read<AuthStore>().activeAccount?['type_code'];
@@ -153,6 +155,79 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _loadRequesterOrders() async {
+    if (!mounted) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'me/chat-orders',
+        query: {'role': 'requester', 'limit': '20'},
+      );
+      final activeAccountId = context.read<AuthStore>().activeAccountId;
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .where((order) =>
+                  order['requester_account_id'] == activeAccountId &&
+                  !['selesai', 'dibatalkan'].contains('${order['status']}'))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (mounted) setState(() => _requesterOrders = rows);
+    } catch (_) {}
+  }
+
+  Future<void> _openOrderChat(Map<String, dynamic> order) async {
+    final conversationId = order['conversation_id'];
+    if (conversationId is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'conversations/$conversationId',
+          );
+      final conversation = data is Map && data['conversation'] is Map
+          ? Map<String, dynamic>.from(data['conversation'] as Map)
+          : null;
+      if (!mounted || conversation == null) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatRoomScreen(conversation: conversation),
+        ),
+      );
+      if (mounted) _loadRequesterOrders();
+    } catch (_) {}
+  }
+
+  void _showRequesterOrders() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final order in _requesterOrders)
+              ListTile(
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: Text('${order['driver_name'] ?? ''}'),
+                subtitle: Text(
+                  '${order['status']} · ${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                ),
+                trailing:
+                    (order['driver_price'] ?? order['requester_price']) != null
+                        ? Text(
+                            '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
+                          )
+                        : null,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openOrderChat(order);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _checkPendingOrderCalls() async {
     try {
       final calls = await FlutterCallkitIncoming.activeCalls();
@@ -221,6 +296,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     searchFocusMode.removeListener(_onSearchFocus);
     orderOpenRequest.removeListener(_onOrderOpen);
+    _orderPoll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);
     _badgePoll?.cancel();
@@ -446,6 +522,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ],
               ),
               actions: [
+                if (_requesterOrders.isNotEmpty)
+                  IconButton(
+                    tooltip: UiText.t(context, 'Order aktif'),
+                    onPressed: _showRequesterOrders,
+                    icon: Badge(
+                      label: Text('${_requesterOrders.length}'),
+                      child: const Icon(Icons.list_alt_outlined),
+                    ),
+                  ),
                 if (_index == _callIndex)
                   IconButton(
                     tooltip: UiText.t(context, 'Hapus semua'),
