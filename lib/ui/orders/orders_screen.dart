@@ -7,11 +7,16 @@ import '../common.dart';
 import 'order_detail_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen(
-      {super.key, this.initialRole = 'customer', this.embedded = false});
+  const OrdersScreen({
+    super.key,
+    this.initialRole = 'customer',
+    this.embedded = false,
+    this.allAccounts = false,
+  });
 
   final String initialRole;
   final bool embedded;
+  final bool allAccounts;
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -34,7 +39,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
     try {
       final data = await context.read<AuthStore>().api.get(
         'orders',
-        query: {'role': _role, 'limit': '30'},
+        query: {
+          'role': _role,
+          'limit': '30',
+          if (widget.allAccounts && _role == 'provider') 'all_accounts': '1',
+        },
       );
       if (!mounted) return;
       setState(() {
@@ -130,6 +139,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                   final name = counterpart is Map
                                       ? '${counterpart['display_name'] ?? ''}'
                                       : '';
+                                  final provider = order['provider'] is Map
+                                      ? '${(order['provider'] as Map)['display_name'] ?? ''}'
+                                      : '';
                                   final status = '${order['status'] ?? ''}';
                                   return Card(
                                     child: ListTile(
@@ -150,8 +162,26 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       title: Text('${order['code'] ?? ''}',
                                           style: const TextStyle(
                                               fontWeight: FontWeight.w700)),
-                                      subtitle: Text(
-                                          '$name • ${orderTypeLabel(order['type'] as String?)}'),
+                                      subtitle: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                              '$name • ${orderTypeLabel(order['type'] as String?)}'),
+                                          if (widget.allAccounts &&
+                                              provider.isNotEmpty)
+                                            Text(
+                                              '${UiText.t(context, 'Bisnis')}: $provider',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                                       trailing: Column(
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
