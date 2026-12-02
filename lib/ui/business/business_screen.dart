@@ -600,8 +600,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     ColorScheme scheme,
   ) {
     final rating = order['rating'] as int?;
+    final status = '${order['status']}';
+    final price = order['driver_price'] ?? order['requester_price'];
+    final cancelled = status == 'dibatalkan';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 2, 8, 4),
+      padding: const EdgeInsets.fromLTRB(12, 4, 8, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -652,60 +655,57 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if ((order['driver_price'] ?? order['requester_price']) !=
-                      null)
-                    Text(
-                      '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
-                      ),
-                    ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: UiText.t(context, 'Lihat peta'),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints:
-                            const BoxConstraints(minWidth: 32, minHeight: 32),
-                        onPressed: () => _run(order, 'map'),
-                        icon: const Icon(Icons.route_outlined, size: 19),
-                      ),
-                      IconButton(
-                        tooltip: UiText.t(context, 'Chat'),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints:
-                            const BoxConstraints(minWidth: 32, minHeight: 32),
-                        onPressed: () => _openChat(order),
-                        icon: const Icon(Icons.chat_bubble_outline, size: 19),
-                      ),
-                    ],
-                  ),
-                ],
+              IconButton(
+                tooltip: UiText.t(context, 'Lihat peta'),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                onPressed: () => _run(order, 'map'),
+                icon: const Icon(Icons.route_outlined, size: 19),
+              ),
+              IconButton(
+                tooltip: UiText.t(context, 'Chat'),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                onPressed: () => _openChat(order),
+                icon: const Icon(Icons.chat_bubble_outline, size: 19),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: scheme.primary,
-            ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+              if (price != null)
+                Text(
+                  '${order['currency']} $price',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: cancelled ? scheme.onSurfaceVariant : scheme.primary,
+                    decoration: cancelled ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+            ],
           ),
           Text(
-            '${_statusLabel('${order['status']}')} · '
+            '${_statusLabel(status)} · '
             '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          if ('${order['status']}' == 'selesai')
+          if (status == 'selesai')
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: rating == null || rating <= 0
