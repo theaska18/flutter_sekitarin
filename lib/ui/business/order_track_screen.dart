@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
 /// Live order tracking: driver position, pickup point and destination with the
@@ -245,9 +246,23 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                     const Icon(Icons.local_taxi, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        widget.driverName,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.driverName,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if ('${widget.order['created_at'] ?? ''}'.isNotEmpty)
+                            Text(
+                              '${UiText.t(context, 'Waktu order')}: '
+                              '${formatWhen(widget.order['created_at'])}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(fontSize: 11),
+                            ),
+                        ],
                       ),
                     ),
                     if (_driver != null)

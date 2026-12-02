@@ -3710,4 +3710,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'min',
     'fil': 'min'
   },
+  'Waktu order': {
+    'id': 'Waktu order',
+    'en': 'Order time',
+    'ms': 'Masa pesanan',
+    'th': 'Order time',
+    'es': 'Order time',
+    'zh': 'Order time',
+    'ar': 'Order time',
+    'ja': 'Order time',
+    'ko': 'Order time',
+    'hi': 'Order time',
+    'vi': 'Order time',
+    'de': 'Order time',
+    'fr': 'Order time',
+    'pt': 'Order time',
+    'nl': 'Order time',
+    'fil': 'Order time'
+  },
 };
