@@ -148,45 +148,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
         .map((a) => a['account_id'])
         .whereType<int>()
         .toList();
-    return Column(
+    final scheme = Theme.of(context).colorScheme;
+    return Stack(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<int>(
-              segments: [
-                ButtonSegment(
-                  value: 0,
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: Text(UiText.t(context, 'Pesanan')),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  icon: const Icon(Icons.bar_chart_outlined),
-                  label: Text(UiText.t(context, 'Laporan')),
-                ),
-                ButtonSegment(
-                  value: 2,
-                  icon: const Icon(Icons.star_outline),
-                  label: Text(UiText.t(context, 'Rating')),
-                ),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (value) {
-                setState(() => _tab = value.first);
-                if (_tab == 2) chatOrdersRefreshTick.value++;
-              },
-            ),
-          ),
-        ),
-        Expanded(
+        Positioned.fill(
           child: IndexedStack(
             index: _tab,
             children: [
               Column(
                 children: [
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 72),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                     child: SegmentedButton<int>(
@@ -230,6 +201,50 @@ class _BusinessScreenState extends State<BusinessScreen> {
               else
                 const SizedBox.shrink(),
             ],
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(26),
+              color: scheme.surface.withValues(alpha: 0.94),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: 0,
+                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                        label: Text(UiText.t(context, 'Pesanan')),
+                      ),
+                      ButtonSegment(
+                        value: 1,
+                        icon: const Icon(Icons.bar_chart_outlined, size: 18),
+                        label: Text(UiText.t(context, 'Laporan')),
+                      ),
+                      ButtonSegment(
+                        value: 2,
+                        icon: const Icon(Icons.star_outline, size: 18),
+                        label: Text(UiText.t(context, 'Rating')),
+                      ),
+                    ],
+                    selected: {_tab},
+                    onSelectionChanged: (value) {
+                      setState(() => _tab = value.first);
+                      if (_tab == 2) chatOrdersRefreshTick.value++;
+                    },
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -507,7 +522,7 @@ class _BusinessReport extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 130),
+        padding: const EdgeInsets.fromLTRB(10, 76, 10, 130),
         children: [
           Row(
             children: [
@@ -1293,7 +1308,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
+        padding: const EdgeInsets.only(top: 76, bottom: 120),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
