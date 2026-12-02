@@ -250,6 +250,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   int _pollTicks = 0;
+  final GlobalKey _scrollViewKey = GlobalKey();
+  final Map<String, GlobalKey> _dateKeys = <String, GlobalKey>{};
+  String? _stickyDayLabel;
 
   void _startPoll() {
     if (_paused) return;
@@ -1018,6 +1021,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   void _onScroll() {
+    _updateStickyDay();
     if (_scroll.hasClients) _autoStickBottom = _nearBottom;
     if (!_initialScrollDone) return;
     if (!_hasMore || _loadingOlder) return;
@@ -1028,6 +1032,24 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   /// Loads the previous page of messages when the user scrolls to the top,
   /// keeping the current position steady.
+  void _updateStickyDay() {
+    final scrollBox =
+        _scrollViewKey.currentContext?.findRenderObject() as RenderBox?;
+    if (scrollBox == null) return;
+    final top = scrollBox.localToGlobal(Offset.zero).dy;
+    String? label;
+    for (final entry in _dateKeys.entries) {
+      final box = entry.value.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null) continue;
+      if (box.localToGlobal(Offset.zero).dy <= top + 30) {
+        label = entry.key;
+      }
+    }
+    if (label != null && label != _stickyDayLabel && mounted) {
+      setState(() => _stickyDayLabel = label);
+    }
+  }
+
   Future<void> _loadOlder() async {
     if (_loadingOlder || _messages.isEmpty) return;
     final firstId = _messages.first['message_id'] as int?;
@@ -1322,19 +1344,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           : DateTime(created.year, created.month, created.day);
       groups.putIfAbsent(day, () => <Map<String, dynamic>>[]).add(message);
     }
-    final scheme = Theme.of(context).colorScheme;
     final slivers = <Widget>[];
+    _dateKeys.clear();
     groups.forEach((day, messages) {
+      final label = chatDateLabel(day.toIso8601String());
+      _dateKeys[label] = GlobalKey();
       slivers.add(
-        SliverPersistentHeader(
-          // Sticky date chip under the chat header: stays visible while
-          // scrolling through that day and is replaced by the next day.
-          pinned: true,
-          delegate: _ChatDayHeaderDelegate(
-            label: chatDateLabel(day.toIso8601String()),
-            foreground: scheme.onSurfaceVariant,
-            chip: scheme.surfaceContainerHighest,
-          ),
+        SliverToBoxAdapter(
+          child: SizedBox(height: 4, key: _dateKeys[label]),
         ),
       );
       slivers.add(
@@ -1377,6 +1394,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_stickyDayLabel == null && _dateKeys.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _updateStickyDay());
+    }
     final auth = context.watch<AuthStore>();
     final isGroup = widget.conversation['type'] == 'group';
     final peer = widget.conversation['peer'];
@@ -1585,29 +1605,67 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             }
                             return false;
                           },
-                          child: CustomScrollView(
-                            controller: _scroll,
-                            slivers: [
-                              if (_loadingOlder)
-                                const SliverToBoxAdapter(
-                                  child: Padding(
-                                    padding: EdgeInsets.all(10),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: CustomScrollView(
+                                  key: _scrollViewKey,
+                                  controller: _scroll,
+                                  slivers: [
+                                    if (_loadingOlder)
+                                      const SliverToBoxAdapter(
+                                        child: Padding(
+                                          padding: EdgeInsets.all(10),
+                                          child: Center(
+                                            child: SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ..._buildMessageSlivers(
+                                      context,
+                                      myId,
+                                      auth.api.accessToken,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (_stickyDayLabel != null)
+                                Positioned(
+                                  top: 4,
+                                  left: 0,
+                                  right: 0,
+                                  child: IgnorePointer(
                                     child: Center(
-                                      child: SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .surfaceContainerHighest,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          _stickyDayLabel!,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ..._buildMessageSlivers(
-                                context,
-                                myId,
-                                auth.api.accessToken,
-                              ),
                             ],
                           ),
                         ),
@@ -1934,57 +1992,6 @@ class _MessageBubble extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _ChatDayHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _ChatDayHeaderDelegate({
-    required this.label,
-    required this.foreground,
-    required this.chip,
-  });
-
-  final String label;
-  final Color foreground;
-  final Color chip;
-
-  @override
-  double get minExtent => 38;
-
-  @override
-  double get maxExtent => 38;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return Container(
-      alignment: Alignment.center,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: chip,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: foreground,
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _ChatDayHeaderDelegate oldDelegate) {
-    return oldDelegate.label != label ||
-        oldDelegate.foreground != foreground ||
-        oldDelegate.chip != chip;
   }
 }
 
