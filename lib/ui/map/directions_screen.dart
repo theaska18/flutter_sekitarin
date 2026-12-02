@@ -420,6 +420,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _navigating = true;
       _follow = true;
     });
+    DirectionService.instance.start(widget.target);
     DirectionService.instance.setNavigating(true);
     PipService.setAutoEnter(true, landscape: false);
     // Focus immediately: wait for the first position if the screen just

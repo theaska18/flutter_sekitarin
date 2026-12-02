@@ -469,7 +469,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             lat: (start['lat'] as num).toDouble(),
             lng: (start['lng'] as num).toDouble(),
           );
-          DirectionService.instance.start(target);
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => DirectionsScreen(target: target),

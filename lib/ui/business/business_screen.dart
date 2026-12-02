@@ -1225,7 +1225,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       lng: (start['lng'] as num).toDouble(),
     );
     final previous = DirectionService.instance.active;
-    if (previous != null) {
+    if (previous != null &&
+        DirectionService.instance.navigating &&
+        previous.name != target.name) {
       final replace = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -1250,8 +1252,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ),
       );
       if (replace != true) return;
+      DirectionService.instance.stop();
     }
-    DirectionService.instance.start(target);
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
