@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.170+186 | Bottom navigation restyled like Telegram iOS: a **floating rounded pill** with shadow, icon+label tabs and a soft primary pill highlight on the active tab (replaces the full-width Material bar). |
 | 2026-12-01 | 0.12.169+185 | Chat list/call log: dividers now start at the name (indent) and run to the right edge; call-log rows and headers are more compact; chat/call search fields are 20% shorter with a 22 px radius. Map: the favourites button moved to a FAB above **Pilih tujuan**, the account-count banner and business-list button are removed, the search/filter block moved to the top, and **Address** mode is the default. |
 | 2026-12-01 | 0.12.168+184 | iOS bottom navigation is **64 pt tall** instead of Material's 80 pt (safe area kept) with a hairline divider above it, so the bar matches iPhone proportions; Android keeps the default height. |
 | 2026-12-01 | 0.12.167+183 | Chat menu **Hapus pesan** is renamed **Hapus percakapan**; deleting a direct chat only hides it (history cleared) and a new message reactivates it with notifications plus a `conversation.revived` WS event so an open chat list reloads; groups keep permanent leave. The open room also polls every 20 s as a safety net while the WebSocket is connected. |
