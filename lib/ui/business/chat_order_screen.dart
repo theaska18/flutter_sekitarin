@@ -375,7 +375,11 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
               options: MapOptions(
                 initialCenter: _start ?? const LatLng(-6.9147, 107.6098),
                 initialZoom: 15,
-                onTap: (_, point) => _onMapTap(point),
+                onTap: (_, point) {
+                  // Reviewing the route: map taps must not change the points.
+                  if (_review) return;
+                  _onMapTap(point);
+                },
               ),
               children: [
                 const ThemeMapTileLayer(),
