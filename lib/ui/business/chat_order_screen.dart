@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,8 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
-/// Pick start/end points on a map and send a chat order to a driver account.
+/// Pick the pickup point and destination for a chat order. Points can be set by
+/// tapping the map, searching an address, or using the current location.
 class ChatOrderScreen extends StatefulWidget {
   const ChatOrderScreen({
     super.key,
@@ -33,10 +35,17 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   final MapController _map = MapController();
   final Distance _distance = const Distance();
   final _price = TextEditingController();
+  final _search = TextEditingController();
+  Timer? _debounce;
+  List<Map<String, dynamic>> _results = const [];
+  bool _searching = false;
   LatLng? _start;
   LatLng? _end;
+  String _startLabel = '';
+  String _endLabel = '';
   bool _pickStart = false;
   bool _routing = false;
+  bool _locating = false;
   bool _sending = false;
   double _meters = 0;
   double _seconds = 0;
@@ -50,20 +59,27 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _price.dispose();
+    _search.dispose();
     super.dispose();
   }
 
   Future<void> _locate() async {
+    setState(() => _locating = true);
     final position = await LocationService.current();
     if (!mounted) return;
     setState(() {
+      _locating = false;
       _start = position ?? const LatLng(-6.9147, 107.6098);
+      _startLabel = UiText.t(context, 'Lokasi saya');
+      _pickStart = false;
     });
     try {
       _map.move(_start!, 16);
     } catch (_) {}
     await _route();
+    _reverseLabel(_start!, isStart: true);
   }
 
   Future<void> _route() async {
@@ -103,6 +119,139 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     });
   }
 
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    final query = value.trim();
+    if (query.length < 3) {
+      if (_results.isNotEmpty) setState(() => _results = const []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      setState(() => _searching = true);
+      try {
+        final origin = _pickStart ? (_end ?? _start) : _start;
+        final data = await context.read<AuthStore>().api.get(
+          'geocode/search',
+          query: {
+            'q': query,
+            'lat': '${origin?.latitude ?? ''}',
+            'lng': '${origin?.longitude ?? ''}',
+            if (_deviceCountry != null) 'country': _deviceCountry!,
+          },
+        );
+        if (!mounted) return;
+        setState(() {
+          _results = data is Map && data['data'] is List
+              ? (data['data'] as List)
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
+              : const [];
+        });
+      } catch (_) {
+        if (mounted) setState(() => _results = const []);
+      } finally {
+        if (mounted) setState(() => _searching = false);
+      }
+    });
+  }
+
+  String? get _deviceCountry {
+    for (final locale in WidgetsBinding.instance.platformDispatcher.locales) {
+      final code = locale.countryCode;
+      if (code != null && code.length == 2) return code.toUpperCase();
+    }
+    return null;
+  }
+
+  Future<void> _reverseLabel(LatLng point, {required bool isStart}) async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'geocode/reverse',
+        query: {
+          'lat': '${point.latitude}',
+          'lng': '${point.longitude}',
+        },
+      );
+      final first = data is Map && data['data'] is Map
+          ? Map<String, dynamic>.from(data['data'] as Map)
+          : null;
+      final street = '${first?['street'] ?? ''}'.trim();
+      final name = '${first?['name'] ?? ''}'.trim();
+      final address = '${first?['address'] ?? ''}'.trim();
+      final label = street.isNotEmpty
+          ? street
+          : (name.isNotEmpty
+              ? name
+              : (address.isNotEmpty ? address.split(',').first.trim() : ''));
+      if (!mounted || label.isEmpty) return;
+      setState(() {
+        if (isStart) {
+          _startLabel = label;
+        } else {
+          _endLabel = label;
+        }
+      });
+    } catch (_) {}
+  }
+
+  void _selectResult(Map<String, dynamic> item) {
+    final lat = (item['lat'] as num?)?.toDouble();
+    final lng = (item['lng'] as num?)?.toDouble();
+    if (lat == null || lng == null) return;
+    final point = LatLng(lat, lng);
+    final label = '${item['name'] ?? item['address'] ?? ''}'.trim();
+    final setStart = _pickStart || _start == null;
+    setState(() {
+      if (setStart) {
+        _start = point;
+        _startLabel = label;
+        _pickStart = false;
+      } else {
+        _end = point;
+        _endLabel = label;
+      }
+      _search.clear();
+      _results = const [];
+    });
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      _map.move(point, 16);
+    } catch (_) {}
+    _route();
+  }
+
+  void _onMapTap(LatLng point) {
+    final setStart = _pickStart || _start == null;
+    setState(() {
+      if (setStart) {
+        _start = point;
+        _startLabel = UiText.t(context, 'Titik peta');
+        _pickStart = false;
+      } else {
+        _end = point;
+        _endLabel = UiText.t(context, 'Titik peta');
+      }
+    });
+    _reverseLabel(point, isStart: setStart);
+    _route();
+  }
+
+  Future<void> _useMyLocation() async {
+    final position = await LocationService.current();
+    if (!mounted || position == null) return;
+    setState(() {
+      _start = position;
+      _startLabel = UiText.t(context, 'Lokasi saya');
+      _pickStart = false;
+    });
+    try {
+      _map.move(position, 16);
+    } catch (_) {}
+    await _route();
+    _reverseLabel(position, isStart: true);
+  }
+
   Future<void> _submit() async {
     final start = _start;
     final end = _end;
@@ -125,6 +274,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
           'end_lng': end.longitude,
           'distance_m': _meters.round(),
           'duration_s': _seconds.round(),
+          if (_startLabel.isNotEmpty) 'start_label': _startLabel,
+          if (_endLabel.isNotEmpty) 'end_label': _endLabel,
           if (priceText.isNotEmpty) 'requester_price': int.parse(priceText),
         },
       );
@@ -136,11 +287,35 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     }
   }
 
+  String get _distanceText {
+    if (_start == null || _end == null) {
+      return UiText.t(context, 'Pilih titik awal dan tujuan');
+    }
+    if (_routing) return UiText.t(context, 'Menghitung rute…');
+    return '${(_meters / 1000).toStringAsFixed(1)} km · '
+        '${(_seconds / 60).round()} ${UiText.t(context, 'mnt')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Order'))),
+      appBar: AppBar(
+        title: Text(UiText.t(context, 'Order')),
+        actions: [
+          IconButton(
+            tooltip: UiText.t(context, 'Lokasi saya'),
+            onPressed: _locating ? null : _useMyLocation,
+            icon: _locating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location),
+          ),
+        ],
+      ),
       body: Stack(
         children: [
           FlutterMap(
@@ -148,17 +323,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
             options: MapOptions(
               initialCenter: _start ?? const LatLng(-6.9147, 107.6098),
               initialZoom: 15,
-              onTap: (_, point) {
-                setState(() {
-                  if (_pickStart || _start == null) {
-                    _start = point;
-                    _pickStart = false;
-                  } else {
-                    _end = point;
-                  }
-                });
-                _route();
-              },
+              onTap: (_, point) => _onMapTap(point),
             ),
             children: [
               const ThemeMapTileLayer(),
@@ -186,34 +351,115 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
             ],
           ),
           Positioned(
-            left: 12,
-            right: 12,
-            top: 10,
+            left: 10,
+            right: 10,
+            top: 8,
             child: Material(
               elevation: 3,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
+              color: scheme.surface,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        _pickStart
-                            ? UiText.t(context, 'Ketuk peta untuk titik awal')
-                            : UiText.t(
-                                context, 'Ketuk peta untuk titik tujuan'),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                    Row(
+                      children: [
+                        _PointChip(
+                          label: UiText.t(context, 'Titik awal'),
+                          icon: Icons.trip_origin,
+                          color: const Color(0xFF2563EB),
+                          selected: _pickStart,
+                          onTap: () => setState(() => _pickStart = true),
+                        ),
+                        const SizedBox(width: 6),
+                        _PointChip(
+                          label: UiText.t(context, 'Tujuan'),
+                          icon: Icons.location_on,
+                          color: const Color(0xFFE11D48),
+                          selected: !_pickStart,
+                          onTap: () => setState(() => _pickStart = false),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _search,
+                      onChanged: _onSearchChanged,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: _pickStart
+                            ? UiText.t(context, 'Cari alamat titik awal…')
+                            : UiText.t(context, 'Cari alamat tujuan…'),
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        prefixIconConstraints:
+                            const BoxConstraints(minWidth: 36, minHeight: 36),
+                        suffixIcon: _searching
+                            ? const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              )
+                            : (_search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () {
+                                      _search.clear();
+                                      setState(() => _results = const []);
+                                    },
+                                    icon: const Icon(Icons.close, size: 16),
+                                  )),
+                        suffixIconConstraints:
+                            const BoxConstraints(minWidth: 36, minHeight: 36),
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => setState(() => _pickStart = !_pickStart),
-                      child: Text(
-                        _pickStart
-                            ? UiText.t(context, 'Tujuan')
-                            : UiText.t(context, 'Titik awal'),
+                    if (_results.isNotEmpty)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 210),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.only(top: 4),
+                          itemCount: _results.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final item = _results[index];
+                            return ListTile(
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(horizontal: 2),
+                              leading:
+                                  const Icon(Icons.place_outlined, size: 18),
+                              title: Text(
+                                '${item['name'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: Text(
+                                '${item['address'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              onTap: () => _selectResult(item),
+                            );
+                          },
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -228,54 +474,112 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
               borderRadius: BorderRadius.circular(18),
               color: scheme.surface,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      widget.driverName,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(Icons.route, size: 16, color: scheme.primary),
-                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '${UiText.t(context, 'Order ke')} '
+                            '${widget.driverName}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
                         Text(
-                          _start == null || _end == null
-                              ? UiText.t(context, 'Pilih titik awal dan tujuan')
-                              : _routing
-                                  ? UiText.t(context, 'Menghitung rute…')
-                                  : '${(_meters / 1000).toStringAsFixed(1)} km · '
-                                      '${(_seconds / 60).round()} mnt',
+                          _distanceText,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.primary,
+                          ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 6),
+                    _PointRow(
+                      icon: Icons.trip_origin,
+                      color: const Color(0xFF2563EB),
+                      label: _startLabel.isEmpty
+                          ? UiText.t(context, 'Belum dipilih')
+                          : _startLabel,
+                      selected: _pickStart,
+                      onTap: () => setState(() => _pickStart = true),
+                    ),
+                    const SizedBox(height: 2),
+                    _PointRow(
+                      icon: Icons.location_on,
+                      color: const Color(0xFFE11D48),
+                      label: _endLabel.isEmpty
+                          ? UiText.t(context, 'Belum dipilih')
+                          : _endLabel,
+                      selected: !_pickStart,
+                      onTap: () => setState(() => _pickStart = false),
                     ),
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           _error!,
-                          style: TextStyle(color: scheme.error, fontSize: 12),
+                          style: TextStyle(color: scheme.error, fontSize: 11),
                         ),
                       ),
                     const SizedBox(height: 8),
-                    TextField(
-                      controller: _price,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: UiText.t(context, 'Harga awal (opsional)'),
-                        isDense: true,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _price,
+                            keyboardType: TextInputType.number,
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w700),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText:
+                                  UiText.t(context, 'Harga awal (opsional)'),
+                              prefixIcon:
+                                  const Icon(Icons.payments_outlined, size: 18),
+                              prefixIconConstraints: const BoxConstraints(
+                                  minWidth: 36, minHeight: 36),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.icon(
+                          onPressed: _sending || _routing ? null : _submit,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                          ),
+                          icon: _sending
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.send, size: 18),
+                          label: Text(UiText.t(context, 'Pesan')),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _sending || _routing ? null : _submit,
-                        icon: const Icon(Icons.send),
-                        label: Text(UiText.t(context, 'Pesan driver')),
+                    const SizedBox(height: 4),
+                    Text(
+                      UiText.t(context,
+                          'Ketuk peta, cari alamat, atau pakai lokasi saya.'),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -284,6 +588,106 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PointChip extends StatelessWidget {
+  const _PointChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.14) : null,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? color : scheme.outlineVariant,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: selected ? color : scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PointRow extends StatelessWidget {
+  const _PointRow({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.08) : null,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+            Icon(Icons.edit_outlined, size: 14, color: scheme.onSurfaceVariant),
+          ],
+        ),
       ),
     );
   }
