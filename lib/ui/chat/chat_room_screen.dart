@@ -24,6 +24,9 @@ import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/report_account_dialog.dart';
+import '../../services/direction_service.dart';
+import '../business/chat_order_screen.dart';
+import '../map/directions_screen.dart';
 import '../widgets/group_avatar.dart';
 import 'group_info_screen.dart';
 import 'group_map_screen.dart';
@@ -99,6 +102,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (draft != null) _message.text = draft;
     CallService.instance.setGroupCallFromConversation(widget.conversation);
     _ws.subscribe(_conversationId);
+    _loadActiveOrder();
     _wsSubscription = _ws.events.listen((event) {
       if (!mounted || event['conversation_id'] != _conversationId) return;
       final payload = event['payload'];
@@ -113,6 +117,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 conversationId: _conversationId,
               );
         }
+      } else if (name == 'chat_order.updated') {
+        setState(() => _activeOrder = message);
       } else if (name == 'typing') {
         final userId = payload['user_id'] as int?;
         if (userId != null &&
@@ -251,6 +257,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   int _pollTicks = 0;
+  Map<String, dynamic>? _activeOrder;
   final GlobalKey _scrollViewKey = GlobalKey();
   final Map<String, GlobalKey> _dateKeys = <String, GlobalKey>{};
   String? _stickyDayLabel;
@@ -306,6 +313,214 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _message.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadActiveOrder() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'conversations/$_conversationId/chat-orders',
+          );
+      if (!mounted) return;
+      setState(() {
+        _activeOrder = data is Map && data['order'] is Map
+            ? Map<String, dynamic>.from(data['order'] as Map)
+            : null;
+      });
+    } catch (_) {}
+  }
+
+  bool get _peerDriver {
+    final peer = widget.conversation['peer'];
+    final type = peer is Map ? '${peer['type_code'] ?? ''}' : '';
+    return type.startsWith('driver_') || type == 'courier';
+  }
+
+  bool get _peerBusiness {
+    final peer = widget.conversation['peer'];
+    final type = peer is Map ? '${peer['type_code'] ?? ''}' : '';
+    return type.isNotEmpty && type != 'personal';
+  }
+
+  Future<void> _openBusinessMenu() async {
+    final peer = widget.conversation['peer'];
+    final accountId = _peerAccountId;
+    if (accountId == null) return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.storefront),
+              title: Text(UiText.t(sheetContext, 'Bisnis')),
+              subtitle: Text(
+                peer is Map ? '${peer['display_name'] ?? ''}' : '',
+              ),
+            ),
+            if (_peerDriver)
+              ListTile(
+                leading: const Icon(Icons.local_taxi_outlined),
+                title: Text(UiText.t(sheetContext, 'Order')),
+                onTap: () => Navigator.of(sheetContext).pop('order'),
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(UiText.t(sheetContext, 'Belum ada menu')),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == 'order' && mounted) {
+      final result = await Navigator.of(context).push<Map<String, dynamic>>(
+        MaterialPageRoute(
+          builder: (_) => ChatOrderScreen(
+            conversationId: _conversationId,
+            driverAccountId: accountId,
+            driverName: peer is Map ? '${peer['display_name'] ?? ''}' : '',
+          ),
+        ),
+      );
+      if (result != null && mounted) {
+        setState(() => _activeOrder = result);
+      }
+    }
+  }
+
+  Future<void> _orderAction(String action, Map<String, dynamic> order) async {
+    final id = order['order_id'];
+    if (id is! int) return;
+    String path = '';
+    Map<String, dynamic>? body;
+    switch (action) {
+      case 'accept':
+        path = 'chat-orders/$id/accept';
+      case 'cancel':
+      case 'finish':
+      case 'request-cancel':
+      case 'approve-cancel':
+      case 'reject-cancel':
+        final labels = {
+          'cancel': 'Batalkan order?',
+          'finish': 'Selesaikan order?',
+          'request-cancel': 'Minta driver membatalkan order?',
+          'approve-cancel': 'Setujui pembatalan order?',
+          'reject-cancel': 'Tolak pembatalan order?',
+        };
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title:
+                Text(UiText.t(dialogContext, labels[action] ?? 'Lanjutkan?')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(UiText.t(dialogContext, 'Batal')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(UiText.t(dialogContext, 'Ya')),
+              ),
+            ],
+          ),
+        );
+        if (ok != true) return;
+        path = 'chat-orders/$id/$action';
+      case 'offer':
+      case 'counter':
+        final price = await _askPrice(
+          action == 'offer' ? 'Tawar harga' : 'Tawar balik',
+          initial: action == 'offer'
+              ? order['driver_price'] as int?
+              : order['requester_price'] as int?,
+        );
+        if (price == null) return;
+        path = 'chat-orders/$id/$action';
+        body = {'price': price};
+        if (action == 'offer') {
+          final lock = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(
+                  UiText.t(dialogContext, 'Harga tidak bisa ditawar lagi?')),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(UiText.t(dialogContext, 'Tidak')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(UiText.t(dialogContext, 'Ya, kunci')),
+                ),
+              ],
+            ),
+          );
+          body['lock_price'] = lock == true;
+        }
+      case 'map':
+        final end = order['end'];
+        if (end is Map) {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DirectionsScreen(
+                target: DirectionTarget(
+                  accountId: null,
+                  name: UiText.t(context, 'Tujuan'),
+                  lat: (end['lat'] as num).toDouble(),
+                  lng: (end['lng'] as num).toDouble(),
+                ),
+              ),
+            ),
+          );
+        }
+        return;
+      default:
+        return;
+    }
+    try {
+      await context.read<AuthStore>().api.post(path, body);
+      await _loadActiveOrder();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<int?> _askPrice(String title, {int? initial}) async {
+    final controller =
+        TextEditingController(text: initial == null ? '' : '$initial');
+    final value = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, title)),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: UiText.t(dialogContext, 'Harga'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () {
+              final digits = controller.text.replaceAll(RegExp(r'[^0-9]'), '');
+              Navigator.of(dialogContext)
+                  .pop(digits.isEmpty ? null : int.parse(digits));
+            },
+            child: Text(UiText.t(dialogContext, 'Kirim')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return value;
   }
 
   Future<void> _load() async {
@@ -1423,6 +1638,115 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     return slivers;
   }
 
+  Widget _chatOrderCard(BuildContext context, {bool sheet = false}) {
+    final order = _activeOrder;
+    if (order == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final status = '${order['status'] ?? ''}';
+    final myId = _sendAccountId;
+    final driver = myId != null && myId == order['driver_account_id'];
+    final requester = myId != null && myId == order['requester_account_id'];
+    final driverPrice = order['driver_price'] as int?;
+    final requesterPrice = order['requester_price'] as int?;
+    final price = driverPrice ?? requesterPrice;
+    final currency = '${order['currency'] ?? 'IDR'}';
+    final locked = order['price_locked'] == true;
+    final statusLabels = {
+      'mengirim': 'Mengirim',
+      'terkirim': 'Terkirim',
+      'ditawar': 'Ditawar',
+      'disetujui': 'Disetujui',
+      'batal_diminta': 'Minta batal',
+      'dibatalkan': 'Dibatalkan',
+      'selesai': 'Selesai',
+    };
+    final buttons = <Widget>[];
+    void action(String name, String label, {bool danger = false}) {
+      buttons.add(TextButton(
+        onPressed: () => _orderAction(name, order),
+        child: Text(
+          UiText.t(context, label),
+          style: danger ? TextStyle(color: scheme.error) : null,
+        ),
+      ));
+    }
+
+    final open = !['dibatalkan', 'selesai', 'batal_diminta'].contains(status);
+    if (open && driver) {
+      if (status == 'terkirim' || status == 'ditawar') {
+        action('map', 'Lihat peta');
+        if (requesterPrice != null) action('accept', 'Setuju');
+        action('offer', 'Tawar');
+        action('cancel', 'Cancel', danger: true);
+      } else if (status == 'disetujui') {
+        action('map', 'Lihat peta');
+        action('finish', 'Selesai');
+        action('cancel', 'Cancel', danger: true);
+      }
+    } else if (open && requester) {
+      if (status == 'ditawar') {
+        action('accept', 'Setuju');
+        if (!locked) action('counter', 'Tawar balik');
+        action('cancel', 'Cancel', danger: true);
+      } else if (status == 'terkirim') {
+        if (requesterPrice == null) {
+          action('counter', 'Tawar');
+        }
+        action('cancel', 'Cancel', danger: true);
+      } else if (status == 'disetujui') {
+        action('map', 'Lihat peta');
+        action('request-cancel', 'Minta batal', danger: true);
+      }
+    }
+    if (status == 'batal_diminta' && driver) {
+      action('approve-cancel', 'Setujui batal');
+      action('reject-cancel', 'Tolak');
+    }
+
+    return Container(
+      margin: EdgeInsets.fromLTRB(10, sheet ? 0 : 6, 10, sheet ? 0 : 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.local_taxi, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  UiText.t(context, statusLabels[status] ?? 'Order'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Text(
+                '${(order['distance_m'] as num? ?? 0) / 1000} km',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          if (price != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '$currency ${price.toString()}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
+                ),
+              ),
+            ),
+          if (buttons.isNotEmpty) Wrap(spacing: 0, children: buttons),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_stickyDayLabel == null && _dateKeys.isNotEmpty) {
@@ -1543,6 +1867,24 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           ),
         ),
         actions: [
+          if (_activeOrder != null)
+            IconButton(
+              tooltip: UiText.t(context, 'Order aktif'),
+              icon: Badge(
+                smallSize: 8,
+                backgroundColor: Theme.of(context).colorScheme.error,
+                child: const Icon(Icons.receipt_long_outlined),
+              ),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                showDragHandle: true,
+                builder: (sheetContext) => SafeArea(
+                  child: SingleChildScrollView(
+                    child: _chatOrderCard(sheetContext, sheet: true),
+                  ),
+                ),
+              ),
+            ),
           IconButton(
             onPressed: () =>
                 isGroup ? _startGroupCall('voice') : _startDirectCall('voice'),
@@ -1708,6 +2050,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         ),
                       ),
           ),
+          if (_activeOrder != null) _chatOrderCard(context),
           SafeArea(
             top: false,
             child: Padding(
@@ -1715,6 +2058,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  if (_peerBusiness)
+                    IconButton(
+                      onPressed: _openBusinessMenu,
+                      icon: const Icon(Icons.storefront_outlined),
+                      tooltip: UiText.t(context, 'Bisnis'),
+                    ),
                   IconButton(
                     onPressed: _sending ? null : _pickAttachment,
                     icon: const Icon(Icons.attach_file),
