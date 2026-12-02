@@ -61,7 +61,7 @@ class WsClient {
         onError: (_) => _onClosed(),
         cancelOnError: true,
       );
-    } catch (_) {
+    } catch (error) {
       _onClosed();
     } finally {
       _connecting = false;

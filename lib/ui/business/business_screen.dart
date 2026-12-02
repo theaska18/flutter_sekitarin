@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -685,6 +686,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   bool _chatMore = false;
   bool _marketMore = false;
   bool _suppressReload = false;
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
   int _chatCursor = 0;
   int _marketCursor = 0;
   final ScrollController _scroll = ScrollController();
@@ -694,6 +696,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   void initState() {
     super.initState();
     chatOrdersRefreshTick.addListener(_load);
+    _wsSub = context.read<AuthStore>().ws.events.listen(_onRealtime);
     _scroll.addListener(() {
       if (!_scroll.hasClients) return;
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
@@ -705,10 +708,48 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
 
   @override
   void dispose() {
+    _wsSub?.cancel();
     _blink.dispose();
     _scroll.dispose();
     chatOrdersRefreshTick.removeListener(_load);
     super.dispose();
+  }
+
+  void _onRealtime(Map<String, dynamic> event) {
+    if (!mounted || '${event['event']}' != 'chat_order.updated') return;
+    final payload = event['payload'];
+    if (payload is! Map) return;
+    final order = Map<String, dynamic>.from(payload);
+    final driverId = order['driver_account_id'];
+    final myBusinessIds = context
+        .read<AuthStore>()
+        .accounts
+        .where((account) => '${account['type_code']}' != 'personal')
+        .map((account) => account['account_id'])
+        .toSet();
+    if (!myBusinessIds.contains(driverId)) return;
+    final updated = {...order, '_kind': 'chat'};
+    final index = _orders.indexWhere(
+      (row) =>
+          '${row['_kind']}' == 'chat' && row['order_id'] == updated['order_id'],
+    );
+    if (index < 0) {
+      // New order: reload so counterpart details are complete.
+      _load();
+      chatOrdersRefreshTick.value++;
+      return;
+    }
+    final merged = {..._orders[index], ...updated};
+    setState(() {
+      _orders[index] = merged;
+    });
+    if ('${merged['requester_name'] ?? ''}'.isEmpty) {
+      _load();
+      chatOrdersRefreshTick.value++;
+      return;
+    }
+    _suppressReload = true;
+    chatOrdersRefreshTick.value++;
   }
 
   Future<({List<Map<String, dynamic>> rows, bool more, int cursor})> _fetchChat(
