@@ -23,11 +23,12 @@ class BusinessScreen extends StatefulWidget {
 class _BusinessScreenState extends State<BusinessScreen> {
   int _tab = 0;
   int _subTab = 0;
-  Map<String, int> _summary = {
+  Map<String, dynamic> _summary = {
     'active': 0,
     'today': 0,
     'revenue': 0,
-    'rating': 0,
+    'rating': 0.0,
+    'ratingCount': 0,
   };
 
   @override
@@ -45,8 +46,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   Future<void> _loadSummary() async {
     if (!mounted) return;
+    final auth = context.read<AuthStore>();
     try {
-      final data = await context.read<AuthStore>().api.get(
+      final data = await auth.api.get(
         'me/chat-orders',
         query: {'role': 'driver', 'limit': '50'},
       );
@@ -57,27 +59,38 @@ class _BusinessScreenState extends State<BusinessScreen> {
       var active = 0;
       var todayCount = 0;
       var revenue = 0;
-      var ratingSum = 0;
-      var ratingCount = 0;
       for (final row in rows) {
         final status = '${row['status']}';
         if (!['selesai', 'dibatalkan'].contains(status)) active++;
         final at = DateTime.tryParse('${row['created_at']}')?.toLocal();
-        if (at != null &&
+        final isToday = at != null &&
             at.year == today.year &&
             at.month == today.month &&
-            at.day == today.day) {
-          todayCount++;
-        }
-        if (status == 'selesai') {
+            at.day == today.day;
+        if (isToday) todayCount++;
+        if (status == 'selesai' && isToday) {
           revenue +=
               (row['driver_price'] ?? row['requester_price'] ?? 0) as int;
-          final rating = row['rating'] as int?;
-          if (rating != null) {
-            ratingSum += rating;
-            ratingCount++;
-          }
         }
+      }
+
+      var ratingTotal = 0;
+      var ratingSum = 0.0;
+      for (final account in auth.accounts) {
+        final id = account['account_id'];
+        if (id is! int || '${account['type_code']}' == 'personal') continue;
+        try {
+          final reviews = await auth.api.get('accounts/$id/reviews');
+          if (reviews is Map && reviews['summary'] is Map) {
+            final summary = Map<String, dynamic>.from(
+              reviews['summary'] as Map,
+            );
+            final count = summary['count'] as int? ?? 0;
+            final average = (summary['average'] as num? ?? 0).toDouble();
+            ratingTotal += count;
+            ratingSum += average * count;
+          }
+        } catch (_) {}
       }
       if (!mounted) return;
       setState(() {
@@ -85,7 +98,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
           'active': active,
           'today': todayCount,
           'revenue': revenue,
-          'rating': ratingCount == 0 ? 0 : (ratingSum / ratingCount).round(),
+          'rating': ratingTotal == 0 ? 0.0 : ratingSum / ratingTotal,
+          'ratingCount': ratingTotal,
         };
       });
     } catch (_) {}
@@ -178,7 +192,17 @@ class _BusinessScreenState extends State<BusinessScreen> {
                           child: _SummaryCard(
                             icon: Icons.star_outline,
                             label: UiText.t(context, 'Rating'),
-                            value: '${_summary['rating']}',
+                            value: ((_summary['rating'] as num?) ?? 0)
+                                .toDouble()
+                                .toStringAsFixed(1),
+                            hint: _summary['ratingCount'] is int &&
+                                    (_summary['ratingCount'] as int) > 0
+                                ? UiText.t(
+                                    context,
+                                    '{0} orang',
+                                    ['${_summary['ratingCount']}'],
+                                  )
+                                : null,
                           ),
                         ),
                       ],
@@ -234,11 +258,13 @@ class _SummaryCard extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.hint,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -272,9 +298,31 @@ class _SummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              if (hint != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 3, bottom: 2),
+                  child: Text(
+                    hint!,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

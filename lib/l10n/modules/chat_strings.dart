@@ -3224,4 +3224,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'Gisteren',
     'fil': 'Kahapon'
   },
+  '{0} orang': {
+    'id': '{0} orang',
+    'en': '{0} people',
+    'ms': '{0} orang',
+    'th': '{0} คน',
+    'es': '{0} personas',
+    'zh': '{0} 人',
+    'ar': '{0} أشخاص',
+    'ja': '{0} 人',
+    'ko': '{0}명',
+    'hi': '{0} लोग',
+    'vi': '{0} người',
+    'de': '{0} Personen',
+    'fr': '{0} personnes',
+    'pt': '{0} pessoas',
+    'nl': '{0} personen',
+    'fil': '{0} tao'
+  },
 };
