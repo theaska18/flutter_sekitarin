@@ -508,7 +508,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         return;
     }
     try {
-      await context.read<AuthStore>().api.post(path, body);
+      final driverId = order['driver_account_id'];
+      final ownsDriver = context.read<AuthStore>().accounts.any(
+            (account) => account['account_id'] == driverId,
+          );
+      await context.read<AuthStore>().api.post(
+            path,
+            body,
+            ownsDriver && driverId is int ? '$driverId' : null,
+          );
       await _loadActiveOrder();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -520,9 +528,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (id is! int || '${order['trip_phase'] ?? ''}' == phase) return;
     try {
       await context.read<AuthStore>().api.post(
-        'chat-orders/$id/phase',
-        {'phase': phase},
-      );
+            'chat-orders/$id/phase',
+            {'phase': phase},
+            order['driver_account_id'] is int
+                ? '${order['driver_account_id']}'
+                : null,
+          );
       await _loadActiveOrder();
     } catch (_) {}
   }

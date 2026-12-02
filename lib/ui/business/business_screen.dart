@@ -33,6 +33,7 @@ class BusinessScreen extends StatefulWidget {
 
 class _BusinessScreenState extends State<BusinessScreen> {
   int _tab = 0;
+  int? _lastUserId;
   List<Map<String, dynamic>> _orders = [];
   Map<String, dynamic> _summary = {
     'active': 0,
@@ -133,6 +134,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
+    final userId = auth.user?['user_id'] as int?;
+    if (_lastUserId != null && _lastUserId != userId) {
+      // Another user signed in on this device: drop the previous user's orders.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        chatOrdersRefreshTick.value++;
+        _loadSummary();
+      });
+    }
+    _lastUserId = userId;
     final active = auth.activeAccount;
     final activeType = '${active?['type_code'] ?? ''}';
     int? accountId = activeType.isNotEmpty && activeType != 'personal'
@@ -1054,7 +1065,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       path = 'chat-orders/$id/$action';
     }
     try {
-      final response = await context.read<AuthStore>().api.post(path, body);
+      final response = await context.read<AuthStore>().api.post(
+            path,
+            body,
+            order['driver_account_id'] is int
+                ? '${order['driver_account_id']}'
+                : null,
+          );
       final updated = response['order'] is Map
           ? <String, dynamic>{
               ...Map<String, dynamic>.from(response['order'] as Map),
@@ -1289,9 +1306,12 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if ('${order['trip_phase'] ?? ''}' == phase) return;
     try {
       final response = await context.read<AuthStore>().api.post(
-        'chat-orders/$id/phase',
-        {'phase': phase},
-      );
+            'chat-orders/$id/phase',
+            {'phase': phase},
+            order['driver_account_id'] is int
+                ? '${order['driver_account_id']}'
+                : null,
+          );
       final updated = response['order'] is Map
           ? <String, dynamic>{
               ...Map<String, dynamic>.from(response['order'] as Map),
