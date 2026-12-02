@@ -1360,8 +1360,17 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final cancelled = status == 'dibatalkan';
     final waiting =
         status == 'ditawar' && '${order['last_offer_by']}' == 'driver';
+    final startRaw = '${(order['start'] as Map?)?['label'] ?? ''}'.trim();
+    final endRaw = '${(order['end'] as Map?)?['label'] ?? ''}'.trim();
+    final startLabel =
+        startRaw.isEmpty ? UiText.t(context, 'Titik awal') : startRaw;
+    final endLabel = endRaw.isEmpty ? UiText.t(context, 'Tujuan') : endRaw;
+    final distanceKm =
+        ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+    final minutes = ((order['duration_s'] as num? ?? 0) / 60).round();
+    final time = chatMessageTime(order['created_at']);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 8, 6),
+      padding: const EdgeInsets.fromLTRB(10, 3, 8, 5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1379,7 +1388,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   'is_active': order['requester_active'] == true,
                   'is_online': order['requester_online'] == true,
                 },
-                radius: 18,
+                radius: 17,
                 showStatusDot: true,
                 token: context.read<AuthStore>().api.accessToken,
               ),
@@ -1395,19 +1404,24 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                             '${order['requester_name'] ?? ''}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         if (order['requester_verified'] == true) ...[
                           const SizedBox(width: 3),
                           const Icon(Icons.verified,
-                              size: 14, color: Color(0xFF16A34A)),
+                              size: 13, color: Color(0xFF16A34A)),
                         ],
                       ],
                     ),
                     Text(
                       '@${order['requester_handle'] ?? ''}',
-                      style: const TextStyle(fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10.5),
                     ),
                   ],
                 ),
@@ -1416,36 +1430,76 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 tooltip: UiText.t(context, 'Lihat peta'),
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                 onPressed: () => _run(order, 'map'),
-                icon: const Icon(Icons.route_outlined, size: 19),
+                icon: const Icon(Icons.route_outlined, size: 18),
               ),
               IconButton(
                 tooltip: UiText.t(context, 'Chat'),
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                 onPressed: () => _openChat(order),
-                icon: const Icon(Icons.chat_bubble_outline, size: 19),
+                icon: const Icon(Icons.chat_bubble_outline, size: 18),
               ),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: scheme.primary,
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(
+              '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: scheme.primary,
+              ),
             ),
           ),
-          Text(
-            '${_statusLabel(status)} · '
-            '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km'
-            '${chatMessageTime(order['created_at']).isEmpty ? '' : ' · ${chatMessageTime(order['created_at'])}'}',
-            style: Theme.of(context).textTheme.bodySmall,
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(
+              children: [
+                const Icon(Icons.trip_origin,
+                    size: 10, color: Color(0xFF0F6B57)),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: Text(
+                    startLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 3),
+                  child: Icon(Icons.arrow_forward, size: 11),
+                ),
+                const Icon(Icons.location_on,
+                    size: 12, color: Color(0xFFE11D48)),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: Text(
+                    endLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              '${_statusLabel(status)} · $distanceKm km'
+              '${minutes > 0 ? ' · $minutes ${UiText.t(context, 'mnt')}' : ''}'
+              '${time.isEmpty ? '' : ' · $time'}',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 11,
+                  ),
+            ),
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -1487,7 +1541,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 10.5,
                                   fontStyle: FontStyle.italic,
                                   color: scheme.onSurfaceVariant,
                                 ),
