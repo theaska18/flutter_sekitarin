@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.182+198 | Chat date chips are **sticky again**: each day header is pinned under the chat app bar and replaced by the next day while scrolling, with a transparent body (only the chip is opaque). |
 | 2026-12-02 | 0.12.181+197 | The duplicated **Sekitar** badge on the right of feed cards is removed; the distance stays in the meta line under the name (“438 m dari kamu”). |
 | 2026-12-02 | 0.12.180+196 | Focusing a filter/search field now enters **search mode**: the app header and bottom navigation hide (body gets a top safe area) so only the field, chips and results are visible, and the field's leading icon turns into a **back arrow** that leaves search mode (chat, call log and map). |
 | 2026-12-02 | 0.12.179+195 | Filter-to-list gap increased to **14 px** (chat/call/feed) and the first chat row uses the normal 8 px top padding, so the message list no longer looks cramped against the filter buttons. |

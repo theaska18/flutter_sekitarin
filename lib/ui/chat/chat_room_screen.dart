@@ -1327,7 +1327,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     groups.forEach((day, messages) {
       slivers.add(
         SliverPersistentHeader(
-          pinned: false,
+          // Sticky date chip under the chat header: stays visible while
+          // scrolling through that day and is replaced by the next day.
+          pinned: true,
           delegate: _ChatDayHeaderDelegate(
             label: chatDateLabel(day.toIso8601String()),
             foreground: scheme.onSurfaceVariant,
