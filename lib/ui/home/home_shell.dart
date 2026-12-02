@@ -343,6 +343,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  /// Bisnis icon: pulses and shows the active order count while any order is
+  /// still unfinished.
+  Widget _businessIcon(IconData icon) {
+    final child =
+        _businessActiveOrders > 0 ? _PulsingIcon(icon: icon) : Icon(icon);
+    if (_businessActiveOrders <= 0) return child;
+    return Badge(
+      label: Text(
+        _businessActiveOrders > 99 ? '99+' : '$_businessActiveOrders',
+      ),
+      child: child,
+    );
+  }
+
   void _selectTab(int value) {
     if (searchFocusMode.value) {
       FocusManager.instance.primaryFocus?.unfocus();
@@ -382,12 +396,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       if (_businessActive)
         NavigationRailDestination(
-          icon: _businessActiveOrders > 0
-              ? const _PulsingIcon(icon: Icons.storefront_outlined)
-              : const Icon(Icons.storefront_outlined),
-          selectedIcon: _businessActiveOrders > 0
-              ? const _PulsingIcon(icon: Icons.storefront)
-              : const Icon(Icons.storefront),
+          icon: _businessIcon(Icons.storefront_outlined),
+          selectedIcon: _businessIcon(Icons.storefront),
           label: Text(UiText.t(context, 'Bisnis')),
         ),
       NavigationRailDestination(
@@ -731,13 +741,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     ),
                     if (_businessActive)
                       NavigationDestination(
-                        icon: _businessActiveOrders > 0
-                            ? const _PulsingIcon(
-                                icon: Icons.storefront_outlined)
-                            : const Icon(Icons.storefront_outlined),
-                        selectedIcon: _businessActiveOrders > 0
-                            ? const _PulsingIcon(icon: Icons.storefront)
-                            : const Icon(Icons.storefront),
+                        icon: _businessIcon(Icons.storefront_outlined),
+                        selectedIcon: _businessIcon(Icons.storefront),
                         label: UiText.t(context, 'Bisnis'),
                       ),
                     NavigationDestination(
