@@ -16,6 +16,7 @@ import '../common.dart';
 import '../orders/order_detail_screen.dart';
 import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/price_offer_dialog.dart';
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
 class BusinessScreen extends StatefulWidget {
@@ -965,35 +966,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     String path = '';
     Map<String, dynamic>? body;
     if (action == 'offer') {
-      final controller = TextEditingController();
-      final value = await showDialog<int>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(UiText.t(dialogContext, 'Tawar harga')),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            autofocus: true,
-            decoration:
-                InputDecoration(labelText: UiText.t(dialogContext, 'Harga')),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(UiText.t(dialogContext, 'Batal')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext)
-                  .pop(int.tryParse(controller.text.replaceAll('.', ''))),
-              child: Text(UiText.t(dialogContext, 'Kirim')),
-            ),
-          ],
-        ),
+      final result = await showPriceOfferDialog(
+        context,
+        title: UiText.t(context, 'Tawar harga'),
+        initial: order['driver_price'] as int?,
+        reference: order['requester_price'] as int?,
+        currency: '${order['currency'] ?? 'IDR'}',
       );
-      controller.dispose();
-      if (value == null || value <= 0) return;
+      if (result == null || result.price == null || result.price! <= 0) return;
       path = 'chat-orders/$id/offer';
-      body = {'price': value, 'lock_price': false};
+      body = {'price': result.price, 'lock_price': false};
     } else {
       final ok = await showDialog<bool>(
         context: context,

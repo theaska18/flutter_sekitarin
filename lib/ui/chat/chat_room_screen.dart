@@ -24,6 +24,7 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/price_offer_dialog.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
 import '../business/order_track_screen.dart';
@@ -434,34 +435,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         path = 'chat-orders/$id/$action';
       case 'offer':
       case 'counter':
-        final price = await _askPrice(
-          action == 'offer' ? 'Tawar harga' : 'Tawar balik',
+        final result = await showPriceOfferDialog(
+          context,
+          title: UiText.t(
+              context, action == 'offer' ? 'Tawar harga' : 'Tawar balik'),
           initial: action == 'offer'
               ? order['driver_price'] as int?
               : order['requester_price'] as int?,
+          reference: action == 'offer'
+              ? order['requester_price'] as int?
+              : order['driver_price'] as int?,
+          currency: '${order['currency'] ?? 'IDR'}',
+          allowLock: action == 'offer',
         );
-        if (price == null) return;
+        if (result == null || result.price == null || result.price! <= 0) {
+          return;
+        }
         path = 'chat-orders/$id/$action';
-        body = {'price': price};
+        body = {'price': result.price};
         if (action == 'offer') {
-          final lock = await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => AlertDialog(
-              title: Text(
-                  UiText.t(dialogContext, 'Harga tidak bisa ditawar lagi?')),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: Text(UiText.t(dialogContext, 'Tidak')),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: Text(UiText.t(dialogContext, 'Ya, kunci')),
-                ),
-              ],
-            ),
-          );
-          body['lock_price'] = lock == true;
+          body['lock_price'] = result.lock;
         }
       case 'chat':
         _inputFocus.requestFocus();
@@ -492,41 +485,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
-  }
-
-  Future<int?> _askPrice(String title, {int? initial}) async {
-    final controller =
-        TextEditingController(text: initial == null ? '' : '$initial');
-    final value = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(UiText.t(dialogContext, title)),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: UiText.t(dialogContext, 'Harga'),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(UiText.t(dialogContext, 'Batal')),
-          ),
-          FilledButton(
-            onPressed: () {
-              final digits = controller.text.replaceAll(RegExp(r'[^0-9]'), '');
-              Navigator.of(dialogContext)
-                  .pop(digits.isEmpty ? null : int.parse(digits));
-            },
-            child: Text(UiText.t(dialogContext, 'Kirim')),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    return value;
   }
 
   Future<void> _rateOrder(Map<String, dynamic> order) async {
