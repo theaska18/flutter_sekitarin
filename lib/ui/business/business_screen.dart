@@ -442,7 +442,7 @@ class _BusinessReport extends StatelessWidget {
     final currency = _currencyOf(null);
     final cards = <Widget>[
       _SummaryCard(
-        icon: Icons.local_taxi_outlined,
+        icon: Icons.pending_actions_outlined,
         label: UiText.t(context, 'Order aktif'),
         value: '${summary['active'] ?? 0}',
       ),
