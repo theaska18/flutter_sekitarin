@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.211+227 | Business overhaul: **Laporan** tab (summary cards, status breakdown without Nego, 7-day table, **PDF export**), one combined **Pesanan** list for chat + marketplace with day headers, route/duration/time on each card, red strikethrough for cancelled prices, blinking active rows and a **badge** on the Bisnis tab, paginated orders and ratings (`Muat lagi`), redesigned **Tawar harga** dialog (thousands input, quick add chips, **Kunci harga**), offer button hides while waiting for the customer (Setuju stays), realtime row updates from `chat_order.updated` (no full refresh, counterpart data kept), tracking map fits the whole route with a fit button and shows the order time, and ratings are stored **per order** with a paginated `me/business-reviews` endpoint. |
 | 2026-12-02 | 0.12.210+226 | Summary labels auto-shrink so “Pendapatan” is no longer truncated; chat-order list verified on device as full-bleed rows with dividers. |
 | 2026-12-02 | 0.12.209+225 | Business chat-order list is now truly full-bleed: square rows, no side margins, divider lines between orders, and the four summary cards share one compact row. |
 | 2026-12-02 | 0.12.208+224 | Business page tightened: four summary cards fit one row, and the order lists are **full-bleed with square corners and divider lines** (chat orders + marketplace embedded). |
