@@ -11,6 +11,7 @@ import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
+import '../widgets/app_search_field.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
 import 'chat_room_screen.dart';
@@ -606,43 +607,25 @@ class _ChatListScreenState extends State<ChatListScreen>
       ('group', 'Grup'),
       ('business', 'Bisnis'),
     ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      decoration: BoxDecoration(
+        // Slightly translucent so the list stays visible at the edges while
+        // scrolling behind the floating filter.
+        color: scheme.surface.withValues(alpha: 0.92),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
+      ),
       child: Column(
         children: [
-          TextField(
+          AppSearchField(
             controller: _filterController,
+            hint: UiText.t(context, 'Cari nama atau isi pesan…'),
             onChanged: (value) => setState(() => _query = value),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              hintText: UiText.t(context, 'Cari nama atau isi pesan…'),
-              prefixIcon: const Icon(Icons.search, size: 20),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide(color: scheme.outlineVariant),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide(color: scheme.outlineVariant),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide(color: scheme.primary, width: 1.5),
-              ),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close, size: 18),
-                      tooltip: UiText.t(context, 'Hapus filter'),
-                      onPressed: () {
-                        _filterController.clear();
-                        setState(() => _query = '');
-                      },
-                    ),
-            ),
+            showClear: _query.isNotEmpty,
+            onClear: () {
+              _filterController.clear();
+              setState(() => _query = '');
+            },
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -712,14 +695,14 @@ class _ChatListScreenState extends State<ChatListScreen>
       ),
       body: ReadableWidth(
         maxWidth: 680,
-        child: Column(
+        child: Stack(
           children: [
-            _filterBar(),
-            Expanded(
+            Positioned.fill(
               child: RefreshIndicator(
                 onRefresh: _load,
                 child: _error != null
                     ? ListView(
+                        padding: const EdgeInsets.only(top: 126),
                         children: [
                           const SizedBox(height: 120),
                           Center(child: Text(_error!)),
@@ -727,6 +710,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                       )
                     : visible.isEmpty
                         ? ListView(
+                            padding: const EdgeInsets.only(top: 126),
                             children: [
                               const SizedBox(height: 90),
                               const Icon(Icons.chat_bubble_outline, size: 48),
@@ -754,7 +738,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                             ],
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.only(bottom: 130),
+                            padding:
+                                const EdgeInsets.only(top: 126, bottom: 130),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) => const Divider(
                               height: 1,
@@ -1099,6 +1084,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                           ),
               ),
             ),
+            Positioned(left: 0, right: 0, top: 0, child: _filterBar()),
           ],
         ),
       ),

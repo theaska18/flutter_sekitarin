@@ -412,11 +412,9 @@ class _FeedScreenState extends State<FeedScreen> {
           child: const Icon(Icons.add_a_photo_outlined),
         ),
       ),
-      body: Column(
+      body: Stack(
         children: [
-          const SizedBox(height: 6),
-          _scopeChips(context),
-          Expanded(
+          Positioned.fill(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // Tablets in landscape show the feed as a grid of columns and rows.
@@ -430,7 +428,10 @@ class _FeedScreenState extends State<FeedScreen> {
                     maxWidth: 760,
                     child: RefreshIndicator(
                       onRefresh: _load,
-                      child: _emptyState(),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 48),
+                        child: _emptyState(),
+                      ),
                     ),
                   );
                 }
@@ -438,7 +439,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   return RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 130),
+                      padding: const EdgeInsets.only(top: 52, bottom: 130),
                       itemCount: posts.length,
                       separatorBuilder: (_, __) =>
                           const Divider(height: 1, thickness: 0.5),
@@ -452,7 +453,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   onRefresh: _load,
                   child: MasonryGridView.count(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 92),
+                    padding: const EdgeInsets.fromLTRB(12, 52, 12, 130),
                     crossAxisCount: columns,
                     mainAxisSpacing: spacing,
                     crossAxisSpacing: spacing,
@@ -462,6 +463,24 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                 );
               },
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: Container(
+              padding: const EdgeInsets.only(bottom: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surface
+                    .withValues(alpha: 0.92),
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(18),
+                ),
+              ),
+              child: _scopeChips(context),
             ),
           ),
         ],

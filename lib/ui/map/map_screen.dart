@@ -13,6 +13,7 @@ import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
+import '../widgets/app_search_field.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import 'directions_screen.dart';
 
@@ -201,7 +202,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       });
       return;
     }
-    _addressDebounce = Timer(const Duration(milliseconds: 400), _searchAddress);
+    _addressDebounce = Timer(const Duration(milliseconds: 300), _searchAddress);
   }
 
   Future<void> _searchAddress() async {
@@ -1016,38 +1017,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             children: [
               Material(
                 elevation: 2,
-                borderRadius: BorderRadius.circular(14),
-                child: TextField(
+                borderRadius: BorderRadius.circular(22),
+                child: AppSearchField(
                   controller: _searchController,
-                  textInputAction: TextInputAction.search,
-                  onChanged: _onQueryChanged,
-                  decoration: InputDecoration(
-                    hintText: UiText.t(
-                      context,
-                      _addressMode ? 'Cari alamat…' : 'Cari usaha atau tempat',
-                    ),
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: UiText.t(context, 'Bersihkan'),
-                            icon: const Icon(Icons.close, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _query = '';
-                                _addressResults = [];
-                              });
-                            },
-                          ),
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                    filled: true,
-                    fillColor: Theme.of(context).colorScheme.surface,
+                  hint: UiText.t(
+                    context,
+                    _addressMode ? 'Cari alamat…' : 'Cari usaha atau tempat',
                   ),
+                  onChanged: _onQueryChanged,
+                  showClear: _query.isNotEmpty,
+                  onClear: () {
+                    _searchController.clear();
+                    setState(() {
+                      _query = '';
+                      _addressResults = [];
+                      _addressSearched = false;
+                    });
+                  },
                 ),
               ),
               const SizedBox(height: 8),

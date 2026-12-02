@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-02 | 0.12.173+189 | Shared `AppSearchField` (radius 22, 13 pt) in chat/call/map; floating translucent filters so lists stay visible while scrolling behind them; call-log **Hapus semua** moved to a header icon; address search debounced 300 ms and nearest-first on the server; directions stop auto-following after a manual pan and place the user marker ~25% above the bottom. |
 | 2026-12-02 | 0.12.172+188 | The **Buat post** and **Chat baru** FABs are lifted above the floating pill navigation (86 + safe area) so they no longer sit behind the bar; tablet rail layout keeps the default position. |
 | 2026-12-02 | 0.12.171+187 | With the floating pill navigation the body now **extends behind the bar** (`extendBody`): the map reaches the bottom edge, feed/chat/call lists scroll behind it, and their bottom padding plus the map FABs/attribution are raised above the bar. |
 | 2026-12-02 | 0.12.170+186 | Bottom navigation restyled like Telegram iOS: a **floating rounded pill** with shadow, icon+label tabs and a soft primary pill highlight on the active tab (replaces the full-width Material bar). |

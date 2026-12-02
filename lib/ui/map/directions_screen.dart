@@ -58,6 +58,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   bool _fitted = false;
   bool _mapReady = false;
   bool _navigating = false;
+  bool _follow = true;
   bool _pip = false;
 
   LatLng get _target => LatLng(widget.target.lat, widget.target.lng);
@@ -66,6 +67,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   void initState() {
     super.initState();
     _navigating = DirectionService.instance.navigating;
+    _follow = _navigating;
     DirectionService.instance.directionsOpen = true;
     // Keep the display awake while the route screen is open, even before the
     // user presses "Mulai".
@@ -362,7 +364,10 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   }
 
   void _startNavigation() {
-    setState(() => _navigating = true);
+    setState(() {
+      _navigating = true;
+      _follow = true;
+    });
     DirectionService.instance.setNavigating(true);
     PipService.setAutoEnter(true, landscape: false);
     if (_mapReady) {
@@ -374,13 +379,33 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   /// the map so the travel direction points up.
   void _followUser() {
     final user = _user;
-    if (!_mapReady || user == null) return;
+    if (!_mapReady || user == null || !_follow) return;
     final ahead = _lookAhead(user);
     final rotation = ahead != null ? -_bearing(user, ahead) : 0.0;
     try {
-      _map.move(user, 18);
+      _map.move(_userCenterOffset(ahead, rotation), 18);
       _map.rotate(_normalizeRotation(rotation));
     } catch (_) {}
+  }
+
+  /// Puts the user marker roughly 25% above the bottom edge so the road ahead
+  /// stays visible. With heading-up rotation the offset must follow the
+  /// direction of travel, not north.
+  LatLng _userCenterOffset(LatLng? ahead, double rotation) {
+    final user = _user!;
+    double viewportMeters = 400;
+    try {
+      final bounds = _map.camera.visibleBounds;
+      viewportMeters = _distance.as(
+        LengthUnit.Meter,
+        bounds.northWest,
+        bounds.southWest,
+      );
+    } catch (_) {}
+    final bearing = ahead != null
+        ? _bearing(user, ahead) * 180 / math.pi
+        : -rotation * 180 / math.pi;
+    return _distance.offset(user, viewportMeters * 0.25, bearing);
   }
 
   LatLng? _lookAhead(LatLng user) {
@@ -435,7 +460,8 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
 
   void _recenter() {
     if (_navigating && _user != null) {
-      _map.move(_user!, 18);
+      setState(() => _follow = true);
+      _followUser();
       return;
     }
     if (_route.isEmpty) {
@@ -498,6 +524,13 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
               initialZoom: _navigating ? 18 : 15,
               minZoom: 10,
               maxZoom: 19,
+              // A manual pan/zoom stops auto-following until the user taps the
+              // recenter button (dragging used to snap back after a few seconds).
+              onPositionChanged: (_, hasGesture) {
+                if (hasGesture && _follow && _navigating) {
+                  setState(() => _follow = false);
+                }
+              },
             ),
             children: [
               const ThemeMapTileLayer(),

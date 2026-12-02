@@ -9,6 +9,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../chat/chat_room_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_search_field.dart';
 import 'call_status_screen.dart';
 
 /// Phone call history for direct (1:1) calls.
@@ -16,6 +17,9 @@ class CallLogScreen extends StatefulWidget {
   const CallLogScreen({super.key, this.active = true});
 
   final bool active;
+
+  /// Incremented from the app header to open the "clear all" confirmation.
+  static final ValueNotifier<int> clearRequests = ValueNotifier<int>(0);
 
   @override
   State<CallLogScreen> createState() => _CallLogScreenState();
@@ -34,8 +38,13 @@ class _CallLogScreenState extends State<CallLogScreen> {
   @override
   void initState() {
     super.initState();
+    CallLogScreen.clearRequests.addListener(_onClearRequest);
     _load();
     _restartPolling();
+  }
+
+  void _onClearRequest() {
+    if (mounted && _items.isNotEmpty) _clearHistory();
   }
 
   @override
@@ -46,6 +55,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
 
   @override
   void dispose() {
+    CallLogScreen.clearRequests.removeListener(_onClearRequest);
     _search.dispose();
     _poll?.cancel();
     super.dispose();
@@ -385,56 +395,9 @@ class _CallLogScreenState extends State<CallLogScreen> {
       backgroundColor: Colors.transparent,
       body: ReadableWidth(
         maxWidth: 720,
-        child: Column(
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
-              child: TextField(
-                controller: _search,
-                onChanged: (value) => setState(() => _query = value),
-                decoration: InputDecoration(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  hintText: UiText.t(context, 'Cari nama…'),
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.outlineVariant),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 1.5),
-                  ),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                ),
-              ),
-            ),
-            _filters(context),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _items.isEmpty ? null : _clearHistory,
-                child: Text(UiText.t(context, 'Hapus semua')),
-              ),
-            ),
-            Expanded(
+            Positioned.fill(
               child: _filteredItems.isEmpty
                   ? Center(
                       child:
@@ -444,7 +407,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                       onRefresh: _load,
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 130),
+                        padding: const EdgeInsets.only(top: 112, bottom: 130),
                         itemCount: _filteredItems.length,
                         separatorBuilder: (_, __) => const Divider(
                           height: 1,
@@ -463,6 +426,40 @@ class _CallLogScreenState extends State<CallLogScreen> {
                         },
                       ),
                     ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surface
+                      .withValues(alpha: 0.92),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(18),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppSearchField(
+                      controller: _search,
+                      hint: UiText.t(context, 'Cari nama…'),
+                      onChanged: (value) => setState(() => _query = value),
+                      showClear: _query.isNotEmpty,
+                      onClear: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+                    const SizedBox(height: 4),
+                    _filters(context),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

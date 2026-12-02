@@ -384,6 +384,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ],
         ),
         actions: [
+          if (_index == 3)
+            IconButton(
+              tooltip: UiText.t(context, 'Hapus semua'),
+              icon: const Icon(Icons.delete_sweep_outlined),
+              onPressed: () => CallLogScreen.clearRequests.value++,
+            ),
           const ActiveDirectionButton(),
           AnimatedBuilder(
             animation: UpdateService.instance,
