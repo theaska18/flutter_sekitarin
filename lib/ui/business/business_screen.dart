@@ -13,7 +13,7 @@ import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
-import '../orders/orders_screen.dart';
+import '../orders/order_detail_screen.dart';
 import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
 
@@ -29,7 +29,6 @@ class BusinessScreen extends StatefulWidget {
 
 class _BusinessScreenState extends State<BusinessScreen> {
   int _tab = 0;
-  int _subTab = 0;
   List<Map<String, dynamic>> _orders = [];
   Map<String, dynamic> _summary = {
     'active': 0,
@@ -157,39 +156,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
             index: _tab,
             children: [
               Column(
-                children: [
-                  const SizedBox(height: 58),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                    child: SegmentedButton<int>(
-                      segments: [
-                        ButtonSegment(
-                          value: 0,
-                          label: Text(UiText.t(context, 'Order chat')),
-                        ),
-                        ButtonSegment(
-                          value: 1,
-                          label: Text(UiText.t(context, 'Marketplace')),
-                        ),
-                      ],
-                      selected: {_subTab},
-                      onSelectionChanged: (value) =>
-                          setState(() => _subTab = value.first),
-                    ),
-                  ),
-                  Expanded(
-                    child: IndexedStack(
-                      index: _subTab,
-                      children: const [
-                        _BusinessChatOrders(),
-                        OrdersScreen(
-                          initialRole: 'provider',
-                          embedded: true,
-                          allAccounts: true,
-                        ),
-                      ],
-                    ),
-                  ),
+                children: const [
+                  SizedBox(height: 58),
+                  Expanded(child: _BusinessChatOrders()),
                 ],
               ),
               _BusinessReport(
@@ -733,35 +702,78 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    if (mounted) setState(() => _loading = true);
+    final api = context.read<AuthStore>().api;
+    final rows = <Map<String, dynamic>>[];
     try {
-      final data = await context.read<AuthStore>().api.get(
+      final data = await api.get(
         'me/chat-orders',
         query: {'role': 'driver', 'limit': '50'},
       );
-      if (!mounted) return;
-      setState(() {
-        _orders = data is Map && data['data'] is List
-            ? (data['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
-            : [];
-      });
-    } catch (_) {
-      if (mounted) setState(() => _orders = []);
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (data is Map && data['data'] is List) {
+        rows.addAll(
+          (data['data'] as List).whereType<Map>().map(
+                (item) => {
+                  ...Map<String, dynamic>.from(item),
+                  '_kind': 'chat',
+                },
+              ),
+        );
+      }
+    } catch (_) {}
+    try {
+      final data = await api.get(
+        'orders',
+        query: {'role': 'provider', 'limit': '30', 'all_accounts': '1'},
+      );
+      if (data is Map && data['data'] is List) {
+        rows.addAll(
+          (data['data'] as List).whereType<Map>().map(
+                (item) => {
+                  ...Map<String, dynamic>.from(item),
+                  '_kind': 'market',
+                },
+              ),
+        );
+      }
+    } catch (_) {}
+    rows.sort(
+      (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
+    );
+    if (!mounted) return;
+    setState(() {
+      _orders = rows;
+      _loading = false;
+    });
+  }
+
+  bool _isOngoing(Map<String, dynamic> order) {
+    final status = '${order['status']}';
+    if ('${order['_kind']}' == 'market') {
+      return !['completed', 'cancelled'].contains(status);
     }
+    return !['selesai', 'dibatalkan'].contains(status);
   }
 
   List<Map<String, dynamic>> get _visible {
     if (_filter == 'all') return _orders;
     return _orders.where((order) {
       final status = '${order['status']}';
-      if (_filter == 'new') return status == 'terkirim';
-      if (_filter == 'nego') return status == 'ditawar';
-      if (_filter == 'active') return status == 'disetujui';
+      if ('${order['_kind']}' == 'market') {
+        if (_filter == 'new') return status == 'pending';
+        if (_filter == 'active') {
+          return ['accepted', 'in_progress', 'delivering'].contains(status);
+        }
+        if (_filter == 'done') return status == 'completed';
+        if (_filter == 'cancel') return status == 'cancelled';
+        return true;
+      }
+      if (_filter == 'new') {
+        return status == 'terkirim' || status == 'ditawar';
+      }
+      if (_filter == 'active') {
+        return status == 'disetujui' || status == 'batal_diminta';
+      }
       if (_filter == 'done') return status == 'selesai';
       if (_filter == 'cancel') return status == 'dibatalkan';
       return true;
@@ -950,7 +962,6 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               for (final entry in <String, String>{
                 'all': 'Semua',
                 'new': 'Baru',
-                'nego': 'Nego',
                 'active': 'Aktif',
                 'done': 'Selesai',
                 'cancel': 'Batal',
@@ -978,7 +989,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     children: [
                       const SizedBox(height: 60),
                       Center(
-                        child: Text(UiText.t(context, 'Belum ada order chat')),
+                        child: Text(UiText.t(context, 'Belum ada pesanan')),
                       ),
                     ],
                   )
@@ -991,14 +1002,12 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                         items.add(_dayHeader(context, label, scheme));
                         lastDay = label;
                       }
+                      final isMarket = '${order['_kind']}' == 'market';
                       items.add(
                         AnimatedBuilder(
                           animation: _blink,
                           builder: (context, child) {
-                            final isActive = ![
-                              'selesai',
-                              'dibatalkan',
-                            ].contains('${order['status']}');
+                            final isActive = _isOngoing(order);
                             final glow =
                                 isActive ? 0.10 + 0.10 * _blink.value : 0.0;
                             return Container(
@@ -1008,7 +1017,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                               child: child,
                             );
                           },
-                          child: _orderTile(context, order, scheme),
+                          child: isMarket
+                              ? _marketTile(context, order, scheme)
+                              : _orderTile(context, order, scheme),
                         ),
                       );
                     }
@@ -1022,6 +1033,111 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _openMarket(Map<String, dynamic> order) async {
+    final id = order['order_id'];
+    if (id is! int) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderDetailScreen(orderId: id, initial: order),
+      ),
+    );
+    if (mounted) _load();
+  }
+
+  Widget _marketTile(
+    BuildContext context,
+    Map<String, dynamic> order,
+    ColorScheme scheme,
+  ) {
+    final status = '${order['status']}';
+    final cancelled = status == 'cancelled';
+    final provider = order['provider'] is Map
+        ? Map<String, dynamic>.from(order['provider'] as Map)
+        : const <String, dynamic>{};
+    final customer = order['customer'] is Map
+        ? Map<String, dynamic>.from(order['customer'] as Map)
+        : const <String, dynamic>{};
+    final type = '${order['type'] ?? ''}';
+    final typeIcon = type == 'ride'
+        ? Icons.two_wheeler
+        : type == 'food'
+            ? Icons.fastfood
+            : Icons.handyman;
+    final total = (order['total'] as num? ?? 0).toDouble();
+    return InkWell(
+      onTap: () => _openMarket(order),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor:
+                      orderStatusColor(status).withValues(alpha: 0.15),
+                  child:
+                      Icon(typeIcon, size: 19, color: orderStatusColor(status)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${order['code'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '${customer['display_name'] ?? ''} · '
+                        '${orderTypeLabel(type)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  rupiah(total),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: cancelled ? scheme.error : scheme.primary,
+                    decoration: cancelled ? TextDecoration.lineThrough : null,
+                    decorationColor: scheme.error,
+                    decorationThickness: 2.5,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${UiText.t(context, 'Bisnis')}: ${provider['display_name'] ?? ''}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: scheme.primary,
+              ),
+            ),
+            Text(
+              '${orderStatusLabel(status)} · '
+              '${UiText.t(context, 'Marketplace')}'
+              '${chatMessageTime(order['created_at']).isEmpty ? '' : ' · ${chatMessageTime(order['created_at'])}'}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
