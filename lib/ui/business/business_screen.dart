@@ -7,6 +7,7 @@ import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/orders_screen.dart';
+import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
@@ -107,6 +108,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
         }
       }
     }
+    final businessAccountIds = auth.accounts
+        .where((a) => '${a['type_code']}' != 'personal')
+        .map((a) => a['account_id'])
+        .whereType<int>()
+        .toList();
     return Column(
       children: [
         Padding(
@@ -199,8 +205,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   ),
                 ],
               ),
-              if (accountId is int)
-                _BusinessReviews(accountId: accountId)
+              if (businessAccountIds.isNotEmpty)
+                _BusinessReviews(accountIds: businessAccountIds)
               else
                 const SizedBox.shrink(),
             ],
@@ -364,23 +370,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
       icon('offer', Icons.price_change_outlined, 'Tawar');
       icon('cancel', Icons.close, 'Cancel', danger: true);
     } else if (status == 'disetujui') {
-      icon('map', Icons.directions_outlined, 'Direction', primary: true);
-      icon('finish', Icons.flag_outlined, 'Selesai');
+      icon('finish', Icons.flag_outlined, 'Selesai', primary: true);
       icon('cancel', Icons.close, 'Cancel', danger: true);
-    } else if (status == 'selesai') {
-      icon('map', Icons.route_outlined, 'Jalur');
-      final rated = (order['rating'] as int? ?? 0) > 0;
-      icon('rating', rated ? Icons.star : Icons.star_outline, 'Rating');
-    } else if (status == 'dibatalkan') {
-      icon('map', Icons.route_outlined, 'Jalur');
-    }
-    if (!['selesai', 'dibatalkan'].contains(status)) {
-      widgets.add(IconButton(
-        tooltip: UiText.t(context, 'Chat'),
-        visualDensity: VisualDensity.compact,
-        onPressed: () => _openChat(order),
-        icon: const Icon(Icons.chat_bubble_outline, size: 20),
-      ));
     }
     return widgets;
   }
@@ -389,7 +380,19 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
     final id = order['order_id'];
     if (id is! int) return;
     if (action == 'map') {
-      return; // tracking lives in the history card / chat
+      final driverId = order['driver_account_id'];
+      if (driverId is int) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => OrderTrackScreen(
+              order: order,
+              driverAccountId: driverId,
+              driverName: '${order['driver_name'] ?? ''}',
+            ),
+          ),
+        );
+      }
+      return;
     }
     if (action == 'rating') {
       final rating = order['rating'] as int?;
@@ -670,7 +673,26 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
                                 );
                               }),
                             ),
-                          Wrap(spacing: 2, children: _actionsFor(order)),
+                          Row(
+                            children: [
+                              IconButton(
+                                tooltip: UiText.t(context, 'Lihat peta'),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _run(order, 'map'),
+                                icon:
+                                    const Icon(Icons.route_outlined, size: 20),
+                              ),
+                              IconButton(
+                                tooltip: UiText.t(context, 'Chat'),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _openChat(order),
+                                icon: const Icon(Icons.chat_bubble_outline,
+                                    size: 20),
+                              ),
+                              const Spacer(),
+                              ..._actionsFor(order),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -685,9 +707,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
 }
 
 class _BusinessReviews extends StatefulWidget {
-  const _BusinessReviews({required this.accountId});
+  const _BusinessReviews({required this.accountIds});
 
-  final int accountId;
+  final List<int> accountIds;
 
   @override
   State<_BusinessReviews> createState() => _BusinessReviewsState();
@@ -701,37 +723,49 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
   @override
   void initState() {
     super.initState();
+    chatOrdersRefreshTick.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    chatOrdersRefreshTick.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    try {
-      final data = await context.read<AuthStore>().api.get(
-            'accounts/${widget.accountId}/reviews',
-          );
-      if (!mounted) return;
-      setState(() {
-        _summary = data is Map && data['summary'] is Map
-            ? Map<String, dynamic>.from(data['summary'] as Map)
-            : {};
-        _reviews = data is Map && data['data'] is List
-            ? (data['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
-            : [];
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _reviews = [];
-          _summary = {};
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
+    final api = context.read<AuthStore>().api;
+    final rows = <Map<String, dynamic>>[];
+    var total = 0;
+    var sum = 0.0;
+    for (final accountId in widget.accountIds) {
+      try {
+        final data = await api.get('accounts/$accountId/reviews');
+        if (data is Map && data['data'] is List) {
+          for (final item in (data['data'] as List).whereType<Map>()) {
+            rows.add({
+              ...Map<String, dynamic>.from(item),
+              'account_id': accountId,
+            });
+          }
+          final summary = data['summary'] is Map
+              ? Map<String, dynamic>.from(data['summary'] as Map)
+              : {};
+          final count = summary['count'] as int? ?? 0;
+          final average = (summary['average'] as num? ?? 0).toDouble();
+          total += count;
+          sum += average * count;
+        }
+      } catch (_) {}
     }
+    rows.sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
+    if (!mounted) return;
+    setState(() {
+      _reviews = rows;
+      _summary = {'count': total, 'average': total == 0 ? 0 : sum / total};
+      _loading = false;
+    });
   }
 
   Future<void> _reply(Map<String, dynamic> review) async {
@@ -767,9 +801,10 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     if (text == null || !mounted) return;
     try {
       await context.read<AuthStore>().api.post(
-        'reviews/${review['review_id']}/reply',
-        {'body': text.trim()},
-      );
+            'reviews/${review['review_id']}/reply',
+            {'body': text.trim()},
+            review['account_id'] is int ? '${review['account_id']}' : null,
+          );
       await _load();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);

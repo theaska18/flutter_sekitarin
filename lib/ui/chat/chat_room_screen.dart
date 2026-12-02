@@ -16,6 +16,7 @@ import '../../services/call_service.dart';
 import '../../services/media_opener.dart';
 import '../../services/message_sound.dart';
 import '../../state/auth_store.dart';
+import '../../state/order_navigation.dart';
 import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
@@ -584,6 +585,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         'chat-orders/${order['order_id']}/rate',
         {'rating': stars, 'body': text.trim()},
       );
+      chatOrdersRefreshTick.value++;
       await _loadActiveOrder();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);

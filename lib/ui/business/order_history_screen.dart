@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
@@ -161,6 +162,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         'chat-orders/${order['order_id']}/rate',
         {'rating': stars, 'body': text.trim()},
       );
+      chatOrdersRefreshTick.value++;
       await _load();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
