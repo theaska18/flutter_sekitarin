@@ -1041,11 +1041,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     for (final entry in _dateKeys.entries) {
       final box = entry.value.currentContext?.findRenderObject() as RenderBox?;
       if (box == null) continue;
-      if (box.localToGlobal(Offset.zero).dy <= top + 30) {
+      if (box.localToGlobal(Offset.zero).dy <= top - 8) {
         label = entry.key;
       }
     }
-    if (label != null && label != _stickyDayLabel && mounted) {
+    if (label != _stickyDayLabel && mounted) {
       setState(() => _stickyDayLabel = label);
     }
   }
@@ -1351,7 +1351,28 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       _dateKeys[label] = GlobalKey();
       slivers.add(
         SliverToBoxAdapter(
-          child: SizedBox(height: 4, key: _dateKeys[label]),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Center(
+              child: Container(
+                key: _dateKeys[label],
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
       slivers.add(
