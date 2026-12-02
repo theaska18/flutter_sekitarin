@@ -368,7 +368,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
       icon('cancel', Icons.close, 'Cancel', danger: true);
     } else if (status == 'selesai') {
       icon('map', Icons.route_outlined, 'Jalur');
-      icon('rating', Icons.star_outline, 'Rating');
+      final rated = (order['rating'] as int? ?? 0) > 0;
+      icon('rating', rated ? Icons.star : Icons.star_outline, 'Rating');
     } else if (status == 'dibatalkan') {
       icon('map', Icons.route_outlined, 'Jalur');
     }
@@ -583,6 +584,45 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders> {
                             '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          if ('${order['status']}' == 'selesai')
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Builder(builder: (context) {
+                                final rating = order['rating'] as int?;
+                                if (rating == null || rating <= 0) {
+                                  return Text(
+                                    UiText.t(context, 'Belum dinilai'),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  );
+                                }
+                                return Row(
+                                  children: [
+                                    for (var i = 1; i <= 5; i++)
+                                      Icon(
+                                        i <= rating
+                                            ? Icons.star
+                                            : Icons.star_border,
+                                        size: 14,
+                                        color: const Color(0xFFF59E0B),
+                                      ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        '${order['rating_body'] ?? ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }),
+                            ),
                           Wrap(spacing: 2, children: _actionsFor(order)),
                         ],
                       ),

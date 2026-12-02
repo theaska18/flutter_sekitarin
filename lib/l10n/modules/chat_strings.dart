@@ -3188,4 +3188,22 @@ const Map<String, Map<String, String>> chatStrings = {
     'nl': 'Active',
     'fil': 'Active'
   },
+  'Belum dinilai': {
+    'id': 'Belum dinilai',
+    'en': 'Not rated yet',
+    'ms': 'Not rated yet',
+    'th': 'Not rated yet',
+    'es': 'Not rated yet',
+    'zh': 'Not rated yet',
+    'ar': 'Not rated yet',
+    'ja': 'Not rated yet',
+    'ko': 'Not rated yet',
+    'hi': 'Not rated yet',
+    'vi': 'Not rated yet',
+    'de': 'Not rated yet',
+    'fr': 'Not rated yet',
+    'pt': 'Not rated yet',
+    'nl': 'Not rated yet',
+    'fil': 'Not rated yet'
+  },
 };
