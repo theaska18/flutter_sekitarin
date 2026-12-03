@@ -1171,12 +1171,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     } catch (_) {}
   }
 
-  Widget _filters() {
+  Widget _filterChips() {
     return SizedBox(
       height: 30,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
           for (final entry in <String, String>{
             'all': 'Semua',
@@ -1201,23 +1200,49 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     );
   }
 
+  Widget _floatingFilters(ColorScheme scheme) {
+    return Positioned(
+      top: 58,
+      left: 12,
+      right: 12,
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
+        child: _filterChips(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     final scheme = Theme.of(context).colorScheme;
     final rows = _visible;
     if (rows.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 150),
-          children: [
-            const SizedBox(height: 52),
-            _filters(),
-            const SizedBox(height: 60),
-            Center(child: Text(UiText.t(context, 'Belum ada pesanan'))),
-          ],
-        ),
+      return Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.only(top: 108, bottom: 150),
+              children: [
+                const SizedBox(height: 40),
+                Center(child: Text(UiText.t(context, 'Belum ada pesanan'))),
+              ],
+            ),
+          ),
+          _floatingFilters(scheme),
+        ],
       );
     }
     final items = <Widget>[];
@@ -1249,41 +1274,41 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       );
     }
     final showFooter = _chatMore || _marketMore || _loadingMore;
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        controller: _scroll,
-        padding: const EdgeInsets.only(bottom: 150),
-        itemCount: items.length + 1 + (showFooter ? 1 : 0),
-        separatorBuilder: (_, index) =>
-            index == 0 ? const SizedBox(height: 8) : const Divider(height: 1),
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Padding(
-              padding: const EdgeInsets.only(top: 52),
-              child: _filters(),
-            );
-          }
-          if (index == items.length + 1) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: _loadingMore
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : TextButton(
-                        onPressed: _loadMore,
-                        child: Text(UiText.t(context, 'Muat lagi')),
-                      ),
-              ),
-            );
-          }
-          return items[index - 1];
-        },
-      ),
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView.separated(
+              controller: _scroll,
+              padding: const EdgeInsets.only(top: 104, bottom: 150),
+              itemCount: items.length + (showFooter ? 1 : 0),
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                if (index == items.length) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                      child: _loadingMore
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : TextButton(
+                              onPressed: _loadMore,
+                              child: Text(UiText.t(context, 'Muat lagi')),
+                            ),
+                    ),
+                  );
+                }
+                return items[index];
+              },
+            ),
+          ),
+        ),
+        _floatingFilters(scheme),
+      ],
     );
   }
 
