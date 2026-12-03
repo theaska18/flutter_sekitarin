@@ -753,6 +753,32 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             : (isOwn || place['is_active'] == false)
                 ? const Color(0xFF6B7280)
                 : const Color(0xFF2563EB);
+    final isDriver =
+        type != null && (type.startsWith('driver_') || type == 'courier');
+    if (isDriver) {
+      final size = (34 * scale).clamp(24, 34).toDouble();
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: color, width: 2.4),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black26,
+              blurRadius: 5,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Icon(
+          typeIcon(type),
+          size: size * 0.56,
+          color: color,
+        ),
+      );
+    }
     return Icon(
       typeIcon(type),
       size: (20.4 * scale).clamp(12, 20.4),
@@ -872,8 +898,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Marker _placeMarker(Map<String, dynamic> place) {
     final scale = _markerScale;
-    final showLabel = _zoom >= 15.5;
-    final iconSize = (20.4 * scale).clamp(12, 20.4).toDouble();
+    final driverType = place['type_code'] as String?;
+    final isDriver = driverType != null &&
+        (driverType.startsWith('driver_') || driverType == 'courier');
+    // Driver pins stay clean: no name label, and a bigger circular badge.
+    final showLabel = _zoom >= 15.5 && !isDriver;
+    final iconSize = isDriver
+        ? (34 * scale).clamp(24, 34).toDouble()
+        : (20.4 * scale).clamp(12, 20.4).toDouble();
     final name = '${place['display_name'] ?? ''}'.trim();
     final labelWidth = (110 * scale).clamp(64, 110).toDouble();
     // Labels go on the side with room: markers on the left half keep the name
@@ -881,7 +913,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final labelRight = (place['lng'] as num).toDouble() <= _center.longitude;
     final hasLabel = showLabel && name.isNotEmpty;
     final width = hasLabel ? iconSize + 4 + labelWidth : iconSize;
-    final height = iconSize + 6;
+    final height = iconSize + (isDriver ? 2 : 6);
     final iconCenter = hasLabel
         ? (labelRight ? iconSize / 2 : width - iconSize / 2)
         : width / 2;
