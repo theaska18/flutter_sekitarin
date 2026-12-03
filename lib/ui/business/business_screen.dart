@@ -1171,38 +1171,59 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     } catch (_) {}
   }
 
-  Widget _filterChips() {
-    return SizedBox(
-      height: 30,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (final entry in <String, String>{
-            'all': 'Semua',
-            'new': 'Baru',
-            'active': 'Aktif',
-            'done': 'Selesai',
-            'cancel': 'Batal',
-          }.entries)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(
-                label: Text(UiText.t(context, entry.value),
-                    style: const TextStyle(fontSize: 11)),
-                selected: _filter == entry.key,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                onSelected: (_) => setState(() => _filter = entry.key),
+  Widget _filterChips(ColorScheme scheme) {
+    return Row(
+      children: [
+        for (final entry in <String, String>{
+          'all': 'Semua',
+          'new': 'Baru',
+          'active': 'Aktif',
+          'done': 'Selesai',
+          'cancel': 'Batal',
+        }.entries)
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => setState(() => _filter = entry.key),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOut,
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    color: _filter == entry.key
+                        ? scheme.secondaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Center(
+                    child: Text(
+                      UiText.t(context, entry.value),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: _filter == entry.key
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: _filter == entry.key
+                            ? scheme.onSecondaryContainer
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
   Widget _floatingFilters(ColorScheme scheme) {
     return Positioned(
-      top: 58,
+      top: 56,
       left: 12,
       right: 12,
       child: Container(
@@ -1211,14 +1232,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
+              color: Colors.black.withValues(alpha: 0.14),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
-        child: _filterChips(),
+        padding: const EdgeInsets.all(3),
+        child: _filterChips(scheme),
       ),
     );
   }
@@ -1234,7 +1255,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           RefreshIndicator(
             onRefresh: _load,
             child: ListView(
-              padding: const EdgeInsets.only(top: 108, bottom: 150),
+              padding: const EdgeInsets.only(top: 102, bottom: 150),
               children: [
                 const SizedBox(height: 40),
                 Center(child: Text(UiText.t(context, 'Belum ada pesanan'))),
@@ -1281,7 +1302,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             onRefresh: _load,
             child: ListView.separated(
               controller: _scroll,
-              padding: const EdgeInsets.only(top: 104, bottom: 150),
+              padding: const EdgeInsets.only(top: 102, bottom: 150),
               itemCount: items.length + (showFooter ? 1 : 0),
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, index) {
