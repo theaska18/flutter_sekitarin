@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../state/auth_store.dart';
+import '../../services/order_alert_store.dart';
 import '../../services/push_service.dart';
 import '../../services/update_service.dart';
 import '../business/business_screen.dart';
@@ -25,6 +26,7 @@ import '../map/map_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/rate_order_dialog.dart';
 import '../widgets/sekitarin_logo.dart';
 
 class HomeShell extends StatefulWidget {
@@ -48,7 +50,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _headerElevated = false;
   Timer? _orderPoll;
   StreamSubscription<Map<String, dynamic>>? _orderEventsSub;
-  final Set<int> _notifiedCancelledOrders = {};
+  final List<Map<String, dynamic>> _pendingAlerts = [];
+  bool _bannerVisible = false;
+  final List<Map<String, dynamic>> _ratingQueue = [];
+  final Set<int> _ratingQueued = {};
+  bool _ratingShowing = false;
 
   /// The Bisnis tab is shown as soon as the user owns any business account,
   /// even while a personal account is selected.
@@ -95,6 +101,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _orderEventsSub =
         context.read<AuthStore>().ws.events.listen(_onOrderStatusEvent);
     UpdateService.instance.maybeAutoCheck();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadPersistedAlerts();
+      _loadPendingRatings();
+    });
     if (PushService.conversationToOpen.value != null) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _openPushedConversation(),
@@ -320,6 +330,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _startBadgePoll();
       chatListRefreshTick.value++;
       _refreshSignals();
+      _loadPendingRatings();
+      _showNextAlert();
       UpdateService.instance.maybeAutoCheck();
     }
   }
@@ -336,41 +348,241 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Warns the requester in-app when the driver rejects or the order expires.
+  /// Queues persistent in-app alerts for rejected/expired orders and prompts
+  /// the requester for a rating when an order is completed.
   void _onOrderStatusEvent(Map<String, dynamic> event) {
     if (!mounted || '${event['event']}' != 'chat_order.updated') return;
     final payload = event['payload'];
     if (payload is! Map) return;
-    if ('${payload['status']}' != 'dibatalkan') return;
-    final cancelledBy = '${payload['cancelled_by'] ?? ''}';
-    if (cancelledBy != 'driver' && cancelledBy != 'system') return;
-    final orderId = payload['order_id'];
-    if (orderId is! int) return;
+    final order = Map<String, dynamic>.from(payload);
     final myAccounts = context
         .read<AuthStore>()
         .accounts
         .map((account) => account['account_id']);
-    if (myAccounts.contains(payload['driver_account_id'])) return;
-    if (!_notifiedCancelledOrders.add(orderId)) return;
-    final reason = '${payload['cancel_reason'] ?? ''}'.trim();
-    final title = cancelledBy == 'driver'
+    final isDriver = myAccounts.contains(order['driver_account_id']);
+    if (isDriver) return;
+    final status = '${order['status']}';
+    if (status == 'dibatalkan') {
+      final cancelledBy = '${order['cancelled_by'] ?? ''}';
+      if (cancelledBy != 'driver' && cancelledBy != 'system') return;
+      _enqueueAlert(order);
+      return;
+    }
+    if (status == 'selesai') {
+      _enqueueRating(order);
+    }
+  }
+
+  Future<void> _loadPersistedAlerts() async {
+    final alerts = await OrderAlertStore.loadAlerts();
+    if (!mounted || alerts.isEmpty) return;
+    var changed = false;
+    for (final alert in alerts) {
+      final id = alert['order_id'];
+      if (id is! int) continue;
+      if (_pendingAlerts.any((item) => item['order_id'] == id)) continue;
+      _pendingAlerts.add(alert);
+      changed = true;
+    }
+    if (changed) _showNextAlert();
+  }
+
+  void _enqueueAlert(Map<String, dynamic> order) {
+    final id = order['order_id'];
+    if (id is! int) return;
+    if (_pendingAlerts.any((item) => item['order_id'] == id)) return;
+    final alert = <String, dynamic>{
+      'order_id': id,
+      'conversation_id': order['conversation_id'],
+      'cancelled_by': '${order['cancelled_by'] ?? ''}',
+      'reason': '${order['cancel_reason'] ?? ''}',
+      'distance_m': order['distance_m'],
+      'price': order['driver_price'] ?? order['requester_price'],
+      'currency': '${order['currency'] ?? 'IDR'}',
+    };
+    _pendingAlerts.add(alert);
+    OrderAlertStore.saveAlerts(_pendingAlerts);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showNextAlert());
+  }
+
+  void _showNextAlert() {
+    if (!mounted || _bannerVisible || _pendingAlerts.isEmpty) return;
+    final alert = _pendingAlerts.first;
+    final scheme = Theme.of(context).colorScheme;
+    final by = '${alert['cancelled_by']}';
+    final title = by == 'driver'
         ? UiText.t(context, 'Order ditolak driver')
         : UiText.t(context, 'Order kedaluwarsa');
-    final message = reason.isEmpty ? title : '$title · $reason';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
+    final reason = '${alert['reason'] ?? ''}'.trim();
+    final distance =
+        ((alert['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+    final price = alert['price'];
+    final summary = [
+      if (reason.isNotEmpty) reason,
+      '$distance km',
+      if (price != null) '${alert['currency']} $price',
+    ].join(' · ');
+    _bannerVisible = true;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearMaterialBanners();
+    final controller = messenger.showMaterialBanner(
+      MaterialBanner(
+        backgroundColor: scheme.errorContainer,
+        leading: Icon(
+          by == 'driver' ? Icons.block : Icons.timer_off_outlined,
+          color: scheme.onErrorContainer,
+        ),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cancel_outlined, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            Expanded(child: Text(message)),
+            Text(
+              title,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: scheme.onErrorContainer,
+              ),
+            ),
+            Text(
+              summary,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: scheme.onErrorContainer.withValues(alpha: 0.9),
+              ),
+            ),
           ],
         ),
-        backgroundColor: Theme.of(context).colorScheme.error,
-        duration: const Duration(seconds: 6),
-        behavior: SnackBarBehavior.floating,
+        forceActionsBelow: true,
+        actions: [
+          TextButton(
+            onPressed: () {
+              _dismissAlert();
+            },
+            child: Text(UiText.t(context, 'OK'),
+                style: TextStyle(color: scheme.onErrorContainer)),
+          ),
+          TextButton(
+            onPressed: () {
+              final conversationId = alert['conversation_id'];
+              _dismissAlert();
+              if (conversationId is int) {
+                PushService.conversationToOpen.value = conversationId;
+                _openPushedConversation();
+              }
+            },
+            child: Text(UiText.t(context, 'Lihat chat'),
+                style: TextStyle(color: scheme.onErrorContainer)),
+          ),
+        ],
       ),
     );
+    controller.closed.then((_) {
+      _bannerVisible = false;
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showNextAlert());
+    });
+  }
+
+  void _dismissAlert() {
+    if (_pendingAlerts.isNotEmpty) {
+      _pendingAlerts.removeAt(0);
+      OrderAlertStore.saveAlerts(_pendingAlerts);
+    }
+    ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+    _bannerVisible = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showNextAlert();
+      _maybeShowRating();
+    });
+  }
+
+  Future<void> _loadPendingRatings() async {
+    if (!mounted) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'me/chat-orders',
+        query: {'role': 'requester', 'limit': '20'},
+      );
+      if (!mounted || data is! Map || data['data'] is! List) return;
+      for (final row in (data['data'] as List).whereType<Map>()) {
+        final order = Map<String, dynamic>.from(row);
+        if ('${order['status']}' != 'selesai') continue;
+        if (order['rating'] != null) continue;
+        final id = order['order_id'];
+        if (id is! int) continue;
+        final shown = await OrderAlertStore.ratingShownCount(id);
+        if (shown >= 2) continue;
+        _enqueueRating(order);
+      }
+    } catch (_) {}
+  }
+
+  void _enqueueRating(Map<String, dynamic> order) {
+    final id = order['order_id'];
+    if (id is! int) return;
+    if (_ratingQueued.contains(id)) return;
+    _ratingQueued.add(id);
+    _ratingQueue.add({
+      'order_id': id,
+      'distance_m': order['distance_m'],
+      'price': order['driver_price'] ?? order['requester_price'],
+      'currency': '${order['currency'] ?? 'IDR'}',
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowRating());
+  }
+
+  Future<void> _maybeShowRating() async {
+    if (!mounted ||
+        _ratingShowing ||
+        _bannerVisible ||
+        _pendingAlerts.isNotEmpty ||
+        _ratingQueue.isEmpty) {
+      return;
+    }
+    final order = _ratingQueue.first;
+    final id = order['order_id'];
+    if (id is! int) {
+      _ratingQueue.removeAt(0);
+      return;
+    }
+    _ratingShowing = true;
+    await OrderAlertStore.markRatingShown(id);
+    final distance =
+        ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+    final price = order['price'];
+    final subtitle = [
+      'Order selesai',
+      '$distance km',
+      if (price != null) '${order['currency']} $price',
+    ].join(' · ');
+    final result = await showRateOrderDialog(context, subtitle: subtitle);
+    _ratingQueue.removeAt(0);
+    _ratingShowing = false;
+    if (result != null && mounted) {
+      try {
+        await context.read<AuthStore>().api.post(
+              'chat-orders/$id/rate',
+              {'rating': result.stars, 'body': result.body},
+              null,
+            );
+        await OrderAlertStore.markRated(id);
+        chatOrdersRefreshTick.value++;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text(UiText.t(context, 'Terima kasih atas penilaian Anda')),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (_) {}
+    } else {
+      // "Nanti": allow one more reminder on a later app session.
+    }
+    _maybeShowRating();
   }
 
   Future<void> _openChatTab() async {

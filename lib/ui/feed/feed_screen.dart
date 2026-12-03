@@ -421,6 +421,7 @@ class _FeedScreenState extends State<FeedScreen> {
               : 0,
         ),
         child: FloatingActionButton(
+          heroTag: 'feed-create',
           onPressed: _createPost,
           tooltip: UiText.t(context, 'Buat post'),
           child: const Icon(Icons.add_a_photo_outlined),

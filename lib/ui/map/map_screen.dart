@@ -1220,6 +1220,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             right: 14,
             bottom: 18 + navInset,
             child: FloatingActionButton.small(
+              heroTag: 'map-refresh',
               onPressed: _refresh,
               tooltip: UiText.t(context, 'Muat ulang sekitar'),
               child: const Icon(Icons.refresh),

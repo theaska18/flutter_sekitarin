@@ -700,6 +700,7 @@ class _ChatListScreenState extends State<ChatListScreen>
               : 0,
         ),
         child: FloatingActionButton(
+          heroTag: 'chat-new',
           onPressed: _newChat,
           tooltip: UiText.t(context, 'Chat baru'),
           child: const Icon(Icons.add_comment_outlined),
