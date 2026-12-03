@@ -335,16 +335,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                 '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                              const Spacer(),
-                              if (price != null)
-                                Text(
-                                  '${order['currency']} $price',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                    color: scheme.primary,
-                                  ),
-                                ),
                             ],
                           ),
                           const SizedBox(height: 2),
@@ -420,6 +410,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                           ],
                                         ),
                                       ),
+                              if (price != null) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${order['currency']} $price',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ],
