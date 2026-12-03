@@ -58,7 +58,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   String _titleFor(AppLocalizations l10n) {
     if (_businessActive && _index == 2) return UiText.t(context, 'Bisnis');
-    switch (_index) {
+    // The business tab is inserted at index 2, shifting Post and Call log.
+    final shifted = _businessActive && _index > 2 ? _index - 1 : _index;
+    switch (shifted) {
       case 0:
         return l10n.navChat;
       case 1:

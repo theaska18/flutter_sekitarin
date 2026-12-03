@@ -10,3 +10,7 @@ final ValueNotifier<int> businessTabRequest = ValueNotifier<int>(0);
 
 /// Bumped when the chat-order list should reload (new order, tab opened).
 final ValueNotifier<int> chatOrdersRefreshTick = ValueNotifier<int>(0);
+
+/// True while the business order list is scrolled away from the top; the tab
+/// and filter shadows follow this so they stay flat at the top.
+final ValueNotifier<bool> businessListScrolled = ValueNotifier<bool>(false);

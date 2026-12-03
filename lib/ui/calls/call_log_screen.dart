@@ -452,17 +452,31 @@ class _CallLogScreenState extends State<CallLogScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // ignore: prefer_const_constructors
-                    AppSearchField(
-                      controller: _search,
-                      hint: UiText.t(context, 'Cari nama…'),
-                      onChanged: (value) => setState(() => _query = value),
-                      onFocusChange: (focused) =>
-                          searchFocusMode.value = focused,
-                      showClear: _query.isNotEmpty,
-                      onClear: () {
-                        _search.clear();
-                        setState(() => _query = '');
-                      },
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: _filterElevated
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.14),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: AppSearchField(
+                        controller: _search,
+                        hint: UiText.t(context, 'Cari nama…'),
+                        onChanged: (value) => setState(() => _query = value),
+                        onFocusChange: (focused) =>
+                            searchFocusMode.value = focused,
+                        showClear: _query.isNotEmpty,
+                        onClear: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
                     ),
                     const SizedBox(height: 4),
                     _filters(context),

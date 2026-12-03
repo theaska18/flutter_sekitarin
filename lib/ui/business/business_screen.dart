@@ -188,44 +188,56 @@ class _BusinessScreenState extends State<BusinessScreen> {
           top: 6,
           left: 12,
           right: 12,
-          child: Container(
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(26),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.16),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            padding: const EdgeInsets.all(3),
-            child: Row(
-              children: [
-                _BusinessTab(
-                  icon: Icons.receipt_long_outlined,
-                  label: UiText.t(context, 'Pesanan'),
-                  selected: _tab == 0,
-                  onTap: () => setState(() => _tab = 0),
-                ),
-                _BusinessTab(
-                  icon: Icons.bar_chart_outlined,
-                  label: UiText.t(context, 'Laporan'),
-                  selected: _tab == 1,
-                  onTap: () => setState(() => _tab = 1),
-                ),
-                _BusinessTab(
-                  icon: Icons.star_outline,
-                  label: UiText.t(context, 'Rating'),
-                  selected: _tab == 2,
-                  onTap: () {
-                    setState(() => _tab = 2);
-                    chatOrdersRefreshTick.value++;
-                  },
-                ),
-              ],
+          child: ValueListenableBuilder<bool>(
+            valueListenable: businessListScrolled,
+            builder: (context, scrolled, _) => Container(
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: scrolled
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.16),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ]
+                    : null,
+              ),
+              clipBehavior: Clip.antiAlias,
+              padding: const EdgeInsets.all(3),
+              child: Row(
+                children: [
+                  _BusinessTab(
+                    icon: Icons.receipt_long_outlined,
+                    label: UiText.t(context, 'Pesanan'),
+                    selected: _tab == 0,
+                    onTap: () {
+                      businessListScrolled.value = false;
+                      setState(() => _tab = 0);
+                    },
+                  ),
+                  _BusinessTab(
+                    icon: Icons.bar_chart_outlined,
+                    label: UiText.t(context, 'Laporan'),
+                    selected: _tab == 1,
+                    onTap: () {
+                      businessListScrolled.value = false;
+                      setState(() => _tab = 1);
+                    },
+                  ),
+                  _BusinessTab(
+                    icon: Icons.star_outline,
+                    label: UiText.t(context, 'Rating'),
+                    selected: _tab == 2,
+                    onTap: () {
+                      businessListScrolled.value = false;
+                      setState(() => _tab = 2);
+                      chatOrdersRefreshTick.value++;
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -775,6 +787,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       if (elevated != _filterElevated) {
         setState(() => _filterElevated = elevated);
       }
+      businessListScrolled.value = elevated;
     });
     _load();
   }

@@ -489,7 +489,7 @@ class _FeedScreenState extends State<FeedScreen> {
             top: 0,
             child: Container(
               key: _filterKey,
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               decoration: const BoxDecoration(color: Colors.transparent),
               child: _scopeChips(context),
             ),
