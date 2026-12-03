@@ -753,7 +753,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     double scale,
   ) {
     final color = _areaColor(area);
-    final size = (24 * scale).clamp(16, 24).toDouble();
+    final size = (34 * scale).clamp(22, 34).toDouble();
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -769,20 +769,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         ),
         if (count > 0)
           Positioned(
-            right: -8,
-            top: -8,
+            right: -10,
+            top: -10,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Colors.white, width: 1.2),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: Colors.white, width: 1.5),
               ),
               child: Text(
                 '$count',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
                   height: 1.1,
                 ),
@@ -798,8 +798,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final point = _areaLatLng(area)!;
     final showLabel = _zoom >= 15.5;
     final name = '${area['name'] ?? ''}'.trim();
-    final iconSize = (24 * scale).clamp(16, 24).toDouble();
-    final labelWidth = (120 * scale).clamp(70, 120).toDouble();
+    final iconSize = (34 * scale).clamp(22, 34).toDouble();
+    final labelWidth = (130 * scale).clamp(74, 130).toDouble();
     final labelRight = point.longitude <= _center.longitude;
     final hasLabel = showLabel && name.isNotEmpty;
     final width = hasLabel
@@ -1239,19 +1239,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
           children: [
             const ThemeMapTileLayer(),
-            if (_areas.isNotEmpty)
-              PolygonLayer(
-                polygons: [
-                  for (final area in _areas)
-                    if (_areaPolygon(area).length >= 3)
-                      Polygon(
-                        points: _areaPolygon(area),
-                        color: _areaColor(area).withValues(alpha: 0.12),
-                        borderColor: _areaColor(area).withValues(alpha: 0.55),
-                        borderStrokeWidth: 1.5,
-                      ),
-                ],
-              ),
+            // Area polygons are intentionally not drawn in the app map: the
+            // building/zone marker and its business count are enough.
             // Counter-rotate markers so icons/labels stay upright when the
             // map is rotated (heading-up navigation).
             MarkerLayer(

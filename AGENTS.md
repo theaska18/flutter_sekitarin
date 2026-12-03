@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.227+243 | Area/building icon on the map is **larger** (up to 34 px) and the **business count badge is bigger** (11 pt, thicker white ring), so areas stand out from individual business pins. |
+| 2026-12-04 | 0.12.226+242 | The app map **no longer draws the area polygon** (no fill/border); only the building/zone icon and count badge remain. Polygons are still shown in the CMS editor. |
 | 2026-12-04 | 0.12.225+241 | Map area markers are **always visible** (building/zone icon at the anchor) even when the area has no businesses yet; the count badge appears whenever there is at least one business. |
 | 2026-12-04 | 0.12.224+240 | **Map areas**: admin-drawn polygons (CMS → Application → Area) group the businesses inside them into one building/zone icon on the map; tapping it opens a searchable list of the businesses there. A business with a point inside joins automatically (and leaves when the polygon changes or the area is deleted); overlapping polygons are rejected. Business settings gained a **description / keyword** field used by map search and an optional **floor/unit** label. |
 | 2026-12-03 | 0.12.223+239 | Order history is now **full-bleed** (no side margins, square rows) with a **divider line between rows** (but none between a row's profile/price and its action buttons) and tighter vertical spacing with compact Chat/Jalur buttons; the **rating stars, price and action buttons sit on one aligned row**, the distance sits **under the username aligned with it**, and each row has generous top/bottom padding. |
@@ -514,7 +516,7 @@ the manifest and downloads/installs the APK.
   (`0xFF16A34A`) on the map, business sheet, profile, chat header, contacts and
   Settings. Identity documents are private: served only to the owner and to
   admins through an authorised CMS endpoint, never in public media.
-- **Map areas:** businesses joined to an area are **hidden as individual markers**; the map shows one building (blue) or zone (green) icon at the area anchor, with a count badge. Tapping it opens `AreaBusinessSheet` (search + pagination) and the chosen business opens its normal detail sheet. Area polygons come from `GET /areas` (viewport radius) and render as a subtle fill from zoom 14.5. Businesses outside an area keep their normal icon; there is no automatic clustering. Admin overrides (`area_locked` / `area_excluded`) are managed in the CMS and must be respected by any new assignment logic.
+- **Map areas:** businesses joined to an area are **hidden as individual markers**; the map shows one building (blue) or zone (green) icon at the area anchor, with a count badge. Tapping it opens `AreaBusinessSheet` (search + pagination) and the chosen business opens its normal detail sheet. Area polygons are only drawn in the CMS editor; the app map shows just the icon/badge. Businesses outside an area keep their normal icon; there is no automatic clustering. Admin overrides (`area_locked` / `area_excluded`) are managed in the CMS and must be respected by any new assignment logic.
 - **Map markers:** use `MarkerLayer(rotate: true)` so labels/icons stay upright
   when the map is rotated. Google-Maps style — use the original `typeIcon` glyph
   at **20 px** in **blue** (`0xFF2563EB`) for other businesses and **grey**
