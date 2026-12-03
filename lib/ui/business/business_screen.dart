@@ -19,6 +19,7 @@ import '../map/directions_screen.dart';
 import '../orders/order_detail_screen.dart';
 import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/floating_filter_bar.dart';
 import '../widgets/price_offer_dialog.dart';
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
@@ -753,6 +754,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   bool _chatMore = false;
   bool _marketMore = false;
   bool _suppressReload = false;
+  bool _filterElevated = false;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   int _chatCursor = 0;
   int _marketCursor = 0;
@@ -768,6 +770,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       if (!_scroll.hasClients) return;
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
         _loadMore();
+      }
+      final elevated = _scroll.position.pixels > 4;
+      if (elevated != _filterElevated) {
+        setState(() => _filterElevated = elevated);
       }
     });
     _load();
@@ -1171,76 +1177,27 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     } catch (_) {}
   }
 
-  Widget _filterChips(ColorScheme scheme) {
-    return Row(
-      children: [
-        for (final entry in <String, String>{
-          'all': 'Semua',
-          'new': 'Baru',
-          'active': 'Aktif',
-          'done': 'Selesai',
-          'cancel': 'Batal',
-        }.entries)
-          Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => setState(() => _filter = entry.key),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOut,
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(
-                    color: _filter == entry.key
-                        ? scheme.secondaryContainer
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(
-                    child: Text(
-                      UiText.t(context, entry.value),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: _filter == entry.key
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: _filter == entry.key
-                            ? scheme.onSecondaryContainer
-                            : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+  Widget _filterChips() {
+    return FloatingFilterBar(
+      items: {
+        'all': UiText.t(context, 'Semua'),
+        'new': UiText.t(context, 'Baru'),
+        'active': UiText.t(context, 'Aktif'),
+        'done': UiText.t(context, 'Selesai'),
+        'cancel': UiText.t(context, 'Batal'),
+      },
+      selected: _filter,
+      elevated: _filterElevated,
+      onChanged: (value) => setState(() => _filter = value),
     );
   }
 
-  Widget _floatingFilters(ColorScheme scheme) {
+  Widget _floatingFilters() {
     return Positioned(
       top: 56,
       left: 12,
       right: 12,
-      child: Container(
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(3),
-        child: _filterChips(scheme),
-      ),
+      child: _filterChips(),
     );
   }
 
@@ -1262,7 +1219,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               ],
             ),
           ),
-          _floatingFilters(scheme),
+          _floatingFilters(),
         ],
       );
     }
@@ -1328,7 +1285,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             ),
           ),
         ),
-        _floatingFilters(scheme),
+        _floatingFilters(),
       ],
     );
   }

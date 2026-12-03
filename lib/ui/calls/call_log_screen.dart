@@ -7,6 +7,7 @@ import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/floating_filter_bar.dart';
 import '../chat/chat_room_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../../state/search_focus.dart';
@@ -36,6 +37,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
   String _filter = 'all';
   String _query = '';
   final _search = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  bool _filterElevated = false;
   Timer? _poll;
 
   @override
@@ -44,6 +47,15 @@ class _CallLogScreenState extends State<CallLogScreen> {
     CallLogScreen.clearRequests.addListener(_onClearRequest);
     _load();
     _restartPolling();
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final elevated = _scroll.position.pixels > 4;
+    if (elevated != _filterElevated) {
+      setState(() => _filterElevated = elevated);
+    }
   }
 
   void _onClearRequest() {
@@ -61,6 +73,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
     searchFocusMode.value = false;
     CallLogScreen.clearRequests.removeListener(_onClearRequest);
     _search.dispose();
+    _scroll.dispose();
     _poll?.cancel();
     super.dispose();
   }
@@ -329,35 +342,17 @@ class _CallLogScreenState extends State<CallLogScreen> {
   }
 
   Widget _filters(BuildContext context) {
-    const filters = <String>['all', 'missed', 'incoming', 'outgoing'];
-    return SizedBox(
-      height: 38,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        children: [
-          for (final filter in filters)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: FilterChip(
-                selected: _filter == filter,
-                label: Text(
-                  filter == 'all'
-                      ? UiText.t(context, 'Semua')
-                      : filter == 'missed'
-                          ? UiText.t(context, 'Tidak dijawab')
-                          : filter == 'incoming'
-                              ? UiText.t(context, 'Panggilan masuk')
-                              : UiText.t(context, 'Panggilan keluar'),
-                  style: const TextStyle(fontSize: 11),
-                ),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                onSelected: (_) => setState(() => _filter = filter),
-              ),
-            ),
-        ],
-      ),
+    return FloatingFilterBar(
+      items: {
+        'all': UiText.t(context, 'Semua'),
+        'missed': UiText.t(context, 'Tidak dijawab'),
+        'incoming': UiText.t(context, 'Panggilan masuk'),
+        'outgoing': UiText.t(context, 'Panggilan keluar'),
+      },
+      selected: _filter,
+      elevated: _filterElevated,
+      fontSize: 10.5,
+      onChanged: (value) => setState(() => _filter = value),
     );
   }
 
@@ -422,6 +417,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
+                        controller: _scroll,
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.only(
                             top: _filterHeight + 14, bottom: 130),
@@ -460,7 +456,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
                       controller: _search,
                       hint: UiText.t(context, 'Cari nama…'),
                       onChanged: (value) => setState(() => _query = value),
-                      onFocusChange: (focused) => searchFocusMode.value = focused,
+                      onFocusChange: (focused) =>
+                          searchFocusMode.value = focused,
                       showClear: _query.isNotEmpty,
                       onClear: () {
                         _search.clear();

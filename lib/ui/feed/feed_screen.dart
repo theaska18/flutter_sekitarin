@@ -7,6 +7,7 @@ import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/floating_filter_bar.dart';
 import '../chat/chat_room_screen.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
@@ -27,15 +28,32 @@ class FeedScreen extends StatefulWidget {
 
 class _FeedScreenState extends State<FeedScreen> {
   final GlobalKey _filterKey = GlobalKey();
+  final ScrollController _scroll = ScrollController();
   double _filterHeight = 44;
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
+  bool _filterElevated = false;
   String _scopeFilter = 'all';
 
   @override
   void initState() {
     super.initState();
     _load();
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final elevated = _scroll.position.pixels > 4;
+    if (elevated != _filterElevated) {
+      setState(() => _filterElevated = elevated);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -377,33 +395,15 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _scopeChips(BuildContext context) {
-    const scopes = <String>['all', 'nearby', 'contact'];
-    return SizedBox(
-      height: 38,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        children: [
-          for (final scope in scopes)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: FilterChip(
-                selected: _scopeFilter == scope,
-                label: Text(
-                  scope == 'all'
-                      ? UiText.t(context, 'Semua')
-                      : scope == 'nearby'
-                          ? UiText.t(context, 'Sekitar')
-                          : UiText.t(context, 'Kontak'),
-                  style: const TextStyle(fontSize: 11),
-                ),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                onSelected: (_) => setState(() => _scopeFilter = scope),
-              ),
-            ),
-        ],
-      ),
+    return FloatingFilterBar(
+      items: {
+        'all': UiText.t(context, 'Semua'),
+        'nearby': UiText.t(context, 'Sekitar'),
+        'contact': UiText.t(context, 'Kontak'),
+      },
+      selected: _scopeFilter,
+      elevated: _filterElevated,
+      onChanged: (value) => setState(() => _scopeFilter = value),
     );
   }
 
@@ -453,6 +453,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   return RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
+                      controller: _scroll,
                       padding:
                           EdgeInsets.only(top: _filterHeight + 14, bottom: 130),
                       itemCount: posts.length,
@@ -467,6 +468,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 return RefreshIndicator(
                   onRefresh: _load,
                   child: MasonryGridView.count(
+                    controller: _scroll,
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding:
                         EdgeInsets.fromLTRB(12, _filterHeight + 14, 12, 130),
@@ -487,7 +489,7 @@ class _FeedScreenState extends State<FeedScreen> {
             top: 0,
             child: Container(
               key: _filterKey,
-              padding: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
               decoration: const BoxDecoration(color: Colors.transparent),
               child: _scopeChips(context),
             ),
