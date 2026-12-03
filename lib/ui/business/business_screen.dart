@@ -1627,27 +1627,44 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: UiText.t(context, 'Lihat peta'),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+              TextButton.icon(
                 onPressed: () => _run(order, 'map'),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 icon: Icon(
                   status == 'disetujui'
                       ? Icons.directions
                       : Icons.route_outlined,
-                  size: 18,
+                  size: 17,
                   color: status == 'disetujui' ? scheme.primary : null,
                 ),
+                label: Text(
+                  UiText.t(context, 'Rute'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: status == 'disetujui' ? scheme.primary : null,
+                  ),
+                ),
               ),
-              IconButton(
-                tooltip: UiText.t(context, 'Chat'),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+              TextButton.icon(
                 onPressed: () => _openChat(order),
-                icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.chat_bubble_outline, size: 17),
+                label: Text(
+                  UiText.t(context, 'Chat'),
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),
