@@ -1049,19 +1049,30 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final scheme = Theme.of(context).colorScheme;
     final status = '${order['status']}';
     final widgets = <Widget>[];
-    void icon(String action, IconData data, String tooltip,
+    void icon(String action, IconData data, String label,
         {bool danger = false, bool primary = false}) {
-      widgets.add(IconButton(
-        tooltip: UiText.t(context, tooltip),
-        visualDensity: VisualDensity.compact,
+      final color = danger
+          ? scheme.error
+          : (primary ? scheme.primary : scheme.onSurfaceVariant);
+      widgets.add(TextButton.icon(
         onPressed: () => _run(order, action),
-        style: primary
-            ? IconButton.styleFrom(
-                backgroundColor: scheme.primary.withValues(alpha: 0.12))
-            : null,
-        icon: Icon(data,
-            size: 20,
-            color: danger ? scheme.error : (primary ? scheme.primary : null)),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          minimumSize: const Size(0, 32),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor:
+              primary ? scheme.primary.withValues(alpha: 0.10) : null,
+        ),
+        icon: Icon(data, size: 17, color: color),
+        label: Text(
+          UiText.t(context, label),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
       ));
     }
 
@@ -1074,10 +1085,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       if (!waiting) {
         icon('offer', Icons.price_change_outlined, 'Tawar');
       }
-      icon('cancel', Icons.close, 'Cancel', danger: true);
+      icon('cancel', Icons.close, 'Batal', danger: true);
     } else if (status == 'disetujui') {
       icon('finish', Icons.flag_outlined, 'Selesai', primary: true);
-      icon('cancel', Icons.close, 'Cancel', danger: true);
+      icon('cancel', Icons.close, 'Batal', danger: true);
     }
     return widgets;
   }
@@ -1737,23 +1748,26 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                               ),
                             ],
                           ))
-                    : Row(
-                        children: [
-                          Wrap(spacing: 2, children: _actionsFor(order)),
-                          if (waiting)
-                            Flexible(
-                              child: Text(
-                                '· ${UiText.t(context, 'Menunggu penawaran pemesan')}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontStyle: FontStyle.italic,
-                                  color: scheme.onSurfaceVariant,
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          children: [
+                            Wrap(spacing: 4, children: _actionsFor(order)),
+                            if (waiting)
+                              Flexible(
+                                child: Text(
+                                  '· ${UiText.t(context, 'Menunggu penawaran pemesan')}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontStyle: FontStyle.italic,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
               ),
               if (price != null)

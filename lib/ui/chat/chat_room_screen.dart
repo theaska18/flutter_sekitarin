@@ -1780,19 +1780,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       bool primary = false,
       bool danger = false,
     }) {
-      buttons.add(IconButton(
-        tooltip: UiText.t(context, label),
+      final color = danger
+          ? scheme.error
+          : (primary ? scheme.primary : scheme.onSurfaceVariant);
+      buttons.add(TextButton.icon(
         onPressed: () => _orderAction(name, order),
-        visualDensity: VisualDensity.compact,
-        style: primary
-            ? IconButton.styleFrom(
-                backgroundColor: scheme.primary.withValues(alpha: 0.12),
-              )
-            : null,
-        icon: Icon(
-          icon,
-          size: 20,
-          color: danger ? scheme.error : (primary ? scheme.primary : null),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          minimumSize: const Size(0, 32),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor:
+              primary ? scheme.primary.withValues(alpha: 0.10) : null,
+        ),
+        icon: Icon(icon, size: 17, color: color),
+        label: Text(
+          UiText.t(context, label),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
         ),
       ));
     }
@@ -1802,18 +1810,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final waitingForDriver = status == 'ditawar' && lastOfferBy == 'requester';
     if (driver) {
       if (status == 'terkirim' || status == 'ditawar') {
-        action('map', Icons.map_outlined, 'Lihat peta');
+        action('map', Icons.directions_outlined, 'Rute');
         if (requesterPrice != null) {
           action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
         }
         if (!waitingForRequester) {
           action('offer', Icons.price_change_outlined, 'Tawar');
         }
-        action('cancel', Icons.close, 'Cancel', danger: true);
+        action('cancel', Icons.close, 'Batal', danger: true);
       } else if (status == 'disetujui') {
         action('map', Icons.directions, 'Rute', primary: true);
         action('finish', Icons.flag_outlined, 'Selesai');
-        action('cancel', Icons.close, 'Cancel', danger: true);
+        action('cancel', Icons.close, 'Batal', danger: true);
       } else if (status == 'batal_diminta') {
         action('approve-cancel', Icons.check, 'Setujui batal', primary: true);
         action('reject-cancel', Icons.block, 'Tolak');
@@ -1822,14 +1830,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       if (status == 'terkirim') {
         // After sending: no price offer on this side, only the route.
         action('map', Icons.route_outlined, 'Jalur');
-        action('cancel', Icons.close, 'Cancel', danger: true);
+        action('cancel', Icons.close, 'Batal', danger: true);
       } else if (status == 'ditawar') {
         if (!waitingForDriver) {
           action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
           if (!locked) action('counter', Icons.swap_horiz, 'Tawar balik');
         }
         action('map', Icons.route_outlined, 'Jalur');
-        action('cancel', Icons.close, 'Cancel', danger: true);
+        action('cancel', Icons.close, 'Batal', danger: true);
       } else if (status == 'disetujui') {
         action('map', Icons.route_outlined, 'Jalur');
         action('request-cancel', Icons.cancel_outlined, 'Minta batal',
