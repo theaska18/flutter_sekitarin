@@ -14,6 +14,7 @@ import '../../state/search_focus.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
+import '../widgets/account_type_avatar.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import 'area_business_sheet.dart';
@@ -940,6 +941,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openPlace(Map<String, dynamic> place) async {
+    final api = context.read<AuthStore>().api;
+    final ratingFuture = api.get('accounts/${place['account_id']}/reviews');
     final result = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -953,21 +956,39 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: typeColor(type).withValues(alpha: 0.15),
-                    child: Icon(typeIcon(type), color: typeColor(type)),
+                  AccountTypeAvatar(
+                    account: place,
+                    radius: 27,
+                    token: api.accessToken,
+                    showStatusDot: true,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${place['display_name'] ?? ''}',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '${place['display_name'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (place['verified'] == true) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.verified,
+                                size: 18,
+                                color: Color(0xFF16A34A),
+                              ),
+                            ],
+                          ],
                         ),
                         Row(
                           children: [
@@ -991,27 +1012,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 ),
                                 child: Text(
                                   UiText.t(sheetContext, 'Akunmu'),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (place['verified'] == true) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF16A34A),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  UiText.t(sheetContext, 'Terverifikasi'),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 10,
@@ -1048,6 +1048,66 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
+              if (type != 'personal')
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: FutureBuilder<dynamic>(
+                    future: ratingFuture,
+                    builder: (ratingContext, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        );
+                      }
+                      final data = snapshot.data;
+                      final summary = data is Map && data['summary'] is Map
+                          ? data['summary'] as Map
+                          : null;
+                      final count = summary != null && summary['count'] is num
+                          ? (summary['count'] as num).toInt()
+                          : 0;
+                      final average =
+                          summary != null && summary['average'] is num
+                              ? (summary['average'] as num).toDouble()
+                              : 0.0;
+                      if (count <= 0) {
+                        return Text(
+                          UiText.t(ratingContext, 'Belum ada rating'),
+                          style: Theme.of(ratingContext).textTheme.bodySmall,
+                        );
+                      }
+                      return Row(
+                        children: [
+                          for (var i = 1; i <= 5; i++)
+                            Icon(
+                              i <= average.floor()
+                                  ? Icons.star
+                                  : (i - average <= 0.5
+                                      ? Icons.star_half
+                                      : Icons.star_border),
+                              size: 17,
+                              color: const Color(0xFFF59E0B),
+                            ),
+                          const SizedBox(width: 6),
+                          Text(
+                            average.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '($count)',
+                            style: Theme.of(ratingContext).textTheme.bodySmall,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
               if (place['bio'] != null) ...[
                 const SizedBox(height: 12),
                 Text('${place['bio']}'),

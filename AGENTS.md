@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.229+245 | Business detail sheet now shows the **real profile photo** with the **business-type badge (bottom-right)** and **active/online dot (top-right)**, a **rating row** (stars, average, review count) loaded from the reviews API, and the **“Terverifikasi” text chip is replaced by a green verified icon** next to the name. |
 | 2026-12-04 | 0.12.228+244 | Zooming into a **zone/wilayah** area (zoom ≥ 18) now hides its icon and count badge and shows the member businesses as individual markers; **building** areas stay grouped at every zoom. |
 | 2026-12-04 | 0.12.227+243 | Area/building icon on the map is **larger** (up to 34 px) and the **business count badge is bigger** (11 pt, thicker white ring), so areas stand out from individual business pins. |
 | 2026-12-04 | 0.12.226+242 | The app map **no longer draws the area polygon** (no fill/border); only the building/zone icon and count badge remain. Polygons are still shown in the CMS editor. |
