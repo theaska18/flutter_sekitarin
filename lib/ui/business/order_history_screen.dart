@@ -348,8 +348,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Wrap(
-                            spacing: 4,
+                          Row(
                             children: [
                               TextButton.icon(
                                 onPressed: () => _openChat(order),
@@ -378,24 +377,47 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                 icon: const Icon(Icons.map_outlined, size: 17),
                                 label: Text(UiText.t(context, 'Jalur')),
                               ),
+                              const Spacer(),
                               if (status == 'selesai')
                                 rating == null
                                     ? TextButton.icon(
                                         onPressed: () => _rate(order),
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          minimumSize: const Size(0, 32),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6),
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
                                         icon: const Icon(Icons.star_outline,
                                             size: 17),
                                         label: Text(
                                           UiText.t(context, 'Beri penilaian'),
                                         ),
                                       )
-                                    : TextButton.icon(
+                                    : TextButton(
                                         onPressed: () => _showRating(order),
-                                        icon: const Icon(Icons.star,
-                                            size: 17, color: Color(0xFFF59E0B)),
-                                        label: Text(
-                                          '${'★' * rating}',
-                                          style: const TextStyle(
-                                              color: Color(0xFFF59E0B)),
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          minimumSize: const Size(0, 32),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6),
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            for (var i = 1; i <= 5; i++)
+                                              Icon(
+                                                i <= rating
+                                                    ? Icons.star
+                                                    : Icons.star_border,
+                                                size: 15,
+                                                color: const Color(0xFFF59E0B),
+                                              ),
+                                          ],
                                         ),
                                       ),
                             ],
