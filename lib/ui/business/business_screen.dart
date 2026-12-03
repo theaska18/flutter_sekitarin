@@ -1503,7 +1503,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return InkWell(
       onTap: () => _openMarket(order),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1596,7 +1596,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return Container(
       width: double.infinity,
       color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Text(
         label,
         style: TextStyle(
@@ -1641,7 +1641,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final minutes = ((order['duration_s'] as num? ?? 0) / 60).round();
     final time = chatMessageTime(order['created_at']);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 3, 8, 5),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -7,7 +7,6 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
-import '../orders/orders_screen.dart';
 import '../business/order_history_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
@@ -343,44 +342,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 8),
-                  Card(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _QuickAction(
-                            icon: Icons.receipt_long_outlined,
-                            label: UiText.t(context, 'Pesanan saya'),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const OrdersScreen(initialRole: 'customer'),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 30,
-                          color: Theme.of(context)
-                              .dividerColor
-                              .withValues(alpha: 0.4),
-                        ),
-                        Expanded(
-                          child: _QuickAction(
-                            icon: Icons.storefront_outlined,
-                            label: UiText.t(context, 'Pesanan masuk'),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const OrdersScreen(initialRole: 'provider'),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -464,40 +425,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                 ],
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
