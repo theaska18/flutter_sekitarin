@@ -45,6 +45,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _searchFocus = false;
   List<Map<String, dynamic>> _requesterOrders = [];
   int _businessActiveOrders = 0;
+  bool _headerElevated = false;
   Timer? _orderPoll;
 
   /// The Bisnis tab is shown as soon as the user owns any business account,
@@ -544,6 +545,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       appBar: _searchFocus
           ? null
           : AppBar(
+              elevation: _headerElevated ? 5 : 0,
+              scrolledUnderElevation: 0,
+              shadowColor: Colors.black.withValues(alpha: 0.32),
               title: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -676,17 +680,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           builder: (context, constraints) {
             final twoPane = constraints.maxWidth >= 980;
             final listWidth = (constraints.maxWidth * 0.3).clamp(320.0, 420.0);
-            final content = IndexedStack(
-              index: _index,
-              children: [
-                twoPane
-                    ? _twoPaneChat(auth, listWidth)
-                    : ChatListScreen(active: _index == 0),
-                MapScreen(active: _index == 1),
-                if (_businessActive) BusinessScreen(active: _index == 2),
-                const FeedScreen(),
-                CallLogScreen(active: _index == _callIndex),
-              ],
+            final content = NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification.depth != 0) return false;
+                final elevated = notification.metrics.pixels > 4;
+                if (elevated != _headerElevated) {
+                  setState(() => _headerElevated = elevated);
+                }
+                return false;
+              },
+              child: IndexedStack(
+                index: _index,
+                children: [
+                  twoPane
+                      ? _twoPaneChat(auth, listWidth)
+                      : ChatListScreen(active: _index == 0),
+                  MapScreen(active: _index == 1),
+                  if (_businessActive) BusinessScreen(active: _index == 2),
+                  const FeedScreen(),
+                  CallLogScreen(active: _index == _callIndex),
+                ],
+              ),
             );
             // Tablets and wide screens get a left navigation rail so the
             // landscape layout uses the width instead of a bottom bar.
