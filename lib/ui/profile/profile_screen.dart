@@ -8,6 +8,7 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
 import '../orders/orders_screen.dart';
+import '../business/order_history_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_network_image.dart';
@@ -168,6 +169,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: Text(AppLocalizations.of(context).profileTitle),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: UiText.t(context, 'Riwayat order'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const OrderHistoryScreen(),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.switch_account_outlined),
             tooltip: UiText.t(context, 'Ganti akun'),

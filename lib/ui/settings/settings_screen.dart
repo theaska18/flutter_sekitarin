@@ -12,7 +12,6 @@ import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
 import '../common.dart';
 import '../notifications/notifications_screen.dart';
-import '../business/order_history_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../profile/create_account_screen.dart';
@@ -600,20 +599,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const OrdersScreen(),
-                  ),
-                ),
-              ),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
-                leading: const Icon(Icons.history, size: 20),
-                title: Text(
-                  UiText.t(context, 'Riwayat order'),
-                  style: const TextStyle(fontSize: 13),
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const OrderHistoryScreen(),
                   ),
                 ),
               ),
