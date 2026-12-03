@@ -11,6 +11,7 @@ import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../../state/search_focus.dart';
+import '../business/chat_order_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
@@ -948,6 +949,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       showDragHandle: true,
       builder: (sheetContext) {
         final type = place['type_code'] as String?;
+        final isDriver =
+            type != null && (type.startsWith('driver_') || type == 'courier');
+        final isOwn = place['is_own'] == true;
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(
@@ -1127,12 +1131,21 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ],
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: () => Navigator.of(sheetContext).pop('view'),
-                      icon: const Icon(Icons.storefront_outlined),
+                      onPressed: () => Navigator.of(sheetContext)
+                          .pop(isDriver && !isOwn ? 'order' : 'view'),
+                      icon: Icon(
+                        isOwn
+                            ? Icons.storefront_outlined
+                            : isDriver
+                                ? Icons.local_taxi_outlined
+                                : Icons.storefront_outlined,
+                      ),
                       label: Text(
-                        place['is_own'] == true
+                        isOwn
                             ? UiText.t(sheetContext, 'Lihat akun')
-                            : UiText.t(sheetContext, 'Lihat & pesan'),
+                            : isDriver
+                                ? UiText.t(sheetContext, 'Order')
+                                : UiText.t(sheetContext, 'Lihat & pesan'),
                       ),
                     ),
                   ),
@@ -1169,6 +1182,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       );
       return;
     }
+    if (result == 'order' && mounted) {
+      await _openOrderFor(place);
+      return;
+    }
     if (result != 'chat' || !mounted) return;
     try {
       final data = await context.read<AuthStore>().api.post('conversations', {
@@ -1181,6 +1198,37 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         MaterialPageRoute<void>(
           builder: (_) => ChatRoomScreen(
             conversation: Map<String, dynamic>.from(conversation),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  /// Creates (or reuses) the direct conversation and opens the chat-order
+  /// screen, matching the chat room's business menu "Order" action.
+  Future<void> _openOrderFor(Map<String, dynamic> place) async {
+    try {
+      final api = context.read<AuthStore>().api;
+      final data = await api.post('conversations', {
+        'type': 'direct',
+        'account_id': place['account_id'],
+      });
+      final rawConversation = data['conversation'];
+      final conversation = rawConversation is Map
+          ? Map<String, dynamic>.from(rawConversation)
+          : null;
+      if (!mounted || conversation == null) return;
+      final conversationId =
+          conversation['conversation_id'] ?? conversation['id'];
+      if (conversationId is! int) return;
+      await Navigator.of(context).push<Map<String, dynamic>>(
+        MaterialPageRoute(
+          builder: (_) => ChatOrderScreen(
+            conversationId: conversationId,
+            driverAccountId: place['account_id'] as int,
+            driverName: '${place['display_name'] ?? ''}',
           ),
         ),
       );
