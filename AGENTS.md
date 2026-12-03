@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.232+248 | Business account page redesigned: **avatar left** with type badge and active dot, name + @handle on the right, compact info card, **Galeri/Rating tabs below Rute**, and a driver’s primary action reads **Order** and opens the chat-order flow; the **Layanan/Menu panel is hidden for drivers**. |
 | 2026-12-04 | 0.12.231+247 | Tapping the **name or profile photo** in the map business sheet opens that account: owned accounts switch and open the normal profile, other personal accounts open the read-only profile, businesses open their account page. |
 | 2026-12-04 | 0.12.230+246 | In the map business sheet, the primary action for **driver/courier** accounts is now **“Order”** (same flow as the chat business menu) instead of “Lihat & pesan”; other businesses keep the account page. |
 | 2026-12-04 | 0.12.229+245 | Business detail sheet now shows the **real profile photo** with the **business-type badge (bottom-right)** and **active/online dot (top-right)**, a **rating row** (stars, average, review count) loaded from the reviews API, and the **“Terverifikasi” text chip is replaced by a green verified icon** next to the name. |
