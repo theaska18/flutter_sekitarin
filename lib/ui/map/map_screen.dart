@@ -15,6 +15,7 @@ import '../business/chat_order_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
+import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/theme_map_tile_layer.dart';
@@ -958,99 +959,106 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  AccountTypeAvatar(
-                    account: place,
-                    radius: 27,
-                    token: api.accessToken,
-                    showStatusDot: true,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                '${place['display_name'] ?? ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            if (place['verified'] == true) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified,
-                                size: 18,
-                                color: Color(0xFF16A34A),
-                              ),
-                            ],
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')} • ${_distanceLabel(_distanceTo(place))}',
-                                style:
-                                    Theme.of(sheetContext).textTheme.bodySmall,
-                              ),
-                            ),
-                            if (place['is_own'] == true) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF59E0B),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  UiText.t(sheetContext, 'Akunmu'),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (place['is_active'] == false) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.blueGrey,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  UiText.t(sheetContext, 'Tutup'),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.of(sheetContext).pop(
+                  type == 'personal' ? 'profile' : 'view',
+                ),
+                child: Row(
+                  children: [
+                    AccountTypeAvatar(
+                      account: place,
+                      radius: 27,
+                      token: api.accessToken,
+                      showStatusDot: true,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  '${place['display_name'] ?? ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (place['verified'] == true) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified,
+                                  size: 18,
+                                  color: Color(0xFF16A34A),
+                                ),
+                              ],
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')} • ${_distanceLabel(_distanceTo(place))}',
+                                  style: Theme.of(sheetContext)
+                                      .textTheme
+                                      .bodySmall,
+                                ),
+                              ),
+                              if (place['is_own'] == true) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF59E0B),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    UiText.t(sheetContext, 'Akunmu'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (place['is_active'] == false) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blueGrey,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    UiText.t(sheetContext, 'Tutup'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (type != 'personal')
                 Padding(
@@ -1184,6 +1192,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
     if (result == 'order' && mounted) {
       await _openOrderFor(place);
+      return;
+    }
+    if (result == 'profile' && mounted) {
+      await openAccountProfile(
+        context,
+        place['account_id'] as int,
+        initialName: place['display_name'] as String?,
+      );
       return;
     }
     if (result != 'chat' || !mounted) return;
