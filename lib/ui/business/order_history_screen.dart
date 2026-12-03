@@ -212,7 +212,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView.separated(
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.only(top: 4, bottom: 24),
                 itemCount: _orders.isEmpty ? 1 : _orders.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, index) {
@@ -250,7 +250,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       borderRadius: BorderRadius.zero,
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -301,6 +301,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                       style:
                                           Theme.of(context).textTheme.bodySmall,
                                     ),
+                                    const SizedBox(height: 2),
+                                    Row(
+                                      children: [
+                                        Icon(Icons.route,
+                                            size: 14,
+                                            color: scheme.onSurfaceVariant),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
+                                        ),
+                                      ],
+                                    ),
                                   ],
                                 ),
                               ),
@@ -322,18 +337,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                     color: color,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(Icons.route,
-                                  size: 15, color: scheme.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-                                style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
                           ),
