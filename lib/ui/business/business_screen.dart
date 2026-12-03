@@ -24,6 +24,7 @@ import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
 import '../widgets/floating_filter_bar.dart';
 import '../widgets/price_offer_dialog.dart';
+import '../widgets/pulse_price.dart';
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
 class BusinessScreen extends StatefulWidget {
@@ -1837,12 +1838,20 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               if (price != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 8, right: 8),
-                  child: Text(
-                    '${order['currency']} $price',
+                  child: PulsePrice(
+                    text: '${order['currency']} $price',
+                    active: status == 'ditawar' &&
+                        '${order['last_offer_by'] ?? ''}' == 'requester',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: cancelled ? scheme.error : scheme.primary,
+                      color: cancelled
+                          ? scheme.error
+                          : status == 'ditawar' &&
+                                  '${order['last_offer_by'] ?? ''}' ==
+                                      'requester'
+                              ? const Color(0xFFB45309)
+                              : scheme.primary,
                       decoration: cancelled ? TextDecoration.lineThrough : null,
                       decorationColor: scheme.error,
                       decorationThickness: 2.5,

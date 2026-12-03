@@ -27,6 +27,7 @@ import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
+import '../widgets/pulse_price.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
@@ -1984,12 +1985,25 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             if (price != null)
               Align(
                 alignment: Alignment.centerRight,
-                child: Text(
-                  '$currency ${_groupDigits(price)}',
+                child: PulsePrice(
+                  text: '$currency ${_groupDigits(price)}',
+                  active: status == 'ditawar' &&
+                      (() {
+                        final by = '${order['last_offer_by'] ?? ''}';
+                        return driver ? by == 'requester' : by == 'driver';
+                      })(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: scheme.primary,
+                    color: status == 'ditawar' &&
+                            (() {
+                              final by = '${order['last_offer_by'] ?? ''}';
+                              return driver
+                                  ? by == 'requester'
+                                  : by == 'driver';
+                            })()
+                        ? const Color(0xFFB45309)
+                        : scheme.primary,
                   ),
                 ),
               ),
