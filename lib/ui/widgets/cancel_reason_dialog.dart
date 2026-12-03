@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/ui_text.dart';
+
+/// Asks why an order is being cancelled. Returns the selected reason, or null
+/// when the user backs out.
+Future<String?> showCancelReasonDialog(
+  BuildContext context, {
+  required bool driver,
+}) {
+  const reasons = <String>[
+    'Terlalu jauh',
+    'Tidak bisa antar',
+    'Harga tidak cocok',
+    'Sedang sibuk',
+    'Lainnya',
+  ];
+  var selected = reasons.first;
+  final custom = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setState) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Alasan pembatalan')),
+        contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final reason in reasons)
+                  ChoiceChip(
+                    label: Text(UiText.t(dialogContext, reason),
+                        style: const TextStyle(fontSize: 11)),
+                    selected: selected == reason,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onSelected: (_) => setState(() => selected = reason),
+                  ),
+              ],
+            ),
+            if (selected == 'Lainnya')
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextField(
+                  controller: custom,
+                  autofocus: true,
+                  maxLength: 120,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: UiText.t(dialogContext, 'Tulis alasan…'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () {
+              final text = selected == 'Lainnya'
+                  ? custom.text.trim()
+                  : UiText.t(dialogContext, selected);
+              Navigator.of(dialogContext)
+                  .pop(text.isEmpty ? UiText.t(dialogContext, selected) : text);
+            },
+            child: Text(UiText.t(dialogContext, 'Kirim')),
+          ),
+        ],
+      ),
+    ),
+  ).whenComplete(custom.dispose);
+}

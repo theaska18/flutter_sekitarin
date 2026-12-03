@@ -20,6 +20,8 @@ import '../map/directions_screen.dart';
 import '../orders/order_detail_screen.dart';
 import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/cancel_reason_dialog.dart';
+import '../widgets/countdown_text.dart';
 import '../widgets/floating_filter_bar.dart';
 import '../widgets/price_offer_dialog.dart';
 
@@ -1178,6 +1180,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       if (result == null || result.price == null || result.price! <= 0) return;
       path = 'chat-orders/$id/offer';
       body = {'price': result.price, 'lock_price': result.lock};
+    } else if (action == 'cancel') {
+      final reason = await showCancelReasonDialog(context, driver: true);
+      if (reason == null || reason.isEmpty) return;
+      path = 'chat-orders/$id/cancel';
+      body = {'reason': reason};
     } else {
       final ok = await showDialog<bool>(
         context: context,
@@ -1612,13 +1619,22 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final waiting =
         status == 'ditawar' && '${order['last_offer_by']}' == 'driver';
     final phase = '${order['trip_phase'] ?? ''}';
-    final displayStatus = status != 'disetujui'
-        ? _statusLabel(status)
-        : phase == 'delivering'
-            ? UiText.t(context, 'Sedang diantar')
-            : phase == 'pickup'
-                ? UiText.t(context, 'Sedang dijemput')
-                : _statusLabel(status);
+    final cancelledBy = '${order['cancelled_by'] ?? ''}';
+    final displayStatus = status == 'dibatalkan'
+        ? cancelledBy == 'driver'
+            ? UiText.t(context, 'Ditolak driver')
+            : cancelledBy == 'system'
+                ? UiText.t(context, 'Kedaluwarsa')
+                : cancelledBy == 'requester'
+                    ? UiText.t(context, 'Dibatalkan pemesan')
+                    : _statusLabel(status)
+        : status != 'disetujui'
+            ? _statusLabel(status)
+            : phase == 'delivering'
+                ? UiText.t(context, 'Sedang diantar')
+                : phase == 'pickup'
+                    ? UiText.t(context, 'Sedang dijemput')
+                    : _statusLabel(status);
     final distanceKm =
         ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final minutes = ((order['duration_s'] as num? ?? 0) / 60).round();
@@ -1755,16 +1771,12 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     '${order['expires_at'] ?? ''}'.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
-                    child: Text(
-                      '⏳ ${negotiationCountdown(order['expires_at'])}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color:
-                            negotiationCountdown(order['expires_at']) == '00:00'
-                                ? scheme.error
-                                : const Color(0xFFB45309),
-                      ),
+                    child: CountdownText(
+                      expiresAt: order['expires_at'],
+                      onFinished: () {
+                        _load(force: true);
+                        chatOrdersRefreshTick.value++;
+                      },
                     ),
                   ),
               ],

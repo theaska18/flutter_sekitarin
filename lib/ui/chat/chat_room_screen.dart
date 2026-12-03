@@ -25,6 +25,7 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/report_account_dialog.dart';
@@ -425,6 +426,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       case 'accept':
         path = 'chat-orders/$id/accept';
       case 'cancel':
+        final isDriver = context.read<AuthStore>().accounts.any(
+              (account) => account['account_id'] == order['driver_account_id'],
+            );
+        final reason = await showCancelReasonDialog(context, driver: isDriver);
+        if (reason == null || reason.isEmpty) return;
+        path = 'chat-orders/$id/cancel';
+        body = {'reason': reason};
       case 'finish':
       case 'request-cancel':
       case 'approve-cancel':
@@ -1915,11 +1923,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   child: Text(
                     UiText.t(
                       context,
-                      status == 'disetujui'
-                          ? ('${order['trip_phase'] ?? ''}' == 'delivering'
-                              ? 'Sedang diantar'
-                              : 'Sedang dijemput')
-                          : (statusLabels[status] ?? 'Order'),
+                      status == 'dibatalkan'
+                          ? ('${order['cancelled_by'] ?? ''}' == 'driver'
+                              ? 'Ditolak driver'
+                              : '${order['cancelled_by'] ?? ''}' == 'system'
+                                  ? 'Kedaluwarsa'
+                                  : '${order['cancelled_by'] ?? ''}' ==
+                                          'requester'
+                                      ? 'Dibatalkan pemesan'
+                                      : 'Dibatalkan')
+                          : status == 'disetujui'
+                              ? ('${order['trip_phase'] ?? ''}' == 'delivering'
+                                  ? 'Sedang diantar'
+                                  : 'Sedang dijemput')
+                              : (statusLabels[status] ?? 'Order'),
                     ),
                     style: TextStyle(
                       fontSize: 11,

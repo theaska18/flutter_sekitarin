@@ -47,6 +47,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _businessActiveOrders = 0;
   bool _headerElevated = false;
   Timer? _orderPoll;
+  StreamSubscription<Map<String, dynamic>>? _orderEventsSub;
+  final Set<int> _notifiedCancelledOrders = {};
 
   /// The Bisnis tab is shown as soon as the user owns any business account,
   /// even while a personal account is selected.
@@ -90,6 +92,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _loadCallSeen();
     _startBadgePoll();
     PushService.conversationToOpen.addListener(_openPushedConversation);
+    _orderEventsSub =
+        context.read<AuthStore>().ws.events.listen(_onOrderStatusEvent);
     UpdateService.instance.maybeAutoCheck();
     if (PushService.conversationToOpen.value != null) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -325,10 +329,48 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     searchFocusMode.removeListener(_onSearchFocus);
     orderOpenRequest.removeListener(_onOrderOpen);
     _orderPoll?.cancel();
+    _orderEventsSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);
     _badgePoll?.cancel();
     super.dispose();
+  }
+
+  /// Warns the requester in-app when the driver rejects or the order expires.
+  void _onOrderStatusEvent(Map<String, dynamic> event) {
+    if (!mounted || '${event['event']}' != 'chat_order.updated') return;
+    final payload = event['payload'];
+    if (payload is! Map) return;
+    if ('${payload['status']}' != 'dibatalkan') return;
+    final cancelledBy = '${payload['cancelled_by'] ?? ''}';
+    if (cancelledBy != 'driver' && cancelledBy != 'system') return;
+    final orderId = payload['order_id'];
+    if (orderId is! int) return;
+    final myAccounts = context
+        .read<AuthStore>()
+        .accounts
+        .map((account) => account['account_id']);
+    if (myAccounts.contains(payload['driver_account_id'])) return;
+    if (!_notifiedCancelledOrders.add(orderId)) return;
+    final reason = '${payload['cancel_reason'] ?? ''}'.trim();
+    final title = cancelledBy == 'driver'
+        ? UiText.t(context, 'Order ditolak driver')
+        : UiText.t(context, 'Order kedaluwarsa');
+    final message = reason.isEmpty ? title : '$title · $reason';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.cancel_outlined, color: Colors.white, size: 18),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: Theme.of(context).colorScheme.error,
+        duration: const Duration(seconds: 6),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _openChatTab() async {

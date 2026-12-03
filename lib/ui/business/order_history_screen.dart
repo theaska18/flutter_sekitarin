@@ -50,7 +50,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
   }
 
-  String _status(String status, {String? phase}) {
+  String _status(String status, {String? phase, String? cancelledBy}) {
+    if (status == 'dibatalkan') {
+      if (cancelledBy == 'driver') return UiText.t(context, 'Ditolak driver');
+      if (cancelledBy == 'system') return UiText.t(context, 'Kedaluwarsa');
+      if (cancelledBy == 'requester') {
+        return UiText.t(context, 'Dibatalkan pemesan');
+      }
+    }
     if (status == 'disetujui') {
       return UiText.t(
         context,
@@ -302,7 +309,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                 ),
                                 child: Text(
                                   _status(status,
-                                      phase: '${order['trip_phase'] ?? ''}'),
+                                      phase: '${order['trip_phase'] ?? ''}',
+                                      cancelledBy:
+                                          '${order['cancelled_by'] ?? ''}'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
