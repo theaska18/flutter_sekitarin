@@ -1923,20 +1923,24 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   child: Text(
                     UiText.t(
                       context,
-                      status == 'dibatalkan'
-                          ? ('${order['cancelled_by'] ?? ''}' == 'driver'
-                              ? 'Ditolak driver'
-                              : '${order['cancelled_by'] ?? ''}' == 'system'
-                                  ? 'Kedaluwarsa'
-                                  : '${order['cancelled_by'] ?? ''}' ==
-                                          'requester'
-                                      ? 'Dibatalkan pemesan'
-                                      : 'Dibatalkan')
-                          : status == 'disetujui'
-                              ? ('${order['trip_phase'] ?? ''}' == 'delivering'
-                                  ? 'Sedang diantar'
-                                  : 'Sedang dijemput')
-                              : (statusLabels[status] ?? 'Order'),
+                      status == 'ditawar' &&
+                              '${order['last_offer_by'] ?? ''}' == 'driver'
+                          ? 'Penawaran driver'
+                          : status == 'dibatalkan'
+                              ? ('${order['cancelled_by'] ?? ''}' == 'driver'
+                                  ? 'Ditolak driver'
+                                  : '${order['cancelled_by'] ?? ''}' == 'system'
+                                      ? 'Kedaluwarsa'
+                                      : '${order['cancelled_by'] ?? ''}' ==
+                                              'requester'
+                                          ? 'Dibatalkan pemesan'
+                                          : 'Dibatalkan')
+                              : status == 'disetujui'
+                                  ? ('${order['trip_phase'] ?? ''}' ==
+                                          'delivering'
+                                      ? 'Sedang diantar'
+                                      : 'Sedang dijemput')
+                                  : (statusLabels[status] ?? 'Order'),
                     ),
                     style: TextStyle(
                       fontSize: 11,

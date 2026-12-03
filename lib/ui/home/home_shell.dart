@@ -47,6 +47,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _searchFocus = false;
   List<Map<String, dynamic>> _requesterOrders = [];
   int _businessActiveOrders = 0;
+  bool _requesterOffer = false;
+  final Set<String> _offerNotified = {};
   bool _headerElevated = false;
   Timer? _orderPoll;
   StreamSubscription<Map<String, dynamic>>? _orderEventsSub;
@@ -214,7 +216,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   !['selesai', 'dibatalkan'].contains('${order['status']}'))
               .toList()
           : <Map<String, dynamic>>[];
-      if (mounted) setState(() => _requesterOrders = rows);
+      final hasOffer = rows.any((order) =>
+          '${order['status']}' == 'ditawar' &&
+          '${order['last_offer_by'] ?? ''}' == 'driver');
+      if (mounted) {
+        setState(() {
+          _requesterOrders = rows;
+          _requesterOffer = hasOffer;
+        });
+      }
     } catch (_) {}
   }
 
@@ -369,8 +379,57 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       return;
     }
     if (status == 'selesai') {
+      _requesterOffer = false;
       _enqueueRating(order);
+      return;
     }
+    if (status == 'disetujui') {
+      if (_requesterOffer) setState(() => _requesterOffer = false);
+      return;
+    }
+    if (status == 'ditawar' && '${order['last_offer_by']}' == 'driver') {
+      if (mounted) setState(() => _requesterOffer = true);
+      _notifyOffer(order);
+    }
+  }
+
+  void _notifyOffer(Map<String, dynamic> order) {
+    final id = order['order_id'];
+    if (id is! int) return;
+    final key = '$id:${order['driver_price']}:${order['updated_at']}';
+    if (!_offerNotified.add(key)) return;
+    final price = order['driver_price'] ?? order['requester_price'];
+    final currency = '${order['currency'] ?? 'IDR'}';
+    final distance =
+        ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+    final text = price == null
+        ? UiText.t(context, 'Penawaran baru dari driver')
+        : '${UiText.t(context, 'Penawaran baru dari driver')} · '
+            '$currency $price · $distance km';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.price_change_outlined,
+                color: Color(0xFFB45309), size: 18),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text)),
+          ],
+        ),
+        duration: const Duration(seconds: 8),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: UiText.t(context, 'Lihat'),
+          onPressed: () {
+            final conversationId = order['conversation_id'];
+            if (conversationId is int) {
+              PushService.conversationToOpen.value = conversationId;
+              _openPushedConversation();
+            }
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _loadPersistedAlerts() async {
@@ -824,10 +883,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 if (_requesterOrders.isNotEmpty)
                   IconButton(
                     tooltip: UiText.t(context, 'Order aktif'),
-                    onPressed: _showRequesterOrders,
+                    onPressed: () {
+                      setState(() => _requesterOffer = false);
+                      _showRequesterOrders();
+                    },
                     icon: Badge(
                       label: Text('${_requesterOrders.length}'),
-                      child: const Icon(Icons.list_alt_outlined),
+                      child: _requesterOffer
+                          ? const _PulsingIcon(
+                              icon: Icons.list_alt_outlined,
+                              color: Color(0xFFB45309),
+                            )
+                          : const Icon(Icons.list_alt_outlined),
                     ),
                   ),
                 if (_index == _callIndex)
@@ -1158,9 +1225,10 @@ class _NavItem extends StatelessWidget {
 
 /// Icon that gently pulses (used for the Bisnis tab while an order is active).
 class _PulsingIcon extends StatefulWidget {
-  const _PulsingIcon({required this.icon});
+  const _PulsingIcon({required this.icon, this.color});
 
   final IconData icon;
+  final Color? color;
 
   @override
   State<_PulsingIcon> createState() => _PulsingIconState();
@@ -1187,7 +1255,7 @@ class _PulsingIconState extends State<_PulsingIcon>
         scale: 1 + 0.18 * _controller.value,
         child: child,
       ),
-      child: Icon(widget.icon),
+      child: Icon(widget.icon, color: widget.color),
     );
   }
 }
