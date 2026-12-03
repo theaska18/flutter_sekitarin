@@ -16,6 +16,9 @@ ThemeData buildSekitarTheme(Brightness brightness) {
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
       elevation: 0,
+      scrolledUnderElevation: 4,
+      shadowColor: Colors.black.withValues(alpha: 0.28),
+      surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleTextStyle: TextStyle(
         color: scheme.onSurface,

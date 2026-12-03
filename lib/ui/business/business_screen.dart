@@ -188,19 +188,33 @@ class _BusinessScreenState extends State<BusinessScreen> {
           left: 0,
           right: 0,
           child: Center(
-            child: Material(
-              type: MaterialType.transparency,
+            child: Container(
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.16),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.all(2),
               child: SegmentedButton<int>(
                 showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  backgroundColor: scheme.surface.withValues(alpha: 0.96),
-                  selectedBackgroundColor: scheme.secondaryContainer,
-                  elevation: 4,
-                  shadowColor: Colors.black38,
+                style: ButtonStyle(
+                  side: const WidgetStatePropertyAll(BorderSide.none),
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? scheme.secondaryContainer
+                        : Colors.transparent,
+                  ),
+                  elevation: const WidgetStatePropertyAll(0),
+                  shadowColor: const WidgetStatePropertyAll(Colors.transparent),
                   visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   ),
                 ),
                 segments: [
