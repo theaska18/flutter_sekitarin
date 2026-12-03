@@ -61,11 +61,19 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   favorit per pengguna** (simpan, rute, hapus). Ikon profil di header
   menampilkan foto akun aktif; akun non-personal diberi badge ikon tipe akun
   (mis. mobil untuk driver) di pojok kanan bawah.
+- **Area peta**: admin menggambar poligon bangunan/wilayah di CMS
+  (Application → Area). Usaha yang titiknya berada di dalam poligon otomatis
+  masuk area dan di peta tampil sebagai **satu ikon bangunan** (biru) atau
+  **wilayah** (hijau) dengan badge jumlah; ketuk ikon untuk membuka daftar usaha
+  di area tersebut (bisa dicari) lalu buka detail usaha. Usaha yang belum punya
+  area tetap memakai ikon sendiri. Poligon yang bertabrakan ditolak di CMS.
 - Akun usaha: pilih **Realtime GPS** (lokasi diperbarui tiap 15 detik selama app
   aktif) atau **freeze** dengan titik yang dipilih di peta. Status
   **Aktif/Tutup** juga diatur di layar Pengaturan usaha dan tampil di peta.
   Foto, nama, dan username bisnis dapat diubah; username bisnis terpisah dari
-  username personal dan tidak bisa dipakai untuk login.
+  username personal dan tidak bisa dipakai untuk login. **Deskripsi usaha**
+  dipakai sebagai kata kunci pencarian di peta, dan **lantai/unit** membantu
+  driver menemukan usaha di dalam gedung.
 - Feed post dari kontak + radius 2 km, label **Kontak / Sekitar (jarak) /
   Akunmu**, like, komentar, buat post, serta menu tiga titik untuk edit/hapus
   post milik sendiri. Detail post bisa dibuka dari feed atau grid profil, dengan

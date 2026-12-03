@@ -16,6 +16,7 @@ import '../common.dart';
 import '../orders/provider_screen.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import 'area_business_sheet.dart';
 import 'directions_screen.dart';
 
 class MapScreen extends StatefulWidget {
@@ -31,6 +32,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   final _mapController = MapController();
   final _searchController = TextEditingController();
   final List<Map<String, dynamic>> _places = [];
+  final List<Map<String, dynamic>> _areas = [];
   String _query = '';
   String? _typeFilter;
   bool _addressMode = true;
@@ -162,7 +164,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Future<void> _loadPlaces({bool showLoading = true}) async {
     if (_zoom < _minDataZoom) {
-      if (mounted) setState(() => _places.clear());
+      if (mounted) {
+        setState(() {
+          _places.clear();
+          _areas.clear();
+        });
+      }
       return;
     }
     final api = context.read<AuthStore>().api;
@@ -190,6 +197,30 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
+    }
+    try {
+      final areaData = await api.get(
+        'areas',
+        query: {
+          'lat': '${_center.latitude}',
+          'lng': '${_center.longitude}',
+          'radius': '${_radius.round()}',
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _areas
+          ..clear()
+          ..addAll(
+            areaData is Map && areaData['data'] is List
+                ? (areaData['data'] as List).whereType<Map>().map(
+                      (item) => Map<String, dynamic>.from(item),
+                    )
+                : const <Map<String, dynamic>>[],
+          );
+      });
+    } catch (_) {
+      // Areas are optional; the map still works when the endpoint is missing.
     }
   }
 
@@ -559,6 +590,125 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     await _openPlace(place);
   }
 
+  Map<String, dynamic>? _areaById(Object? id) {
+    if (id is! num) return null;
+    for (final area in _areas) {
+      if (area['area_id'] == id.toInt()) return area;
+    }
+    return null;
+  }
+
+  Map<int, int> get _areaVisibleCounts {
+    final counts = <int, int>{};
+    for (final place in _filteredPlaces) {
+      final id = place['area_id'];
+      if (id is num) {
+        counts[id.toInt()] = (counts[id.toInt()] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
+  List<Map<String, dynamic>> get _visibleAreaMarkers {
+    final counts = _areaVisibleCounts;
+    final result = <Map<String, dynamic>>[];
+    for (final area in _areas) {
+      final id = area['area_id'];
+      final anchor = area['anchor'];
+      if (id is! num || anchor is! Map) continue;
+      if ((counts[id.toInt()] ?? 0) <= 0) continue;
+      if (anchor['lat'] is! num || anchor['lng'] is! num) continue;
+      result.add(area);
+    }
+    return result;
+  }
+
+  List<Map<String, dynamic>> get _placesOutsideAreas {
+    return _filteredPlaces.where((place) => place['area_id'] is! num).toList();
+  }
+
+  static LatLng? _areaLatLng(Map<String, dynamic> area) {
+    final anchor = area['anchor'];
+    if (anchor is! Map) return null;
+    final lat = anchor['lat'];
+    final lng = anchor['lng'];
+    if (lat is! num || lng is! num) return null;
+    return LatLng(lat.toDouble(), lng.toDouble());
+  }
+
+  List<LatLng> _areaPolygon(Map<String, dynamic> area) {
+    final polygon = area['polygon'];
+    if (polygon is! List) return const [];
+    return polygon
+        .whereType<Map>()
+        .map((point) {
+          final lat = point['lat'];
+          final lng = point['lng'];
+          if (lat is! num || lng is! num) return null;
+          return LatLng(lat.toDouble(), lng.toDouble());
+        })
+        .whereType<LatLng>()
+        .toList();
+  }
+
+  Color _areaColor(Map<String, dynamic> area) {
+    return area['type'] == 'area'
+        ? const Color(0xFF16A34A)
+        : const Color(0xFF2563EB);
+  }
+
+  /// Jump to an area and open the list of businesses inside it.
+  Future<void> _focusArea(Map<String, dynamic> area, {int? highlightId}) async {
+    FocusScope.of(context).unfocus();
+    if (_query.isNotEmpty) {
+      _searchController.clear();
+      setState(() {
+        _query = '';
+        _addressResults = [];
+        _addressSearched = false;
+      });
+    }
+    final points = _areaPolygon(area);
+    try {
+      if (points.length >= 3) {
+        _mapController.fitCamera(
+          CameraFit.bounds(
+            bounds: LatLngBounds.fromPoints(points),
+            padding: const EdgeInsets.fromLTRB(48, 140, 48, 220),
+            maxZoom: 18,
+          ),
+        );
+      } else {
+        final anchor = _areaLatLng(area);
+        if (anchor != null) _mapController.move(anchor, 17.5);
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final selected = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => AreaBusinessSheet(
+        area: area,
+        from: _userLocation ?? _center,
+        highlightAccountId: highlightId,
+      ),
+    );
+    if (selected != null && mounted) {
+      await _openPlace(selected);
+    }
+  }
+
+  /// Tapping a search result focuses its area when the business belongs to one.
+  Future<void> _focusPlace(Map<String, dynamic> place) async {
+    final area = _areaById(place['area_id']);
+    if (area != null) {
+      await _focusArea(area, highlightId: place['account_id'] as int?);
+      return;
+    }
+    await _focusBusiness(place);
+  }
+
   int _distanceTo(Map<String, dynamic> place) {
     final from = _userLocation ?? _center;
     final point = LatLng(
@@ -597,6 +747,111 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         Shadow(color: Colors.white, blurRadius: 1.5),
         Shadow(color: Colors.black38, blurRadius: 4),
       ],
+    );
+  }
+
+  Widget _areaMarkerIcon(
+    Map<String, dynamic> area,
+    int count,
+    double scale,
+  ) {
+    final color = _areaColor(area);
+    final size = (24 * scale).clamp(16, 24).toDouble();
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(
+          area['type'] == 'area' ? Icons.location_city : Icons.apartment,
+          size: size,
+          color: color,
+          shadows: const [
+            Shadow(color: Colors.white, blurRadius: 3),
+            Shadow(color: Colors.white, blurRadius: 1.5),
+            Shadow(color: Colors.black45, blurRadius: 5),
+          ],
+        ),
+        if (count > 1)
+          Positioned(
+            right: -8,
+            top: -8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: Colors.white, width: 1.2),
+              ),
+              child: Text(
+                '$count',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Marker _areaMarker(Map<String, dynamic> area, int count) {
+    final scale = _markerScale;
+    final point = _areaLatLng(area)!;
+    final showLabel = _zoom >= 15.5;
+    final name = '${area['name'] ?? ''}'.trim();
+    final iconSize = (24 * scale).clamp(16, 24).toDouble();
+    final labelWidth = (120 * scale).clamp(70, 120).toDouble();
+    final labelRight = point.longitude <= _center.longitude;
+    final hasLabel = showLabel && name.isNotEmpty;
+    final width = hasLabel
+        ? iconSize + 4 + labelWidth + (count > 1 ? 8 : 0)
+        : iconSize + 8;
+    final height = iconSize + 8;
+    final iconCenter = hasLabel
+        ? (labelRight ? iconSize / 2 + 4 : width - iconSize / 2 - 4)
+        : width / 2;
+    final alignX = 1 - 2 * iconCenter / width;
+    final label = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: labelRight ? TextAlign.left : TextAlign.right,
+      style: TextStyle(
+        fontSize: (10 * scale).clamp(8, 10),
+        fontWeight: FontWeight.w700,
+        color: _areaColor(area),
+        height: 1.1,
+        shadows: const [
+          Shadow(color: Colors.white, blurRadius: 4),
+          Shadow(color: Colors.white, blurRadius: 2),
+          Shadow(color: Colors.black26, blurRadius: 5),
+        ],
+      ),
+    );
+    return Marker(
+      point: point,
+      width: width,
+      height: height,
+      alignment: Alignment(alignX, 0),
+      child: GestureDetector(
+        onTap: () => _focusArea(area),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasLabel && !labelRight) ...[
+              Expanded(child: label),
+              const SizedBox(width: 4),
+            ],
+            _areaMarkerIcon(area, count, scale),
+            if (hasLabel && labelRight) ...[
+              const SizedBox(width: 4),
+              Expanded(child: label),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -987,6 +1242,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
           children: [
             const ThemeMapTileLayer(),
+            if (_areas.isNotEmpty)
+              PolygonLayer(
+                polygons: [
+                  for (final area in _areas)
+                    if (_areaPolygon(area).length >= 3)
+                      Polygon(
+                        points: _areaPolygon(area),
+                        color: _areaColor(area).withValues(alpha: 0.12),
+                        borderColor: _areaColor(area).withValues(alpha: 0.55),
+                        borderStrokeWidth: 1.5,
+                      ),
+                ],
+              ),
             // Counter-rotate markers so icons/labels stay upright when the
             // map is rotated (heading-up navigation).
             MarkerLayer(
@@ -1024,8 +1292,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                if (!_pickingPoint)
-                  for (final place in _filteredPlaces) _placeMarker(place),
+                if (!_pickingPoint) ...[
+                  for (final area in _visibleAreaMarkers)
+                    _areaMarker(
+                      area,
+                      _areaVisibleCounts[area['area_id'] as int] ?? 0,
+                    ),
+                  for (final place in _placesOutsideAreas) _placeMarker(place),
+                ],
               ],
             ),
           ],
@@ -1135,8 +1409,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               subtitle: Text(
-                                '${businessTypeName(context, type, type)} • '
-                                '${_distanceLabel(_distanceTo(place))}',
+                                [
+                                  businessTypeName(context, type, type),
+                                  _distanceLabel(_distanceTo(place)),
+                                  if (('${place['unit_label'] ?? ''}')
+                                      .trim()
+                                      .isNotEmpty)
+                                    '${place['unit_label']}',
+                                ].join(' • '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1147,7 +1427,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                       color: Color(0xFF16A34A),
                                     )
                                   : null,
-                              onTap: () => _focusBusiness(place),
+                              onTap: () => _focusPlace(place),
                             );
                           },
                         ),

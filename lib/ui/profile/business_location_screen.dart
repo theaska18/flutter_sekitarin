@@ -27,6 +27,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   final _nameController = TextEditingController();
   final _handleController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _unitController = TextEditingController();
   int? _avatarMediaId;
   bool _avatarBusy = false;
   String _typeCode = 'warung';
@@ -50,6 +51,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     _nameController.dispose();
     _handleController.dispose();
     _descriptionController.dispose();
+    _unitController.dispose();
     super.dispose();
   }
 
@@ -71,6 +73,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           _nameController.text = '${account['display_name'] ?? ''}';
           _handleController.text = '${account['handle'] ?? ''}';
           _descriptionController.text = '${account['bio'] ?? ''}';
+          _unitController.text = '${account['unit_label'] ?? ''}';
           _addressController.text = '${account['address'] ?? ''}';
           if (location is Map) {
             _location = LatLng(
@@ -184,6 +187,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         'display_name': name,
         'handle': handle,
         'bio': _descriptionController.text.trim(),
+        'unit_label': _unitController.text.trim(),
         'avatar_media_id': _avatarMediaId,
       };
       if (position != null) {
@@ -314,6 +318,18 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                     helperMaxLines: 3,
                     alignLabelWithHint: true,
                     prefixIcon: const Icon(Icons.description_outlined),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _unitController,
+                  maxLength: 60,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(context, 'Lantai / unit (opsional)'),
+                    helperText: UiText.t(context,
+                        'Membantu driver menemukan usaha di dalam gedung.'),
+                    prefixIcon: const Icon(Icons.meeting_room_outlined),
                   ),
                 ),
                 const SizedBox(height: 10),
