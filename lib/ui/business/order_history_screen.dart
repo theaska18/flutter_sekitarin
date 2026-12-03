@@ -214,7 +214,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               child: ListView.separated(
                 padding: const EdgeInsets.only(bottom: 24),
                 itemCount: _orders.isEmpty ? 1 : _orders.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 2),
+                separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, index) {
                   if (_orders.isEmpty) {
                     return Padding(
