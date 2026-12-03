@@ -294,6 +294,12 @@ class CallkitIncomingActivity : Activity() {
         val textDecline = data?.getString(CallkitConstants.EXTRA_CALLKIT_TEXT_DECLINE, "")
         tvDecline.text =
             if (TextUtils.isEmpty(textDecline)) getString(R.string.text_decline) else textDecline
+        // "__hide__" is used by notifications that only need a single action
+        // (order alerts: "OK" dismisses them).
+        if (textDecline == "__hide__") {
+            ivDeclineCall.visibility = android.view.View.GONE
+            tvDecline.visibility = android.view.View.GONE
+        }
 
         val acceptCallColor =
             data?.getString(CallkitConstants.EXTRA_CALLKIT_ACCEPT_COLOR, "#4CAF50")

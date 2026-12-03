@@ -126,7 +126,7 @@ Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
       backgroundColor: '#0F6B57',
       actionColor: '#0F6B57',
       textAccept: 'OK',
-      textDecline: 'Tutup',
+      textDecline: '__hide__',
       incomingCallNotificationChannelName: 'Order masuk',
       missedCallNotificationChannelName: 'Order menunggu',
     ),

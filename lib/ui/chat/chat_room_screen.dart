@@ -25,6 +25,7 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/countdown_text.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
@@ -1930,16 +1931,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 const Spacer(),
                 if ((status == 'terkirim' || status == 'ditawar') &&
                     '${order['expires_at'] ?? ''}'.isNotEmpty) ...[
-                  Text(
-                    '⏳ ${negotiationCountdown(order['expires_at'])}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color:
-                          negotiationCountdown(order['expires_at']) == '00:00'
-                              ? scheme.error
-                              : const Color(0xFFB45309),
-                    ),
+                  CountdownText(
+                    expiresAt: order['expires_at'],
+                    onFinished: _loadActiveOrder,
                   ),
                   const SizedBox(width: 6),
                 ],

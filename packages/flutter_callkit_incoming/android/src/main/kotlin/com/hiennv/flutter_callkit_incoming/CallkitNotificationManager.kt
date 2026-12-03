@@ -420,6 +420,12 @@ class CallkitNotificationManager(
             R.id.tvDecline,
             if (TextUtils.isEmpty(textDecline)) context.getString(R.string.text_decline) else textDecline
         )
+        // "__hide__" hides the decline button for one-action notifications
+        // (order alerts only need "OK").
+        if (textDecline == "__hide__") {
+            remoteViews.setViewVisibility(R.id.llDecline, View.GONE)
+            remoteViews.setViewVisibility(R.id.tvDecline, View.GONE)
+        }
         remoteViews.setOnClickPendingIntent(
             R.id.llAccept, getAcceptPendingIntent(notificationId, data)
         )
