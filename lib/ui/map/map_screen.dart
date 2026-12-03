@@ -542,6 +542,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       ..sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
   }
 
+  List<Map<String, dynamic>> get _businessResults =>
+      _filteredPlaces.take(20).toList();
+
+  /// Jump the map to a business picked from the search result list.
+  Future<void> _focusBusiness(Map<String, dynamic> place) async {
+    final lat = place['lat'];
+    final lng = place['lng'];
+    if (lat is! num || lng is! num) return;
+    FocusScope.of(context).unfocus();
+    _searchController.clear();
+    setState(() {
+      _query = '';
+    });
+    _mapController.move(LatLng(lat.toDouble(), lng.toDouble()), 17.5);
+    await _openPlace(place);
+  }
+
   int _distanceTo(Map<String, dynamic> place) {
     final from = _userLocation ?? _center;
     final point = LatLng(
@@ -1079,6 +1096,64 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
+                if (_query.trim().length >= 2) ...[
+                  const SizedBox(height: 6),
+                  if (_businessResults.isEmpty)
+                    Text(
+                      UiText.t(context, 'Bisnis tidak ditemukan'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  else
+                    Material(
+                      elevation: 3,
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 260),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: _businessResults.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, index) {
+                            final place = _businessResults[index];
+                            final type = '${place['type_code'] ?? ''}';
+                            return ListTile(
+                              dense: true,
+                              leading: CircleAvatar(
+                                radius: 14,
+                                backgroundColor:
+                                    typeColor(type).withValues(alpha: 0.15),
+                                child: Icon(
+                                  typeIcon(type),
+                                  size: 16,
+                                  color: typeColor(type),
+                                ),
+                              ),
+                              title: Text(
+                                '${place['display_name'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                '${businessTypeName(context, type, type)} • '
+                                '${_distanceLabel(_distanceTo(place))}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: place['verified'] == true
+                                  ? const Icon(
+                                      Icons.verified,
+                                      size: 16,
+                                      color: Color(0xFF16A34A),
+                                    )
+                                  : null,
+                              onTap: () => _focusBusiness(place),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                ],
               ] else if (_addressResults.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Material(

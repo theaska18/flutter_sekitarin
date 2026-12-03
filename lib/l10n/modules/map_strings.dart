@@ -1216,6 +1216,24 @@ const Map<String, Map<String, String>> mapStrings = {
     'nl': 'Adres niet gevonden',
     'fil': 'Hindi natagpuan ang address'
   },
+  'Bisnis tidak ditemukan': {
+    'id': 'Bisnis tidak ditemukan',
+    'en': 'Business not found',
+    'ms': 'Perniagaan tidak dijumpai',
+    'th': 'ไม่พบธุรกิจ',
+    'es': 'Negocio no encontrado',
+    'zh': '未找到商家',
+    'ar': 'لم يتم العثور على النشاط',
+    'ja': '事業が見つかりません',
+    'ko': '사업장을 찾을 수 없습니다',
+    'hi': 'व्यवसाय नहीं मिला',
+    'vi': 'Không tìm thấy doanh nghiệp',
+    'de': 'Geschäft nicht gefunden',
+    'fr': 'Entreprise introuvable',
+    'pt': 'Negócio não encontrado',
+    'nl': 'Bedrijf niet gevonden',
+    'fil': 'Hindi natagpuan ang negosyo'
+  },
   'Hapus titik': {
     'id': 'Hapus titik',
     'en': 'Remove point',

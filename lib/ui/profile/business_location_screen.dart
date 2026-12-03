@@ -26,6 +26,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   final _addressController = TextEditingController();
   final _nameController = TextEditingController();
   final _handleController = TextEditingController();
+  final _descriptionController = TextEditingController();
   int? _avatarMediaId;
   bool _avatarBusy = false;
   String _typeCode = 'warung';
@@ -48,6 +49,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     _addressController.dispose();
     _nameController.dispose();
     _handleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -68,6 +70,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           _avatarMediaId = account['avatar_media_id'] as int?;
           _nameController.text = '${account['display_name'] ?? ''}';
           _handleController.text = '${account['handle'] ?? ''}';
+          _descriptionController.text = '${account['bio'] ?? ''}';
           _addressController.text = '${account['address'] ?? ''}';
           if (location is Map) {
             _location = LatLng(
@@ -157,7 +160,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       return;
     }
     if (!validUsername(handle)) {
-      showErrorSnack(context, UiText.t(context, 'Username bisnis tidak valid.'));
+      showErrorSnack(
+          context, UiText.t(context, 'Username bisnis tidak valid.'));
       return;
     }
     setState(() => _busy = true);
@@ -179,6 +183,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         'is_active': _active,
         'display_name': name,
         'handle': handle,
+        'bio': _descriptionController.text.trim(),
         'avatar_media_id': _avatarMediaId,
       };
       if (position != null) {
@@ -199,7 +204,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       await auth.refresh();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Pengaturan usaha disimpan.'))),
+        SnackBar(
+            content: Text(UiText.t(context, 'Pengaturan usaha disimpan.'))),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -291,6 +297,23 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                     prefixIcon: const Icon(Icons.alternate_email),
                     helperText: UiText.t(context,
                         'Terpisah dari username personal dan tidak bisa dipakai login.'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _descriptionController,
+                  maxLines: 3,
+                  maxLength: 500,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(context, 'Deskripsi usaha'),
+                    helperText: UiText.t(
+                        context,
+                        'Bisa diisi kata kunci (mis. bakso, servis AC, antar '
+                        'jemput) agar usaha mudah ditemukan lewat pencarian di peta.'),
+                    helperMaxLines: 3,
+                    alignLabelWithHint: true,
+                    prefixIcon: const Icon(Icons.description_outlined),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -406,8 +429,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 TextField(
                   controller: _addressController,
                   decoration: InputDecoration(
-                    labelText:
-                        UiText.t(context, 'Alamat tampilan (opsional)'),
+                    labelText: UiText.t(context, 'Alamat tampilan (opsional)'),
                     prefixIcon: const Icon(Icons.home_outlined),
                   ),
                 ),

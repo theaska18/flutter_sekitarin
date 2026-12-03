@@ -353,7 +353,8 @@ const Map<String, Map<String, String>> profileStrings = {
     'ar': 'يستخدم الآخرون اسم المستخدم لإضافتك إلى جهات الاتصال.',
     'ja': '他の人はユーザー名で連絡先に追加できます。',
     'ko': '다른 사람이 사용자 이름으로 연락처에 추가할 수 있습니다.',
-    'hi': 'दूसरे लोग आपको संपर्क में जोड़ने के लिए उपयोगकर्ता नाम का उपयोग करते हैं।',
+    'hi':
+        'दूसरे लोग आपको संपर्क में जोड़ने के लिए उपयोगकर्ता नाम का उपयोग करते हैं।',
     'vi': 'Người khác dùng tên người dùng để thêm bạn vào danh bạ.',
     'de': 'Andere fügen dich über deinen Benutzernamen als Kontakt hinzu.',
     'fr': 'Les autres utilisent votre nom d’utilisateur pour vous ajouter.',
@@ -615,22 +616,35 @@ const Map<String, Map<String, String>> profileStrings = {
   },
   'Akun akan tampil aktif di peta selama 24 jam. Setelah itu akun mati otomatis dan harus diaktifkan kembali dari Setelan.':
       {
-    'id': 'Akun akan tampil aktif di peta selama 24 jam. Setelah itu akun mati otomatis dan harus diaktifkan kembali dari Setelan.',
-    'en': 'The account will appear active on the map for 24 hours. After that it turns off automatically and must be reactivated from Settings.',
-    'ms': 'Akaun akan muncul aktif di peta selama 24 jam. Selepas itu akaun dimatikan secara automatik dan perlu diaktifkan semula dari Tetapan.',
-    'th': 'บัญชีจะแสดงว่าใช้งานอยู่บนแผนที่เป็นเวลา 24 ชั่วโมง หลังจากนั้นจะปิดอัตโนมัติและต้องเปิดใหม่จากตั้งค่า',
-    'es': 'La cuenta aparecerá activa en el mapa durante 24 horas. Después se desactiva automáticamente y debe activarse de nuevo desde Ajustes.',
+    'id':
+        'Akun akan tampil aktif di peta selama 24 jam. Setelah itu akun mati otomatis dan harus diaktifkan kembali dari Setelan.',
+    'en':
+        'The account will appear active on the map for 24 hours. After that it turns off automatically and must be reactivated from Settings.',
+    'ms':
+        'Akaun akan muncul aktif di peta selama 24 jam. Selepas itu akaun dimatikan secara automatik dan perlu diaktifkan semula dari Tetapan.',
+    'th':
+        'บัญชีจะแสดงว่าใช้งานอยู่บนแผนที่เป็นเวลา 24 ชั่วโมง หลังจากนั้นจะปิดอัตโนมัติและต้องเปิดใหม่จากตั้งค่า',
+    'es':
+        'La cuenta aparecerá activa en el mapa durante 24 horas. Después se desactiva automáticamente y debe activarse de nuevo desde Ajustes.',
     'zh': '账户将在 24 小时内在图上显示为活跃。之后会自动关闭，需要到设置中重新激活。',
-    'ar': 'سيظهر الحساب نشطًا على الخريطة لمدة 24 ساعة، ثم يُعطَّل تلقائيًا ويجب تفعيله مرة أخرى من الإعدادات.',
+    'ar':
+        'سيظهر الحساب نشطًا على الخريطة لمدة 24 ساعة، ثم يُعطَّل تلقائيًا ويجب تفعيله مرة أخرى من الإعدادات.',
     'ja': 'アカウントは24時間マップ上で有効と表示されます。その後は自動的に無効になり、設定から再度有効にする必要があります。',
     'ko': '계정이 24시간 동안 지도에 활성 상태로 표시됩니다. 이후 자동으로 꺼지며 설정에서 다시 활성화해야 합니다.',
-    'hi': 'खाता 24 घंटे तक मैप पर सक्रिय दिखेगा। उसके बाद यह अपने आप बंद हो जाएगा और सेटिंग्स से दोबारा सक्रिय करना होगा।',
-    'vi': 'Tài khoản sẽ hiển thị hoạt động trên bản đồ trong 24 giờ. Sau đó tự tắt và phải bật lại từ Cài đặt.',
-    'de': 'Das Konto erscheint 24 Stunden lang aktiv auf der Karte. Danach wird es automatisch deaktiviert und muss in den Einstellungen erneut aktiviert werden.',
-    'fr': 'Le compte apparaîtra actif sur la carte pendant 24 heures. Ensuite, il se désactive automatiquement et doit être réactivé depuis les Réglages.',
-    'pt': 'A conta ficará ativa no mapa por 24 horas. Depois disso ela é desativada automaticamente e precisa ser reativada nas Configurações.',
-    'nl': 'Het account staat 24 uur actief op de kaart. Daarna gaat het automatisch uit en moet het opnieuw worden geactiveerd via Instellingen.',
-    'fil': 'Makikita ang account na aktibo sa mapa nang 24 oras. Pagkatapos, awtomatiko itong mawawala at kailangang i-activate muli sa Mga Setting.',
+    'hi':
+        'खाता 24 घंटे तक मैप पर सक्रिय दिखेगा। उसके बाद यह अपने आप बंद हो जाएगा और सेटिंग्स से दोबारा सक्रिय करना होगा।',
+    'vi':
+        'Tài khoản sẽ hiển thị hoạt động trên bản đồ trong 24 giờ. Sau đó tự tắt và phải bật lại từ Cài đặt.',
+    'de':
+        'Das Konto erscheint 24 Stunden lang aktiv auf der Karte. Danach wird es automatisch deaktiviert und muss in den Einstellungen erneut aktiviert werden.',
+    'fr':
+        'Le compte apparaîtra actif sur la carte pendant 24 heures. Ensuite, il se désactive automatiquement et doit être réactivé depuis les Réglages.',
+    'pt':
+        'A conta ficará ativa no mapa por 24 horas. Depois disso ela é desativada automaticamente e precisa ser reativada nas Configurações.',
+    'nl':
+        'Het account staat 24 uur actief op de kaart. Daarna gaat het automatisch uit en moet het opnieuw worden geactiveerd via Instellingen.',
+    'fil':
+        'Makikita ang account na aktibo sa mapa nang 24 oras. Pagkatapos, awtomatiko itong mawawala at kailangang i-activate muli sa Mga Setting.',
   },
   'Batal': {
     'id': 'Batal',
@@ -797,19 +811,25 @@ const Map<String, Map<String, String>> profileStrings = {
   'Terpisah dari username personal dan tidak bisa dipakai login.': {
     'id': 'Terpisah dari username personal dan tidak bisa dipakai login.',
     'en': 'Separate from your personal username and cannot be used to sign in.',
-    'ms': 'Berasingan daripada nama pengguna peribadi dan tidak boleh digunakan untuk log masuk.',
+    'ms':
+        'Berasingan daripada nama pengguna peribadi dan tidak boleh digunakan untuk log masuk.',
     'th': 'แยกจากชื่อผู้ใช้ส่วนตัวและใช้เข้าสู่ระบบไม่ได้',
-    'es': 'Es independiente de tu nombre de usuario personal y no sirve para iniciar sesión.',
+    'es':
+        'Es independiente de tu nombre de usuario personal y no sirve para iniciar sesión.',
     'zh': '与个人用户名分开，不能用于登录。',
     'ar': 'منفصل عن اسم المستخدم الشخصي ولا يمكن استخدامه لتسجيل الدخول.',
     'ja': '個人のユーザー名とは別で、ログインには使えません。',
     'ko': '개인 사용자 이름과 별개이며 로그인에 사용할 수 없습니다.',
-    'hi': 'व्यक्तिगत उपयोगकर्ता नाम से अलग और साइन इन के लिए उपयोग नहीं हो सकता।',
+    'hi':
+        'व्यक्तिगत उपयोगकर्ता नाम से अलग और साइन इन के लिए उपयोग नहीं हो सकता।',
     'vi': 'Tách biệt với tên người dùng cá nhân và không dùng để đăng nhập.',
-    'de': 'Getrennt vom persönlichen Benutzernamen und nicht zum Anmelden geeignet.',
-    'fr': 'Séparé de votre nom d’utilisateur personnel et non utilisable pour la connexion.',
+    'de':
+        'Getrennt vom persönlichen Benutzernamen und nicht zum Anmelden geeignet.',
+    'fr':
+        'Séparé de votre nom d’utilisateur personnel et non utilisable pour la connexion.',
     'pt': 'Separado do nome de usuário pessoal e não serve para entrar.',
-    'nl': 'Los van je persoonlijke gebruikersnaam en niet bruikbaar om in te loggen.',
+    'nl':
+        'Los van je persoonlijke gebruikersnaam en niet bruikbaar om in te loggen.',
     'fil': 'Hiwalay sa personal na username at hindi magagamit sa pag-sign in.',
   },
   'Akun aktif': {
@@ -832,22 +852,34 @@ const Map<String, Map<String, String>> profileStrings = {
   },
   'Aktif 24 jam{0}. Setelah itu mati otomatis dan harus diaktifkan lagi dari Setelan.':
       {
-    'id': 'Aktif 24 jam{0}. Setelah itu mati otomatis dan harus diaktifkan lagi dari Setelan.',
-    'en': 'Active for 24 hours{0}. After that it turns off automatically and must be reactivated from Settings.',
-    'ms': 'Aktif 24 jam{0}. Selepas itu dimatikan secara automatik dan perlu diaktifkan semula dari Tetapan.',
-    'th': 'ใช้งาน 24 ชั่วโมง{0} หลังจากนั้นจะปิดอัตโนมัติและต้องเปิดใหม่จากตั้งค่า',
-    'es': 'Activa durante 24 horas{0}. Después se desactiva automáticamente y debe reactivarse desde Ajustes.',
+    'id':
+        'Aktif 24 jam{0}. Setelah itu mati otomatis dan harus diaktifkan lagi dari Setelan.',
+    'en':
+        'Active for 24 hours{0}. After that it turns off automatically and must be reactivated from Settings.',
+    'ms':
+        'Aktif 24 jam{0}. Selepas itu dimatikan secara automatik dan perlu diaktifkan semula dari Tetapan.',
+    'th':
+        'ใช้งาน 24 ชั่วโมง{0} หลังจากนั้นจะปิดอัตโนมัติและต้องเปิดใหม่จากตั้งค่า',
+    'es':
+        'Activa durante 24 horas{0}. Después se desactiva automáticamente y debe reactivarse desde Ajustes.',
     'zh': '激活 24 小时{0}。之后会自动关闭，需要到设置中重新激活。',
-    'ar': 'نشط لمدة 24 ساعة{0}. بعد ذلك يُعطَّل تلقائيًا ويجب تفعيله من الإعدادات.',
+    'ar':
+        'نشط لمدة 24 ساعة{0}. بعد ذلك يُعطَّل تلقائيًا ويجب تفعيله من الإعدادات.',
     'ja': '24時間有効{0}。その後は自動的に無効になり、設定から再度有効にする必要があります。',
     'ko': '24시간 활성{0}. 이후 자동으로 꺼지며 설정에서 다시 활성화해야 합니다.',
-    'hi': '24 घंटे सक्रिय{0}। उसके बाद यह अपने आप बंद हो जाएगा और सेटिंग्स से दोबारा सक्रिय करना होगा।',
+    'hi':
+        '24 घंटे सक्रिय{0}। उसके बाद यह अपने आप बंद हो जाएगा और सेटिंग्स से दोबारा सक्रिय करना होगा।',
     'vi': 'Hoạt động 24 giờ{0}. Sau đó tự tắt và phải bật lại từ Cài đặt.',
-    'de': '24 Stunden aktiv{0}. Danach wird es automatisch deaktiviert und muss in den Einstellungen erneut aktiviert werden.',
-    'fr': 'Actif 24 heures{0}. Ensuite, il se désactive automatiquement et doit être réactivé depuis les Réglages.',
-    'pt': 'Ativa por 24 horas{0}. Depois disso é desativada automaticamente e precisa ser reativada nas Configurações.',
-    'nl': '24 uur actief{0}. Daarna gaat het automatisch uit en moet het opnieuw worden geactiveerd via Instellingen.',
-    'fil': 'Aktibo ng 24 oras{0}. Pagkatapos, awtomatiko itong mawawala at kailangang i-activate muli sa Mga Setting.',
+    'de':
+        '24 Stunden aktiv{0}. Danach wird es automatisch deaktiviert und muss in den Einstellungen erneut aktiviert werden.',
+    'fr':
+        'Actif 24 heures{0}. Ensuite, il se désactive automatiquement et doit être réactivé depuis les Réglages.',
+    'pt':
+        'Ativa por 24 horas{0}. Depois disso é desativada automaticamente e precisa ser reativada nas Configurações.',
+    'nl':
+        '24 uur actief{0}. Daarna gaat het automatisch uit en moet het opnieuw worden geactiveerd via Instellingen.',
+    'fil':
+        'Aktibo ng 24 oras{0}. Pagkatapos, awtomatiko itong mawawala at kailangang i-activate muli sa Mga Setting.',
   },
   ' hingga {0}': {
     'id': ' hingga {0}',
@@ -877,13 +909,17 @@ const Map<String, Map<String, String>> profileStrings = {
     'ar': 'يظهر كمغلق/غير نشط. فعّله للظهور لمدة 24 ساعة.',
     'ja': '閉店/無効として表示されます。有効にすると24時間表示されます。',
     'ko': '영업 종료/비활성으로 표시됩니다. 활성화하면 24시간 표시됩니다.',
-    'hi': 'बंद/निष्क्रिय के रूप में दिखता है। 24 घंटे दिखने के लिए सक्रिय करें।',
+    'hi':
+        'बंद/निष्क्रिय के रूप में दिखता है। 24 घंटे दिखने के लिए सक्रिय करें।',
     'vi': 'Hiển thị là đóng/không hoạt động. Kích hoạt để hiển thị 24 giờ.',
-    'de': 'Wird als geschlossen/inaktiv angezeigt. Aktivieren, um 24 Stunden sichtbar zu sein.',
+    'de':
+        'Wird als geschlossen/inaktiv angezeigt. Aktivieren, um 24 Stunden sichtbar zu sein.',
     'fr': 'Affiché comme fermé/inactif. Activez pour apparaître 24 heures.',
     'pt': 'Exibido como fechado/inativo. Ative para aparecer por 24 horas.',
-    'nl': 'Wordt als gesloten/inactief getoond. Activeer om 24 uur zichtbaar te zijn.',
-    'fil': 'Ipinapakita bilang sarado/hindi aktibo. I-activate para lumitaw nang 24 oras.',
+    'nl':
+        'Wordt als gesloten/inactief getoond. Activeer om 24 uur zichtbaar te zijn.',
+    'fil':
+        'Ipinapakita bilang sarado/hindi aktibo. I-activate para lumitaw nang 24 oras.',
   },
   'Pilih bagaimana akun usaha ini tampil di peta.': {
     'id': 'Pilih bagaimana akun usaha ini tampil di peta.',
@@ -959,40 +995,60 @@ const Map<String, Map<String, String>> profileStrings = {
   },
   'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.':
       {
-    'id': 'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.',
-    'en': 'Presence location updates every 15 seconds while the app is active, so the driver/service appears to move on the map.',
-    'ms': 'Lokasi kehadiran dikemas kini setiap 15 saat semasa aplikasi aktif, jadi pemandu/perkhidmatan kelihatan bergerak di peta.',
-    'th': 'ตำแหน่งการออนไลน์อัปเดตทุก 15 วินาทีขณะแอปทำงาน ทำให้คนขับ/บริการดูเหมือนเคลื่อนที่บนแผนที่',
-    'es': 'La ubicación de presencia se actualiza cada 15 segundos mientras la app está activa, así el conductor/servicio se ve moverse en el mapa.',
+    'id':
+        'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.',
+    'en':
+        'Presence location updates every 15 seconds while the app is active, so the driver/service appears to move on the map.',
+    'ms':
+        'Lokasi kehadiran dikemas kini setiap 15 saat semasa aplikasi aktif, jadi pemandu/perkhidmatan kelihatan bergerak di peta.',
+    'th':
+        'ตำแหน่งการออนไลน์อัปเดตทุก 15 วินาทีขณะแอปทำงาน ทำให้คนขับ/บริการดูเหมือนเคลื่อนที่บนแผนที่',
+    'es':
+        'La ubicación de presencia se actualiza cada 15 segundos mientras la app está activa, así el conductor/servicio se ve moverse en el mapa.',
     'zh': '在线位置在应用运行期间每 15 秒更新一次，司机/服务会在地图上显示移动。',
-    'ar': 'يُحدَّث موقع الحضور كل 15 ثانية أثناء تفعيل التطبيق، ليظهر السائق/الخدمة متحركًا على الخريطة.',
+    'ar':
+        'يُحدَّث موقع الحضور كل 15 ثانية أثناء تفعيل التطبيق، ليظهر السائق/الخدمة متحركًا على الخريطة.',
     'ja': 'アプリが有効な間、プレゼンス位置は15秒ごとに更新され、ドライバー/サービスが地図上で移動して見えます。',
     'ko': '앱이 활성 상태인 동안 접속 위치가 15초마다 갱신되어 드라이버/서비스가 지도에서 움직이는 것으로 표시됩니다.',
-    'hi': 'ऐप सक्रिय रहने पर उपस्थिति स्थान हर 15 सेकंड में अपडेट होता है, जिससे ड्राइवर/सेवा मैप पर चलता दिखता है।',
-    'vi': 'Vị trí hiện diện cập nhật mỗi 15 giây khi ứng dụng hoạt động, nên tài xế/dịch vụ trông như đang di chuyển trên bản đồ.',
-    'de': 'Der Präsenzstandort wird alle 15 Sekunden aktualisiert, während die App aktiv ist, sodass Fahrer/Dienst sich auf der Karte bewegen.',
-    'fr': 'La position de présence est mise à jour toutes les 15 secondes lorsque l’app est active, le chauffeur/service semble donc se déplacer sur la carte.',
-    'pt': 'A localização de presença é atualizada a cada 15 segundos enquanto o app está ativo, então o motorista/serviço parece se mover no mapa.',
-    'nl': 'De aanwezigheidslocatie wordt elke 15 seconden bijgewerkt zolang de app actief is, zodat de chauffeur/dienst op de kaart beweegt.',
-    'fil': 'Nag-a-update ang presence location kada 15 segundo habang aktibo ang app, kaya mukhang gumagalaw ang driver/serbisyo sa mapa.',
+    'hi':
+        'ऐप सक्रिय रहने पर उपस्थिति स्थान हर 15 सेकंड में अपडेट होता है, जिससे ड्राइवर/सेवा मैप पर चलता दिखता है।',
+    'vi':
+        'Vị trí hiện diện cập nhật mỗi 15 giây khi ứng dụng hoạt động, nên tài xế/dịch vụ trông như đang di chuyển trên bản đồ.',
+    'de':
+        'Der Präsenzstandort wird alle 15 Sekunden aktualisiert, während die App aktiv ist, sodass Fahrer/Dienst sich auf der Karte bewegen.',
+    'fr':
+        'La position de présence est mise à jour toutes les 15 secondes lorsque l’app est active, le chauffeur/service semble donc se déplacer sur la carte.',
+    'pt':
+        'A localização de presença é atualizada a cada 15 segundos enquanto o app está ativo, então o motorista/serviço parece se mover no mapa.',
+    'nl':
+        'De aanwezigheidslocatie wordt elke 15 seconden bijgewerkt zolang de app actief is, zodat de chauffeur/dienst op de kaart beweegt.',
+    'fil':
+        'Nag-a-update ang presence location kada 15 segundo habang aktibo ang app, kaya mukhang gumagalaw ang driver/serbisyo sa mapa.',
   },
   'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.': {
     'id': 'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.',
     'en': 'Business location updates every 15 seconds while the app is active.',
-    'ms': 'Lokasi perniagaan dikemas kini setiap 15 saat semasa aplikasi aktif.',
+    'ms':
+        'Lokasi perniagaan dikemas kini setiap 15 saat semasa aplikasi aktif.',
     'th': 'ตำแหน่งธุรกิจอัปเดตทุก 15 วินาทีขณะแอปทำงาน',
-    'es': 'La ubicación del negocio se actualiza cada 15 segundos mientras la app está activa.',
+    'es':
+        'La ubicación del negocio se actualiza cada 15 segundos mientras la app está activa.',
     'zh': '商家位置在应用运行期间每 15 秒更新一次。',
     'ar': 'يُحدَّث موقع النشاط التجاري كل 15 ثانية أثناء تفعيل التطبيق.',
     'ja': 'ビジネスの位置はアプリが有効な間15秒ごとに更新されます。',
     'ko': '앱이 활성 상태인 동안 비즈니스 위치가 15초마다 갱신됩니다.',
     'hi': 'ऐप सक्रिय रहने पर व्यवसाय का स्थान हर 15 सेकंड में अपडेट होता है।',
     'vi': 'Vị trí doanh nghiệp cập nhật mỗi 15 giây khi ứng dụng hoạt động.',
-    'de': 'Der Geschäftsstandort wird alle 15 Sekunden aktualisiert, während die App aktiv ist.',
-    'fr': 'La position de l’entreprise est mise à jour toutes les 15 secondes lorsque l’app est active.',
-    'pt': 'A localização do negócio é atualizada a cada 15 segundos enquanto o app está ativo.',
-    'nl': 'De bedrijfslocatie wordt elke 15 seconden bijgewerkt zolang de app actief is.',
-    'fil': 'Nag-a-update ang lokasyon ng negosyo kada 15 segundo habang aktibo ang app.',
+    'de':
+        'Der Geschäftsstandort wird alle 15 Sekunden aktualisiert, während die App aktiv ist.',
+    'fr':
+        'La position de l’entreprise est mise à jour toutes les 15 secondes lorsque l’app est active.',
+    'pt':
+        'A localização do negócio é atualizada a cada 15 segundos enquanto o app está ativo.',
+    'nl':
+        'De bedrijfslocatie wordt elke 15 seconden bijgewerkt zolang de app actief is.',
+    'fil':
+        'Nag-a-update ang lokasyon ng negosyo kada 15 segundo habang aktibo ang app.',
   },
   'Posisi terakhir: {0}, {1}': {
     'id': 'Posisi terakhir: {0}, {1}',
@@ -1176,22 +1232,34 @@ const Map<String, Map<String, String>> profileStrings = {
   },
   'Lokasi diperbarui otomatis selama aplikasi aktif. Jika nonaktif, titik lokasi dibekukan (freeze).':
       {
-    'id': 'Lokasi diperbarui otomatis selama aplikasi aktif. Jika nonaktif, titik lokasi dibekukan (freeze).',
-    'en': 'Location updates automatically while the app is active. If off, the location point is frozen.',
-    'ms': 'Lokasi dikemas kini secara automatik semasa aplikasi aktif. Jika dimatikan, titik lokasi dibekukan (freeze).',
+    'id':
+        'Lokasi diperbarui otomatis selama aplikasi aktif. Jika nonaktif, titik lokasi dibekukan (freeze).',
+    'en':
+        'Location updates automatically while the app is active. If off, the location point is frozen.',
+    'ms':
+        'Lokasi dikemas kini secara automatik semasa aplikasi aktif. Jika dimatikan, titik lokasi dibekukan (freeze).',
     'th': 'ตำแหน่งจะอัปเดตอัตโนมัติขณะแอปทำงาน หากปิด จุดตำแหน่งจะถูกตรึงไว้',
-    'es': 'La ubicación se actualiza automáticamente mientras la app está activa. Si está desactivado, el punto queda fijo.',
+    'es':
+        'La ubicación se actualiza automáticamente mientras la app está activa. Si está desactivado, el punto queda fijo.',
     'zh': '应用运行时自动更新位置。若关闭，位置点将被固定。',
-    'ar': 'يُحدَّث الموقع تلقائيًا أثناء تفعيل التطبيق. إذا أُوقف، تُثبَّت نقطة الموقع.',
+    'ar':
+        'يُحدَّث الموقع تلقائيًا أثناء تفعيل التطبيق. إذا أُوقف، تُثبَّت نقطة الموقع.',
     'ja': 'アプリが有効な間、位置は自動更新されます。オフにすると位置は固定されます。',
     'ko': '앱이 활성 상태인 동안 위치가 자동 업데이트됩니다. 끄면 위치 지점이 고정됩니다.',
-    'hi': 'ऐप सक्रिय रहने पर स्थान अपने आप अपडेट होता है। बंद होने पर स्थान स्थिर रहता है।',
-    'vi': 'Vị trí tự cập nhật khi ứng dụng hoạt động. Nếu tắt, điểm vị trí được cố định.',
-    'de': 'Der Standort wird aktualisiert, solange die App aktiv ist. Ist dies aus, wird der Standortpunkt fixiert.',
-    'fr': 'La position se met à jour automatiquement lorsque l’app est active. Si désactivé, le point est figé.',
-    'pt': 'A localização é atualizada automaticamente enquanto o app está ativo. Se desativado, o ponto fica fixo.',
-    'nl': 'De locatie wordt bijgewerkt zolang de app actief is. Staat dit uit, dan wordt het punt vastgezet.',
-    'fil': 'Awtomatikong nag-a-update ang lokasyon habang aktibo ang app. Kapag patay, naka-freeze ang lokasyon.',
+    'hi':
+        'ऐप सक्रिय रहने पर स्थान अपने आप अपडेट होता है। बंद होने पर स्थान स्थिर रहता है।',
+    'vi':
+        'Vị trí tự cập nhật khi ứng dụng hoạt động. Nếu tắt, điểm vị trí được cố định.',
+    'de':
+        'Der Standort wird aktualisiert, solange die App aktiv ist. Ist dies aus, wird der Standortpunkt fixiert.',
+    'fr':
+        'La position se met à jour automatiquement lorsque l’app est active. Si désactivé, le point est figé.',
+    'pt':
+        'A localização é atualizada automaticamente enquanto o app está ativo. Se desativado, o ponto fica fixo.',
+    'nl':
+        'De locatie wordt bijgewerkt zolang de app actief is. Staat dit uit, dan wordt het punt vastgezet.',
+    'fil':
+        'Awtomatikong nag-a-update ang lokasyon habang aktibo ang app. Kapag patay, naka-freeze ang lokasyon.',
   },
   'Izin lokasi akan diaktifkan untuk akun ini.': {
     'id': 'Izin lokasi akan diaktifkan untuk akun ini.',
@@ -1211,24 +1279,33 @@ const Map<String, Map<String, String>> profileStrings = {
     'nl': 'Locatietoestemming wordt voor dit account ingeschakeld.',
     'fil': 'Ie-enable ang pahintulot sa lokasyon para sa account na ito.',
   },
-  'Jika izin GPS belum aktif dan Anda memilih freeze, pilih titik di peta.':
-      {
-    'id': 'Jika izin GPS belum aktif dan Anda memilih freeze, pilih titik di peta.',
-    'en': 'If GPS permission is not active and you choose freeze, pick a point on the map.',
-    'ms': 'Jika kebenaran GPS belum aktif dan anda memilih freeze, pilih titik di peta.',
+  'Jika izin GPS belum aktif dan Anda memilih freeze, pilih titik di peta.': {
+    'id':
+        'Jika izin GPS belum aktif dan Anda memilih freeze, pilih titik di peta.',
+    'en':
+        'If GPS permission is not active and you choose freeze, pick a point on the map.',
+    'ms':
+        'Jika kebenaran GPS belum aktif dan anda memilih freeze, pilih titik di peta.',
     'th': 'หากยังไม่ได้เปิดสิทธิ์ GPS และเลือกโหมดตรึง ให้เลือกจุดบนแผนที่',
-    'es': 'Si el permiso de GPS no está activo y eliges fijo, selecciona un punto en el mapa.',
+    'es':
+        'Si el permiso de GPS no está activo y eliges fijo, selecciona un punto en el mapa.',
     'zh': '如果未开启 GPS 权限并选择固定，请在地图上选择位置点。',
     'ar': 'إذا لم يكن إذن GPS مفعّلًا واخترت التثبيت، فاختر نقطة على الخريطة.',
     'ja': 'GPS の許可がない状態で固定を選ぶ場合は、地図上で位置を選んでください。',
     'ko': 'GPS 권한이 없고 고정을 선택하면 지도에서 지점을 선택하세요.',
-    'hi': 'यदि GPS अनुमति सक्रिय नहीं है और आप स्थिर चुनते हैं, तो मैप पर स्थान चुनें।',
+    'hi':
+        'यदि GPS अनुमति सक्रिय नहीं है और आप स्थिर चुनते हैं, तो मैप पर स्थान चुनें।',
     'vi': 'Nếu chưa bật quyền GPS và chọn cố định, hãy chọn điểm trên bản đồ.',
-    'de': 'Ist die GPS-Berechtigung nicht aktiv und wählst du Fest, wähle einen Punkt auf der Karte.',
-    'fr': 'Si l’autorisation GPS n’est pas active et que vous choisissez fixe, sélectionnez un point sur la carte.',
-    'pt': 'Se a permissão de GPS não estiver ativa e você escolher fixo, selecione um ponto no mapa.',
-    'nl': 'Als GPS niet is toegestaan en je kiest vast, kies dan een punt op de kaart.',
-    'fil': 'Kung hindi pa aktibo ang pahintulot sa GPS at pinili mo ang fixed, pumili ng punto sa mapa.',
+    'de':
+        'Ist die GPS-Berechtigung nicht aktiv und wählst du Fest, wähle einen Punkt auf der Karte.',
+    'fr':
+        'Si l’autorisation GPS n’est pas active et que vous choisissez fixe, sélectionnez un point sur la carte.',
+    'pt':
+        'Se a permissão de GPS não estiver ativa e você escolher fixo, selecione um ponto no mapa.',
+    'nl':
+        'Als GPS niet is toegestaan en je kiest vast, kies dan een punt op de kaart.',
+    'fil':
+        'Kung hindi pa aktibo ang pahintulot sa GPS at pinili mo ang fixed, pumili ng punto sa mapa.',
   },
   'Buat akun usaha': {
     'id': 'Buat akun usaha',
@@ -1283,5 +1360,73 @@ const Map<String, Map<String, String>> profileStrings = {
     'pt': 'Enviar mensagem',
     'nl': 'Bericht sturen',
     'fil': 'Magpadala ng mensahe',
+  },
+  'Deskripsi usaha': {
+    'id': 'Deskripsi usaha',
+    'en': 'Business description',
+    'ms': 'Penerangan perniagaan',
+    'th': 'คำอธิบายธุรกิจ',
+    'es': 'Descripción del negocio',
+    'zh': '商家描述',
+    'ar': 'وصف النشاط',
+    'ja': '事業の説明',
+    'ko': '사업 설명',
+    'hi': 'व्यवसाय विवरण',
+    'vi': 'Mô tả doanh nghiệp',
+    'de': 'Geschäftsbeschreibung',
+    'fr': 'Description de l’entreprise',
+    'pt': 'Descrição do negócio',
+    'nl': 'Bedrijfsomschrijving',
+    'fil': 'Paglalarawan ng negosyo',
+  },
+  'Deskripsi (opsional)': {
+    'id': 'Deskripsi (opsional)',
+    'en': 'Description (optional)',
+    'ms': 'Penerangan (pilihan)',
+    'th': 'คำอธิบาย (ไม่บังคับ)',
+    'es': 'Descripción (opcional)',
+    'zh': '描述（可选）',
+    'ar': 'الوصف (اختياري)',
+    'ja': '説明（任意）',
+    'ko': '설명(선택)',
+    'hi': 'विवरण (वैकल्पिक)',
+    'vi': 'Mô tả (không bắt buộc)',
+    'de': 'Beschreibung (optional)',
+    'fr': 'Description (facultatif)',
+    'pt': 'Descrição (opcional)',
+    'nl': 'Beschrijving (optioneel)',
+    'fil': 'Paglalarawan (opsyonal)',
+  },
+  'Bisa diisi kata kunci (mis. bakso, servis AC, antar jemput) agar usaha mudah ditemukan lewat pencarian di peta.':
+      {
+    'id':
+        'Bisa diisi kata kunci (mis. bakso, servis AC, antar jemput) agar usaha mudah ditemukan lewat pencarian di peta.',
+    'en':
+        'You can add keywords (e.g. meatballs, AC repair, pickup) so the business is easy to find in map search.',
+    'ms':
+        'Boleh diisi kata kunci (cth. bakso, servis penghawa dingin, hantar ambil) supaya perniagaan mudah ditemui dalam carian peta.',
+    'th':
+        'ใส่คำค้นได้ (เช่น ลูกชิ้น, ซ่อมแอร์, รับส่ง) เพื่อให้ค้นหาธุรกิจบนแผนที่ได้ง่าย',
+    'es':
+        'Puedes añadir palabras clave (p. ej. albóndigas, reparación de aire acondicionado, recogida) para que el negocio sea fácil de encontrar en la búsqueda del mapa.',
+    'zh': '可填写关键词（如 肉丸、空调维修、接送），方便在地图搜索中找到该商家。',
+    'ar':
+        'يمكنك إضافة كلمات مفتاحية (مثل كرات اللحم، إصلاح المكيف، التوصيل) ليسهل العثور على النشاط في بحث الخريطة.',
+    'ja': 'キーワード（例：ミートボール、エアコン修理、送迎）を入力すると、地図検索で見つけやすくなります。',
+    'ko': '키워드(예: 미트볼, 에어컨 수리, 픽업)를 입력하면 지도 검색에서 사업장을 쉽게 찾을 수 있습니다.',
+    'hi':
+        'कीवर्ड (जैसे मीटबॉल, एसी मरम्मत, पिकअप) जोड़ें ताकि मैप खोज में व्यवसाय आसानी से मिले।',
+    'vi':
+        'Bạn có thể nhập từ khóa (ví dụ: bánh bao, sửa điều hòa, đưa đón) để doanh nghiệp dễ được tìm thấy khi tìm kiếm trên bản đồ.',
+    'de':
+        'Du kannst Stichwörter (z. B. Frikadellen, Klimaanlagen-Reparatur, Abholung) hinzufügen, damit das Geschäft in der Kartensuche leichter zu finden ist.',
+    'fr':
+        'Vous pouvez ajouter des mots-clés (ex. boulettes de viande, réparation de climatisation, prise en charge) pour que l’entreprise soit facile à trouver dans la recherche sur la carte.',
+    'pt':
+        'Você pode adicionar palavras-chave (ex.: almôndegas, conserto de ar-condicionado, traslado) para o negócio ser fácil de encontrar na busca do mapa.',
+    'nl':
+        'Je kunt trefwoorden toevoegen (bijv. gehaktballen, airco-reparatie, ophalen) zodat het bedrijf makkelijk te vinden is in de kaartzoekopdracht.',
+    'fil':
+        'Maaaring maglagay ng mga keyword (hal. bola-bola, pagkumpuni ng aircon, sundo) para madaling mahanap ang negosyo sa paghahanap sa mapa.',
   },
 };

@@ -21,6 +21,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   final _name = TextEditingController();
   final _handle = TextEditingController();
   final _address = TextEditingController();
+  final _description = TextEditingController();
   List<Map<String, dynamic>> _types = [];
   String? _type;
   LatLng? _location;
@@ -39,6 +40,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     _name.dispose();
     _handle.dispose();
     _address.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -99,6 +101,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       if (_address.text.trim().isNotEmpty) {
         body['address'] = _address.text.trim();
       }
+      if (_description.text.trim().isNotEmpty) {
+        body['bio'] = _description.text.trim();
+      }
       body['location'] = position == null
           ? {'lat': -6.9147, 'lng': 107.6098}
           : {'lat': position.latitude, 'lng': position.longitude};
@@ -148,8 +153,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
-                        labelText:
-                            UiText.t(context, 'Nama usaha/layanan')),
+                        labelText: UiText.t(context, 'Nama usaha/layanan')),
                     validator: (value) =>
                         (value == null || value.trim().isEmpty)
                             ? UiText.t(context, 'Nama wajib diisi')
@@ -161,9 +165,24 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     decoration: InputDecoration(
                       labelText: UiText.t(context, 'Handle (opsional)'),
                       prefixText: '@',
+                      helperText: UiText.t(context,
+                          'Huruf kecil, angka, titik, atau garis bawah.'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _description,
+                    maxLines: 3,
+                    maxLength: 500,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: UiText.t(context, 'Deskripsi (opsional)'),
                       helperText: UiText.t(
                           context,
-                          'Huruf kecil, angka, titik, atau garis bawah.'),
+                          'Bisa diisi kata kunci (mis. bakso, servis AC, antar '
+                          'jemput) agar usaha mudah ditemukan lewat pencarian di peta.'),
+                      helperMaxLines: 3,
+                      alignLabelWithHint: true,
                     ),
                   ),
                   const SizedBox(height: 14),
