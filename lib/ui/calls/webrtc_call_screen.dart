@@ -122,6 +122,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   String? _tooltip;
 
   bool _swapped = false;
+  bool _frontCamera = true;
   _CallLayout _layout = _CallLayout.auto;
   String? _pinnedOwner;
   bool _pipSupported = false;
@@ -349,6 +350,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   Future<void> _flipCamera() async {
     _showControls();
     await _client.switchCamera();
+    if (mounted) setState(() => _frontCamera = !_frontCamera);
   }
 
   Future<void> _toggleSpeaker() async {
@@ -597,7 +599,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     return RTCVideoView(
       _client.localRenderer,
       objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-      mirror: true,
+      mirror: _frontCamera,
     );
   }
 
@@ -817,6 +819,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     audioMuted: _muted,
                     videoMuted: _cameraOff,
                     isSelf: true,
+                    showFlip: _controlsVisible,
                   )
                 : _fullVideoTile(
                     key: ValueKey('main-${remote.key}'),
@@ -868,7 +871,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 });
                 _startHideTimer();
               },
-              onDoubleTap: _toggleSwap,
+              onTap: _toggleSwap,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 240),
                 transitionBuilder: (child, animation) => FadeTransition(
@@ -1077,7 +1080,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 RepaintBoundary(
                   child: FitVideoView(
                     renderer: renderer,
-                    mirror: isSelf,
+                    mirror: isSelf && _frontCamera,
                     mirrorFill: !PipService.inPip.value,
                   ),
                 )
@@ -1107,6 +1110,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     required bool audioMuted,
     required bool videoMuted,
     bool isSelf = false,
+    bool showFlip = false,
   }) {
     final showVideo = !videoMuted && renderer.srcObject != null;
     return GestureDetector(
@@ -1122,12 +1126,22 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               RepaintBoundary(
                 child: FitVideoView(
                   renderer: renderer,
-                  mirror: isSelf,
+                  mirror: isSelf && _frontCamera,
                   mirrorFill: !PipService.inPip.value,
                 ),
               )
             else
               Center(child: _avatarFor(name, 48)),
+            if (showFlip)
+              Positioned(
+                top: 10,
+                right: 10,
+                child: _pipActionButton(
+                  icon: Icons.cameraswitch,
+                  size: 36,
+                  onTap: _cameraOff ? null : _flipCamera,
+                ),
+              ),
           ],
         ),
       ),
@@ -1175,7 +1189,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   child: RTCVideoView(
                     renderer,
                     objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                    mirror: isSelf,
+                    mirror: isSelf && _frontCamera,
                   ),
                 ),
               )

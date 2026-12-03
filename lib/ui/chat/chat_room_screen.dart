@@ -2146,12 +2146,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   'leave',
                   Icons.logout,
                   UiText.t(context, 'Keluar dari grup'),
-                )
-              else
-                _menuItem(
-                  'delete',
-                  Icons.delete_outline,
-                  UiText.t(context, 'Hapus percakapan'),
                 ),
             ],
           ),
