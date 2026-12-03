@@ -212,9 +212,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                padding: const EdgeInsets.only(bottom: 24),
                 itemCount: _orders.isEmpty ? 1 : _orders.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => const SizedBox(height: 2),
                 itemBuilder: (context, index) {
                   if (_orders.isEmpty) {
                     return Padding(
@@ -244,9 +244,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   final color = _statusColor(scheme, status);
                   return Card(
                     margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
+                    elevation: 0,
+                    color: scheme.surface,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 6),
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -321,7 +325,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           Row(
                             children: [
                               Icon(Icons.route,
@@ -343,18 +347,34 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                 ),
                             ],
                           ),
-                          const Divider(height: 16),
+                          const SizedBox(height: 2),
                           Wrap(
                             spacing: 4,
                             children: [
                               TextButton.icon(
                                 onPressed: () => _openChat(order),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  minimumSize: const Size(0, 32),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 8),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
                                 icon: const Icon(Icons.chat_bubble_outline,
                                     size: 17),
                                 label: Text(UiText.t(context, 'Chat')),
                               ),
                               TextButton.icon(
                                 onPressed: () => _openMap(order),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  minimumSize: const Size(0, 32),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 8),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
                                 icon: const Icon(Icons.map_outlined, size: 17),
                                 label: Text(UiText.t(context, 'Jalur')),
                               ),

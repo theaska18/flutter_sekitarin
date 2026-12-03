@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-03 | 0.12.223+239 | Order history is now **full-bleed** (no side margins, square rows, no divider lines between the profile and the action buttons) with tighter vertical spacing and compact Chat/Jalur buttons. |
 | 2026-12-03 | 0.12.222+238 | Offer amounts now **pulse** (scale + amber glow) on the side that must respond — the requester sees a driver offer grow/shrink, and the driver sees a requester counter the same way — so the money is the first thing the eye catches. |
 | 2026-12-03 | 0.12.221+237 | The order countdown is now a larger **pill chip** (hourglass + 13 pt bold digits) that turns orange under 2 minutes and red with a soft pulse under 1 minute. Driver offers notify the requester: **push** (“Penawaran baru dari driver · IDR … · km”, kind `chat_order_offer`, no ringing), an **8 s snackbar with Lihat**, a **pulsing amber active-order icon** in the header, and the chat order card labels the state **“Penawaran driver”** with an amber price. |
 | 2026-12-03 | 0.12.220+236 | Rejected/expired orders now show a **persistent MaterialBanner** to the requester (reason + distance/price, actions **OK** and **Lihat chat**) that is stored locally and stays until acknowledged, even after restart. Completed orders automatically prompt the requester with a compact **rating dialog** (stars + optional review, “Nanti” remembered, at most two reminders). Unique FAB hero tags removed the debug “multiple heroes” assertion. |
