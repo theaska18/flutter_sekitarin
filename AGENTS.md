@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.225+241 | Map area markers are **always visible** (building/zone icon at the anchor) even when the area has no businesses yet; the count badge appears whenever there is at least one business. |
 | 2026-12-04 | 0.12.224+240 | **Map areas**: admin-drawn polygons (CMS → Application → Area) group the businesses inside them into one building/zone icon on the map; tapping it opens a searchable list of the businesses there. A business with a point inside joins automatically (and leaves when the polygon changes or the area is deleted); overlapping polygons are rejected. Business settings gained a **description / keyword** field used by map search and an optional **floor/unit** label. |
 | 2026-12-03 | 0.12.223+239 | Order history is now **full-bleed** (no side margins, square rows) with a **divider line between rows** (but none between a row's profile/price and its action buttons) and tighter vertical spacing with compact Chat/Jalur buttons; the **rating stars, price and action buttons sit on one aligned row**, the distance sits **under the username aligned with it**, and each row has generous top/bottom padding. |
 | 2026-12-03 | 0.12.222+238 | Offer amounts now **pulse** (scale + amber glow) on the side that must respond — the requester sees a driver offer grow/shrink, and the driver sees a requester counter the same way — so the money is the first thing the eye catches. |

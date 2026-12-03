@@ -610,13 +610,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   List<Map<String, dynamic>> get _visibleAreaMarkers {
-    final counts = _areaVisibleCounts;
     final result = <Map<String, dynamic>>[];
     for (final area in _areas) {
-      final id = area['area_id'];
       final anchor = area['anchor'];
-      if (id is! num || anchor is! Map) continue;
-      if ((counts[id.toInt()] ?? 0) <= 0) continue;
+      if (anchor is! Map) continue;
       if (anchor['lat'] is! num || anchor['lng'] is! num) continue;
       result.add(area);
     }
@@ -770,7 +767,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             Shadow(color: Colors.black45, blurRadius: 5),
           ],
         ),
-        if (count > 1)
+        if (count > 0)
           Positioned(
             right: -8,
             top: -8,
