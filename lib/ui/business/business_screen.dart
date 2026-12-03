@@ -185,65 +185,105 @@ class _BusinessScreenState extends State<BusinessScreen> {
         ),
         Positioned(
           top: 6,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Container(
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(26),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.16),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(2),
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                style: ButtonStyle(
-                  side: const WidgetStatePropertyAll(BorderSide.none),
-                  backgroundColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.selected)
-                        ? scheme.secondaryContainer
-                        : Colors.transparent,
-                  ),
-                  elevation: const WidgetStatePropertyAll(0),
-                  shadowColor: const WidgetStatePropertyAll(Colors.transparent),
-                  visualDensity: VisualDensity.compact,
-                  padding: const WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  ),
+          left: 12,
+          right: 12,
+          child: Container(
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
                 ),
-                segments: [
-                  ButtonSegment(
-                    value: 0,
-                    icon: const Icon(Icons.receipt_long_outlined, size: 17),
-                    label: Text(UiText.t(context, 'Pesanan')),
-                  ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: const Icon(Icons.bar_chart_outlined, size: 17),
-                    label: Text(UiText.t(context, 'Laporan')),
-                  ),
-                  ButtonSegment(
-                    value: 2,
-                    icon: const Icon(Icons.star_outline, size: 17),
-                    label: Text(UiText.t(context, 'Rating')),
-                  ),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (value) {
-                  setState(() => _tab = value.first);
-                  if (_tab == 2) chatOrdersRefreshTick.value++;
-                },
-              ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            padding: const EdgeInsets.all(3),
+            child: Row(
+              children: [
+                _BusinessTab(
+                  icon: Icons.receipt_long_outlined,
+                  label: UiText.t(context, 'Pesanan'),
+                  selected: _tab == 0,
+                  onTap: () => setState(() => _tab = 0),
+                ),
+                _BusinessTab(
+                  icon: Icons.bar_chart_outlined,
+                  label: UiText.t(context, 'Laporan'),
+                  selected: _tab == 1,
+                  onTap: () => setState(() => _tab = 1),
+                ),
+                _BusinessTab(
+                  icon: Icons.star_outline,
+                  label: UiText.t(context, 'Rating'),
+                  selected: _tab == 2,
+                  onTap: () {
+                    setState(() => _tab = 2);
+                    chatOrdersRefreshTick.value++;
+                  },
+                ),
+              ],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BusinessTab extends StatelessWidget {
+  const _BusinessTab({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? scheme.secondaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 17),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -538,7 +578,7 @@ class _BusinessReport extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 52, 10, 130),
+        padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
         children: [
           Row(
             children: [
@@ -1170,7 +1210,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       return RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 130),
+          padding: const EdgeInsets.only(bottom: 150),
           children: [
             const SizedBox(height: 52),
             _filters(),
@@ -1213,7 +1253,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       onRefresh: _load,
       child: ListView.separated(
         controller: _scroll,
-        padding: const EdgeInsets.only(bottom: 130),
+        padding: const EdgeInsets.only(bottom: 150),
         itemCount: items.length + 1 + (showFooter ? 1 : 0),
         separatorBuilder: (_, index) =>
             index == 0 ? const SizedBox(height: 8) : const Divider(height: 1),
