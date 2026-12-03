@@ -588,83 +588,91 @@ class _BusinessReport extends StatelessWidget {
             ],
           ),
         );
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 2),
-                  child: Text(
-                    UiText.t(context, 'Ringkasan'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurfaceVariant,
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.depth != 0) return false;
+        businessListScrolled.value = notification.metrics.pixels > 4;
+        return false;
+      },
+      child: RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Text(
+                      UiText.t(context, 'Ringkasan'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: () => _downloadPdf(context),
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                label: Text(UiText.t(context, 'Unduh PDF')),
-              ),
-            ],
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = (constraints.maxWidth - 8) / 2;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final card in cards) SizedBox(width: width, child: card),
-                ],
-              );
-            },
-          ),
-          sectionTitle(UiText.t(context, 'Rincian status')),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(
-              children: [
-                rowLine(
-                  UiText.t(context, 'Baru'),
-                  '${_countStatus('terkirim') + _countStatus('ditawar')}',
+                TextButton.icon(
+                  onPressed: () => _downloadPdf(context),
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: Text(UiText.t(context, 'Unduh PDF')),
                 ),
-                const Divider(height: 1),
-                rowLine(UiText.t(context, 'Aktif'),
-                    '${_countStatus('disetujui') + _countStatus('batal_diminta')}'),
-                const Divider(height: 1),
-                rowLine(
-                    UiText.t(context, 'Selesai'), '${_countStatus('selesai')}'),
-                const Divider(height: 1),
-                rowLine(UiText.t(context, 'Batal'),
-                    '${_countStatus('dibatalkan')}'),
               ],
             ),
-          ),
-          sectionTitle(UiText.t(context, '7 hari terakhir')),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var index = 0; index < days.length; index++) ...[
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = (constraints.maxWidth - 8) / 2;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final card in cards)
+                      SizedBox(width: width, child: card),
+                  ],
+                );
+              },
+            ),
+            sectionTitle(UiText.t(context, 'Rincian status')),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
                   rowLine(
-                    chatDateLabel(days[index].toIso8601String()),
-                    '${grouped[days[index]]?.length ?? 0} · '
-                    '$currency ${_revenueOf(grouped[days[index]] ?? const [])}',
+                    UiText.t(context, 'Baru'),
+                    '${_countStatus('terkirim') + _countStatus('ditawar')}',
                   ),
-                  if (index < days.length - 1) const Divider(height: 1),
+                  const Divider(height: 1),
+                  rowLine(UiText.t(context, 'Aktif'),
+                      '${_countStatus('disetujui') + _countStatus('batal_diminta')}'),
+                  const Divider(height: 1),
+                  rowLine(UiText.t(context, 'Selesai'),
+                      '${_countStatus('selesai')}'),
+                  const Divider(height: 1),
+                  rowLine(UiText.t(context, 'Batal'),
+                      '${_countStatus('dibatalkan')}'),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            sectionTitle(UiText.t(context, '7 hari terakhir')),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var index = 0; index < days.length; index++) ...[
+                    rowLine(
+                      chatDateLabel(days[index].toIso8601String()),
+                      '${grouped[days[index]]?.length ?? 0} · '
+                      '$currency ${_revenueOf(grouped[days[index]] ?? const [])}',
+                    ),
+                    if (index < days.length - 1) const Divider(height: 1),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1766,6 +1774,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
         _loadMore();
       }
+      businessListScrolled.value = _scroll.position.pixels > 4;
     });
     _load();
   }
