@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 
 /// Bottom sheet that lists the businesses inside one map area.
@@ -127,6 +128,100 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
         : '${meters.round()} m';
   }
 
+  Future<void> _report() async {
+    final areaId = _areaId;
+    if (areaId == null) return;
+    var reason = 'name';
+    final note = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Laporkan area')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RadioListTile<String>(
+                  value: 'name',
+                  groupValue: reason,
+                  onChanged: (value) =>
+                      setDialogState(() => reason = value ?? 'name'),
+                  title: Text(
+                    UiText.t(dialogContext, 'Nama bangunan tidak sesuai'),
+                  ),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                RadioListTile<String>(
+                  value: 'missing',
+                  groupValue: reason,
+                  onChanged: (value) =>
+                      setDialogState(() => reason = value ?? 'name'),
+                  title:
+                      Text(UiText.t(dialogContext, 'Bangunan sudah tidak ada')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                RadioListTile<String>(
+                  value: 'location',
+                  groupValue: reason,
+                  onChanged: (value) =>
+                      setDialogState(() => reason = value ?? 'name'),
+                  title: Text(UiText.t(dialogContext, 'Lokasi area salah')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                RadioListTile<String>(
+                  value: 'other',
+                  groupValue: reason,
+                  onChanged: (value) =>
+                      setDialogState(() => reason = value ?? 'name'),
+                  title: Text(UiText.t(dialogContext, 'Lainnya')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                TextField(
+                  controller: note,
+                  maxLength: 500,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Catatan (opsional)'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim laporan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (submitted != true || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post('areas/$areaId/report', {
+        'reason': reason,
+        'note': note.text.trim(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            UiText.t(context, 'Laporan terkirim. Terima kasih.'),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      note.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -184,6 +279,11 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    onPressed: _report,
+                    tooltip: UiText.t(context, 'Laporkan area'),
+                    icon: const Icon(Icons.flag_outlined),
                   ),
                 ],
               ),

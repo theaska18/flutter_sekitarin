@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.234+250 | The area sheet has a **report** button (wrong name, building removed, wrong location, other + note) that posts to the new areas report API; the CMS lists and resolves these reports. |
 | 2026-12-04 | 0.12.233+249 | Driver markers on the map are **bigger circular badges** (white circle, colored ring and vehicle glyph) with **no name label**, so they stand out from business pins. |
 | 2026-12-04 | 0.12.232+248 | Business account page redesigned: **avatar left** with type badge and active dot, name + @handle on the right, compact info card, **Galeri/Rating tabs below Rute**, and a driver’s primary action reads **Order** and opens the chat-order flow; the **Layanan/Menu panel is hidden for drivers**. |
 | 2026-12-04 | 0.12.231+247 | Tapping the **name or profile photo** in the map business sheet opens that account: owned accounts switch and open the normal profile, other personal accounts open the read-only profile, businesses open their account page. |
