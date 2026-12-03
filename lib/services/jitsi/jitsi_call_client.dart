@@ -363,7 +363,7 @@ class JitsiCallClient implements JitsiSessionView {
 
   void _startKeepAlive() {
     _keepAliveTimer?.cancel();
-    _keepAliveTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+    _keepAliveTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (closed) return;
       _send(
         '<iq id="ping-${++_pingSeq}" to="$xmppDomain" type="get" xmlns="jabber:client">'
@@ -1110,6 +1110,7 @@ class JitsiCallClient implements JitsiSessionView {
   int _remoteVideoSourceCount = 0;
   int _remoteAudioSourceCount = 0;
   int _statsUploadTick = 0;
+  DateTime? _lastConstraintRetryAt;
 
   String? _midForSource(String sourceName) {
     for (final entry in _sdpMap.entries) {
@@ -1362,6 +1363,25 @@ class JitsiCallClient implements JitsiSessionView {
             now.difference(_lastVideoAt) > const Duration(seconds: 4)) {
           _remoteVideoActive = false;
           _notify();
+        }
+        // Video can silently stall when the bridge drops the forwarded source
+        // (blank frame while the track is still attached). Ask the bridge for
+        // the sources again — this does not renegotiate SDP.
+        final stalled = remoteVideoTracks > 0 && inVideo == 0 ||
+            (inVideo > 0 && now.difference(_lastVideoAt).inSeconds >= 5);
+        final lastRetry = _lastConstraintRetryAt;
+        if (connected &&
+            stalled &&
+            _dataChannel?.state == RTCDataChannelState.RTCDataChannelOpen &&
+            (lastRetry == null ||
+                now.difference(lastRetry) >= const Duration(seconds: 6))) {
+          _lastConstraintRetryAt = now;
+          _diag('Video macet: meminta ulang constraints');
+          onDebug?.call(
+            'video-stall',
+            'inVideo=$inVideo;frames=$inVideoFrames;tracks=$remoteVideoTracks',
+          );
+          _sendReceiverVideoConstraints(force: true);
         }
         if (++_statsUploadTick % 2 == 0) {
           onDebug?.call(
