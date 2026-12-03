@@ -60,6 +60,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant BusinessScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      // Entering the tab: pick up orders that arrived while it was hidden.
+      chatOrdersRefreshTick.value++;
+      _loadSummary();
+    }
+  }
+
   Future<void> _loadSummary() async {
     if (!mounted) return;
     final auth = context.read<AuthStore>();
@@ -828,8 +838,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           '${row['_kind']}' == 'chat' && row['order_id'] == updated['order_id'],
     );
     if (index < 0) {
-      // New order: reload so counterpart details are complete.
-      _load();
+      // New order: show it immediately, then reload for counterpart details.
+      setState(() {
+        _orders = [..._orders, updated]..sort(
+            (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
+          );
+      });
+      _load(force: true);
       chatOrdersRefreshTick.value++;
       return;
     }
@@ -838,7 +853,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       _orders[index] = merged;
     });
     if ('${merged['requester_name'] ?? ''}'.isEmpty) {
-      _load();
+      _load(force: true);
       chatOrdersRefreshTick.value++;
       return;
     }
@@ -918,8 +933,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return merged;
   }
 
-  Future<void> _load() async {
-    if (_suppressReload) {
+  Future<void> _load({bool force = false}) async {
+    if (!force && _suppressReload) {
       _suppressReload = false;
       return;
     }
