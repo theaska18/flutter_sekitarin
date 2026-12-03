@@ -609,19 +609,34 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     return counts;
   }
 
+  /// Zoom from which a zone ("wilayah") expands into individual businesses.
+  /// Buildings keep the single grouped icon because their tenants share a pin.
+  static const double _zoneExpandZoom = 18;
+
+  bool _areaExpanded(Map<String, dynamic> area) {
+    return area['type'] == 'area' && _zoom >= _zoneExpandZoom;
+  }
+
   List<Map<String, dynamic>> get _visibleAreaMarkers {
     final result = <Map<String, dynamic>>[];
     for (final area in _areas) {
       final anchor = area['anchor'];
       if (anchor is! Map) continue;
       if (anchor['lat'] is! num || anchor['lng'] is! num) continue;
+      if (_areaExpanded(area)) continue;
       result.add(area);
     }
     return result;
   }
 
   List<Map<String, dynamic>> get _placesOutsideAreas {
-    return _filteredPlaces.where((place) => place['area_id'] is! num).toList();
+    return _filteredPlaces.where((place) {
+      final id = place['area_id'];
+      if (id is! num) return true;
+      final area = _areaById(id);
+      // Members of an expanded zone are drawn as individual markers again.
+      return area != null && _areaExpanded(area);
+    }).toList();
   }
 
   static LatLng? _areaLatLng(Map<String, dynamic> area) {
