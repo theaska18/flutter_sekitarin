@@ -38,12 +38,8 @@ Future<void> main() async {
     if (event is! CallEventActionCallAccept) return;
     final extra = event.callKitParams.extra;
     if (extra == null || '${extra['kind']}' != 'chat_order') return;
-    final driver = int.tryParse('${extra['driver_account_id']}');
-    if (driver != null) {
-      auth.switchAccount(driver);
-    }
-    orderOpenRequest.value = Map<String, dynamic>.from(extra);
-    businessTabRequest.value = 0;
+    // "OK" only dismisses the order notification; the order stays in the
+    // business list so the driver can answer it there.
     chatOrdersRefreshTick.value++;
   });
   UpdateService.instance.maybeAutoCheck();

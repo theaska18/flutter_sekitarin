@@ -125,7 +125,7 @@ Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
       ringtonePath: 'system_ringtone_default',
       backgroundColor: '#0F6B57',
       actionColor: '#0F6B57',
-      textAccept: 'Lihat',
+      textAccept: 'OK',
       textDecline: 'Tutup',
       incomingCallNotificationChannelName: 'Order masuk',
       missedCallNotificationChannelName: 'Order menunggu',

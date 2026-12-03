@@ -68,6 +68,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   StreamSubscription? _wsSubscription;
   late final WsClient _ws;
   Timer? _poll;
+  Timer? _orderTick;
+  bool _orderExpiredHandled = false;
   bool _loading = true;
   bool _sending = false;
   int _lastId = 0;
@@ -106,6 +108,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     CallService.instance.setGroupCallFromConversation(widget.conversation);
     _ws.subscribe(_conversationId);
     _loadActiveOrder();
+    _orderTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final active = _orderHistory
+          .where((order) =>
+              ['terkirim', 'ditawar'].contains('${order['status']}') &&
+              '${order['expires_at'] ?? ''}'.isNotEmpty)
+          .toList();
+      if (active.isEmpty) {
+        _orderExpiredHandled = false;
+        return;
+      }
+      final expired = active
+          .any((order) => negotiationCountdown(order['expires_at']) == '00:00');
+      if (expired && !_orderExpiredHandled) {
+        _orderExpiredHandled = true;
+        _loadActiveOrder();
+      } else if (!expired) {
+        setState(() {});
+      }
+    });
     _wsSubscription = _ws.events.listen((event) {
       if (!mounted || event['conversation_id'] != _conversationId) return;
       final payload = event['payload'];
@@ -281,6 +303,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       _paused = true;
+      _orderTick?.cancel();
       _poll?.cancel();
       _poll = null;
     } else if (state == AppLifecycleState.resumed) {
@@ -1905,6 +1928,21 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ),
                 ),
                 const Spacer(),
+                if ((status == 'terkirim' || status == 'ditawar') &&
+                    '${order['expires_at'] ?? ''}'.isNotEmpty) ...[
+                  Text(
+                    '⏳ ${negotiationCountdown(order['expires_at'])}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color:
+                          negotiationCountdown(order['expires_at']) == '00:00'
+                              ? scheme.error
+                              : const Color(0xFFB45309),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 Icon(Icons.route, size: 14, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 4),
                 Text(

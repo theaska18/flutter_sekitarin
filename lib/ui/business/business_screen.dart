@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -786,6 +787,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   bool _suppressReload = false;
   bool _filterElevated = false;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
+  Timer? _expiryTimer;
   int _chatCursor = 0;
   int _marketCursor = 0;
   final ScrollController _scroll = ScrollController();
@@ -796,6 +798,25 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     super.initState();
     chatOrdersRefreshTick.addListener(_load);
     _wsSub = context.read<AuthStore>().ws.events.listen(_onRealtime);
+    _expiryTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      var expired = false;
+      var ticking = false;
+      for (final order in _orders) {
+        if (!['terkirim', 'ditawar'].contains('${order['status']}')) continue;
+        if ('${order['expires_at'] ?? ''}'.isEmpty) continue;
+        ticking = true;
+        if (negotiationCountdown(order['expires_at']) == '00:00') {
+          expired = true;
+        }
+      }
+      if (expired) {
+        _load(force: true);
+        chatOrdersRefreshTick.value++;
+      } else if (ticking) {
+        setState(() {});
+      }
+    });
     _scroll.addListener(() {
       if (!_scroll.hasClients) return;
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
@@ -812,6 +833,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
 
   @override
   void dispose() {
+    _expiryTimer?.cancel();
     _wsSub?.cancel();
     _blink.dispose();
     _scroll.dispose();
@@ -849,6 +871,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       return;
     }
     final merged = {..._orders[index], ...updated};
+    final nextStatus = '${merged['status']}';
+    if (['dibatalkan', 'selesai', 'disetujui'].contains(nextStatus)) {
+      // The order no longer needs to ring: dismiss any CallKit notification.
+      FlutterCallkitIncoming.endCall('order-${merged['order_id']}');
+    }
     setState(() {
       _orders[index] = merged;
     });
@@ -1709,13 +1736,38 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           ),
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              '$displayStatus · $distanceKm km'
-              '${minutes > 0 ? ' · $minutes ${UiText.t(context, 'mnt')}' : ''}'
-              '${time.isEmpty ? '' : ' · $time'}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 11,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    '$displayStatus · $distanceKm km'
+                    '${minutes > 0 ? ' · $minutes ${UiText.t(context, 'mnt')}' : ''}'
+                    '${time.isEmpty ? '' : ' · $time'}'
+                    '${status == 'dibatalkan' && '${order['cancel_reason'] ?? ''}'.isNotEmpty ? ' · ${order['cancel_reason']}' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                        ),
                   ),
+                ),
+                if ((status == 'terkirim' || status == 'ditawar') &&
+                    '${order['expires_at'] ?? ''}'.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(
+                      '⏳ ${negotiationCountdown(order['expires_at'])}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color:
+                            negotiationCountdown(order['expires_at']) == '00:00'
+                                ? scheme.error
+                                : const Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           Row(

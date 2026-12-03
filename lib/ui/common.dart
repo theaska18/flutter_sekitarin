@@ -167,6 +167,17 @@ String formatDistance(dynamic meters) {
   return '${value.round()} m';
 }
 
+/// Countdown for the 5 minute order negotiation window: "04:59".
+String negotiationCountdown(dynamic iso) {
+  final end = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+  if (end == null) return '';
+  final diff = end.difference(DateTime.now());
+  if (diff.isNegative) return '00:00';
+  final minutes = diff.inMinutes.toString().padLeft(2, '0');
+  final seconds = (diff.inSeconds % 60).toString().padLeft(2, '0');
+  return '$minutes:$seconds';
+}
+
 String formatWhen(dynamic iso) {
   if (iso == null) return '';
   final parsed = DateTime.tryParse('$iso')?.toLocal();
