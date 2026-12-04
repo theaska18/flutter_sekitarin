@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.241+257 | **Area hanya untuk usaha lokasi tetap**: selain driver/kurir, usaha dengan mode **realtime** juga tidak digabung ke badge area; hanya usaha non-driver ber-lokasi `fixed` (GPS freeze) yang masuk area. |
 | 2026-12-04 | 0.12.240+256 | **Driver/kurir tidak masuk badge area**: akun driver dan kurir selalu tampil sebagai marker kendaraan sendiri, termasuk saat GPS freeze; area hanya mengelompokkan usaha non-driver dengan lokasi tetap. |
 | 2026-12-04 | 0.12.239+255 | **Kartu order tetap tampil meski chat belum punya pesan**: empty state “Belum ada pesan” hanya muncul jika tidak ada pesan dan tidak ada order, sehingga order masuk langsung terlihat di ruang chat. |
 | 2026-12-04 | 0.12.238+254 | **Istilah verifikasi identitas netral internasional**: UI memakai “kartu identitas” dan “SIM / driver license”, bukan e-KTP/NIK; label foto, selfie, nama, dan validasi nomor menyesuaikan jenis dokumen. Pengguna di luar Indonesia tidak lagi melihat istilah khusus Indonesia. |
