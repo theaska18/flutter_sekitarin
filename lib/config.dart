@@ -10,6 +10,12 @@ class AppConfig {
   );
 
   /// Public privacy policy page (served by the same host as the API).
+  /// Base site URL (used as the payment return URL).
+  static String get baseUrl {
+    final base = Uri.parse(apiBaseUrl);
+    return base.replace(path: '/', query: null, fragment: null).toString();
+  }
+
   static String get privacyUrl {
     final base = Uri.parse(apiBaseUrl);
     return base

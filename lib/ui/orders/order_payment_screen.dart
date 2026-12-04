@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/ui_text.dart';
+import '../../config.dart';
 import '../../state/auth_store.dart';
+import 'payment_webview_screen.dart';
 
 /// Duitku checkout for an approved chat order: pick a channel, show the VA /
 /// payment URL, then poll until the callback marks it paid.
@@ -269,13 +271,44 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                     ],
                     if (('${_payment!['payment_url'] ?? ''}').isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      OutlinedButton.icon(
+                      FilledButton.tonalIcon(
+                        onPressed: () async {
+                          final url = '${_payment!['payment_url']}';
+                          await Navigator.of(context).push<bool>(
+                            MaterialPageRoute(
+                              builder: (_) => PaymentWebViewScreen(
+                                url: url,
+                                returnUrl: AppConfig.baseUrl,
+                              ),
+                            ),
+                          );
+                          final paymentId =
+                              (_payment?['payment_id'] as num?)?.toInt();
+                          if (paymentId != null && mounted) {
+                            try {
+                              final data = await context
+                                  .read<AuthStore>()
+                                  .api
+                                  .get('payments/$paymentId');
+                              if (mounted && data['payment'] is Map) {
+                                setState(() => _payment =
+                                    Map<String, dynamic>.from(
+                                        data['payment'] as Map));
+                              }
+                            } catch (_) {}
+                          }
+                        },
+                        icon: const Icon(Icons.lock_outline, size: 18),
+                        label: Text(_t('Buka halaman pembayaran')),
+                      ),
+                      const SizedBox(height: 4),
+                      TextButton(
                         onPressed: () => launchUrl(
                           Uri.parse('${_payment!['payment_url']}'),
                           mode: LaunchMode.externalApplication,
                         ),
-                        icon: const Icon(Icons.open_in_new, size: 18),
-                        label: Text(_t('Buka halaman pembayaran')),
+                        child: Text(_t('Buka di browser'),
+                            style: const TextStyle(fontSize: 12)),
                       ),
                     ],
                   ],

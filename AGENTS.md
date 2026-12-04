@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.262+278 | **Pembayaran dalam aplikasi**: halaman Duitku dibuka di **WebView** (`PaymentWebViewScreen`) dengan progress bar, host ditampilkan, deep link OVO/DANA diteruskan ke aplikasi pembayaran, dan menutup otomatis saat mencapai return URL. Tetap ada opsi **Buka di browser**. |
 | 2026-12-04 | 0.12.261+277 | **Perbaikan loading pembayaran**: channel default mengikuti metode aktif pertama dari Duitku (bukan DA yang bisa timeout di sandbox), dan server mencoba channel aktif lain dengan `merchantOrderId` unik bila channel pilihan lambat/tidak tersedia. |
 | 2026-12-04 | 0.12.260+276 | **Saldo di Setelan**: satu entri **Saldo & pencairan** untuk gabungan semua akun driver/kurir (bukan ikon per akun bisnis). Pencairan memakai saldo total user (`/me/earnings`, `/me/payouts`) dan menampilkan rincian saldo per akun. |
 | 2026-12-04 | 0.12.259+275 | **Channel pembayaran dinamis**: layar bayar mengambil metode aktif dari proyek Duitku (`GET /payments/methods`), jadi hanya channel yang tersedia yang tampil (mis. DANA/OVO/ShopeePay/LinkAja). VA/QRIS tidak dipaksakan bila tidak aktif di sandbox. |
@@ -560,6 +561,10 @@ the manifest and downloads/installs the APK.
   `POST /me/payouts` (aggregated across all driver/courier accounts). Available balance = completed paid orders
   (`amount - platform_fee`) not yet requested. Never let the app compute the
   balance locally; the server ledger is the source of truth.
+- **Payment WebView:** open `payment_url` in `PaymentWebViewScreen`
+  (webview_flutter). Only http(s) is rendered; other schemes (ovo://, dana://)
+  are launched externally. Close when the merchant return URL is reached and
+  then refresh `GET /payments/{id}`. Keep the external-browser fallback.
 - **Payments:** approved orders can be paid from the chat order card
   (`OrderPaymentScreen` → `POST /chat-orders/{id}/pay`). Show the VA number /
   payment URL, poll `GET /payments/{id}` every 5 s, and trust only the server
