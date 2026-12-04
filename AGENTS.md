@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.264+280 | **Tidak lagi pindah channel diam-diam**: memilih DANA yang gagal tidak otomatis dialihkan ke OVO; aplikasi menampilkan pesan “Metode pembayaran DA tidak tersedia… pilih metode lain” dan tetap di layar pemilihan. Nama metode yang dipakai juga ditampilkan di layar menunggu. |
 | 2026-12-04 | 0.12.263+279 | **Status pembayaran gagal/kedaluwarsa**: layar bayar kini menampilkan kartu merah dengan alasan dan tombol **Coba lagi** ketika callback Duitku mengirim `resultCode=01` (Failed) atau transaksi kedaluwarsa, bukan terus menampilkan “Menunggu pembayaran”. |
 | 2026-12-04 | 0.12.262+278 | **Pembayaran dalam aplikasi**: halaman Duitku dibuka di **WebView** (`PaymentWebViewScreen`) dengan progress bar, host ditampilkan, deep link OVO/DANA diteruskan ke aplikasi pembayaran, dan menutup otomatis saat mencapai return URL. Tetap ada opsi **Buka di browser**. |
 | 2026-12-04 | 0.12.261+277 | **Perbaikan loading pembayaran**: channel default mengikuti metode aktif pertama dari Duitku (bukan DA yang bisa timeout di sandbox), dan server mencoba channel aktif lain dengan `merchantOrderId` unik bila channel pilihan lambat/tidak tersedia. |

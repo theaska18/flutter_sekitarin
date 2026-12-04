@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../config.dart';
+import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
 import 'payment_webview_screen.dart';
 
@@ -34,6 +35,14 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   String? _error;
   Map<String, dynamic>? _payment;
   Timer? _poll;
+
+  String get _selectedChannelName {
+    final code = '${_payment?['channel'] ?? _channel}';
+    for (final row in (_channels.isEmpty ? _fallbackChannels : _channels)) {
+      if (row['code'] == code) return row['name'] ?? code;
+    }
+    return code;
+  }
 
   int get _orderId => (widget.order['order_id'] as num?)?.toInt() ?? 0;
   int get _amount {
@@ -101,7 +110,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       _schedulePoll();
     } catch (error) {
       if (mounted) {
-        setState(() => _error = _t('Gagal membuat pembayaran.'));
+        setState(() => _error = error is ApiException
+            ? error.message
+            : _t('Gagal membuat pembayaran.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -292,6 +303,15 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   children: [
                     Text(_t('Menunggu pembayaran'),
                         style: const TextStyle(fontWeight: FontWeight.w600)),
+                    if (_selectedChannelName.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          '${_t('Pilih metode pembayaran')}: $_selectedChannelName',
+                          style: TextStyle(
+                              fontSize: 12, color: scheme.onSurfaceVariant),
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     if (('${_payment!['va_number'] ?? ''}').isNotEmpty) ...[
                       Text(_t('Nomor Virtual Account'),
