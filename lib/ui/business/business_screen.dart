@@ -881,7 +881,18 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   late final AnimationController _blink = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+  );
+
+  /// Only animate while an order is actually active; a permanently repeating
+  /// controller keeps the whole app at 60 fps in the background.
+  void _syncBlink() {
+    final hasActive = _orders.any(_isOngoing);
+    if (hasActive && !_blink.isAnimating) {
+      _blink.repeat(reverse: true);
+    } else if (!hasActive && _blink.isAnimating) {
+      _blink.stop();
+    }
+  }
   List<Map<String, dynamic>> _orders = [];
   bool _loading = true;
   bool _loadingMore = false;
@@ -986,6 +997,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     setState(() {
       _orders[index] = merged;
     });
+    _syncBlink();
     if (nextPayment != prevPayment &&
         (nextPayment == 'paid' || nextPayment == 'failed')) {
       final messenger = ScaffoldMessenger.maybeOf(context);
@@ -1118,6 +1130,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       _orders = rows;
       _loading = false;
     });
+    _syncBlink();
   }
 
   Future<void> _loadMore() async {
@@ -1149,6 +1162,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       _orders = merged;
       _loadingMore = false;
     });
+    _syncBlink();
   }
 
   bool _isOngoing(Map<String, dynamic> order) {

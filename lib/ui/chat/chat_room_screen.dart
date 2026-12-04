@@ -112,7 +112,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     CallService.instance.setGroupCallFromConversation(widget.conversation);
     _ws.subscribe(_conversationId);
     _loadActiveOrder();
-    _orderTick = Timer.periodic(const Duration(seconds: 1), (_) {
+    // Only watches for expiry; the countdown chip animates itself, so the
+    // chat room is no longer rebuilt every second.
+    _orderTick = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted) return;
       final active = _orderHistory
           .where((order) =>
@@ -128,8 +130,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       if (expired && !_orderExpiredHandled) {
         _orderExpiredHandled = true;
         _loadActiveOrder();
-      } else if (!expired) {
-        setState(() {});
       }
     });
     _wsSubscription = _ws.events.listen((event) {
@@ -308,7 +308,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         const Duration(milliseconds: 380), () => _scrollToBottom(force: true));
   }
 
-  int _pollTicks = 0;
   List<Map<String, dynamic>> _orderHistory = [];
   final GlobalKey _scrollViewKey = GlobalKey();
   final Map<String, GlobalKey> _dateKeys = <String, GlobalKey>{};
@@ -317,11 +316,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   void _startPoll() {
     if (_paused) return;
     _poll ??= Timer.periodic(const Duration(seconds: 5), (_) {
-      // WebSocket is the primary transport. When it is connected we still do a
-      // light poll every 20 s so a missed event can never leave the open room
-      // without new messages.
-      _pollTicks++;
-      if (!_ws.connected || _pollTicks % 4 == 0) _pollNew();
+      // WebSocket is the transport. While it is healthy there is nothing to
+      // fetch; a reconnect triggers `reconnected`, which reloads the room.
+      if (_ws.connected) return;
+      _pollNew();
     });
   }
 

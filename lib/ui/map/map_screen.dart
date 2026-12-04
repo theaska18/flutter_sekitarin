@@ -100,7 +100,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   void _startPoll() {
     if (_paused) return;
     _poll ??= Timer.periodic(
-      const Duration(seconds: 10),
+      const Duration(seconds: 20),
       (_) => _loadPlaces(showLoading: false),
     );
   }

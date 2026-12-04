@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/api_client.dart';
@@ -21,7 +23,10 @@ class AuthStore extends ChangeNotifier {
       (_) => _scheduleBadgeRefresh(),
     );
     _pushTokenSub = PushService.tokenRefreshes.listen(_savePushToken);
+    _lifecycle = AppLifecycleListener(onStateChange: _onAppStateChanged);
   }
+
+  late final AppLifecycleListener _lifecycle;
 
   final ApiClient api;
   final TokenStore store;
@@ -484,6 +489,7 @@ class AuthStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _wsEventsSub?.cancel();
     _pushForegroundSub?.cancel();
     _pushTokenSub?.cancel();
@@ -495,13 +501,27 @@ class AuthStore extends ChangeNotifier {
 
   void _startRealtimeTracking() {
     _realtimeTimer ??= Timer.periodic(
-      const Duration(seconds: 15),
+      const Duration(seconds: 20),
       (_) => _syncRealtimeLocations(),
     );
   }
 
+  /// Last position actually sent, per account, to avoid redundant requests.
+  final Map<int, _SentLocation> _sentLocations = {};
+  DateTime _lastLocationSync = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _appInBackground = false;
+
+  void _onAppStateChanged(AppLifecycleState state) {
+    _appInBackground = state != AppLifecycleState.resumed;
+  }
+
   Future<void> _syncRealtimeLocations() async {
     if (!signedIn || !_locationConsent || _realtimeBusy) return;
+    // Presence must stay fresh (online window is ~2 min), but there is no
+    // reason to read GPS and hit the API every 20 s in the background.
+    final minInterval =
+        _appInBackground ? const Duration(seconds: 90) : const Duration(seconds: 20);
+    if (DateTime.now().difference(_lastLocationSync) < minInterval) return;
     final targets = accounts.where((account) {
       final allowsPresence = account['allows_presence'] == true;
       if (allowsPresence) return account['location_mode'] == 'realtime';
@@ -517,6 +537,14 @@ class AuthStore extends ChangeNotifier {
       for (final account in targets) {
         final accountId = account['account_id'];
         if (accountId == null) continue;
+        final previous = _sentLocations[accountId];
+        if (previous != null &&
+            previous.movedLessThan(reading.latitude, reading.longitude, 15) &&
+            DateTime.now().difference(previous.at) <
+                const Duration(seconds: 60)) {
+          // Standing still: keep the heartbeat but skip the extra request.
+          continue;
+        }
         final allowsPresence = account['allows_presence'] == true;
         final path = allowsPresence
             ? 'accounts/$accountId/presence'
@@ -531,10 +559,13 @@ class AuthStore extends ChangeNotifier {
             if (reading.heading != null) 'heading': reading.heading,
             if (!allowsPresence) 'source': 'gps',
           });
+          _sentLocations[accountId] =
+              _SentLocation(reading.latitude, reading.longitude, DateTime.now());
         } catch (_) {
           // One account failing should not stop the others.
         }
       }
+      _lastLocationSync = DateTime.now();
     } finally {
       _realtimeBusy = false;
     }
@@ -639,5 +670,22 @@ class AuthStore extends ChangeNotifier {
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
+  }
+}
+
+/// Last position sent for one account, used to skip redundant requests.
+class _SentLocation {
+  const _SentLocation(this.lat, this.lng, this.at);
+
+  final double lat;
+  final double lng;
+  final DateTime at;
+
+  bool movedLessThan(double otherLat, double otherLng, double meters) {
+    final dLat = (otherLat - lat) * 111320;
+    final dLng = (otherLng - lng) *
+        111320 *
+        math.cos(lat * math.pi / 180);
+    return (dLat * dLat + dLng * dLng) < meters * meters;
   }
 }

@@ -100,7 +100,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     // Bukan polling data: hanya menyegarkan titik online/offline.
     _presencePoll ??= Timer.periodic(
       const Duration(seconds: 60),
-      (_) => _load(),
+      (_) => _load(includeContacts: false),
     );
   }
 
@@ -337,29 +337,33 @@ class _ChatListScreenState extends State<ChatListScreen>
     if (mounted) setState(() {});
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool includeContacts = true}) async {
     try {
       final api = context.read<AuthStore>().api;
       final data = await api.get('conversations');
       final contacts = <int>{};
-      try {
-        final contactData = await api.get('contacts');
-        if (contactData is Map && contactData['data'] is List) {
-          for (final item in contactData['data'] as List) {
-            if (item is Map && item['account_id'] is int) {
-              contacts.add(item['account_id'] as int);
+      if (includeContacts) {
+        try {
+          final contactData = await api.get('contacts');
+          if (contactData is Map && contactData['data'] is List) {
+            for (final item in contactData['data'] as List) {
+              if (item is Map && item['account_id'] is int) {
+                contacts.add(item['account_id'] as int);
+              }
             }
           }
+        } catch (_) {
+          // Contact status is best-effort.
         }
-      } catch (_) {
-        // Contact status is best-effort.
       }
       if (!mounted) return;
       setState(() {
         _error = null;
-        _contactAccountIds
-          ..clear()
-          ..addAll(contacts);
+        if (includeContacts) {
+          _contactAccountIds
+            ..clear()
+            ..addAll(contacts);
+        }
         _items = data is Map && data['data'] is List
             ? (data['data'] as List)
                 .whereType<Map>()

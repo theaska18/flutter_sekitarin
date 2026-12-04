@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.274+290 | **Aplikasi lebih ringan**: animasi kedip daftar Bisnis hanya berjalan saat ada order aktif, chat room tidak lagi me-rebuild seluruh daftar pesan tiap detik, semua countdown memakai satu timer bersama (bukan satu timer per chip), sync lokasi/presence 20 detik dengan jeda 90 detik di background dan melewati posisi yang tidak berubah, chat room tidak query DB selama WebSocket sehat, daftar chat tidak lagi mengambil kontak tiap 60 detik, dan polling peta 20 detik. |
 | 2026-12-04 | 0.12.273+289 | **Badge & daftar panggilan realtime**: server memancarkan `notification.created` setiap notifikasi dibuat/diagregasi, sehingga badge notifikasi/chat dan daftar notifikasi langsung berubah. Polling order 20 detik dan badge 25 detik di HomeShell dihapus (memakai `chat_order.updated`, `notification.created`, `call.*`, reconnect, dan resume); log panggilan memakai event `call.*` dengan cadangan 60 detik; titik online chat cukup 60 detik. |
 | 2026-12-04 | 0.12.272+288 | **Ketahanan WebSocket**: klien mengirim `ping` tiap 25 detik, mendeteksi socket mati tanpa `onDone` (watchdog 70 detik) lalu reconnect, dan mengirim event `reconnected` agar halaman Bisnis/chat memuat ulang diam-diam. Push tetap menjadi cadangan saat aplikasi di background. |
 | 2026-12-04 | 0.12.271+287 | **Halaman Bisnis tidak lagi berkedip**: timer refresh 20 detik dihapus, muat ulang latar belakang (WS/tick/expiry) bersifat senyap tanpa spinner dan tanpa mengganti daftar saat data sama; pengecekan kedaluwarsa cukup tiap 5 detik tanpa `setState` tiap detik. |
@@ -582,6 +583,13 @@ the manifest and downloads/installs the APK.
   and forces a reconnect when no `pong` arrives for 70 s. After a reconnect it
   emits a local `reconnected` event; screens reload silently. Do not rely on a
   single socket for critical state — push and pull-to-refresh remain fallbacks.
+- **Keep the app light:** never add a repeating animation, timer or poll that
+  runs while its screen is not visible. Gate `AnimationController.repeat()` on
+  real activity, use the shared `CountdownText` ticker instead of per-row
+  timers, avoid `setState` on whole screens for countdowns, and slow down or
+  skip location sync when the position has not changed. Screens inside the
+  `IndexedStack` stay alive on every tab, so their timers cost battery even
+  when hidden.
 - **Badges are event-driven:** do not poll `/me` or the notification list.
   `Sek_notifier` publishes `notification.created` to the owner via
   `publish_user`; `AuthStore` debounces a single `refresh()`. HomeShell reloads

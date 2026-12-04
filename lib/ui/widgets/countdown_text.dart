@@ -4,6 +4,30 @@ import 'package:flutter/material.dart';
 
 import '../common.dart';
 
+/// Single 1-second ticker shared by every countdown on screen. Previously each
+/// chip owned a `Timer.periodic`, so a list with 20 orders woke up 20 times a
+/// second; now there is one timer no matter how many chips are visible.
+class _CountdownClock {
+  static final ValueNotifier<int> tick = ValueNotifier<int>(0);
+  static Timer? _timer;
+  static int _users = 0;
+
+  static void attach() {
+    _users++;
+    _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      tick.value = (tick.value + 1) % 1000000;
+    });
+  }
+
+  static void detach() {
+    if (_users > 0) _users--;
+    if (_users == 0) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+}
+
 /// Live countdown chip ("⏳ 04:59") that refreshes itself every second and
 /// changes colour as the negotiation deadline approaches.
 class CountdownText extends StatefulWidget {
@@ -24,29 +48,29 @@ class CountdownText extends StatefulWidget {
 
 class _CountdownTextState extends State<CountdownText>
     with SingleTickerProviderStateMixin {
-  Timer? _timer;
   bool _finished = false;
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
-  )..repeat(reverse: true);
+  );
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() {});
-      if (!_finished && negotiationCountdown(widget.expiresAt) == '00:00') {
-        _finished = true;
-        widget.onFinished?.call();
-      }
-    });
+    _CountdownClock.attach();
+  }
+
+  @override
+  void didUpdateWidget(covariant CountdownText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ('${oldWidget.expiresAt}' != '${widget.expiresAt}') {
+      _finished = false;
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _CountdownClock.detach();
     _pulse.dispose();
     super.dispose();
   }
@@ -58,12 +82,43 @@ class _CountdownTextState extends State<CountdownText>
     return diff.isNegative ? 0 : diff.inSeconds;
   }
 
+  /// The pulse only runs during the last minute, so an idle countdown does not
+  /// keep the engine at 60 fps.
+  void _syncPulse(int remaining) {
+    final urgent = remaining > 0 && remaining <= 60;
+    if (urgent && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!urgent && _pulse.isAnimating) {
+      _pulse.stop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final label = negotiationCountdown(widget.expiresAt);
     if (label.isEmpty) return const SizedBox.shrink();
+    return ValueListenableBuilder<int>(
+      valueListenable: _CountdownClock.tick,
+      builder: (context, _, __) => _buildChip(context),
+    );
+  }
+
+  Widget _buildChip(BuildContext context) {
+    final label = negotiationCountdown(widget.expiresAt);
+    if (label.isEmpty) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final remaining = _remainingSeconds;
+    _syncPulse(remaining);
+    if (!_finished && remaining <= 0) {
+      _finished = true;
+      final callback = widget.onFinished;
+      if (callback != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) callback();
+        });
+      }
+    }
+
     final Color color;
     final Color background;
     if (remaining <= 0) {
