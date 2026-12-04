@@ -219,6 +219,55 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                     )
                   : Text(_t('Buat pembayaran')),
             ),
+          ] else if (const ['failed', 'expired'].contains('${_payment?['status'] ?? ''}')) ...[
+            Card(
+              color: const Color(0xFFFEF2F2),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.error_outline, color: scheme.error),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${_payment?['status']}' == 'expired'
+                                ? _t('Pembayaran kedaluwarsa')
+                                : _t('Pembayaran gagal'),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 15),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _t('Silakan coba lagi atau pilih metode pembayaran lain.'),
+                      style: TextStyle(
+                          fontSize: 12.5, color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () {
+                _poll?.cancel();
+                setState(() {
+                  _payment = null;
+                  _error = null;
+                });
+              },
+              child: Text(_t('Coba lagi')),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(_t('Tutup')),
+            ),
           ] else if (paid) ...[
             Card(
               color: const Color(0xFFECFDF5),
