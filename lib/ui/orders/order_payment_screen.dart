@@ -20,15 +20,14 @@ class OrderPaymentScreen extends StatefulWidget {
 }
 
 class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
-  static const _channels = <Map<String, String>>[
-    {'code': 'VA', 'name': 'Virtual Account'},
-    {'code': 'QRIS', 'name': 'QRIS'},
-    {'code': 'OV', 'name': 'OVO'},
+  static const _fallbackChannels = <Map<String, String>>[
     {'code': 'DA', 'name': 'DANA'},
+    {'code': 'OV', 'name': 'OVO'},
     {'code': 'SP', 'name': 'ShopeePay'},
   ];
+  List<Map<String, String>> _channels = [];
 
-  String _channel = 'VA';
+  String _channel = 'DA';
   bool _busy = false;
   String? _error;
   Map<String, dynamic>? _payment;
@@ -50,6 +49,32 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     super.initState();
     if ('${widget.order['payment_status'] ?? ''}' == 'paid') {
       _payment = {'status': 'paid', 'amount': _amount};
+    } else {
+      _loadChannels();
+    }
+  }
+
+  Future<void> _loadChannels() async {
+    try {
+      final data =
+          await context.read<AuthStore>().api.get('payments/methods');
+      final rows = (data['data'] as List? ?? [])
+          .whereType<Map>()
+          .map((row) => {
+                'code': '${row['code'] ?? ''}',
+                'name': '${row['name'] ?? row['code'] ?? ''}',
+              })
+          .where((row) => row['code']!.isNotEmpty)
+          .toList();
+      if (!mounted || rows.isEmpty) return;
+      setState(() {
+        _channels = rows;
+        if (!_channels.any((row) => row['code'] == _channel)) {
+          _channel = _channels.first['code']!;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _channels = List.of(_fallbackChannels));
     }
   }
 
@@ -169,7 +194,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _channels
+              children: (_channels.isEmpty ? _fallbackChannels : _channels)
                   .map((channel) => ChoiceChip(
                         label: Text(channel['name'] ?? ''),
                         selected: _channel == channel['code'],
