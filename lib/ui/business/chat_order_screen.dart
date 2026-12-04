@@ -395,6 +395,9 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         }
       },
       child: Scaffold(
+        // Keep the bottom panel anchored when the keyboard opens so it does
+        // not cover the address search results.
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
           title: Text(UiText.t(context, 'Order')),
           actions: [
