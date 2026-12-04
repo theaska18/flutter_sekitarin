@@ -1782,6 +1782,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final requester = owns(order['requester_account_id']);
     final requesterPrice = order['requester_price'] as int?;
     final price = currentOrderPrice(order);
+    final driverPlate = '${order['driver_vehicle_plate'] ?? ''}'.trim();
     final currency = '${order['currency'] ?? 'IDR'}';
     final locked = order['price_locked'] == true;
     final rating = order['rating'] as int?;
@@ -2004,6 +2005,25 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ),
                 ),
               ),
+            if (requester && status == 'disetujui' && driverPlate.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.directions_car_outlined,
+                      size: 15, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 5),
+                  Text(
+                    driverPlate,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (status == 'selesai' && rating != null) ...[
               const SizedBox(height: 6),
               Row(

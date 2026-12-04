@@ -1,6 +1,11 @@
 /// Localized strings for the profile screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> profileStrings = {
+  'Plat nomor': {
+    'id': 'Plat nomor',
+    'en': 'License plate',
+  },
+
   'Pilih akun': {
     'id': 'Pilih akun',
     'en': 'Select account',

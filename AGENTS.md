@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.252+268 | **Plat nomor driver**: pengaturan akun driver/kurir punya field **Plat nomor**; plat tampil di kartu order chat pemesan hanya saat order **disetujui** (menjemput/mengantar), tidak sebelum negosiasi selesai. |
 | 2026-12-04 | 0.12.251+267 | **Warm call dibatalkan**: prejoin XMPP/WebRTC sebelum Answer dan endpoint `POST /calls/{id}/prejoin` dikembalikan; panggilan/kamera kembali memakai alur join setelah diterima. |
 | 2026-12-04 | 0.12.249+265 | **Perbaikan harga tawar order**: input penawaran pemesan dan driver memakai `currentOrderPrice` (harga dari pihak yang terakhir menawar), dan kartu order di kedua sisi menampilkan harga terakhir tersebut, bukan selalu `driver_price`. |
 | 2026-12-04 | 0.12.248+264 | **Padding filter order**: ruang kanan saat tidak fokus, serta ruang kiri dan kanan saat fokus, agar teks tidak menempel ke tepi kolom. |

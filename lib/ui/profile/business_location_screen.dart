@@ -28,6 +28,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   final _handleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _unitController = TextEditingController();
+  final _plateController = TextEditingController();
   int? _avatarMediaId;
   bool _avatarBusy = false;
   String _typeCode = 'warung';
@@ -52,6 +53,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     _handleController.dispose();
     _descriptionController.dispose();
     _unitController.dispose();
+    _plateController.dispose();
     super.dispose();
   }
 
@@ -74,6 +76,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           _handleController.text = '${account['handle'] ?? ''}';
           _descriptionController.text = '${account['bio'] ?? ''}';
           _unitController.text = '${account['unit_label'] ?? ''}';
+          _plateController.text = '${account['vehicle_plate'] ?? ''}';
           _addressController.text = '${account['address'] ?? ''}';
           if (location is Map) {
             _location = LatLng(
@@ -181,6 +184,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       final position = _mode == 'fixed'
           ? _location
           : (_location ?? await LocationService.current());
+      final isDriver = _typeCode.startsWith('driver_') || _typeCode == 'courier';
       final body = <String, dynamic>{
         'location_mode': _mode,
         'is_active': _active,
@@ -189,6 +193,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         'bio': _descriptionController.text.trim(),
         'unit_label': _unitController.text.trim(),
         'avatar_media_id': _avatarMediaId,
+        if (isDriver) 'vehicle_plate': _plateController.text.trim(),
       };
       if (position != null) {
         body['location'] = {
@@ -441,6 +446,18 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                       trailing: const Icon(Icons.chevron_right),
                     ),
                   ),
+                if (_typeCode.startsWith('driver_') || _typeCode == 'courier') ...[
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _plateController,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(
+                      labelText: UiText.t(context, 'Plat nomor'),
+                      hintText: 'B 1234 XYZ',
+                      prefixIcon: const Icon(Icons.directions_car_outlined),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 TextField(
                   controller: _addressController,
