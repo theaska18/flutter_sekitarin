@@ -14,8 +14,6 @@ class DriverEarningsScreen extends StatefulWidget {
 }
 
 class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
-  final _bankName = TextEditingController();
-  final _bankCode = TextEditingController();
   final _accountNumber = TextEditingController();
   final _accountName = TextEditingController();
 
@@ -26,6 +24,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   List<Map<String, dynamic>> _payouts = [];
   List<Map<String, dynamic>> _orders = [];
   List<Map<String, dynamic>> _accounts = [];
+  List<Map<String, String>> _banks = [];
+  String? _bankCode;
 
   String _t(String text) => UiText.t(context, text);
 
@@ -37,8 +37,6 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
 
   @override
   void dispose() {
-    _bankName.dispose();
-    _bankCode.dispose();
     _accountNumber.dispose();
     _accountName.dispose();
     super.dispose();
@@ -50,8 +48,27 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       _error = null;
     });
     try {
-      final data =
-          await context.read<AuthStore>().api.get('me/earnings');
+      final api = context.read<AuthStore>().api;
+      final data = await api.get('me/earnings');
+      List<Map<String, String>> banks = [];
+      try {
+        final bankData = await api.get('payout-banks');
+        banks = (bankData['data'] as List? ?? [])
+            .whereType<Map>()
+            .map((row) => {
+                  'code': '${row['code'] ?? ''}',
+                  'name': '${row['name'] ?? row['code'] ?? ''}',
+                })
+            .where((row) => row['code']!.isNotEmpty)
+            .toList();
+      } catch (_) {
+        banks = const [
+          {'code': 'BCA', 'name': 'Bank Central Asia (BCA)'},
+          {'code': 'BNI', 'name': 'Bank Negara Indonesia (BNI)'},
+          {'code': 'BRI', 'name': 'Bank Rakyat Indonesia (BRI)'},
+          {'code': 'MANDIRI', 'name': 'Bank Mandiri'},
+        ];
+      }
       if (!mounted) return;
       final bank = data['bank'];
       setState(() {
@@ -70,9 +87,10 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             .whereType<Map>()
             .map((row) => Map<String, dynamic>.from(row))
             .toList();
+        _banks = banks;
         if (bank is Map) {
-          _bankName.text = '${bank['bank_name'] ?? ''}';
-          _bankCode.text = '${bank['bank_code'] ?? ''}';
+          final code = '${bank['bank_code'] ?? ''}';
+          _bankCode = banks.any((row) => row['code'] == code) ? code : null;
           _accountNumber.text = '${bank['account_number'] ?? ''}';
           _accountName.text = '${bank['account_name'] ?? ''}';
         }
@@ -91,8 +109,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       showErrorSnack(context, _t('Minimal pencairan Rp10.000.'));
       return;
     }
-    if (_bankCode.text.trim().isEmpty ||
-        _bankName.text.trim().isEmpty ||
+    if (_bankCode == null ||
+        _bankCode!.isEmpty ||
         _accountNumber.text.trim().length < 6 ||
         _accountName.text.trim().length < 2) {
       showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
@@ -120,8 +138,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     setState(() => _busy = true);
     try {
       await context.read<AuthStore>().api.post('me/payouts', {
-        'bank_code': _bankCode.text.trim(),
-        'bank_name': _bankName.text.trim(),
+        'bank_code': _bankCode,
         'account_number': _accountNumber.text.trim(),
         'account_name': _accountName.text.trim(),
       });
@@ -229,11 +246,26 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 8),
-                        _field(_bankName, 'Nama bank'),
+                        DropdownButtonFormField<String>(
+                          value: _bankCode,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: _t('Bank / e-wallet'),
+                            isDense: true,
+                          ),
+                          items: _banks
+                              .map((bank) => DropdownMenuItem<String>(
+                                    value: bank['code'],
+                                    child: Text(bank['name'] ?? '',
+                                        overflow: TextOverflow.ellipsis),
+                                  ))
+                              .toList(),
+                          onChanged: _busy
+                              ? null
+                              : (value) => setState(() => _bankCode = value),
+                        ),
                         const SizedBox(height: 8),
-                        _field(_bankCode, 'Kode bank'),
-                        const SizedBox(height: 8),
-                        _field(_accountNumber, 'Nomor rekening',
+                        _field(_accountNumber, 'Nomor rekening / e-wallet',
                             keyboard: TextInputType.number),
                         const SizedBox(height: 8),
                         _field(_accountName, 'Nama pemilik rekening'),

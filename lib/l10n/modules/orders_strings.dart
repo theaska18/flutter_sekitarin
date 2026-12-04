@@ -1,6 +1,43 @@
 /// Localized strings for the orders screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> ordersStrings = {
+  'Bank / e-wallet': {
+    'id': 'Bank / e-wallet',
+    'en': 'Bank / e-wallet',
+    'ms': 'Bank / e-dompet',
+    'th': 'ธนาคาร / e-wallet',
+    'es': 'Banco / billetera digital',
+    'zh': '银行 / 电子钱包',
+    'ar': 'البنك / المحفظة الإلكترونية',
+    'ja': '銀行 / 電子ウォレット',
+    'ko': '은행 / 전자지갑',
+    'hi': 'बैंक / ई-वॉलेट',
+    'vi': 'Bank / e-wallet',
+    'de': 'Bank / E-Wallet',
+    'fr': 'Banque / portefeuille',
+    'pt': 'Banco / carteira digital',
+    'nl': 'Bank / e-wallet',
+    'fil': 'Bangko / e-wallet',
+  },
+  'Nomor rekening / e-wallet': {
+    'id': 'Nomor rekening / e-wallet',
+    'en': 'Account / e-wallet number',
+    'ms': 'Nombor akaun / e-dompet',
+    'th': 'เลขที่บัญชี / e-wallet',
+    'es': 'Número de cuenta / billetera',
+    'zh': '账号 / 电子钱包号码',
+    'ar': 'رقم الحساب / المحفظة',
+    'ja': '口座番号 / 電子ウォレット番号',
+    'ko': '계좌 / 전자지갑 번호',
+    'hi': 'खाता / ई-वॉलेट नंबर',
+    'vi': 'Nomor rekening / e-wallet',
+    'de': 'Konto- / E-Wallet-Nummer',
+    'fr': 'Numéro de compte / portefeuille',
+    'pt': 'Número da conta / carteira',
+    'nl': 'Rekening- / e-walletnummer',
+    'fil': 'Numero ng account / e-wallet',
+  },
+
   'Pembayaran gagal': {
     'id': 'Pembayaran gagal',
     'en': 'Payment failed',
