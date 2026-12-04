@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../config.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
@@ -35,6 +37,8 @@ class _BusinessVerificationScreenState
 
   bool _loading = true;
   bool _submitting = false;
+  bool _consent = false;
+  String _policyVersion = '';
   String? _error;
   Map<String, dynamic>? _account;
   String? _identityStatus;
@@ -96,6 +100,9 @@ class _BusinessVerificationScreenState
         _identityStatus = identity == null
             ? null
             : '${(identity['verification'] is Map ? identity['verification']['identity_status'] : identity['identity_status']) ?? ''}';
+        _policyVersion = identity == null
+            ? ''
+            : '${identity['policy_version'] ?? ''}';
       });
     } catch (error) {
       if (mounted) {
@@ -178,6 +185,10 @@ class _BusinessVerificationScreenState
       showErrorSnack(context, _t('Selfie dengan kendaraan wajib diunggah.'));
       return;
     }
+    if (!_consent) {
+      showErrorSnack(context, _t('Persetujuan wajib dicentang.'));
+      return;
+    }
     setState(() => _submitting = true);
     final api = context.read<AuthStore>().api;
     try {
@@ -206,6 +217,8 @@ class _BusinessVerificationScreenState
         'stnk_media_id': mediaId(stnk),
         'vehicle_photo_media_id': mediaId(vehicle),
         'vehicle_selfie_media_id': mediaId(selfie),
+        'consent': true,
+        if (_policyVersion.isNotEmpty) 'policy_version': _policyVersion,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -218,6 +231,7 @@ class _BusinessVerificationScreenState
         _stnkPath = null;
         _vehiclePath = null;
         _selfiePath = null;
+        _consent = false;
       });
       await context.read<AuthStore>().refresh();
       await _load();
@@ -401,9 +415,65 @@ class _BusinessVerificationScreenState
           path: _selfiePath,
           onPick: () => _pickPhoto('selfie'),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: Checkbox(
+                        value: _consent,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: _submitting
+                            ? null
+                            : (value) =>
+                                setState(() => _consent = value ?? false),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _t(
+                          'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.',
+                        ),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.4,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.parse(AppConfig.privacyUrl),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                    child: Text(_t('Buka kebijakan privasi'),
+                        style: const TextStyle(fontSize: 12)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         FilledButton(
-          onPressed: _submitting ? null : _submit,
+          onPressed: _submitting || !_consent ? null : _submit,
           child: _submitting
               ? const SizedBox(
                   width: 18,

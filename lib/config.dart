@@ -17,6 +17,14 @@ class AppConfig {
         .toString();
   }
 
+  /// Public terms of service page.
+  static String get termsUrl {
+    final base = Uri.parse(apiBaseUrl);
+    return base
+        .replace(path: '/terms', query: null, fragment: null)
+        .toString();
+  }
+
   static Uri apiUri(String path, [Map<String, String>? query]) {
     final base = Uri.parse(apiBaseUrl);
     final cleanPath = path.startsWith('/') ? path.substring(1) : path;

@@ -651,6 +651,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
+                leading: const Icon(Icons.description_outlined, size: 20),
+                title: Text(
+                  UiText.t(context, 'Syarat & Ketentuan'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                onTap: () => launchUrl(
+                  Uri.parse(AppConfig.termsUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
                 leading: const Icon(Icons.notifications_none, size: 20),
                 title: Text(l10n.notificationFeed,
                     style: const TextStyle(fontSize: 13)),

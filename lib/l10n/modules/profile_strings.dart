@@ -1,6 +1,43 @@
 /// Localized strings for the profile screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> profileStrings = {
+  'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.': {
+    'id': 'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.',
+    'en': 'I agree to the processing of my identity and vehicle documents for verification in accordance with the privacy policy.',
+    'ms': 'Saya bersetuju dengan pemprosesan dokumen identiti dan kenderaan saya untuk pengesahan menurut dasar privasi.',
+    'th': 'ฉันยินยอมให้ประมวลผลเอกสารระบุตัวตนและเอกสารรถของฉันเพื่อการยืนยันตามนโยบายความเป็นส่วนตัว',
+    'es': 'Acepto el tratamiento de mis documentos de identidad y del vehículo para la verificación conforme a la política de privacidad.',
+    'zh': '我同意按照隐私政策处理我的身份和车辆证件以进行认证。',
+    'ar': 'أوافق على معالجة مستندات هويتي والمركبة للتحقق وفقًا لسياسة الخصوصية.',
+    'ja': '本人確認のため、プライバシーポリシーに従って身分証と車両書類を処理することに同意します。',
+    'ko': '개인정보 처리방침에 따라 인증을 위해 신분 및 차량 서류를 처리하는 데 동의합니다.',
+    'hi': 'मैं गोपनीयता नीति के अनुसार सत्यापन के लिए अपने पहचान और वाहन दस्तावेज़ों के प्रसंस्करण से सहमत हूँ।',
+    'vi': 'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.',
+    'de': 'Ich stimme der Verarbeitung meiner Identitäts- und Fahrzeugdokumente zur Verifizierung gemäß der Datenschutzrichtlinie zu.',
+    'fr': 'J’accepte le traitement de mes documents d’identité et de véhicule pour la vérification conformément à la politique de confidentialité.',
+    'pt': 'Concordo com o tratamento dos meus documentos de identidade e do veículo para verificação conforme a política de privacidade.',
+    'nl': 'Ik stem in met de verwerking van mijn identiteits- en voertuigdocumenten voor verificatie volgens het privacybeleid.',
+    'fil': 'Sumasang-ayon ako sa pagproseso ng aking mga dokumento ng pagkakakilanlan at sasakyan para sa pagpapatunay ayon sa patakaran sa privacy.',
+  },
+  'Syarat & Ketentuan': {
+    'id': 'Syarat & Ketentuan',
+    'en': 'Terms & Conditions',
+    'ms': 'Terma & Syarat',
+    'th': 'ข้อกำหนดและเงื่อนไข',
+    'es': 'Términos y condiciones',
+    'zh': '条款和条件',
+    'ar': 'الشروط والأحكام',
+    'ja': '利用規約',
+    'ko': '이용약관',
+    'hi': 'नियम एवं शर्तें',
+    'vi': 'Syarat & Ketentuan',
+    'de': 'Allgemeine Geschäftsbedingungen',
+    'fr': 'Conditions générales',
+    'pt': 'Termos e condições',
+    'nl': 'Algemene voorwaarden',
+    'fil': 'Mga Tuntunin at Kundisyon',
+  },
+
   'Verifikasi bisnis': {
     'id': 'Verifikasi bisnis',
     'en': 'Business verification',
