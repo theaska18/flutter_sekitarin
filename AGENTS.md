@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.260+276 | **Saldo di Setelan**: satu entri **Saldo & pencairan** untuk gabungan semua akun driver/kurir (bukan ikon per akun bisnis). Pencairan memakai saldo total user (`/me/earnings`, `/me/payouts`) dan menampilkan rincian saldo per akun. |
 | 2026-12-04 | 0.12.259+275 | **Channel pembayaran dinamis**: layar bayar mengambil metode aktif dari proyek Duitku (`GET /payments/methods`), jadi hanya channel yang tersedia yang tampil (mis. DANA/OVO/ShopeePay/LinkAja). VA/QRIS tidak dipaksakan bila tidak aktif di sandbox. |
 | 2026-12-04 | 0.12.258+274 | **Pendapatan & pencairan driver**: komisi platform (default 10%) dipotong saat order selesai, layar **Pendapatan** menampilkan saldo siap cair/proses/tercairkan, simpan rekening, dan ajukan pencairan (min Rp10.000). CMS mendapat menu **Pencairan** + **Aturan komisi** dan aksi tandai sudah dibayar. |
 | 2026-12-04 | 0.12.257+273 | **Pembayaran order via Duitku**: pada order yang sudah disetujui, pemesan melihat tombol **Bayar**, memilih channel (VA/QRIS/OVO/DANA/ShopeePay), lalu layar menampilkan nomor VA/QR/URL pembayaran dan memantau status tiap 5 detik sampai lunas. Order menampilkan chip **Sudah dibayar**. CMS mendapat menu **Transaksi** (status, channel, log callback, jurnal). |
@@ -554,8 +555,8 @@ the manifest and downloads/installs the APK.
   `business_verify_status` comes from the account payload; never derive badge
   colour from `identity_status` for business accounts.
 - **Earnings/payouts:** `DriverEarningsScreen` (Settings → wallet icon on a
-  driver account) reads `GET /accounts/{id}/earnings` and posts
-  `POST /accounts/{id}/payouts`. Available balance = completed paid orders
+  driver account) reads `GET /me/earnings` and posts
+  `POST /me/payouts` (aggregated across all driver/courier accounts). Available balance = completed paid orders
   (`amount - platform_fee`) not yet requested. Never let the app compute the
   balance locally; the server ledger is the source of truth.
 - **Payments:** approved orders can be paid from the chat order card

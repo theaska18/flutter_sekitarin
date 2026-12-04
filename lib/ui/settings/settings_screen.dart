@@ -492,27 +492,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (_isDriverAccount(account))
                         IconButton(
                           visualDensity: VisualDensity.compact,
-                          tooltip: UiText.t(context, 'Pendapatan'),
-                          icon: const Icon(Icons.account_balance_wallet_outlined,
-                              size: 20),
-                          onPressed: () async {
-                            await Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (_) => DriverEarningsScreen(
-                                  accountId: account['account_id'] as int,
-                                  accountName:
-                                      '${account['display_name'] ?? ''}',
-                                ),
-                              ),
-                            );
-                            if (context.mounted) {
-                              await context.read<AuthStore>().refresh();
-                            }
-                          },
-                        ),
-                      if (_isDriverAccount(account))
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
                           tooltip: UiText.t(context, 'Verifikasi bisnis'),
                           icon: _businessVerifyIcon(account),
                           onPressed: () async {
@@ -589,6 +568,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   }
                 },
               ),
+              if (auth.accounts.any(_isDriverAccount)) ...[
+                const Divider(height: 1),
+                ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12),
+                  dense: true,
+                  leading: const Icon(
+                      Icons.account_balance_wallet_outlined,
+                      size: 20),
+                  title: Text(UiText.t(context, 'Saldo & pencairan'),
+                      style: const TextStyle(fontSize: 13)),
+                  subtitle: Text(
+                    UiText.t(context, 'Gabungan semua akun driver/kurir'),
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  onTap: () async {
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const DriverEarningsScreen(),
+                      ),
+                    );
+                    if (context.mounted) {
+                      await context.read<AuthStore>().refresh();
+                    }
+                  },
+                ),
+              ],
             ],
           ),
         ),

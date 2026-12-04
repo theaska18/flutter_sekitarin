@@ -7,14 +7,7 @@ import '../common.dart';
 
 /// Driver/courier earnings and payout requests.
 class DriverEarningsScreen extends StatefulWidget {
-  const DriverEarningsScreen({
-    super.key,
-    required this.accountId,
-    required this.accountName,
-  });
-
-  final int accountId;
-  final String accountName;
+  const DriverEarningsScreen({super.key});
 
   @override
   State<DriverEarningsScreen> createState() => _DriverEarningsScreenState();
@@ -32,6 +25,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   Map<String, dynamic> _summary = {};
   List<Map<String, dynamic>> _payouts = [];
   List<Map<String, dynamic>> _orders = [];
+  List<Map<String, dynamic>> _accounts = [];
 
   String _t(String text) => UiText.t(context, text);
 
@@ -57,7 +51,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     });
     try {
       final data =
-          await context.read<AuthStore>().api.get('accounts/${widget.accountId}/earnings');
+          await context.read<AuthStore>().api.get('me/earnings');
       if (!mounted) return;
       final bank = data['bank'];
       setState(() {
@@ -69,6 +63,10 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             .map((row) => Map<String, dynamic>.from(row))
             .toList();
         _orders = (data['orders'] as List? ?? [])
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
+        _accounts = (data['accounts'] as List? ?? [])
             .whereType<Map>()
             .map((row) => Map<String, dynamic>.from(row))
             .toList();
@@ -121,8 +119,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      await context.read<AuthStore>().api
-          .post('accounts/${widget.accountId}/payouts', {
+      await context.read<AuthStore>().api.post('me/payouts', {
         'bank_code': _bankCode.text.trim(),
         'bank_name': _bankName.text.trim(),
         'account_number': _accountNumber.text.trim(),
@@ -144,7 +141,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(_t('Pendapatan'))),
+      appBar: AppBar(title: Text(_t('Saldo & pencairan'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -168,7 +165,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(widget.accountName,
+                        Text(_t('Gabungan semua akun driver/kurir'),
                             style: const TextStyle(
                                 fontSize: 12, color: Color(0xFF6B7280))),
                         const SizedBox(height: 4),
@@ -202,6 +199,25 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     ),
                   ),
                 ),
+                if (_accounts.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  ..._accounts.map((account) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text('${account['display_name'] ?? ''}',
+                                  style: const TextStyle(fontSize: 12)),
+                            ),
+                            Text(
+                              'IDR ${_groupDigits((account['available'] as num?)?.toInt() ?? 0)}',
+                              style: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      )),
+                ],
                 const SizedBox(height: 12),
                 Card(
                   child: Padding(

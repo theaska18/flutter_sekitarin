@@ -1,6 +1,43 @@
 /// Localized strings for the orders screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> ordersStrings = {
+  'Saldo & pencairan': {
+    'id': 'Saldo & pencairan',
+    'en': 'Balance & payouts',
+    'ms': 'Baki & pencairan',
+    'th': 'ยอดเงินและการถอน',
+    'es': 'Saldo y retiros',
+    'zh': '余额与提现',
+    'ar': 'الرصيد والسحب',
+    'ja': '残高と出金',
+    'ko': '잔액 및 출금',
+    'hi': 'शेष और निकासी',
+    'vi': 'Saldo & pencairan',
+    'de': 'Guthaben & Auszahlungen',
+    'fr': 'Solde et retraits',
+    'pt': 'Saldo e saques',
+    'nl': 'Saldo en uitbetalingen',
+    'fil': 'Balanse at pag-withdraw',
+  },
+  'Gabungan semua akun driver/kurir': {
+    'id': 'Gabungan semua akun driver/kurir',
+    'en': 'Combined from all driver/courier accounts',
+    'ms': 'Gabungan semua akaun pemandu/kurier',
+    'th': 'รวมจากทุกบัญชีคนขับ/ผู้ส่ง',
+    'es': 'Combinado de todas las cuentas de conductor',
+    'zh': '汇合所有司机/快递账户',
+    'ar': 'مجمّع من جميع حسابات السائقين',
+    'ja': '全ドライバー/配達アカウントの合計',
+    'ko': '모든 기사/배달 계정 합산',
+    'hi': 'सभी ड्राइवर/कूरियर खातों का कुल',
+    'vi': 'Gabungan semua akun driver/kurir',
+    'de': 'Kombiniert aus allen Fahrer-/Kurierkonten',
+    'fr': 'Cumul de tous les comptes chauffeur/livreur',
+    'pt': 'Combinado de todas as contas de motorista',
+    'nl': 'Gecombineerd van alle bezorger-/chauffeursaccounts',
+    'fil': 'Pinagsama mula sa lahat ng driver/courier account',
+  },
+
   'Pendapatan': {
     'id': 'Pendapatan',
     'en': 'Earnings',
