@@ -26,6 +26,7 @@ class CallArgs {
     required this.video,
     this.peer,
     this.callId,
+    this.warm = false,
   });
 
   final String serverUrl;
@@ -38,6 +39,7 @@ class CallArgs {
   final bool video;
   final Map<String, dynamic>? peer;
   final int? callId;
+  final bool warm;
 }
 
 /// Owns the live [JitsiCallClient] so the call can outlive the full-screen
@@ -70,7 +72,7 @@ class CallSession extends ChangeNotifier {
   }) {
     _onDebug = onDebug;
     final existing = client;
-    if (existing != null && args?.callId == a.callId) {
+    if (existing != null && args?.callId == a.callId && existing.error == null) {
       return existing;
     }
     existing?.hangUp();
@@ -85,11 +87,14 @@ class CallSession extends ChangeNotifier {
       room: a.room,
       token: a.token,
       displayName: a.displayName,
-      startWithVideo: a.video,
+      startWithVideo: a.video && !a.warm,
+      warm: a.warm,
       onDebug: (stage, payload) => _onDebug?.call(stage, payload),
       onUpdate: notifyListeners,
       onConnected: () {
-        CallService.instance.markCallMediaReady(a.callId);
+        if (!a.warm) {
+          CallService.instance.markCallMediaReady(a.callId);
+        }
         notifyListeners();
       },
       onEnded: _handleEnded,
@@ -100,7 +105,9 @@ class CallSession extends ChangeNotifier {
     );
     client = created;
     created.connect();
-    unawaited(PipService.setAutoEnter(true));
+    if (!a.warm) {
+      unawaited(PipService.setAutoEnter(true));
+    }
     return created;
   }
 
@@ -116,6 +123,27 @@ class CallSession extends ChangeNotifier {
     unawaited(PipService.setAutoEnter(false));
     CallService.instance.endCallFromSession(callId);
     endedTick.value++;
+    notifyListeners();
+  }
+
+  /// Unmute the warm session when the call is answered.
+  Future<void> activate({required bool video}) async {
+    final current = client;
+    if (current == null) return;
+    await current.activate(video: video);
+    notifyListeners();
+  }
+
+  /// Close a pre-joined session that is being declined/cancelled.
+  Future<void> endWarm(int? callId) async {
+    if (callId == null) return;
+    if (args?.callId != callId) return;
+    final current = client;
+    client = null;
+    args = null;
+    if (current != null) {
+      await current.hangUp();
+    }
     notifyListeners();
   }
 
