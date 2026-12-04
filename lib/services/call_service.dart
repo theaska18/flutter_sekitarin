@@ -355,9 +355,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     if (callId != null && _active?['call_id'] == callId) {
       _active = null;
     }
-    if (callId != null) {
-      unawaited(CallSession.instance.endWarm(callId));
-    }
     if (callId != null && _activeMeetCallId == callId) {
       _heartbeat?.cancel();
       _activeMeetCallId = null;
@@ -398,7 +395,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     if (callId != null) _seenIncoming.add(callId);
     _incoming = call;
     notifyListeners();
-    unawaited(_warmIncoming(call));
     await _showCallKit(call);
   }
 
@@ -413,7 +409,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     if (_incoming?['call_id'] == call['call_id']) return;
     _incoming = call;
     notifyListeners();
-    unawaited(_warmIncoming(call));
     await _showCallKit(call);
   }
 
@@ -621,7 +616,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _declineCallId(int callId) async {
-    await CallSession.instance.endWarm(callId);
     _incoming = null;
     notifyListeners();
     try {
@@ -678,61 +672,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   // ----- Public actions ---------------------------------------------------
 
-  /// Start XMPP/WebRTC before the callee answers. Audio/video stay muted until
-  /// [joinJitsi] activates the session.
-  Future<void> _warmCall(Map<String, dynamic> call, Map<String, dynamic> jitsi) async {
-    final callId = _asInt(call['call_id']);
-    if (callId == null) return;
-    final existing = CallSession.instance.args?.callId;
-    if (existing == callId && CallSession.instance.client != null) return;
-    final room = '${jitsi['room'] ?? ''}';
-    final token = '${jitsi['token'] ?? ''}';
-    final host = Uri.tryParse('${jitsi['server_url'] ?? ''}')?.host ?? '';
-    if (room.isEmpty || token.isEmpty || host.isEmpty) return;
-    final auth = _auth;
-    final displayName =
-        '${auth?.user?['display_name'] ?? auth?.user?['username'] ?? 'Sekitarin'}';
-    final peerName = _peerDisplayName(callId);
-    final peer = _peerAccount(callId);
-    final kind = '${call['kind'] ?? 'voice'}';
-    CallSession.instance.ensure(
-      CallArgs(
-        serverUrl: '${jitsi['server_url']}',
-        host: host,
-        xmppDomain: 'meet.jitsi',
-        room: room,
-        token: token,
-        displayName: displayName,
-        title: peerName.isNotEmpty
-            ? peerName
-            : UiText.global(kind == 'video' ? 'Panggilan video' : 'Panggilan suara'),
-        video: kind == 'video',
-        peer: peer,
-        callId: callId,
-        warm: true,
-      ),
-      onDebug: (stage, payload) {
-        unawaited(_uploadDebug(stage, room, payload));
-      },
-    );
-  }
-
-  Future<void> _warmIncoming(Map<String, dynamic> call) async {
-    final callId = _asInt(call['call_id']);
-    if (callId == null || _acceptedCalls.contains(callId)) return;
-    final auth = _auth;
-    if (auth == null || !auth.signedIn) return;
-    try {
-      final data = await auth.api.post('calls/$callId/prejoin');
-      final jitsi = data['jitsi'] is Map
-          ? Map<String, dynamic>.from(data['jitsi'] as Map)
-          : null;
-      if (jitsi != null && _incoming?['call_id'] == callId) {
-        await _warmCall(call, jitsi);
-      }
-    } catch (_) {}
-  }
-
   Future<Map<String, dynamic>?> startDirectCall({
     required int accountId,
     required String kind,
@@ -754,7 +693,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     if (call == null || jitsi == null) return null;
     _outgoing = call;
     notifyListeners();
-    unawaited(_warmCall(call, jitsi));
     final callId = _asInt(call['call_id']);
     if (callId != null) {
       final peer = call['peer'] is Map
@@ -823,7 +761,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> cancelOutgoing(int callId) async {
-    await CallSession.instance.endWarm(callId);
     _outgoing = null;
     _active = null;
     outgoingRinging = false;
@@ -975,7 +912,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     var keepAlive = false;
     try {
       await [Permission.microphone, Permission.camera].request();
-      await CallSession.instance.activate(video: kind == 'video');
       final host = Uri.tryParse(serverUrl)?.host ?? '';
       final closeReason = await _joinWebrtc(
         serverUrl: serverUrl,

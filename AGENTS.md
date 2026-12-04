@@ -59,7 +59,6 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
-| 2026-12-04 | 0.12.250+266 | **Warm call**: XMPP/Jingle + WebRTC disiapkan sejak panggilan berdering dengan mic/kamera muted; saat diterima, `CallSession.activate()` mengaktifkan audio/video tanpa join/negosiasi dari nol. Penerima memakai endpoint `POST /calls/{id}/prejoin`; gagal warm fallback ke join normal. |
 | 2026-12-04 | 0.12.249+265 | **Perbaikan harga tawar order**: input penawaran pemesan dan driver memakai `currentOrderPrice` (harga dari pihak yang terakhir menawar), dan kartu order di kedua sisi menampilkan harga terakhir tersebut, bukan selalu `driver_price`. |
 | 2026-12-04 | 0.12.248+264 | **Padding filter order**: ruang kanan saat tidak fokus, serta ruang kiri dan kanan saat fokus, agar teks tidak menempel ke tepi kolom. |
 | 2026-12-04 | 0.12.247+263 | **Polish filter order**: tinggi filter dikurangi dengan radius 24, padding kanan saat tidak fokus dan kiri-kanan saat fokus; saat review filter diganti label **Order** dan kembali lewat back; tombol **Pesan driver** nonaktif selama rute/estimasi harga dimuat. |

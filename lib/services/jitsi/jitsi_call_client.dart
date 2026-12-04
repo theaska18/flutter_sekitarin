@@ -28,7 +28,6 @@ class JitsiCallClient implements JitsiSessionView {
     required this.displayName,
     this.avatarUrl = '',
     this.startWithVideo = false,
-    this.warm = false,
     this.onUpdate,
     this.onConnected,
     this.onEnded,
@@ -45,7 +44,6 @@ class JitsiCallClient implements JitsiSessionView {
   final String displayName;
   final String avatarUrl;
   final bool startWithVideo;
-  final bool warm;
   final VoidCallback? onUpdate;
   final VoidCallback? onConnected;
   final VoidCallback? onEnded;
@@ -186,23 +184,14 @@ class JitsiCallClient implements JitsiSessionView {
           'noiseSuppression': true,
           'autoGainControl': true,
         },
-        if (!warm)
-          'video': {
-            'facingMode': 'user',
-            'width': {'ideal': 1280},
-            'height': {'ideal': 720},
-          },
+        'video': {
+          'facingMode': 'user',
+          'width': {'ideal': 1280},
+          'height': {'ideal': 720},
+        },
       };
       localStream = await navigator.mediaDevices.getUserMedia(constraints);
-      if (warm) {
-        // Pre-join: negotiate signalling/media paths but send no audio/video
-        // before the user answers.
-        audioMuted = true;
-        videoMuted = true;
-        for (final track in localStream!.getTracks()) {
-          track.enabled = false;
-        }
-      } else if (!startWithVideo) {
+      if (!startWithVideo) {
         videoMuted = true;
         for (final track in localStream!.getVideoTracks()) {
           track.enabled = false;
@@ -1273,12 +1262,6 @@ class JitsiCallClient implements JitsiSessionView {
       }
     }
     _notify();
-  }
-
-  /// Activate microphone (and camera for video) after the call is accepted.
-  Future<void> activate({required bool video}) async {
-    if (audioMuted) await toggleAudio();
-    if (video && videoMuted) await toggleVideo();
   }
 
   Future<void> switchCamera() async {

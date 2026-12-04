@@ -162,7 +162,6 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _error = _client.error;
     CallService.instance.endSignal.addListener(_onRemoteEnd);
     CallService.instance.markCallScreenVisible(widget.callId);
-    if (_connected) widget.onConnected?.call();
     PipService.ensureListening();
     PipService.inPip.addListener(_onPipChanged);
     PipService.isSupported().then((value) {
