@@ -49,6 +49,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   bool _locating = false;
   bool _sending = false;
   bool _estimating = false;
+  String _autoPrice = '';
   double _meters = 0;
   double _seconds = 0;
   List<LatLng> _routePoints = const [];
@@ -293,8 +294,14 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     _reverseLabel(position, isStart: true);
   }
 
-  Future<void> _estimatePrice() async {
-    if (_price.text.trim().isNotEmpty) return;
+  Future<void> _estimatePrice({bool force = false}) async {
+    final current = _price.text.trim();
+    final isAuto = current.isNotEmpty && current == _autoPrice;
+    if (current.isNotEmpty && !(force && isAuto)) return;
+    if (force && isAuto) {
+      _autoPrice = '';
+      _price.text = '';
+    }
     final start = _start;
     final end = _end;
     if (start == null || end == null) return;
@@ -316,7 +323,10 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
       if (estimate is Map && estimate['enabled'] == true) {
         final price = (estimate['price'] as num?)?.round() ?? 0;
         if (price > 0 && mounted && _price.text.trim().isEmpty) {
-          setState(() => _price.text = '$price');
+          setState(() {
+            _autoPrice = '$price';
+            _price.text = _autoPrice;
+          });
         }
       }
     } catch (_) {
@@ -662,7 +672,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                         } else {
                                           _fitRoute();
                                         }
-                                        await _estimatePrice();
+                                        await _estimatePrice(force: true);
                                       },
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(46),

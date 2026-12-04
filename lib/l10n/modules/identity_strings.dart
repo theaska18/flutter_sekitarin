@@ -1,5 +1,23 @@
 /// Localized strings for identity verification.
 const Map<String, Map<String, String>> identityStrings = {
+  'Nomor SIM harus terdiri dari 8–20 angka.': {
+    'id': 'Nomor SIM harus terdiri dari 8–20 angka.',
+    'en': 'SIM number must be 8–20 digits.',
+    'ms': 'Nombor SIM mesti 8–20 digit.',
+    'th': 'หมายเลข SIM ต้องมี 8–20 หลัก',
+    'es': 'El número de SIM debe tener 8–20 dígitos.',
+    'zh': 'SIM 号码必须为 8–20 位数字。',
+    'ar': 'يجب أن يتكون رقم رخصة القيادة من 8–20 رقمًا.',
+    'ja': 'SIM 番号は 8～20 桁の数字である必要があります。',
+    'ko': 'SIM 번호는 8~20자리 숫자여야 합니다.',
+    'hi': 'SIM नंबर 8–20 अंकों का होना चाहिए।',
+    'vi': 'Số SIM phải gồm 8–20 chữ số.',
+    'de': 'Die SIM-Nummer muss aus 8–20 Ziffern bestehen.',
+    'fr': 'Le numéro de permis doit comporter 8 à 20 chiffres.',
+    'pt': 'O número da SIM deve ter 8–20 dígitos.',
+    'nl': 'Het SIM-nummer moet 8–20 cijfers bevatten.',
+    'fil': 'Ang SIM number ay dapat 8–20 na numero.',
+  },
   'Verifikasi identitas': {
     'id': 'Verifikasi identitas',
     'en': 'Identity verification',

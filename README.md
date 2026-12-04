@@ -42,7 +42,7 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   tetap bisa diubah. Jika AI nonaktif/gagal, kolom dibiarkan kosong atau memakai
   perkiraan dasar.
 - **Verifikasi identitas**: Setelan → **Verifikasi identitas** untuk mengirim
-  foto e-KTP + selfie memegang e-KTP. Admin meninjau di CMS (Application →
+  foto e-KTP **atau SIM** + selfie memegang dokumen tersebut. Admin meninjau di CMS (Application →
   Verifikasi Identitas). Sekali disetujui, semua akun milik pengguna (personal
   dan bisnis) mendapat **badge centang hijau** di peta, panel bisnis, profil,
   header chat, kontak, dan Setelan. NIK disimpan terenkripsi, consent tercatat,

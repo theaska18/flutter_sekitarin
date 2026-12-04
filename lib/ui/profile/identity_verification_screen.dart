@@ -31,6 +31,7 @@ class _IdentityVerificationScreenState
 
   bool _loading = true;
   bool _submitting = false;
+  String _documentType = 'ktp';
   bool _consent = false;
   String? _error;
   Map<String, dynamic>? _status;
@@ -114,25 +115,41 @@ class _IdentityVerificationScreenState
   }
 
   Future<void> _submit() async {
-    final l10nNik = UiText.t(context, 'NIK harus terdiri dari 16 angka.');
+    final l10nNik = _documentType == 'sim'
+        ? UiText.t(context, 'Nomor SIM harus terdiri dari 8–20 angka.')
+        : UiText.t(context, 'NIK harus terdiri dari 16 angka.');
     final name = _name.text.trim();
     if (name.length < 2) {
       showErrorSnack(
-          context, UiText.t(context, 'Nama sesuai KTP wajib diisi.'));
+          context,
+          _documentType == 'sim'
+              ? UiText.t(context, 'Nama sesuai KTP wajib diisi.')
+                  .replaceAll('KTP', 'SIM')
+              : UiText.t(context, 'Nama sesuai KTP wajib diisi.'));
       return;
     }
-    if (!RegExp(r'^\d{16}$').hasMatch(_nik.text.trim())) {
+    if (!(_documentType == 'sim'
+        ? RegExp(r'^\d{8,20}$').hasMatch(_nik.text.trim())
+        : RegExp(r'^\d{16}$').hasMatch(_nik.text.trim()))) {
       showErrorSnack(context, l10nNik);
       return;
     }
     if (_ktpPath == null) {
-      showErrorSnack(context, UiText.t(context, 'Foto e-KTP wajib diunggah.'));
+      showErrorSnack(
+          context,
+          _documentType == 'sim'
+              ? UiText.t(context, 'Foto e-KTP wajib diunggah.')
+                  .replaceAll('e-KTP', 'SIM')
+              : UiText.t(context, 'Foto e-KTP wajib diunggah.'));
       return;
     }
     if (_selfiePath == null) {
       showErrorSnack(
         context,
-        UiText.t(context, 'Selfie memegang e-KTP wajib diunggah.'),
+        _documentType == 'sim'
+            ? UiText.t(context, 'Selfie memegang e-KTP wajib diunggah.')
+                .replaceAll('e-KTP', 'SIM')
+            : UiText.t(context, 'Selfie memegang e-KTP wajib diunggah.'),
       );
       return;
     }
@@ -162,6 +179,7 @@ class _IdentityVerificationScreenState
               '${_birthDate!.month.toString().padLeft(2, '0')}-'
               '${_birthDate!.day.toString().padLeft(2, '0')}';
       final response = await api.post('me/verification', {
+        'document_type': _documentType,
         'nik': _nik.text.trim(),
         'full_name': name,
         'birth_date': birth,
@@ -362,14 +380,18 @@ class _IdentityVerificationScreenState
                           Expanded(
                             child: _StepTile(
                               number: '1',
-                              label: UiText.t(context, 'Foto e-KTP'),
+                              label: _documentType == 'sim'
+                                  ? UiText.t(context, 'Foto e-KTP').replaceAll('e-KTP', 'SIM')
+                                  : UiText.t(context, 'Foto e-KTP'),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _StepTile(
                               number: '2',
-                              label: UiText.t(context, 'Selfie memegang e-KTP'),
+                              label: _documentType == 'sim'
+                                  ? UiText.t(context, 'Selfie memegang e-KTP').replaceAll('e-KTP', 'SIM')
+                                  : UiText.t(context, 'Selfie memegang e-KTP'),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -384,10 +406,24 @@ class _IdentityVerificationScreenState
                     ],
                     if (!verified && canSubmit) ...[
                       const SizedBox(height: 20),
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(value: 'ktp', label: Text('e-KTP')),
+                          ButtonSegment(value: 'sim', label: Text('SIM')),
+                        ],
+                        selected: {_documentType},
+                        onSelectionChanged: (value) => setState(() {
+                          _documentType = value.first;
+                          _nik.clear();
+                        }),
+                      ),
+                      const SizedBox(height: 12),
                       TextField(
                         controller: _name,
                         decoration: InputDecoration(
-                          labelText: UiText.t(context, 'Nama sesuai e-KTP'),
+                          labelText: _documentType == 'sim'
+                              ? UiText.t(context, 'Nama sesuai e-KTP').replaceAll('e-KTP', 'SIM')
+                              : UiText.t(context, 'Nama sesuai e-KTP'),
                           border: const OutlineInputBorder(),
                         ),
                         textCapitalization: TextCapitalization.words,
@@ -396,9 +432,11 @@ class _IdentityVerificationScreenState
                       TextField(
                         controller: _nik,
                         keyboardType: TextInputType.number,
-                        maxLength: 16,
+                        maxLength: _documentType == 'sim' ? 20 : 16,
                         decoration: InputDecoration(
-                          labelText: UiText.t(context, 'NIK'),
+                          labelText: _documentType == 'sim'
+                              ? 'SIM'
+                              : UiText.t(context, 'NIK'),
                           border: const OutlineInputBorder(),
                           counterText: '',
                         ),
@@ -418,7 +456,9 @@ class _IdentityVerificationScreenState
                         children: [
                           Expanded(
                             child: _PhotoField(
-                              label: UiText.t(context, 'Foto e-KTP'),
+                              label: _documentType == 'sim'
+                                  ? UiText.t(context, 'Foto e-KTP').replaceAll('e-KTP', 'SIM')
+                                  : UiText.t(context, 'Foto e-KTP'),
                               path: _ktpPath,
                               onTap: () => _pickPhoto(selfie: false),
                               replaceLabel: UiText.t(context, 'Ganti foto'),
@@ -427,7 +467,9 @@ class _IdentityVerificationScreenState
                           const SizedBox(width: 12),
                           Expanded(
                             child: _PhotoField(
-                              label: UiText.t(context, 'Selfie memegang e-KTP'),
+                              label: _documentType == 'sim'
+                                  ? UiText.t(context, 'Selfie memegang e-KTP').replaceAll('e-KTP', 'SIM')
+                                  : UiText.t(context, 'Selfie memegang e-KTP'),
                               path: _selfiePath,
                               onTap: () => _pickPhoto(selfie: true),
                               replaceLabel: UiText.t(context, 'Ganti foto'),
