@@ -39,6 +39,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   final _searchFocus = FocusNode();
   Timer? _debounce;
   List<Map<String, dynamic>> _results = const [];
+  List<Map<String, dynamic>> _suggestions = const [];
   bool _searching = false;
   LatLng? _start;
   LatLng? _end;
@@ -64,6 +65,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
       if (mounted) setState(() => _searchFocused = _searchFocus.hasFocus);
     });
     _locate();
+    _loadSuggestions();
   }
 
   @override
@@ -161,6 +163,52 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
 
     apply();
     WidgetsBinding.instance.addPostFrameCallback((_) => apply());
+  }
+
+  Future<void> _loadSuggestions() async {
+    try {
+      final api = context.read<AuthStore>().api;
+      final favoriteResponse = await api.get('me/favorite-places');
+      final historyResponse = await api.get(
+        'me/chat-orders',
+        query: {'role': 'requester', 'limit': '10'},
+      );
+      final items = <Map<String, dynamic>>[];
+      final seen = <String>{};
+      void addItem(Map<String, dynamic> item, String type) {
+        final lat = (item['lat'] as num?)?.toDouble();
+        final lng = (item['lng'] as num?)?.toDouble();
+        if (lat == null || lng == null) return;
+        final key = '${lat.toStringAsFixed(5)},${lng.toStringAsFixed(5)}';
+        if (!seen.add(key)) return;
+        items.add({
+          'name': '${item['name'] ?? item['label'] ?? ''}'.trim(),
+          'address': '${item['address'] ?? ''}'.trim(),
+          'lat': lat,
+          'lng': lng,
+          'type': type,
+        });
+      }
+
+      final favorites = favoriteResponse['data'];
+      if (favorites is List) {
+        for (final row in favorites.whereType<Map>()) {
+          addItem(Map<String, dynamic>.from(row), 'favorite');
+        }
+      }
+      final history = historyResponse['data'];
+      if (history is List) {
+        for (final row in history.whereType<Map>()) {
+          final order = Map<String, dynamic>.from(row);
+          final end = order['end'];
+          if (end is Map) {
+            addItem(Map<String, dynamic>.from(end), 'history');
+          }
+        }
+      }
+      if (!mounted) return;
+      setState(() => _suggestions = items.take(8).toList());
+    } catch (_) {}
   }
 
   void _onSearchChanged(String value) {
@@ -541,6 +589,48 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             ),
                           ),
                         ),
+                        if (!_searchFocused &&
+                            _search.text.trim().isEmpty &&
+                            _suggestions.isNotEmpty)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 210),
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              padding: const EdgeInsets.only(top: 4),
+                              itemCount: _suggestions.length,
+                              itemBuilder: (context, index) {
+                                final item = _suggestions[index];
+                                final isFavorite = item['type'] == 'favorite';
+                                return ListTile(
+                                  dense: true,
+                                  visualDensity: VisualDensity.compact,
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(horizontal: 2),
+                                  leading: Icon(
+                                    isFavorite
+                                        ? Icons.star_outline
+                                        : Icons.history,
+                                    size: 18,
+                                  ),
+                                  title: Text(
+                                    '${item['name'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                  subtitle: Text(
+                                    '${item['address'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  onTap: () => _selectResult(item),
+                                );
+                              },
+                            ),
+                          ),
                         if (_results.isNotEmpty)
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxHeight: 210),
