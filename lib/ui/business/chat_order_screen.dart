@@ -592,41 +592,58 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         if (!_searchFocused &&
                             _search.text.trim().isEmpty &&
                             _suggestions.isNotEmpty)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 210),
-                            child: ListView.builder(
-                              shrinkWrap: true,
-                              padding: const EdgeInsets.only(top: 4),
+                          SizedBox(
+                            height: 44,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.only(top: 6, bottom: 4),
                               itemCount: _suggestions.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 6),
                               itemBuilder: (context, index) {
                                 final item = _suggestions[index];
                                 final isFavorite = item['type'] == 'favorite';
-                                return ListTile(
-                                  dense: true,
-                                  visualDensity: VisualDensity.compact,
-                                  contentPadding:
-                                      const EdgeInsets.symmetric(horizontal: 2),
-                                  leading: Icon(
-                                    isFavorite
-                                        ? Icons.star_outline
-                                        : Icons.history,
-                                    size: 18,
+                                return Material(
+                                  color: scheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(20),
+                                    onTap: () => _selectResult(item),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                            color: scheme.outlineVariant),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            isFavorite
+                                                ? Icons.star_outline
+                                                : Icons.history,
+                                            size: 15,
+                                            color: scheme.primary,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                                maxWidth: 160),
+                                            child: Text(
+                                              '${item['name'] ?? ''}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                  title: Text(
-                                    '${item['name'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600),
-                                  ),
-                                  subtitle: Text(
-                                    '${item['address'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  onTap: () => _selectResult(item),
                                 );
                               },
                             ),

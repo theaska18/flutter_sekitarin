@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.245+261 | **Saran favorit/riwayat jadi chip horizontal** di bawah kolom pencarian order, sehingga tidak menutupi peta; tetap disembunyikan saat kolom fokus dan muncul lagi setelah unfokus. |
 | 2026-12-04 | 0.12.244+260 | **Saran titik favorit & riwayat di halaman order**: saat kolom pencarian tidak fokus, daftar saran (favorit + tujuan order sebelumnya) tampil di bawah filter; saat fokus, saran disembunyikan agar hasil pencarian terlihat, lalu muncul lagi setelah unfokus. |
 | 2026-12-04 | 0.12.243+259 | **Mode pencarian halaman order seperti daftar chat**: chip titik awal/tujuan di atas kolom pencarian dihapus; saat kolom fokus, AppBar dan panel bawah disembunyikan dan kolom pencarian naik ke atas; saat unfokus tampilan kembali. |
 | 2026-12-04 | 0.12.242+258 | **Panel order tidak menutup hasil pencarian alamat**: dengan `resizeToAvoidBottomInset: false`, panel bawah tetap di bawah saat keyboard terbuka, sehingga daftar hasil pencarian tidak tertutup tombol Berikutnya. |
