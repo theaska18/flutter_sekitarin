@@ -891,7 +891,6 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   bool _filterElevated = false;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   Timer? _expiryTimer;
-  Timer? _paymentRefreshTimer;
   int _chatCursor = 0;
   int _marketCursor = 0;
   final ScrollController _scroll = ScrollController();
@@ -900,32 +899,21 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   @override
   void initState() {
     super.initState();
-    chatOrdersRefreshTick.addListener(_load);
+    chatOrdersRefreshTick.addListener(_loadSilently);
     _wsSub = context.read<AuthStore>().ws.events.listen(_onRealtime);
-    _paymentRefreshTimer = Timer.periodic(
-      const Duration(seconds: 20),
-      (_) {
-        if (!mounted) return;
-        _load();
-      },
-    );
-    _expiryTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _expiryTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted) return;
       var expired = false;
-      var ticking = false;
       for (final order in _orders) {
         if (!['terkirim', 'ditawar'].contains('${order['status']}')) continue;
         if ('${order['expires_at'] ?? ''}'.isEmpty) continue;
-        ticking = true;
         if (negotiationCountdown(order['expires_at']) == '00:00') {
           expired = true;
         }
       }
       if (expired) {
-        _load(force: true);
+        _load(force: true, silent: true);
         chatOrdersRefreshTick.value++;
-      } else if (ticking) {
-        setState(() {});
       }
     });
     _scroll.addListener(() {
@@ -945,7 +933,6 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   @override
   void dispose() {
     _expiryTimer?.cancel();
-    _paymentRefreshTimer?.cancel();
     _wsSub?.cancel();
     _blink.dispose();
     _scroll.dispose();
@@ -978,7 +965,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
           );
       });
-      _load(force: true);
+      _load(force: true, silent: true);
       chatOrdersRefreshTick.value++;
       return;
     }
@@ -1008,7 +995,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       ));
     }
     if ('${merged['requester_name'] ?? ''}'.isEmpty) {
-      _load(force: true);
+      _load(force: true, silent: true);
       chatOrdersRefreshTick.value++;
       return;
     }
@@ -1088,12 +1075,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return merged;
   }
 
-  Future<void> _load({bool force = false}) async {
+  void _loadSilently() {
+    _load(silent: true);
+  }
+
+  Future<void> _load({bool force = false, bool silent = false}) async {
     if (!force && _suppressReload) {
       _suppressReload = false;
       return;
     }
-    if (mounted) setState(() => _loading = true);
+    if (mounted && !silent) setState(() => _loading = true);
     _chatCursor = 0;
     _marketCursor = 0;
     final rows = <Map<String, dynamic>>[];
@@ -1984,7 +1975,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     child: CountdownText(
                       expiresAt: order['expires_at'],
                       onFinished: () {
-                        _load(force: true);
+                        _load(force: true, silent: true);
                         chatOrdersRefreshTick.value++;
                       },
                     ),

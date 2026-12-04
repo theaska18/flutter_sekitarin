@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.271+287 | **Halaman Bisnis tidak lagi berkedip**: timer refresh 20 detik dihapus, muat ulang latar belakang (WS/tick/expiry) bersifat senyap tanpa spinner dan tanpa mengganti daftar saat data sama; pengecekan kedaluwarsa cukup tiap 5 detik tanpa `setState` tiap detik. |
 | 2026-12-04 | 0.12.270+286 | **Menu saldo di Setelan dihapus**: akses saldo & pencairan kini hanya dari **Bisnis → Laporan → kartu saldo / Tarik saldo**. |
 | 2026-12-04 | 0.12.269+285 | **Penanda pembayaran di atas nominal**: badge metode/status bayar pada kartu order Bisnis disejajarkan ke kanan, tepat di atas nilai uang. |
 | 2026-12-04 | 0.12.268+284 | **Saldo di tab Laporan**: kartu ringkas saldo (siap cair, diproses, sudah dicairkan) tampil di atas laporan bisnis, dengan tombol **Tarik saldo** menuju layar Saldo & pencairan. |
