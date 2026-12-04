@@ -22,6 +22,7 @@ import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
 import '../common.dart';
+import '../orders/order_payment_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
@@ -510,6 +511,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         }
       case 'chat':
         _inputFocus.requestFocus();
+        return;
+      case 'pay':
+        final changed = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => OrderPaymentScreen(order: order)),
+        );
+        await _loadActiveOrder();
+        if (changed == true && context.mounted) {
+          await context.read<AuthStore>().refresh();
+        }
         return;
       case 'map':
         final start = order['start'];
@@ -1897,6 +1907,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         action('cancel', Icons.close, 'Batal', danger: true);
       } else if (status == 'disetujui') {
         action('map', Icons.route_outlined, 'Jalur');
+        if ('${order['payment_status'] ?? 'unpaid'}' != 'paid') {
+          action('pay', Icons.payments_outlined, 'Bayar', primary: true);
+        }
         action('request-cancel', Icons.cancel_outlined, 'Minta batal',
             danger: true);
       } else if (status == 'selesai' && rating == null) {
@@ -2071,6 +2084,24 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         fontWeight: FontWeight.w600,
                         color: scheme.error,
                       ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (status == 'disetujui' && '${order['payment_status'] ?? 'unpaid'}' == 'paid') ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.verified_outlined,
+                      size: 15, color: Color(0xFF16A34A)),
+                  const SizedBox(width: 5),
+                  Text(
+                    UiText.t(context, 'Sudah dibayar'),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF16A34A),
                     ),
                   ),
                 ],

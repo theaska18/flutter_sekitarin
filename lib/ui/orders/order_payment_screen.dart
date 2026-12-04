@@ -1,0 +1,287 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
+
+/// Duitku checkout for an approved chat order: pick a channel, show the VA /
+/// payment URL, then poll until the callback marks it paid.
+class OrderPaymentScreen extends StatefulWidget {
+  const OrderPaymentScreen({super.key, required this.order});
+
+  final Map<String, dynamic> order;
+
+  @override
+  State<OrderPaymentScreen> createState() => _OrderPaymentScreenState();
+}
+
+class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
+  static const _channels = <Map<String, String>>[
+    {'code': 'VA', 'name': 'Virtual Account'},
+    {'code': 'QRIS', 'name': 'QRIS'},
+    {'code': 'OV', 'name': 'OVO'},
+    {'code': 'DA', 'name': 'DANA'},
+    {'code': 'SP', 'name': 'ShopeePay'},
+  ];
+
+  String _channel = 'VA';
+  bool _busy = false;
+  String? _error;
+  Map<String, dynamic>? _payment;
+  Timer? _poll;
+
+  int get _orderId => (widget.order['order_id'] as num?)?.toInt() ?? 0;
+  int get _amount {
+    final driver = widget.order['driver_price'];
+    final requester = widget.order['requester_price'];
+    if (driver is num && driver > 0) return driver.toInt();
+    if (requester is num && requester > 0) return requester.toInt();
+    return 0;
+  }
+
+  String _t(String text) => UiText.t(context, text);
+
+  @override
+  void initState() {
+    super.initState();
+    if ('${widget.order['payment_status'] ?? ''}' == 'paid') {
+      _payment = {'status': 'paid', 'amount': _amount};
+    }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final data = await context
+          .read<AuthStore>()
+          .api
+          .post('chat-orders/$_orderId/pay', {'channel': _channel});
+      final payment =
+          data['payment'] is Map ? Map<String, dynamic>.from(data['payment'] as Map) : null;
+      if (!mounted) return;
+      setState(() => _payment = payment);
+      _schedulePoll();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = _t('Gagal membuat pembayaran.'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _schedulePoll() {
+    _poll?.cancel();
+    if (!mounted) return;
+    final status = '${_payment?['status'] ?? ''}';
+    if (status == 'paid' || status == 'expired' || status == 'failed') return;
+    _poll = Timer.periodic(const Duration(seconds: 5), (timer) async {
+      final paymentId = (_payment?['payment_id'] as num?)?.toInt();
+      if (paymentId == null || paymentId <= 0) {
+        timer.cancel();
+        return;
+      }
+      try {
+        final data = await context.read<AuthStore>().api.get('payments/$paymentId');
+        if (!mounted) return;
+        final payment = data['payment'] is Map
+            ? Map<String, dynamic>.from(data['payment'] as Map)
+            : null;
+        if (payment != null) {
+          setState(() => _payment = payment);
+          if ('${payment['status']}' != 'pending') {
+            timer.cancel();
+            if ('${payment['status']}' == 'paid') {
+              await context.read<AuthStore>().refresh();
+            }
+          }
+        }
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _copy(String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(_t('Tersalin'))));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final paid = '${_payment?['status'] ?? ''}' == 'paid';
+    return Scaffold(
+      appBar: AppBar(title: Text(_t('Bayar order'))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(paid ? Icons.check_circle : Icons.payments_outlined,
+                      color: paid ? const Color(0xFF16A34A) : scheme.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          paid
+                              ? _t('Pembayaran diterima')
+                              : _t('Total pembayaran'),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          'IDR ${_groupDigits(_amount)}',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_payment == null) ...[
+            Text(_t('Pilih metode pembayaran'),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _channels
+                  .map((channel) => ChoiceChip(
+                        label: Text(channel['name'] ?? ''),
+                        selected: _channel == channel['code'],
+                        onSelected: _busy
+                            ? null
+                            : (_) => setState(() => _channel = channel['code']!),
+                      ))
+                  .toList(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: TextStyle(color: scheme.error)),
+            ],
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: _busy ? null : _start,
+              child: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(_t('Buat pembayaran')),
+            ),
+          ] else if (paid) ...[
+            Card(
+              color: const Color(0xFFECFDF5),
+              child: ListTile(
+                leading: const Icon(Icons.check_circle, color: Color(0xFF16A34A)),
+                title: Text(_t('Pembayaran diterima')),
+                subtitle: Text(_t(
+                    'Pembayaran sudah dikonfirmasi. Lanjutkan sesuai status order.')),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(_t('Selesai')),
+            ),
+          ] else ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_t('Menunggu pembayaran'),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    if (('${_payment!['va_number'] ?? ''}').isNotEmpty) ...[
+                      Text(_t('Nomor Virtual Account'),
+                          style: TextStyle(
+                              fontSize: 12, color: scheme.onSurfaceVariant)),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SelectableText(
+                              '${_payment!['va_number']}',
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: _t('Salin'),
+                            onPressed: () =>
+                                _copy('${_payment!['va_number']}'),
+                            icon: const Icon(Icons.copy),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (('${_payment!['payment_url'] ?? ''}').isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => launchUrl(
+                          Uri.parse('${_payment!['payment_url']}'),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: Text(_t('Buka halaman pembayaran')),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _t('Pembayaran diperiksa otomatis. Halaman ini memperbarui status setiap beberapa detik.'),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(_t('Tutup')),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _groupDigits(int value) {
+  final text = value.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < text.length; i++) {
+    if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
+    buffer.write(text[i]);
+  }
+  return '${value < 0 ? '-' : ''}$buffer';
+}

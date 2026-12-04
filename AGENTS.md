@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.257+273 | **Pembayaran order via Duitku**: pada order yang sudah disetujui, pemesan melihat tombol **Bayar**, memilih channel (VA/QRIS/OVO/DANA/ShopeePay), lalu layar menampilkan nomor VA/QR/URL pembayaran dan memantau status tiap 5 detik sampai lunas. Order menampilkan chip **Sudah dibayar**. CMS mendapat menu **Transaksi** (status, channel, log callback, jurnal). |
 | 2026-12-04 | 0.12.256+272 | **Persetujuan verifikasi bisnis**: pengajuan STNK/foto kendaraan/selfie kini wajib menyetujui pemrosesan dokumen (disimpan sebagai consent scope `business`, versi kebijakan 2026-12-04). Layar verifikasi menampilkan ringkasan persetujuan + tautan kebijakan privasi, tombol kirim nonaktif sampai disetujui. Kebijakan privasi diperluas (dokumen kendaraan, AI, retensi, anti-GPS palsu) dan halaman **Syarat & Ketentuan** ditambahkan. |
 | 2026-12-04 | 0.12.255+271 | **Pengamanan order**: jarak kiriman aplikasi dibandingkan dengan rute server (peringatan bila selisih >20%), titik jemput "lokasi saat ini" divalidasi maksimal 500 m dari lokasi server, dan driver punya tombol **Tujuan tidak sesuai** yang membatalkan order dan mencatat laporan. CMS mendapat halaman **Blokir GPS**, audit buka dokumen verifikasi bisnis, dan retensi dokumen otomatis. |
 | 2026-12-04 | 0.12.254+270 | **Penolakan verifikasi bisnis langsung**: AI menolak otomatis bila dokumen tidak terlihat/tidak sesuai (confidence ≥0.75), tanpa memblokir akun — pengajuan ulang bisa langsung. Layar verifikasi memantau status tiap 8 detik agar alasan penolakan langsung terlihat. |
@@ -550,6 +551,10 @@ the manifest and downloads/installs the APK.
   visible) + selfie with the vehicle, and shows pending/rejected/approved.
   `business_verify_status` comes from the account payload; never derive badge
   colour from `identity_status` for business accounts.
+- **Payments:** approved orders can be paid from the chat order card
+  (`OrderPaymentScreen` → `POST /chat-orders/{id}/pay`). Show the VA number /
+  payment URL, poll `GET /payments/{id}` every 5 s, and trust only the server
+  status (callback). Never mark an order paid locally.
 - **Order verification:** the chat order card shows the server-verified distance
   and a warning when `route_mismatch` is true. Drivers get **Tujuan tidak
   sesuai** (visible on approved orders) which calls
