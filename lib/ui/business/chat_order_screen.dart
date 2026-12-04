@@ -454,50 +454,86 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         resizeToAvoidBottomInset: false,
         appBar: AppBar(
           automaticallyImplyLeading: !_searchFocused,
-          titleSpacing: 0,
-          title: TextField(
-            controller: _search,
-            focusNode: _searchFocus,
-            onChanged: _onSearchChanged,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: _pickStart
-                  ? UiText.t(context, 'Cari alamat titik awal…')
-                  : UiText.t(context, 'Cari alamat tujuan…'),
-              prefixIcon: _searchFocused
-                  ? IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        FocusScope.of(context).unfocus();
-                        _searchFocus.unfocus();
-                      },
-                      icon: const Icon(Icons.arrow_back, size: 20),
-                    )
-                  : const Icon(Icons.search, size: 20),
-              suffixIcon: _searching
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+          toolbarHeight: 60,
+          titleSpacing: _review ? null : 0,
+          title: _review
+              ? Text(
+                  UiText.t(context, 'Order'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                )
+              : Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: SizedBox(
+                    height: 42,
+                    child: TextField(
+                      controller: _search,
+                      focusNode: _searchFocus,
+                      onChanged: _onSearchChanged,
+                      textInputAction: TextInputAction.search,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: true,
+                        fillColor: scheme.surfaceContainerHighest,
+                        hintText: _pickStart
+                            ? UiText.t(context, 'Cari alamat titik awal…')
+                            : UiText.t(context, 'Cari alamat tujuan…'),
+                        prefixIcon: _searchFocused
+                            ? IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  FocusScope.of(context).unfocus();
+                                  _searchFocus.unfocus();
+                                },
+                                icon: const Icon(Icons.arrow_back, size: 20),
+                              )
+                            : const Icon(Icons.search, size: 20),
+                        prefixIconConstraints: const BoxConstraints(
+                            minWidth: 40, minHeight: 40),
+                        suffixIcon: _searching
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              )
+                            : (_search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () {
+                                      _search.clear();
+                                      setState(() => _results = const []);
+                                    },
+                                    icon: const Icon(Icons.close, size: 18),
+                                  )),
+                        suffixIconConstraints: const BoxConstraints(
+                            minWidth: 40, minHeight: 40),
+                        contentPadding: EdgeInsets.only(
+                          left: _searchFocused ? 4 : 0,
+                          right: 16,
+                          top: 8,
+                          bottom: 8,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide(color: scheme.primary),
+                        ),
                       ),
-                    )
-                  : (_search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () {
-                            _search.clear();
-                            setState(() => _results = const []);
-                          },
-                          icon: const Icon(Icons.close, size: 18),
-                        )),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            ),
-          ),
+                    ),
+                  ),
+                ),
         ),
         body: Stack(
           children: [
@@ -550,7 +586,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 ),
               ],
             ),
-            if (!_searchFocused &&
+            if (!_review &&
+                !_searchFocused &&
                 _suggestions.isNotEmpty &&
                 _search.text.trim().isEmpty)
               Positioned(
@@ -613,7 +650,9 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                   ),
                 ),
               ),
-            if (_results.isNotEmpty && _search.text.trim().isNotEmpty)
+            if (!_review &&
+                _results.isNotEmpty &&
+                _search.text.trim().isNotEmpty)
               Positioned(
                 left: 10,
                 right: 10,
@@ -850,8 +889,9 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   FilledButton.icon(
-                                    onPressed:
-                                        _sending || _routing ? null : _submit,
+                                    onPressed: _sending || _routing || _estimating
+                                        ? null
+                                        : _submit,
                                     style: FilledButton.styleFrom(
                                       minimumSize: const Size(0, 46),
                                       padding: const EdgeInsets.symmetric(
