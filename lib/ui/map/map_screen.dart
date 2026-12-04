@@ -601,9 +601,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     return null;
   }
 
+  static bool _isDriverPlace(Map<String, dynamic> place) {
+    final type = place['type_code'] as String?;
+    return type != null && (type.startsWith('driver_') || type == 'courier');
+  }
+
   Map<int, int> get _areaVisibleCounts {
     final counts = <int, int>{};
     for (final place in _filteredPlaces) {
+      if (_isDriverPlace(place)) continue;
       final id = place['area_id'];
       if (id is num) {
         counts[id.toInt()] = (counts[id.toInt()] ?? 0) + 1;
@@ -634,6 +640,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   List<Map<String, dynamic>> get _placesOutsideAreas {
     return _filteredPlaces.where((place) {
+      if (_isDriverPlace(place)) return true;
       final id = place['area_id'];
       if (id is! num) return true;
       final area = _areaById(id);
