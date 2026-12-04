@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.238+254 | **Istilah verifikasi identitas netral internasional**: UI memakai “kartu identitas” dan “SIM / driver license”, bukan e-KTP/NIK; label foto, selfie, nama, dan validasi nomor menyesuaikan jenis dokumen. Pengguna di luar Indonesia tidak lagi melihat istilah khusus Indonesia. |
 | 2026-12-04 | 0.12.237+253 | **Verifikasi identitas dengan e-KTP atau SIM**: pengguna memilih jenis dokumen, nomor SIM 8–20 digit, label foto/selfie menyesuaikan. **Harga awal order AI** dihitung ulang setiap kali rute berubah (bukan memakai harga lama), mempertimbangkan jarak, durasi/medan, kota, negara, waktu lokal, cuaca, dan jenis kendaraan. |
 | 2026-12-04 | 0.12.236+252 | **Harga awal order oleh AI**: setelah titik awal/tujuan dipilih dan **Berikutnya** ditekan, aplikasi meminta estimasi harga ke AI berdasarkan jarak, durasi, kecepatan/medan, kota, dan negara, lalu mengisi kolom **Harga awal** otomatis (tetap bisa diubah). Aktif/nonaktif di CMS → Konfigurasi AI. |
 | 2026-12-04 | 0.12.235+251 | **Verifikasi identitas otomatis oleh AI**: saat admin mengaktifkan AI di CMS (Application → Konfigurasi AI), pengajuan baru langsung diperiksa model dan hasilnya (terverifikasi/ditolak) tampil tanpa menunggu admin; AI error, ragu, atau nonaktif tetap masuk peninjauan manual, dan notifikasi/pesan hasil mengikuti status sebenarnya. |

@@ -18,6 +18,54 @@ const Map<String, Map<String, String>> identityStrings = {
     'nl': 'Het SIM-nummer moet 8–20 cijfers bevatten.',
     'fil': 'Ang SIM number ay dapat 8–20 na numero.',
   },
+  'Kartu identitas': {
+    'id': 'Kartu identitas',
+    'en': "Identity card",
+  },
+  'Surat izin mengemudi': {
+    'id': 'Surat izin mengemudi',
+    'en': "Driver's license",
+  },
+  'Nomor identitas': {
+    'id': 'Nomor identitas',
+    'en': "Identity number",
+  },
+  'Nomor SIM': {
+    'id': 'Nomor SIM',
+    'en': "Driver's license number",
+  },
+  'Nama sesuai dokumen': {
+    'id': 'Nama sesuai dokumen',
+    'en': "Name on document",
+  },
+  'Foto dokumen identitas': {
+    'id': 'Foto dokumen identitas',
+    'en': "Identity document photo",
+  },
+  'Selfie memegang dokumen identitas': {
+    'id': 'Selfie memegang dokumen identitas',
+    'en': "Selfie holding the identity document",
+  },
+  'Foto dokumen identitas wajib diunggah.': {
+    'id': 'Foto dokumen identitas wajib diunggah.',
+    'en': "Identity document photo is required.",
+  },
+  'Selfie memegang dokumen identitas wajib diunggah.': {
+    'id': 'Selfie memegang dokumen identitas wajib diunggah.',
+    'en': "Selfie holding the identity document is required.",
+  },
+  'Nama sesuai dokumen wajib diisi.': {
+    'id': 'Nama sesuai dokumen wajib diisi.',
+    'en': "Name on document is required.",
+  },
+  'Nomor identitas harus terdiri dari 16 angka.': {
+    'id': 'Nomor identitas harus terdiri dari 16 angka.',
+    'en': "Identity number must be 16 digits.",
+  },
+  'Semua foto dokumen identitas dan selfie Anda akan dihapus, badge verifikasi dicabut, dan data identitas tidak disimpan lagi. Lanjutkan?': {
+    'id': 'Semua foto dokumen identitas dan selfie Anda akan dihapus, badge verifikasi dicabut, dan data identitas tidak disimpan lagi. Lanjutkan?',
+    'en': "All your identity document and selfie photos will be deleted, the verification badge removed, and identity data no longer stored. Continue?",
+  },
   'Verifikasi identitas': {
     'id': 'Verifikasi identitas',
     'en': 'Identity verification',
