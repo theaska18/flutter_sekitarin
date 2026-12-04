@@ -512,8 +512,8 @@ class AuthStore extends ChangeNotifier {
     if (targets.isEmpty) return;
     _realtimeBusy = true;
     try {
-      final position = await LocationService.current();
-      if (position == null) return;
+      final reading = await LocationService.sample();
+      if (reading == null) return;
       for (final account in targets) {
         final accountId = account['account_id'];
         if (accountId == null) continue;
@@ -523,8 +523,12 @@ class AuthStore extends ChangeNotifier {
             : 'accounts/$accountId/location';
         try {
           await api.put(path, {
-            'lat': position.latitude,
-            'lng': position.longitude,
+            'lat': reading.latitude,
+            'lng': reading.longitude,
+            'mock_location': reading.mocked,
+            if (reading.accuracyM != null) 'accuracy_m': reading.accuracyM,
+            if (reading.speedMps != null) 'speed_mps': reading.speedMps,
+            if (reading.heading != null) 'heading': reading.heading,
             if (!allowsPresence) 'source': 'gps',
           });
         } catch (_) {

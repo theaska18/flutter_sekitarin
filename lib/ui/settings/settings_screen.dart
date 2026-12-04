@@ -14,6 +14,7 @@ import '../common.dart';
 import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/business_location_screen.dart';
+import '../profile/business_verification_screen.dart';
 import '../profile/create_account_screen.dart';
 import '../../l10n/business_types.dart';
 import '../profile/identity_verification_screen.dart';
@@ -487,6 +488,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                         ),
+                      if (_isDriverAccount(account))
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: UiText.t(context, 'Verifikasi bisnis'),
+                          icon: _businessVerifyIcon(account),
+                          onPressed: () async {
+                            await Navigator.of(context).push<void>(
+                              MaterialPageRoute(
+                                builder: (_) => BusinessVerificationScreen(
+                                  accountId: account['account_id'] as int,
+                                ),
+                              ),
+                            );
+                            if (context.mounted) {
+                              await context.read<AuthStore>().refresh();
+                            }
+                          },
+                        ),
                       if (account['type_code'] != 'personal')
                         IconButton(
                           visualDensity: VisualDensity.compact,
@@ -779,6 +798,25 @@ class _SectionTitle extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _isDriverAccount(Map<String, dynamic> account) {
+  final type = '${account['type_code'] ?? ''}';
+  return type.startsWith('driver_') || type == 'courier';
+}
+
+Widget _businessVerifyIcon(Map<String, dynamic> account) {
+  if (account['verified'] == true) {
+    return const Icon(Icons.verified, size: 20, color: Color(0xFF16A34A));
+  }
+  final status = '${account['business_verify_status'] ?? 'none'}';
+  if (status == 'pending') {
+    return const Icon(Icons.hourglass_top, size: 20, color: Color(0xFFB45309));
+  }
+  if (status == 'rejected') {
+    return const Icon(Icons.error_outline, size: 20, color: Color(0xFFDC2626));
+  }
+  return const Icon(Icons.shield_outlined, size: 20, color: Color(0xFF2563EB));
 }
 
 class _ActiveBadge extends StatelessWidget {

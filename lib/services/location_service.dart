@@ -1,8 +1,31 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+/// One GPS reading plus the flags needed for anti-spoofing.
+class LocationSample {
+  const LocationSample({
+    required this.latitude,
+    required this.longitude,
+    required this.mocked,
+    this.accuracyM,
+    this.speedMps,
+    this.heading,
+  });
+
+  final double latitude;
+  final double longitude;
+
+  /// True when Android reports a mock provider (fake GPS app).
+  final bool mocked;
+  final int? accuracyM;
+  final double? speedMps;
+  final int? heading;
+
+  LatLng get point => LatLng(latitude, longitude);
+}
+
 class LocationService {
-  static Future<LatLng?> current() async {
+  static Future<LocationSample?> sample() async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) return null;
     var permission = await Geolocator.checkPermission();
@@ -20,9 +43,23 @@ class LocationService {
           timeLimit: Duration(seconds: 12),
         ),
       );
-      return LatLng(position.latitude, position.longitude);
+      return LocationSample(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        mocked: position.isMocked,
+        accuracyM: position.accuracy.isFinite
+            ? position.accuracy.round()
+            : null,
+        speedMps: position.speed.isFinite ? position.speed : null,
+        heading: position.heading.isFinite ? position.heading.round() : null,
+      );
     } catch (_) {
       return null;
     }
+  }
+
+  static Future<LatLng?> current() async {
+    final reading = await sample();
+    return reading?.point;
   }
 }

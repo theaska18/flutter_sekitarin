@@ -1,6 +1,43 @@
 /// Localized strings for the chat screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> chatStrings = {
+  'Lokasi driver terdeteksi tidak valid (GPS palsu).': {
+    'id': 'Lokasi driver terdeteksi tidak valid (GPS palsu).',
+    'en': 'Driver location looks invalid (fake GPS).',
+    'ms': 'Lokasi pemandu tidak sah (GPS palsu).',
+    'th': 'ตำแหน่งคนขับไม่ถูกต้อง (GPS ปลอม)',
+    'es': 'La ubicación del conductor no es válida (GPS falso).',
+    'zh': '司机位置异常（虚拟定位）。',
+    'ar': 'موقع السائق غير صالح (GPS مزيف).',
+    'ja': 'ドライバーの位置が不正です（偽GPS）。',
+    'ko': '기사 위치가 유효하지 않습니다(가짜 GPS).',
+    'hi': 'ड्राइवर की लोकेशन अमान्य है (फेक GPS)।',
+    'vi': 'Lokasi driver tidak valid (GPS palsu).',
+    'de': 'Der Standort des Fahrers ist ungültig (gefälschtes GPS).',
+    'fr': 'La position du chauffeur est invalide (GPS falsifié).',
+    'pt': 'A localização do motorista é inválida (GPS falso).',
+    'nl': 'De locatie van de bestuurder is ongeldig (nep-GPS).',
+    'fil': 'Hindi wasto ang lokasyon ng driver (fake GPS).',
+  },
+  'Driver diblokir 24 jam karena lokasi tidak valid.': {
+    'id': 'Driver diblokir 24 jam karena lokasi tidak valid.',
+    'en': 'Driver blocked for 24 hours due to an invalid location.',
+    'ms': 'Pemandu disekat 24 jam kerana lokasi tidak sah.',
+    'th': 'ระงับคนขับ 24 ชั่วโมงเนื่องจากตำแหน่งไม่ถูกต้อง',
+    'es': 'Conductor bloqueado 24 horas por ubicación no válida.',
+    'zh': '司机因位置异常被封禁 24 小时。',
+    'ar': 'تم حظر السائق 24 ساعة بسبب موقع غير صالح.',
+    'ja': '位置が不正なためドライバーを24時間ブロックしました。',
+    'ko': '위치가 유효하지 않아 기사를 24시간 차단했습니다.',
+    'hi': 'अमान्य लोकेशन के कारण ड्राइवर 24 घंटे के लिए अवरुद्ध।',
+    'vi': 'Driver diblokir 24 jam karena lokasi tidak valid.',
+    'de': 'Fahrer wegen ungültigem Standort 24 Stunden gesperrt.',
+    'fr': 'Chauffeur bloqué 24 h pour position invalide.',
+    'pt': 'Motorista bloqueado por 24 h devido a localização inválida.',
+    'nl': 'Bestuurder 24 uur geblokkeerd wegens ongeldige locatie.',
+    'fil': 'Naka-block ang driver nang 24 oras dahil sa invalid na lokasyon.',
+  },
+
   'Teruskan': {
     'id': 'Teruskan',
     'en': 'Forward',

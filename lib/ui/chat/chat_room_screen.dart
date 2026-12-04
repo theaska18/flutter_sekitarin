@@ -2005,6 +2005,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ),
                 ),
               ),
+            if (order['driver_location_blocked'] == true) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.gps_off, size: 15, color: scheme.error),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context,
+                          'Driver diblokir 24 jam karena lokasi tidak valid.'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (requester && status == 'disetujui' && driverPlate.isNotEmpty) ...[
               const SizedBox(height: 6),
               Row(

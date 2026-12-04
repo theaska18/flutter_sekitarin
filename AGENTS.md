@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.253+269 | **Verifikasi bisnis driver**: driver/kurir wajib verifikasi STNK + foto kendaraan (plat terlihat) + selfie dengan kendaraan; syaratnya identitas pribadi sudah disetujui. AI memeriksa dokumen dan mencocokkan wajah, admin meninjau di CMS. Badge hijau bisnis hanya muncul setelah disetujui (sebelumnya biru). **Jarak/durasi order dihitung server** (OSRM, bisa diatur di CMS) dan **fake GPS diblokir 24 jam** dari menerima order. |
 | 2026-12-04 | 0.12.252+268 | **Plat nomor driver**: pengaturan akun driver/kurir punya field **Plat nomor**; plat tampil di kartu order chat pemesan hanya saat order **disetujui** (menjemput/mengantar), tidak sebelum negosiasi selesai. |
 | 2026-12-04 | 0.12.251+267 | **Warm call dibatalkan**: prejoin XMPP/WebRTC sebelum Answer dan endpoint `POST /calls/{id}/prejoin` dikembalikan; panggilan/kamera kembali memakai alur join setelah diterima. |
 | 2026-12-04 | 0.12.249+265 | **Perbaikan harga tawar order**: input penawaran pemesan dan driver memakai `currentOrderPrice` (harga dari pihak yang terakhir menawar), dan kartu order di kedua sisi menampilkan harga terakhir tersebut, bukan selalu `driver_price`. |
@@ -540,6 +541,15 @@ the manifest and downloads/installs the APK.
   (`0xFF16A34A`) on the map, business sheet, profile, chat header, contacts and
   Settings. Identity documents are private: served only to the owner and to
   admins through an authorised CMS endpoint, never in public media.
+- **Business verification:** drivers/couriers verify from Setelan (shield
+  button on the business account row → `BusinessVerificationScreen`). The screen
+  requires an approved personal identity, uploads STNK + vehicle photo (plate
+  visible) + selfie with the vehicle, and shows pending/rejected/approved.
+  `business_verify_status` comes from the account payload; never derive badge
+  colour from `identity_status` for business accounts.
+- **Fake GPS:** `LocationService.sample()` sends `mock_location`, accuracy, speed
+  and heading. The backend blocks drivers for 24 hours and the chat order card
+  shows the red `driver_location_blocked` warning. Keep sending these flags.
 - **Map areas:** businesses joined to an area are **hidden as individual markers**; the map shows one building (blue) or zone (green) icon at the area anchor, with a count badge. Tapping it opens `AreaBusinessSheet` (search + pagination) and the chosen business opens its normal detail sheet. Area polygons are only drawn in the CMS editor; the app map shows just the icon/badge. Businesses outside an area keep their normal icon; there is no automatic clustering. Admin overrides (`area_locked` / `area_excluded`) are managed in the CMS and must be respected by any new assignment logic.
 - **Map markers:** use `MarkerLayer(rotate: true)` so labels/icons stay upright
   when the map is rotated. Google-Maps style — use the original `typeIcon` glyph
