@@ -434,6 +434,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         if (reason == null || reason.isEmpty) return;
         path = 'chat-orders/$id/cancel';
         body = {'reason': reason};
+      case 'destination-report':
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(
+                UiText.t(dialogContext, 'Tujuan tidak sesuai?')),
+            content: Text(UiText.t(dialogContext,
+                'Order akan dibatalkan dan dilaporkan. Lanjutkan?')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(UiText.t(dialogContext, 'Batal')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(UiText.t(dialogContext, 'Ya')),
+              ),
+            ],
+          ),
+        );
+        if (ok != true) return;
+        path = 'chat-orders/$id/destination-report';
+        body = {'reason': 'Tujuan tidak sesuai dengan kesepakatan.'};
       case 'finish':
       case 'request-cancel':
       case 'approve-cancel':
@@ -1852,6 +1875,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       } else if (status == 'disetujui') {
         action('map', Icons.directions, 'Rute', primary: true);
         action('finish', Icons.flag_outlined, 'Selesai');
+        action('destination-report', Icons.report_gmailerrorred_outlined,
+            'Tujuan tidak sesuai',
+            danger: true);
         action('cancel', Icons.close, 'Batal', danger: true);
       } else if (status == 'batal_diminta') {
         action('approve-cancel', Icons.check, 'Setujui batal', primary: true);
@@ -1957,7 +1983,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ),
                   const SizedBox(width: 6),
                 ],
-                Icon(Icons.route, size: 14, color: scheme.onSurfaceVariant),
+                Tooltip(
+                  message: UiText.t(context, 'Jarak diverifikasi server'),
+                  child: Icon(Icons.verified_outlined,
+                      size: 14, color: scheme.onSurfaceVariant),
+                ),
                 const SizedBox(width: 4),
                 Text(
                   '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
@@ -1979,6 +2009,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ],
               ],
             ),
+            if (order['route_mismatch'] == true) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      size: 15, color: const Color(0xFFD97706)),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context,
+                          'Jarak dari aplikasi tidak sesuai dengan rute server.'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 6),
             if (price != null)
               Align(

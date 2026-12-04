@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.255+271 | **Pengamanan order**: jarak kiriman aplikasi dibandingkan dengan rute server (peringatan bila selisih >20%), titik jemput "lokasi saat ini" divalidasi maksimal 500 m dari lokasi server, dan driver punya tombol **Tujuan tidak sesuai** yang membatalkan order dan mencatat laporan. CMS mendapat halaman **Blokir GPS**, audit buka dokumen verifikasi bisnis, dan retensi dokumen otomatis. |
 | 2026-12-04 | 0.12.254+270 | **Penolakan verifikasi bisnis langsung**: AI menolak otomatis bila dokumen tidak terlihat/tidak sesuai (confidence ≥0.75), tanpa memblokir akun — pengajuan ulang bisa langsung. Layar verifikasi memantau status tiap 8 detik agar alasan penolakan langsung terlihat. |
 | 2026-12-04 | 0.12.253+269 | **Verifikasi bisnis driver**: driver/kurir wajib verifikasi STNK + foto kendaraan (plat terlihat) + selfie dengan kendaraan; syaratnya identitas pribadi sudah disetujui. AI memeriksa dokumen dan mencocokkan wajah, admin meninjau di CMS. Badge hijau bisnis hanya muncul setelah disetujui (sebelumnya biru). **Jarak/durasi order dihitung server** (OSRM, bisa diatur di CMS) dan **fake GPS diblokir 24 jam** dari menerima order. |
 | 2026-12-04 | 0.12.252+268 | **Plat nomor driver**: pengaturan akun driver/kurir punya field **Plat nomor**; plat tampil di kartu order chat pemesan hanya saat order **disetujui** (menjemput/mengantar), tidak sebelum negosiasi selesai. |
@@ -548,6 +549,11 @@ the manifest and downloads/installs the APK.
   visible) + selfie with the vehicle, and shows pending/rejected/approved.
   `business_verify_status` comes from the account payload; never derive badge
   colour from `identity_status` for business accounts.
+- **Order verification:** the chat order card shows the server-verified distance
+  and a warning when `route_mismatch` is true. Drivers get **Tujuan tidak
+  sesuai** (visible on approved orders) which calls
+  `POST /chat-orders/{id}/destination-report`; the order is cancelled and the
+  requester's mismatch counter increases.
 - **Fake GPS:** `LocationService.sample()` sends `mock_location`, accuracy, speed
   and heading. The backend blocks drivers for 24 hours and the chat order card
   shows the red `driver_location_blocked` warning. Keep sending these flags.
