@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.272+288 | **Ketahanan WebSocket**: klien mengirim `ping` tiap 25 detik, mendeteksi socket mati tanpa `onDone` (watchdog 70 detik) lalu reconnect, dan mengirim event `reconnected` agar halaman Bisnis/chat memuat ulang diam-diam. Push tetap menjadi cadangan saat aplikasi di background. |
 | 2026-12-04 | 0.12.271+287 | **Halaman Bisnis tidak lagi berkedip**: timer refresh 20 detik dihapus, muat ulang latar belakang (WS/tick/expiry) bersifat senyap tanpa spinner dan tanpa mengganti daftar saat data sama; pengecekan kedaluwarsa cukup tiap 5 detik tanpa `setState` tiap detik. |
 | 2026-12-04 | 0.12.270+286 | **Menu saldo di Setelan dihapus**: akses saldo & pencairan kini hanya dari **Bisnis → Laporan → kartu saldo / Tarik saldo**. |
 | 2026-12-04 | 0.12.269+285 | **Penanda pembayaran di atas nominal**: badge metode/status bayar pada kartu order Bisnis disejajarkan ke kanan, tepat di atas nilai uang. |
@@ -576,6 +577,10 @@ the manifest and downloads/installs the APK.
 - **Payment badge:** the business order list renders `payment_status` +
   `payment_channel` from the API (`Lunas/Menunggu/Gagal/Tunai/Belum dibayar`).
   The channel code is mapped in the app; never derive paid state locally.
+- **WebSocket resilience:** `WsClient` sends an app-level `ping` every 25 s
+  and forces a reconnect when no `pong` arrives for 70 s. After a reconnect it
+  emits a local `reconnected` event; screens reload silently. Do not rely on a
+  single socket for critical state — push and pull-to-refresh remain fallbacks.
 - **Payments:** approved orders can be paid from the chat order card
   (`OrderPaymentScreen` → `POST /chat-orders/{id}/pay`). Show the VA number /
   payment URL, poll `GET /payments/{id}` every 5 s, and trust only the server

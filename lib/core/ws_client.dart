@@ -11,6 +11,9 @@ class WsClient {
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
   Timer? _reconnectTimer;
+  Timer? _heartbeatTimer;
+  DateTime _lastPong = DateTime.now();
+  bool _hadReady = false;
   String? _token;
   bool _manualClose = false;
   bool _connecting = false;
@@ -48,9 +51,18 @@ class WsClient {
             if (map['event'] == 'ready') {
               _ready = true;
               _attempt = 0;
+              _lastPong = DateTime.now();
               for (final id in _subscriptions.keys) {
                 _sendSubscribe(id);
               }
+              _startHeartbeat();
+              if (_hadReady) {
+                _events.add({'event': 'reconnected'});
+              }
+              _hadReady = true;
+            }
+            if (map['event'] == 'pong') {
+              _lastPong = DateTime.now();
             }
             _events.add(map);
           } catch (_) {
@@ -69,6 +81,8 @@ class WsClient {
   }
 
   void _onClosed() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     _ready = false;
     _channel = null;
     _subscription = null;
@@ -82,6 +96,21 @@ class WsClient {
     final seconds = (1 << (_attempt.clamp(1, 5))).clamp(2, 30);
     _reconnectTimer = Timer(Duration(seconds: seconds), () {
       if (!_manualClose) _open();
+    });
+  }
+
+  void _startHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (!_ready) return;
+      if (DateTime.now().difference(_lastPong) > const Duration(seconds: 70)) {
+        // The socket looks dead without an onDone callback (network switch,
+        // proxy timeout): force a reconnect.
+        _channel?.sink.close();
+        _onClosed();
+        return;
+      }
+      _channel?.sink.add(jsonEncode({'type': 'ping'}));
     });
   }
 
@@ -123,6 +152,8 @@ class WsClient {
     _manualClose = true;
     _token = null;
     _reconnectTimer?.cancel();
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     _subscriptions.clear();
     await _subscription?.cancel();
     await _channel?.sink.close();

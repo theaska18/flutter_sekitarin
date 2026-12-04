@@ -941,7 +941,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   void _onRealtime(Map<String, dynamic> event) {
-    if (!mounted || '${event['event']}' != 'chat_order.updated') return;
+    if (!mounted) return;
+    final name = '${event['event']}';
+    if (name == 'reconnected') {
+      _load(force: true, silent: true);
+      return;
+    }
+    if (name != 'chat_order.updated') return;
     final payload = event['payload'];
     if (payload is! Map) return;
     final order = Map<String, dynamic>.from(payload);

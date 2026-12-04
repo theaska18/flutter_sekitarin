@@ -146,6 +146,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 conversationId: _conversationId,
               );
         }
+      } else if (name == 'reconnected') {
+        _loadActiveOrder();
       } else if (name == 'chat_order.updated') {
         var prevPayment = '';
         for (final row in _orderHistory) {
