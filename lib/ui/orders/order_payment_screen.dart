@@ -69,9 +69,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       if (!mounted || rows.isEmpty) return;
       setState(() {
         _channels = rows;
-        if (!_channels.any((row) => row['code'] == _channel)) {
-          _channel = _channels.first['code']!;
-        }
+        _channel = _channels.first['code']!;
       });
     } catch (_) {
       if (mounted) setState(() => _channels = List.of(_fallbackChannels));
