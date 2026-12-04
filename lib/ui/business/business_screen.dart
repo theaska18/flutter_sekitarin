@@ -1608,6 +1608,88 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     );
   }
 
+  String _paymentChannelName(String code) {
+    switch (code.toUpperCase()) {
+      case 'BC':
+        return 'BCA VA';
+      case 'OV':
+        return 'OVO';
+      case 'DA':
+        return 'DANA';
+      case 'SP':
+        return 'ShopeePay';
+      case 'LA':
+        return 'LinkAja';
+      case 'NQ':
+        return 'Nobu QRIS';
+      default:
+        return code;
+    }
+  }
+
+  Widget? _paymentBadge(
+      BuildContext context, Map<String, dynamic> order, ColorScheme scheme) {
+    final paymentStatus = '${order['payment_status'] ?? 'unpaid'}';
+    final channel = '${order['payment_channel'] ?? ''}'.trim();
+    final orderStatus = '${order['status'] ?? ''}';
+    final paid = paymentStatus == 'paid';
+    final failed = paymentStatus == 'failed';
+    final pending = channel.isNotEmpty && paymentStatus == 'unpaid';
+    if (channel.isEmpty && !paid && !failed && orderStatus != 'selesai') {
+      return null;
+    }
+    final String label;
+    final Color color;
+    final Color background;
+    if (failed) {
+      label = '${UiText.t(context, 'Gagal')}${channel.isNotEmpty ? ' · ${_paymentChannelName(channel)}' : ''}';
+      color = const Color(0xFFB91C1C);
+      background = const Color(0xFFFEE2E2);
+    } else if (paid) {
+      final method = channel.isNotEmpty
+          ? _paymentChannelName(channel)
+          : UiText.t(context, 'Tunai');
+      label = '${UiText.t(context, 'Lunas')} · $method';
+      color = const Color(0xFF15803D);
+      background = const Color(0xFFDCFCE7);
+    } else if (pending) {
+      label =
+          '${UiText.t(context, 'Menunggu')} · ${_paymentChannelName(channel)}';
+      color = const Color(0xFFB45309);
+      background = const Color(0xFFFEF3C7);
+    } else {
+      label = orderStatus == 'selesai'
+          ? UiText.t(context, 'Tunai')
+          : UiText.t(context, 'Belum dibayar');
+      color = scheme.onSurfaceVariant;
+      background = scheme.surfaceContainerHighest;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+              paid
+                  ? Icons.check_circle_outline
+                  : failed
+                      ? Icons.error_outline
+                      : Icons.payments_outlined,
+              size: 13,
+              color: color),
+          const SizedBox(width: 4),
+          Text(label,
+              style: TextStyle(
+                  fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
+        ],
+      ),
+    );
+  }
+
   Widget _orderTile(
     BuildContext context,
     Map<String, dynamic> order,
@@ -1636,6 +1718,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 : phase == 'pickup'
                     ? UiText.t(context, 'Sedang dijemput')
                     : _statusLabel(status);
+    final paymentBadge = _paymentBadge(context, order, scheme);
     final distanceKm =
         ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final minutes = ((order['duration_s'] as num? ?? 0) / 60).round();
@@ -1783,6 +1866,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               ],
             ),
           ),
+          if (paymentBadge != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: paymentBadge,
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [

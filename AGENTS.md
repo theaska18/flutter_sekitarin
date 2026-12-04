@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.266+282 | **Penanda pembayaran di daftar Bisnis**: setiap kartu order menampilkan metode + status bayar — `Lunas · BCA VA/OVO/DANA/…`, `Menunggu · …`, `Gagal · …`, `Tunai`, atau `Belum dibayar`. Callback sukses/gagal kini mengirim WS `chat_order.updated` + notifikasi ke pemesan dan driver agar daftar langsung berubah. |
 | 2026-12-04 | 0.12.265+281 | **Rekening/e-wallet pencairan dari dropdown**: bank dan e-wallet (DANA, OVO, ShopeePay, GoPay, LinkAja) dipilih dari daftar, bukan input bebas; server memvalidasi kode dan menyimpan nama resmi. Nomor rekening/e-wallet tetap diisi manual. |
 | 2026-12-04 | 0.12.264+280 | **Tidak lagi pindah channel diam-diam**: memilih DANA yang gagal tidak otomatis dialihkan ke OVO; aplikasi menampilkan pesan “Metode pembayaran DA tidak tersedia… pilih metode lain” dan tetap di layar pemilihan. Nama metode yang dipakai juga ditampilkan di layar menunggu. |
 | 2026-12-04 | 0.12.263+279 | **Status pembayaran gagal/kedaluwarsa**: layar bayar kini menampilkan kartu merah dengan alasan dan tombol **Coba lagi** ketika callback Duitku mengirim `resultCode=01` (Failed) atau transaksi kedaluwarsa, bukan terus menampilkan “Menunggu pembayaran”. |
@@ -568,6 +569,9 @@ the manifest and downloads/installs the APK.
   (webview_flutter). Only http(s) is rendered; other schemes (ovo://, dana://)
   are launched externally. Close when the merchant return URL is reached and
   then refresh `GET /payments/{id}`. Keep the external-browser fallback.
+- **Payment badge:** the business order list renders `payment_status` +
+  `payment_channel` from the API (`Lunas/Menunggu/Gagal/Tunai/Belum dibayar`).
+  The channel code is mapped in the app; never derive paid state locally.
 - **Payments:** approved orders can be paid from the chat order card
   (`OrderPaymentScreen` → `POST /chat-orders/{id}/pay`). Show the VA number /
   payment URL, poll `GET /payments/{id}` every 5 s, and trust only the server

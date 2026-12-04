@@ -1,6 +1,43 @@
 /// Localized strings for the orders screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> ordersStrings = {
+  'Lunas': {
+    'id': 'Lunas',
+    'en': 'Paid',
+    'ms': 'Lunas',
+    'th': 'ชำระแล้ว',
+    'es': 'Pagado',
+    'zh': '已付清',
+    'ar': 'مدفوع',
+    'ja': '支払い済み',
+    'ko': '결제 완료',
+    'hi': 'भुगतान पूर्ण',
+    'vi': 'Lunas',
+    'de': 'Bezahlt',
+    'fr': 'Payé',
+    'pt': 'Pago',
+    'nl': 'Betaald',
+    'fil': 'Bayad na',
+  },
+  'Belum dibayar': {
+    'id': 'Belum dibayar',
+    'en': 'Unpaid',
+    'ms': 'Belum dibayar',
+    'th': 'ยังไม่ชำระ',
+    'es': 'Sin pagar',
+    'zh': '未支付',
+    'ar': 'غير مدفوع',
+    'ja': '未払い',
+    'ko': '미결제',
+    'hi': 'अभुगतान',
+    'vi': 'Belum dibayar',
+    'de': 'Unbezahlt',
+    'fr': 'Non payé',
+    'pt': 'Não pago',
+    'nl': 'Onbetaald',
+    'fil': 'Hindi pa bayad',
+  },
+
   'Bank / e-wallet': {
     'id': 'Bank / e-wallet',
     'en': 'Bank / e-wallet',
