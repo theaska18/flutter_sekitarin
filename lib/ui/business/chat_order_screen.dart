@@ -48,6 +48,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   bool _routing = false;
   bool _locating = false;
   bool _sending = false;
+  bool _estimating = false;
   double _meters = 0;
   double _seconds = 0;
   List<LatLng> _routePoints = const [];
@@ -290,6 +291,39 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     } catch (_) {}
     await _route();
     _reverseLabel(position, isStart: true);
+  }
+
+  Future<void> _estimatePrice() async {
+    if (_price.text.trim().isNotEmpty) return;
+    final start = _start;
+    final end = _end;
+    if (start == null || end == null) return;
+    setState(() => _estimating = true);
+    try {
+      final response = await context.read<AuthStore>().api.post(
+        'chat-orders/estimate',
+        {
+          'driver_account_id': widget.driverAccountId,
+          'start_lat': start.latitude,
+          'start_lng': start.longitude,
+          'end_lat': end.latitude,
+          'end_lng': end.longitude,
+          'distance_m': _meters.round(),
+          'duration_s': _seconds.round(),
+        },
+      );
+      final estimate = response['estimate'];
+      if (estimate is Map && estimate['enabled'] == true) {
+        final price = (estimate['price'] as num?)?.round() ?? 0;
+        if (price > 0 && mounted && _price.text.trim().isEmpty) {
+          setState(() => _price.text = '$price');
+        }
+      }
+    } catch (_) {
+      // Price is optional: leave the field empty when estimation fails.
+    } finally {
+      if (mounted) setState(() => _estimating = false);
+    }
   }
 
   Future<void> _submit() async {
@@ -628,6 +662,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                         } else {
                                           _fitRoute();
                                         }
+                                        await _estimatePrice();
                                       },
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(46),
@@ -667,7 +702,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             ),
                           ],
                         ),
-                        if (_routing)
+                        if (_routing || _estimating)
                           const Padding(
                             padding: EdgeInsets.only(bottom: 6),
                             child: LinearProgressIndicator(minHeight: 2),

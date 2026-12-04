@@ -36,6 +36,11 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   khusus owner. Peta grup terbuka di posisi Anda sendiri dan punya tombol
   kembali ke lokasi saya.
 - Logo Sekitarin tampil di header beranda (kiri atas) dan layar login.
+- **Harga awal order oleh AI**: saat pemesan memilih titik awal/tujuan lalu
+  menekan **Berikutnya**, aplikasi meminta perkiraan harga ke AI (jarak,
+  durasi, medan, kota, negara) dan mengisi kolom harga awal otomatis. Harga
+  tetap bisa diubah. Jika AI nonaktif/gagal, kolom dibiarkan kosong atau memakai
+  perkiraan dasar.
 - **Verifikasi identitas**: Setelan → **Verifikasi identitas** untuk mengirim
   foto e-KTP + selfie memegang e-KTP. Admin meninjau di CMS (Application →
   Verifikasi Identitas). Sekali disetujui, semua akun milik pengguna (personal
