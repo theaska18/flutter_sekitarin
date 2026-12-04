@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.254+270 | **Penolakan verifikasi bisnis langsung**: AI menolak otomatis bila dokumen tidak terlihat/tidak sesuai (confidence ≥0.75), tanpa memblokir akun — pengajuan ulang bisa langsung. Layar verifikasi memantau status tiap 8 detik agar alasan penolakan langsung terlihat. |
 | 2026-12-04 | 0.12.253+269 | **Verifikasi bisnis driver**: driver/kurir wajib verifikasi STNK + foto kendaraan (plat terlihat) + selfie dengan kendaraan; syaratnya identitas pribadi sudah disetujui. AI memeriksa dokumen dan mencocokkan wajah, admin meninjau di CMS. Badge hijau bisnis hanya muncul setelah disetujui (sebelumnya biru). **Jarak/durasi order dihitung server** (OSRM, bisa diatur di CMS) dan **fake GPS diblokir 24 jam** dari menerima order. |
 | 2026-12-04 | 0.12.252+268 | **Plat nomor driver**: pengaturan akun driver/kurir punya field **Plat nomor**; plat tampil di kartu order chat pemesan hanya saat order **disetujui** (menjemput/mengantar), tidak sebelum negosiasi selesai. |
 | 2026-12-04 | 0.12.251+267 | **Warm call dibatalkan**: prejoin XMPP/WebRTC sebelum Answer dan endpoint `POST /calls/{id}/prejoin` dikembalikan; panggilan/kamera kembali memakai alur join setelah diterima. |

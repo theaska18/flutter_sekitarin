@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -40,6 +41,7 @@ class _BusinessVerificationScreenState
   String? _stnkPath;
   String? _vehiclePath;
   String? _selfiePath;
+  Timer? _poll;
 
   @override
   void initState() {
@@ -47,13 +49,38 @@ class _BusinessVerificationScreenState
     _load();
   }
 
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  /// While the AI/admin reviews, refresh every 8 s so a rejection (and the
+  /// reason) shows up without leaving the screen.
+  void _schedulePoll() {
+    _poll?.cancel();
+    if (!mounted) return;
+    if ('${_account?['business_verify_status'] ?? 'none'}' != 'pending') return;
+    var tries = 0;
+    _poll = Timer.periodic(const Duration(seconds: 8), (timer) async {
+      tries++;
+      if (!mounted || tries > 8) {
+        timer.cancel();
+        return;
+      }
+      await _load(silent: true);
+    });
+  }
+
   String _t(String text) => UiText.t(context, text);
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     final api = context.read<AuthStore>().api;
     try {
       final accountData = await api.get('accounts/${widget.accountId}');
@@ -76,6 +103,7 @@ class _BusinessVerificationScreenState
       }
     } finally {
       if (mounted) setState(() => _loading = false);
+      _schedulePoll();
     }
   }
 
