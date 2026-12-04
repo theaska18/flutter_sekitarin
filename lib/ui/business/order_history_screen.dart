@@ -229,7 +229,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   final order = _orders[index];
                   final status = '${order['status']}';
                   final price =
-                      order['driver_price'] ?? order['requester_price'];
+                      currentOrderPrice(order);
                   final rating = order['rating'] as int?;
                   final driver = <String, dynamic>{
                     'account_id': order['driver_account_id'],

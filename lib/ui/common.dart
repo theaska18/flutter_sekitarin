@@ -312,3 +312,15 @@ class ReadableWidth extends StatelessWidget {
     );
   }
 }
+
+/// The price currently on the table for a chat order. The last offer decides
+/// whether the requester or driver price is the active one.
+int? currentOrderPrice(Object? order) {
+  if (order is! Map) return null;
+  final driver = order['driver_price'] as int?;
+  final requester = order['requester_price'] as int?;
+  final lastBy = '${order['last_offer_by'] ?? ''}';
+  if (lastBy == 'driver') return driver ?? requester;
+  if (lastBy == 'requester') return requester ?? driver;
+  return driver ?? requester;
+}

@@ -470,9 +470,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           context,
           title: UiText.t(
               context, action == 'offer' ? 'Tawar harga' : 'Tawar balik'),
-          initial: action == 'offer'
-              ? (order['driver_price'] ?? order['requester_price']) as int?
-              : (order['requester_price'] ?? order['driver_price']) as int?,
+          initial: currentOrderPrice(order),
           reference: action == 'offer'
               ? order['requester_price'] as int?
               : order['driver_price'] as int?,
@@ -1782,9 +1780,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         id is int && accounts.any((account) => account['account_id'] == id);
     final driver = owns(order['driver_account_id']);
     final requester = owns(order['requester_account_id']);
-    final driverPrice = order['driver_price'] as int?;
     final requesterPrice = order['requester_price'] as int?;
-    final price = driverPrice ?? requesterPrice;
+    final price = currentOrderPrice(order);
     final currency = '${order['currency'] ?? 'IDR'}';
     final locked = order['price_locked'] == true;
     final rating = order['rating'] as int?;

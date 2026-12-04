@@ -104,7 +104,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         if (isToday) todayCount++;
         if (status == 'selesai' && isToday) {
           revenue +=
-              (row['driver_price'] ?? row['requester_price'] ?? 0) as int;
+              (currentOrderPrice(row) ?? 0);
         }
       }
 
@@ -347,7 +347,7 @@ class _BusinessReport extends StatelessWidget {
     var total = 0;
     for (final row in rows) {
       if ('${row['status']}' != 'selesai') continue;
-      total += (row['driver_price'] ?? row['requester_price'] ?? 0) as int;
+      total += (currentOrderPrice(row) ?? 0);
     }
     return total;
   }
@@ -471,7 +471,7 @@ class _BusinessReport extends StatelessWidget {
                       '${_pdfTime(order['created_at'])}',
                   '${order['requester_name'] ?? ''}',
                   _statusText(t, '${order['status'] ?? ''}'),
-                  '$currency ${order['driver_price'] ?? order['requester_price'] ?? 0}',
+                  '$currency ${currentOrderPrice(order) ?? 0}',
                 ],
             ],
             headerStyle:
@@ -1173,7 +1173,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       final result = await showPriceOfferDialog(
         context,
         title: UiText.t(context, 'Tawar harga'),
-        initial: (order['driver_price'] ?? order['requester_price']) as int?,
+        initial: currentOrderPrice(order),
         reference: order['requester_price'] as int?,
         currency: '${order['currency'] ?? 'IDR'}',
         allowLock: true,
@@ -1615,7 +1615,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   ) {
     final rating = order['rating'] as int?;
     final status = '${order['status']}';
-    final price = order['driver_price'] ?? order['requester_price'];
+    final price = currentOrderPrice(order);
     final cancelled = status == 'dibatalkan';
     final waiting =
         status == 'ditawar' && '${order['last_offer_by']}' == 'driver';

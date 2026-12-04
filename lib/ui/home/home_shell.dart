@@ -10,6 +10,7 @@ import '../../services/order_alert_store.dart';
 import '../../services/push_service.dart';
 import '../../services/update_service.dart';
 import '../business/business_screen.dart';
+import '../common.dart';
 import '../calls/call_log_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../chat/chat_room_screen.dart';
@@ -264,9 +265,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   '${order['status']} · ${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
                 ),
                 trailing:
-                    (order['driver_price'] ?? order['requester_price']) != null
+                    currentOrderPrice(order) != null
                         ? Text(
-                            '${order['currency']} ${order['driver_price'] ?? order['requester_price']}',
+                            '${order['currency']} ${currentOrderPrice(order)}',
                           )
                         : null,
                 onTap: () {
@@ -398,7 +399,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (id is! int) return;
     final key = '$id:${order['driver_price']}:${order['updated_at']}';
     if (!_offerNotified.add(key)) return;
-    final price = order['driver_price'] ?? order['requester_price'];
+    final price = currentOrderPrice(order);
     final currency = '${order['currency'] ?? 'IDR'}';
     final distance =
         ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
@@ -456,7 +457,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       'cancelled_by': '${order['cancelled_by'] ?? ''}',
       'reason': '${order['cancel_reason'] ?? ''}',
       'distance_m': order['distance_m'],
-      'price': order['driver_price'] ?? order['requester_price'],
+      'price': currentOrderPrice(order),
       'currency': '${order['currency'] ?? 'IDR'}',
     };
     _pendingAlerts.add(alert);
@@ -586,7 +587,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _ratingQueue.add({
       'order_id': id,
       'distance_m': order['distance_m'],
-      'price': order['driver_price'] ?? order['requester_price'],
+      'price': currentOrderPrice(order),
       'currency': '${order['currency'] ?? 'IDR'}',
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowRating());
