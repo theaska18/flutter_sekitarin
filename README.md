@@ -42,7 +42,9 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   dan bisnis) mendapat **badge centang hijau** di peta, panel bisnis, profil,
   header chat, kontak, dan Setelan. NIK disimpan terenkripsi, consent tercatat,
   dan **Tarik persetujuan & hapus data** menghapus foto/NIK/badge. Kebijakan
-  privasi: `/privacy` (tautan di Setelan).
+  privasi: `/privacy` (tautan di Setelan). Jika admin mengaktifkan **AI
+  verification** di CMS, pengajuan dapat langsung disetujui/ditolak oleh AI;
+  bila AI error atau nonaktif, pengajuan tetap menunggu peninjauan manual.
 - **Kontak**: ikon kontak di topbar (khusus tab Chat) membuka daftar kontak;
   tambah kontak lewat username. Di chat personal yang belum tersimpan sebagai
   kontak, muncul ikon tambah kontak di header.

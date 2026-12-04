@@ -161,7 +161,7 @@ class _IdentityVerificationScreenState
           : '${_birthDate!.year.toString().padLeft(4, '0')}-'
               '${_birthDate!.month.toString().padLeft(2, '0')}-'
               '${_birthDate!.day.toString().padLeft(2, '0')}';
-      await api.post('me/verification', {
+      final response = await api.post('me/verification', {
         'nik': _nik.text.trim(),
         'full_name': name,
         'birth_date': birth,
@@ -171,12 +171,18 @@ class _IdentityVerificationScreenState
         'policy_version': _status?['policy_version'],
       });
       if (!mounted) return;
+      final verification = response['verification'];
+      final identityStatus = verification is Map
+          ? '${verification['identity_status'] ?? ''}'
+          : '${response['status'] ?? ''}';
+      final message = identityStatus == 'verified'
+          ? UiText.t(context, 'Identitas terverifikasi')
+          : identityStatus == 'rejected'
+              ? UiText.t(context, 'Pengajuan ditolak')
+              : UiText.t(
+                  context, 'Pengajuan terkirim. Mohon tunggu peninjauan.');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            UiText.t(context, 'Pengajuan terkirim. Mohon tunggu peninjauan.'),
-          ),
-        ),
+        SnackBar(content: Text(message)),
       );
       await context.read<AuthStore>().refresh();
       if (!mounted) return;
