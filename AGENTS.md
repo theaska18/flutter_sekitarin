@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.243+259 | **Mode pencarian halaman order seperti daftar chat**: chip titik awal/tujuan di atas kolom pencarian dihapus; saat kolom fokus, AppBar dan panel bawah disembunyikan dan kolom pencarian naik ke atas; saat unfokus tampilan kembali. |
 | 2026-12-04 | 0.12.242+258 | **Panel order tidak menutup hasil pencarian alamat**: dengan `resizeToAvoidBottomInset: false`, panel bawah tetap di bawah saat keyboard terbuka, sehingga daftar hasil pencarian tidak tertutup tombol Berikutnya. |
 | 2026-12-04 | 0.12.241+257 | **Area hanya untuk usaha lokasi tetap**: selain driver/kurir, usaha dengan mode **realtime** juga tidak digabung ke badge area; hanya usaha non-driver ber-lokasi `fixed` (GPS freeze) yang masuk area. |
 | 2026-12-04 | 0.12.240+256 | **Driver/kurir tidak masuk badge area**: akun driver dan kurir selalu tampil sebagai marker kendaraan sendiri, termasuk saat GPS freeze; area hanya mengelompokkan usaha non-driver dengan lokasi tetap. |

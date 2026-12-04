@@ -36,6 +36,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   final Distance _distance = const Distance();
   final _price = TextEditingController();
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   Timer? _debounce;
   List<Map<String, dynamic>> _results = const [];
   bool _searching = false;
@@ -49,6 +50,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   bool _locating = false;
   bool _sending = false;
   bool _estimating = false;
+  bool _searchFocused = false;
   String _autoPrice = '';
   double _meters = 0;
   double _seconds = 0;
@@ -58,6 +60,9 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   @override
   void initState() {
     super.initState();
+    _searchFocus.addListener(() {
+      if (mounted) setState(() => _searchFocused = _searchFocus.hasFocus);
+    });
     _locate();
   }
 
@@ -66,6 +71,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     _debounce?.cancel();
     _price.dispose();
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -398,23 +404,25 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         // Keep the bottom panel anchored when the keyboard opens so it does
         // not cover the address search results.
         resizeToAvoidBottomInset: false,
-        appBar: AppBar(
-          title: Text(UiText.t(context, 'Order')),
-          actions: [
-            if (!_review)
-              IconButton(
-                tooltip: UiText.t(context, 'Lokasi saya'),
-                onPressed: _locating ? null : _useMyLocation,
-                icon: _locating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location),
+        appBar: _searchFocused
+            ? null
+            : AppBar(
+                title: Text(UiText.t(context, 'Order')),
+                actions: [
+                  if (!_review)
+                    IconButton(
+                      tooltip: UiText.t(context, 'Lokasi saya'),
+                      onPressed: _locating ? null : _useMyLocation,
+                      icon: _locating
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.my_location),
+                    ),
+                ],
               ),
-          ],
-        ),
         body: Stack(
           children: [
             FlutterMap(
@@ -469,7 +477,9 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
               Positioned(
                 left: 10,
                 right: 10,
-                top: 8,
+                top: _searchFocused
+                    ? MediaQuery.of(context).padding.top + 8
+                    : 8,
                 child: Material(
                   elevation: 3,
                   borderRadius: BorderRadius.circular(16),
@@ -480,28 +490,9 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            _PointChip(
-                              label: UiText.t(context, 'Titik awal'),
-                              icon: Icons.trip_origin,
-                              color: const Color(0xFF2563EB),
-                              selected: _pickStart,
-                              onTap: () => setState(() => _pickStart = true),
-                            ),
-                            const SizedBox(width: 6),
-                            _PointChip(
-                              label: UiText.t(context, 'Tujuan'),
-                              icon: Icons.location_on,
-                              color: const Color(0xFFE11D48),
-                              selected: !_pickStart,
-                              onTap: () => setState(() => _pickStart = false),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
                         TextField(
                           controller: _search,
+                          focusNode: _searchFocus,
                           onChanged: _onSearchChanged,
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
@@ -509,7 +500,16 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             hintText: _pickStart
                                 ? UiText.t(context, 'Cari alamat titik awal…')
                                 : UiText.t(context, 'Cari alamat tujuan…'),
-                            prefixIcon: const Icon(Icons.search, size: 18),
+                            prefixIcon: _searchFocused
+                                ? IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () {
+                                      FocusScope.of(context).unfocus();
+                                      _searchFocus.unfocus();
+                                    },
+                                    icon: const Icon(Icons.arrow_back, size: 18),
+                                  )
+                                : const Icon(Icons.search, size: 18),
                             prefixIconConstraints: const BoxConstraints(
                                 minWidth: 36, minHeight: 36),
                             suffixIcon: _searching
@@ -583,11 +583,12 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                   ),
                 ),
               ),
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
-              child: Material(
+            if (!_searchFocused)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Material(
                 elevation: 6,
                 borderRadius: BorderRadius.circular(18),
                 color: scheme.surface,
@@ -778,55 +779,6 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   }
 }
 
-class _PointChip extends StatelessWidget {
-  const _PointChip({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.14) : null,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? color : scheme.outlineVariant,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: selected ? color : scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _PointRow extends StatelessWidget {
   const _PointRow({
