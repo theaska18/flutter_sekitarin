@@ -15,7 +15,6 @@ import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../profile/business_verification_screen.dart';
-import '../orders/driver_earnings_screen.dart';
 import '../profile/create_account_screen.dart';
 import '../../l10n/business_types.dart';
 import '../profile/identity_verification_screen.dart';
@@ -568,33 +567,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   }
                 },
               ),
-              if (auth.accounts.any(_isDriverAccount)) ...[
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12),
-                  dense: true,
-                  leading: const Icon(
-                      Icons.account_balance_wallet_outlined,
-                      size: 20),
-                  title: Text(UiText.t(context, 'Saldo & pencairan'),
-                      style: const TextStyle(fontSize: 13)),
-                  subtitle: Text(
-                    UiText.t(context, 'Gabungan semua akun driver/kurir'),
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  onTap: () async {
-                    await Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => const DriverEarningsScreen(),
-                      ),
-                    );
-                    if (context.mounted) {
-                      await context.read<AuthStore>().refresh();
-                    }
-                  },
-                ),
-              ],
             ],
           ),
         ),

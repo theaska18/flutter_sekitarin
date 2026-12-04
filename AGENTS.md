@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.270+286 | **Menu saldo di Setelan dihapus**: akses saldo & pencairan kini hanya dari **Bisnis → Laporan → kartu saldo / Tarik saldo**. |
+| 2026-12-04 | 0.12.269+285 | **Penanda pembayaran di atas nominal**: badge metode/status bayar pada kartu order Bisnis disejajarkan ke kanan, tepat di atas nilai uang. |
 | 2026-12-04 | 0.12.268+284 | **Saldo di tab Laporan**: kartu ringkas saldo (siap cair, diproses, sudah dicairkan) tampil di atas laporan bisnis, dengan tombol **Tarik saldo** menuju layar Saldo & pencairan. |
 | 2026-12-04 | 0.12.267+283 | **Status bayar akurat & notifikasi**: badge memakai `payment_record_status` sehingga OVO yang gagal tampil **Gagal · OVO** (bukan “Menunggu”). Callback sukses/gagal mengirim notifikasi ke pemesan **dan** driver, WS memperbarui kartu order di chat, snackbar muncul di layar chat/bisnis, dan daftar Bisnis menyegarkan otomatis tiap 20 detik. |
 | 2026-12-04 | 0.12.266+282 | **Penanda pembayaran di daftar Bisnis**: setiap kartu order menampilkan metode + status bayar — `Lunas · BCA VA/OVO/DANA/…`, `Menunggu · …`, `Gagal · …`, `Tunai`, atau `Belum dibayar`. Callback sukses/gagal kini mengirim WS `chat_order.updated` + notifikasi ke pemesan dan driver agar daftar langsung berubah. |
@@ -562,8 +564,7 @@ the manifest and downloads/installs the APK.
   visible) + selfie with the vehicle, and shows pending/rejected/approved.
   `business_verify_status` comes from the account payload; never derive badge
   colour from `identity_status` for business accounts.
-- **Earnings/payouts:** `DriverEarningsScreen` (Settings → wallet icon on a
-  driver account) reads `GET /me/earnings` and posts
+- **Earnings/payouts:** `DriverEarningsScreen` (Bisnis → Laporan → balance card) reads `GET /me/earnings` and posts
   `POST /me/payouts` (aggregated across all driver/courier accounts). Available balance = completed paid orders
   (`amount - platform_fee`) not yet requested. Never let the app compute the
   balance locally; the server ledger is the source of truth.

@@ -1996,7 +1996,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 2),
               child: Align(
-                alignment: AlignmentDirectional.centerStart,
+                alignment: AlignmentDirectional.centerEnd,
                 child: paymentBadge,
               ),
             ),
