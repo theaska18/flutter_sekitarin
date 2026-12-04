@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.267+283 | **Status bayar akurat & notifikasi**: badge memakai `payment_record_status` sehingga OVO yang gagal tampil **Gagal · OVO** (bukan “Menunggu”). Callback sukses/gagal mengirim notifikasi ke pemesan **dan** driver, WS memperbarui kartu order di chat, snackbar muncul di layar chat/bisnis, dan daftar Bisnis menyegarkan otomatis tiap 20 detik. |
 | 2026-12-04 | 0.12.266+282 | **Penanda pembayaran di daftar Bisnis**: setiap kartu order menampilkan metode + status bayar — `Lunas · BCA VA/OVO/DANA/…`, `Menunggu · …`, `Gagal · …`, `Tunai`, atau `Belum dibayar`. Callback sukses/gagal kini mengirim WS `chat_order.updated` + notifikasi ke pemesan dan driver agar daftar langsung berubah. |
 | 2026-12-04 | 0.12.265+281 | **Rekening/e-wallet pencairan dari dropdown**: bank dan e-wallet (DANA, OVO, ShopeePay, GoPay, LinkAja) dipilih dari daftar, bukan input bebas; server memvalidasi kode dan menyimpan nama resmi. Nomor rekening/e-wallet tetap diisi manual. |
 | 2026-12-04 | 0.12.264+280 | **Tidak lagi pindah channel diam-diam**: memilih DANA yang gagal tidak otomatis dialihkan ke OVO; aplikasi menampilkan pesan “Metode pembayaran DA tidak tersedia… pilih metode lain” dan tetap di layar pemilihan. Nama metode yang dipakai juga ditampilkan di layar menunggu. |

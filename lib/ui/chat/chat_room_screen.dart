@@ -147,7 +147,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               );
         }
       } else if (name == 'chat_order.updated') {
+        var prevPayment = '';
+        for (final row in _orderHistory) {
+          if (row['order_id'] == payload['order_id']) {
+            prevPayment = '${row['payment_status'] ?? ''}';
+          }
+        }
+        final nextPayment = '${payload['payment_status'] ?? ''}';
         _loadActiveOrder();
+        if (nextPayment != prevPayment &&
+            (nextPayment == 'paid' || nextPayment == 'failed')) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(UiText.t(
+                context,
+                nextPayment == 'paid'
+                    ? 'Pembayaran diterima'
+                    : 'Pembayaran gagal')),
+            backgroundColor: nextPayment == 'paid'
+                ? const Color(0xFF16A34A)
+                : const Color(0xFFDC2626),
+          ));
+        }
       } else if (name == 'typing') {
         final userId = payload['user_id'] as int?;
         if (userId != null &&

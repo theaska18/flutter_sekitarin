@@ -791,6 +791,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   bool _filterElevated = false;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   Timer? _expiryTimer;
+  Timer? _paymentRefreshTimer;
   int _chatCursor = 0;
   int _marketCursor = 0;
   final ScrollController _scroll = ScrollController();
@@ -801,6 +802,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     super.initState();
     chatOrdersRefreshTick.addListener(_load);
     _wsSub = context.read<AuthStore>().ws.events.listen(_onRealtime);
+    _paymentRefreshTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) {
+        if (!mounted) return;
+        _load();
+      },
+    );
     _expiryTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       var expired = false;
@@ -837,6 +845,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   @override
   void dispose() {
     _expiryTimer?.cancel();
+    _paymentRefreshTimer?.cancel();
     _wsSub?.cancel();
     _blink.dispose();
     _scroll.dispose();
@@ -879,9 +888,25 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       // The order no longer needs to ring: dismiss any CallKit notification.
       FlutterCallkitIncoming.endCall('order-${merged['order_id']}');
     }
+    final prevPayment = '${_orders[index]['payment_status'] ?? ''}';
+    final nextPayment = '${merged['payment_status'] ?? ''}';
     setState(() {
       _orders[index] = merged;
     });
+    if (nextPayment != prevPayment &&
+        (nextPayment == 'paid' || nextPayment == 'failed')) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(SnackBar(
+        content: Text(UiText.t(
+            context,
+            nextPayment == 'paid'
+                ? 'Pembayaran diterima'
+                : 'Pembayaran gagal')),
+        backgroundColor: nextPayment == 'paid'
+            ? const Color(0xFF16A34A)
+            : const Color(0xFFDC2626),
+      ));
+    }
     if ('${merged['requester_name'] ?? ''}'.isEmpty) {
       _load(force: true);
       chatOrdersRefreshTick.value++;
@@ -1630,11 +1655,12 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   Widget? _paymentBadge(
       BuildContext context, Map<String, dynamic> order, ColorScheme scheme) {
     final paymentStatus = '${order['payment_status'] ?? 'unpaid'}';
+    final recordStatus = '${order['payment_record_status'] ?? ''}';
     final channel = '${order['payment_channel'] ?? ''}'.trim();
     final orderStatus = '${order['status'] ?? ''}';
-    final paid = paymentStatus == 'paid';
-    final failed = paymentStatus == 'failed';
-    final pending = channel.isNotEmpty && paymentStatus == 'unpaid';
+    final paid = paymentStatus == 'paid' || recordStatus == 'paid';
+    final failed = paymentStatus == 'failed' || recordStatus == 'failed';
+    final pending = !paid && !failed && recordStatus == 'pending';
     if (channel.isEmpty && !paid && !failed && orderStatus != 'selesai') {
       return null;
     }
