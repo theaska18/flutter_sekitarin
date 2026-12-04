@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.239+255 | **Kartu order tetap tampil meski chat belum punya pesan**: empty state “Belum ada pesan” hanya muncul jika tidak ada pesan dan tidak ada order, sehingga order masuk langsung terlihat di ruang chat. |
 | 2026-12-04 | 0.12.238+254 | **Istilah verifikasi identitas netral internasional**: UI memakai “kartu identitas” dan “SIM / driver license”, bukan e-KTP/NIK; label foto, selfie, nama, dan validasi nomor menyesuaikan jenis dokumen. Pengguna di luar Indonesia tidak lagi melihat istilah khusus Indonesia. |
 | 2026-12-04 | 0.12.237+253 | **Verifikasi identitas dengan e-KTP atau SIM**: pengguna memilih jenis dokumen, nomor SIM 8–20 digit, label foto/selfie menyesuaikan. **Harga awal order AI** dihitung ulang setiap kali rute berubah (bukan memakai harga lama), mempertimbangkan jarak, durasi/medan, kota, negara, waktu lokal, cuaca, dan jenis kendaraan. |
 | 2026-12-04 | 0.12.236+252 | **Harga awal order oleh AI**: setelah titik awal/tujuan dipilih dan **Berikutnya** ditekan, aplikasi meminta estimasi harga ke AI berdasarkan jarak, durasi, kecepatan/medan, kota, dan negara, lalu mengisi kolom **Harga awal** otomatis (tetap bisa diubah). Aktif/nonaktif di CMS → Konfigurasi AI. |

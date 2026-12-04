@@ -2232,7 +2232,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
-                : _messages.isEmpty
+                : (_messages.isEmpty && _orderHistory.isEmpty)
                     ? Center(child: Text(UiText.t(context, 'Belum ada pesan')))
                     : NotificationListener<ScrollMetricsNotification>(
                         onNotification: (notification) {
