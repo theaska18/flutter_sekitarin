@@ -15,6 +15,7 @@ import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
+import '../orders/driver_earnings_screen.dart';
 import '../../services/direction_service.dart';
 import '../map/directions_screen.dart';
 import '../orders/order_detail_screen.dart';
@@ -309,6 +310,103 @@ class _BusinessTab extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact payout balance shown at the top of the report tab.
+class _PayoutBalanceCard extends StatefulWidget {
+  const _PayoutBalanceCard();
+
+  @override
+  State<_PayoutBalanceCard> createState() => _PayoutBalanceCardState();
+}
+
+class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
+  bool _loading = true;
+  Map<String, dynamic> _summary = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data =
+          await context.read<AuthStore>().api.get('me/earnings');
+      if (!mounted) return;
+      setState(() {
+        _summary = data['summary'] is Map
+            ? Map<String, dynamic>.from(data['summary'] as Map)
+            : {};
+      });
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String _money(int value) {
+    final text = value.abs().toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < text.length; i++) {
+      if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(text[i]);
+    }
+    return 'IDR ${value < 0 ? '-' : ''}$buffer';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final available = (_summary['available'] as num?)?.toInt() ?? 0;
+    final processing = (_summary['processing'] as num?)?.toInt() ?? 0;
+    final paid = (_summary['paid'] as num?)?.toInt() ?? 0;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(UiText.t(context, 'Saldo siap cair'),
+                      style: TextStyle(
+                          fontSize: 11, color: scheme.onSurfaceVariant)),
+                  Text(
+                    _loading ? '…' : _money(available),
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${UiText.t(context, 'Sedang diproses')}: ${_money(processing)}'
+                    ' · ${UiText.t(context, 'Sudah dicairkan')}: ${_money(paid)}',
+                    maxLines: 2,
+                    style: TextStyle(
+                        fontSize: 10, color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const DriverEarningsScreen(),
+                  ),
+                );
+                if (mounted) _load();
+              },
+              child: Text(UiText.t(context, 'Tarik saldo'),
+                  style: const TextStyle(fontSize: 12)),
+            ),
+          ],
         ),
       ),
     );
@@ -613,6 +711,8 @@ class _BusinessReport extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
           children: [
+            const _PayoutBalanceCard(),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
