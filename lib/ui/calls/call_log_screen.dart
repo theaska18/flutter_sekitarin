@@ -40,6 +40,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   final ScrollController _scroll = ScrollController();
   bool _filterElevated = false;
   Timer? _poll;
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
 
   @override
   void initState() {
@@ -48,6 +49,15 @@ class _CallLogScreenState extends State<CallLogScreen> {
     _load();
     _restartPolling();
     _scroll.addListener(_onScroll);
+    _wsSub = context.read<AuthStore>().ws.events.listen(_onRealtime);
+  }
+
+  /// Call events arrive over the socket, so the list updates immediately.
+  void _onRealtime(Map<String, dynamic> event) {
+    final name = '${event['event']}';
+    if (name.startsWith('call.') || name == 'reconnected') {
+      if (!_loading) _load(silent: true);
+    }
   }
 
   void _onScroll() {
@@ -75,13 +85,15 @@ class _CallLogScreenState extends State<CallLogScreen> {
     _search.dispose();
     _scroll.dispose();
     _poll?.cancel();
+    _wsSub?.cancel();
     super.dispose();
   }
 
   void _restartPolling() {
     _poll?.cancel();
     if (!widget.active) return;
-    _poll = Timer.periodic(const Duration(seconds: 15), (_) {
+    // Safety net only: call.* events refresh the list in realtime.
+    _poll = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!_loading) _load(silent: true);
     });
   }

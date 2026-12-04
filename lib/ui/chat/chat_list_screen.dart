@@ -97,8 +97,9 @@ class _ChatListScreenState extends State<ChatListScreen>
 
   void _startPresencePoll() {
     if (_paused) return;
+    // Bukan polling data: hanya menyegarkan titik online/offline.
     _presencePoll ??= Timer.periodic(
-      const Duration(seconds: 30),
+      const Duration(seconds: 60),
       (_) => _load(),
     );
   }

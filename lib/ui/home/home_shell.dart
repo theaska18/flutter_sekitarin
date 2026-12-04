@@ -40,7 +40,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   int? _lastActiveAccountId;
-  Timer? _badgePoll;
   Map<String, dynamic>? _selectedConversation;
   int _missedCalls = 0;
   DateTime _callsSeenAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -51,7 +50,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _requesterOffer = false;
   final Set<String> _offerNotified = {};
   bool _headerElevated = false;
-  Timer? _orderPoll;
   StreamSubscription<Map<String, dynamic>>? _orderEventsSub;
   final List<Map<String, dynamic>> _pendingAlerts = [];
   bool _bannerVisible = false;
@@ -94,12 +92,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _loadRequesterOrders();
     _loadBusinessOrders();
-    _orderPoll = Timer.periodic(const Duration(seconds: 20), (_) {
-      _loadRequesterOrders();
-      _loadBusinessOrders();
-    });
     _loadCallSeen();
-    _startBadgePoll();
     PushService.conversationToOpen.addListener(_openPushedConversation);
     _orderEventsSub =
         context.read<AuthStore>().ws.events.listen(_onOrderStatusEvent);
@@ -175,13 +168,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     } catch (_) {
       // Keep the previous count when the call log cannot be loaded.
     }
-  }
-
-  void _startBadgePoll() {
-    _badgePoll ??= Timer.periodic(
-      const Duration(seconds: 25),
-      (_) => _refreshSignals(),
-    );
   }
 
   Future<void> _loadBusinessOrders() async {
@@ -334,11 +320,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
     }
     if (state == AppLifecycleState.paused) {
-      _badgePoll?.cancel();
-      _badgePoll = null;
+      // Realtime stays connected; nothing to poll here.
     } else if (state == AppLifecycleState.resumed) {
       _pipDirectionPushed = false;
-      _startBadgePoll();
       chatListRefreshTick.value++;
       _refreshSignals();
       _loadPendingRatings();
@@ -351,18 +335,32 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     searchFocusMode.removeListener(_onSearchFocus);
     orderOpenRequest.removeListener(_onOrderOpen);
-    _orderPoll?.cancel();
     _orderEventsSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);
-    _badgePoll?.cancel();
     super.dispose();
   }
 
   /// Queues persistent in-app alerts for rejected/expired orders and prompts
   /// the requester for a rating when an order is completed.
   void _onOrderStatusEvent(Map<String, dynamic> event) {
-    if (!mounted || '${event['event']}' != 'chat_order.updated') return;
+    if (!mounted) return;
+    final eventName = '${event['event']}';
+    if (eventName.startsWith('call.')) {
+      // Missed-call badge and active call state, no polling needed.
+      _refreshSignals();
+      return;
+    }
+    if (eventName == 'reconnected') {
+      _loadRequesterOrders();
+      _loadBusinessOrders();
+      _refreshSignals();
+      return;
+    }
+    if (eventName != 'chat_order.updated') return;
+    // Any order change moves the active counts and the header list.
+    _loadRequesterOrders();
+    _loadBusinessOrders();
     final payload = event['payload'];
     if (payload is! Map) return;
     final order = Map<String, dynamic>.from(payload);
