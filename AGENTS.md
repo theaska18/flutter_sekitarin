@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-04 | 0.12.248+264 | **Padding filter order**: ruang kanan saat tidak fokus, serta ruang kiri dan kanan saat fokus, agar teks tidak menempel ke tepi kolom. |
 | 2026-12-04 | 0.12.247+263 | **Polish filter order**: tinggi filter dikurangi dengan radius 24, padding kanan saat tidak fokus dan kiri-kanan saat fokus; saat review filter diganti label **Order** dan kembali lewat back; tombol **Pesan driver** nonaktif selama rute/estimasi harga dimuat. |
 | 2026-12-04 | 0.12.246+262 | **Penyempurnaan UI order**: pin titik awal biru (bukan bulat), garis titik-titik antar titik, tombol lokasi di bawah kanan atas panel, kolom pencarian pindah ke header dengan panah fokus menggantikan panah header, dan chip saran melayang tanpa panel. |
 | 2026-12-04 | 0.12.245+261 | **Saran favorit/riwayat jadi chip horizontal** di bawah kolom pencarian order, sehingga tidak menutupi peta; tetap disembunyikan saat kolom fokus dan muncul lagi setelah unfokus. |

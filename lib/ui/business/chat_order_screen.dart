@@ -462,7 +462,12 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 )
               : Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: EdgeInsets.only(
+                    left: _searchFocused ? 4 : 0,
+                    right: 8,
+                    top: 6,
+                    bottom: 6,
+                  ),
                   child: SizedBox(
                     height: 42,
                     child: TextField(
@@ -513,8 +518,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         suffixIconConstraints: const BoxConstraints(
                             minWidth: 40, minHeight: 40),
                         contentPadding: EdgeInsets.only(
-                          left: _searchFocused ? 4 : 0,
-                          right: 16,
+                          left: _searchFocused ? 12 : 6,
+                          right: 20,
                           top: 8,
                           bottom: 8,
                         ),
