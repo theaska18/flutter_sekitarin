@@ -1,0 +1,320 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
+import '../common.dart';
+
+/// Driver/courier earnings and payout requests.
+class DriverEarningsScreen extends StatefulWidget {
+  const DriverEarningsScreen({
+    super.key,
+    required this.accountId,
+    required this.accountName,
+  });
+
+  final int accountId;
+  final String accountName;
+
+  @override
+  State<DriverEarningsScreen> createState() => _DriverEarningsScreenState();
+}
+
+class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
+  final _bankName = TextEditingController();
+  final _bankCode = TextEditingController();
+  final _accountNumber = TextEditingController();
+  final _accountName = TextEditingController();
+
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  Map<String, dynamic> _summary = {};
+  List<Map<String, dynamic>> _payouts = [];
+  List<Map<String, dynamic>> _orders = [];
+
+  String _t(String text) => UiText.t(context, text);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _bankName.dispose();
+    _bankCode.dispose();
+    _accountNumber.dispose();
+    _accountName.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data =
+          await context.read<AuthStore>().api.get('accounts/${widget.accountId}/earnings');
+      if (!mounted) return;
+      final bank = data['bank'];
+      setState(() {
+        _summary = data['summary'] is Map
+            ? Map<String, dynamic>.from(data['summary'] as Map)
+            : {};
+        _payouts = (data['payouts'] as List? ?? [])
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
+        _orders = (data['orders'] as List? ?? [])
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
+        if (bank is Map) {
+          _bankName.text = '${bank['bank_name'] ?? ''}';
+          _bankCode.text = '${bank['bank_code'] ?? ''}';
+          _accountNumber.text = '${bank['account_number'] ?? ''}';
+          _accountName.text = '${bank['account_name'] ?? ''}';
+        }
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _t('Gagal memuat pendapatan.'));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  int get _available => (_summary['available'] as num?)?.toInt() ?? 0;
+
+  Future<void> _requestPayout() async {
+    if (_available < 10000) {
+      showErrorSnack(context, _t('Minimal pencairan Rp10.000.'));
+      return;
+    }
+    if (_bankCode.text.trim().isEmpty ||
+        _bankName.text.trim().isEmpty ||
+        _accountNumber.text.trim().length < 6 ||
+        _accountName.text.trim().length < 2) {
+      showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Tarik saldo')),
+        content: Text(_t(
+            'Permintaan pencairan akan dikirim ke admin untuk diproses. Lanjutkan?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api
+          .post('accounts/${widget.accountId}/payouts', {
+        'bank_code': _bankCode.text.trim(),
+        'bank_name': _bankName.text.trim(),
+        'account_number': _accountNumber.text.trim(),
+        'account_name': _accountName.text.trim(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_t('Permintaan pencairan dikirim.'))),
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(_t('Pendapatan'))),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              children: [
+                if (_error != null)
+                  Card(
+                    color: scheme.errorContainer,
+                    child: ListTile(
+                      leading: Icon(Icons.error_outline,
+                          color: scheme.onErrorContainer),
+                      title: Text(_error!),
+                      trailing: TextButton(
+                          onPressed: _load, child: Text(_t('Coba lagi'))),
+                    ),
+                  ),
+                if (_error != null) const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.accountName,
+                            style: const TextStyle(
+                                fontSize: 12, color: Color(0xFF6B7280))),
+                        const SizedBox(height: 4),
+                        Text(_t('Saldo siap cair'),
+                            style: const TextStyle(fontSize: 12)),
+                        Text(
+                          'IDR ${_groupDigits(_available)}',
+                          style: const TextStyle(
+                              fontSize: 24, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${_t('Sedang diproses')}: IDR ${_groupDigits((_summary['processing'] as num?)?.toInt() ?? 0)}',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: scheme.onSurfaceVariant),
+                              ),
+                            ),
+                            Text(
+                              '${_t('Sudah dicairkan')}: IDR ${_groupDigits((_summary['paid'] as num?)?.toInt() ?? 0)}',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_t('Rekening bank'),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 8),
+                        _field(_bankName, 'Nama bank'),
+                        const SizedBox(height: 8),
+                        _field(_bankCode, 'Kode bank'),
+                        const SizedBox(height: 8),
+                        _field(_accountNumber, 'Nomor rekening',
+                            keyboard: TextInputType.number),
+                        const SizedBox(height: 8),
+                        _field(_accountName, 'Nama pemilik rekening'),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _busy ? null : _requestPayout,
+                          child: _busy
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(_t('Tarik saldo')),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _t('Minimal pencairan Rp10.000.'),
+                          style: TextStyle(
+                              fontSize: 11, color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(_t('Riwayat pencairan'),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                if (_payouts.isEmpty)
+                  Text(_t('Belum ada pendapatan.'),
+                      style: TextStyle(color: scheme.onSurfaceVariant))
+                else
+                  ..._payouts.map((payout) => Card(
+                        child: ListTile(
+                          dense: true,
+                          title: Text(
+                              'IDR ${_groupDigits((payout['amount'] as num?)?.toInt() ?? 0)}'),
+                          subtitle: Text(
+                              '${payout['bank_name'] ?? ''} · ${payout['account_number'] ?? ''}'),
+                          trailing: _statusChip('${payout['status'] ?? ''}'),
+                        ),
+                      )),
+                const SizedBox(height: 14),
+                Text(_t('Pendapatan order'),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                if (_orders.isEmpty)
+                  Text(_t('Belum ada pendapatan.'),
+                      style: TextStyle(color: scheme.onSurfaceVariant))
+                else
+                  ..._orders.map((order) => Card(
+                        child: ListTile(
+                          dense: true,
+                          title: Text('${order['label'] ?? ''}'),
+                          subtitle: Text(
+                              '${_t('Komisi platform')}: IDR ${_groupDigits((order['platform_fee'] as num?)?.toInt() ?? 0)}'),
+                          trailing: Text(
+                            'IDR ${_groupDigits((order['net'] as num?)?.toInt() ?? 0)}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      )),
+              ],
+            ),
+    );
+  }
+
+  Widget _field(TextEditingController controller, String label,
+      {TextInputType? keyboard}) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboard,
+      decoration: InputDecoration(
+        labelText: _t(label),
+        isDense: true,
+      ),
+    );
+  }
+
+  Widget _statusChip(String status) {
+    final (label, color) = switch (status) {
+      'paid' => (_t('Dibayar'), const Color(0xFF16A34A)),
+      'failed' => (_t('Gagal'), const Color(0xFFDC2626)),
+      _ => (_t('Menunggu'), const Color(0xFFB45309)),
+    };
+    return Text(label, style: TextStyle(fontSize: 12, color: color));
+  }
+}
+
+String _groupDigits(int value) {
+  final text = value.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < text.length; i++) {
+    if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
+    buffer.write(text[i]);
+  }
+  return '${value < 0 ? '-' : ''}$buffer';
+}

@@ -15,6 +15,7 @@ import '../notifications/notifications_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../profile/business_verification_screen.dart';
+import '../orders/driver_earnings_screen.dart';
 import '../profile/create_account_screen.dart';
 import '../../l10n/business_types.dart';
 import '../profile/identity_verification_screen.dart';
@@ -487,6 +488,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               color: Color(0xFF047857),
                             ),
                           ),
+                        ),
+                      if (_isDriverAccount(account))
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: UiText.t(context, 'Pendapatan'),
+                          icon: const Icon(Icons.account_balance_wallet_outlined,
+                              size: 20),
+                          onPressed: () async {
+                            await Navigator.of(context).push<void>(
+                              MaterialPageRoute(
+                                builder: (_) => DriverEarningsScreen(
+                                  accountId: account['account_id'] as int,
+                                  accountName:
+                                      '${account['display_name'] ?? ''}',
+                                ),
+                              ),
+                            );
+                            if (context.mounted) {
+                              await context.read<AuthStore>().refresh();
+                            }
+                          },
                         ),
                       if (_isDriverAccount(account))
                         IconButton(
