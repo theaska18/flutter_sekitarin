@@ -452,25 +452,53 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         // Keep the bottom panel anchored when the keyboard opens so it does
         // not cover the address search results.
         resizeToAvoidBottomInset: false,
-        appBar: _searchFocused
-            ? null
-            : AppBar(
-                title: Text(UiText.t(context, 'Order')),
-                actions: [
-                  if (!_review)
-                    IconButton(
-                      tooltip: UiText.t(context, 'Lokasi saya'),
-                      onPressed: _locating ? null : _useMyLocation,
-                      icon: _locating
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.my_location),
-                    ),
-                ],
-              ),
+        appBar: AppBar(
+          automaticallyImplyLeading: !_searchFocused,
+          titleSpacing: 0,
+          title: TextField(
+            controller: _search,
+            focusNode: _searchFocus,
+            onChanged: _onSearchChanged,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: _pickStart
+                  ? UiText.t(context, 'Cari alamat titik awal…')
+                  : UiText.t(context, 'Cari alamat tujuan…'),
+              prefixIcon: _searchFocused
+                  ? IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        FocusScope.of(context).unfocus();
+                        _searchFocus.unfocus();
+                      },
+                      icon: const Icon(Icons.arrow_back, size: 20),
+                    )
+                  : const Icon(Icons.search, size: 20),
+              suffixIcon: _searching
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : (_search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            _search.clear();
+                            setState(() => _results = const []);
+                          },
+                          icon: const Icon(Icons.close, size: 18),
+                        )),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            ),
+          ),
+        ),
         body: Stack(
           children: [
             FlutterMap(
@@ -503,10 +531,11 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                     if (_start != null)
                       Marker(
                         point: _start!,
-                        width: 34,
-                        height: 34,
-                        child: const Icon(Icons.trip_origin,
-                            color: Color(0xFF2563EB), size: 30),
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(Icons.location_on,
+                            color: Color(0xFF2563EB), size: 38),
                       ),
                     if (_end != null)
                       Marker(
@@ -521,171 +550,109 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 ),
               ],
             ),
-            if (!_review)
+            if (!_searchFocused &&
+                _suggestions.isNotEmpty &&
+                _search.text.trim().isEmpty)
               Positioned(
                 left: 10,
                 right: 10,
-                top: _searchFocused
-                    ? MediaQuery.of(context).padding.top + 8
-                    : 8,
-                child: Material(
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(16),
-                  color: scheme.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          controller: _search,
-                          focusNode: _searchFocus,
-                          onChanged: _onSearchChanged,
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: _pickStart
-                                ? UiText.t(context, 'Cari alamat titik awal…')
-                                : UiText.t(context, 'Cari alamat tujuan…'),
-                            prefixIcon: _searchFocused
-                                ? IconButton(
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () {
-                                      FocusScope.of(context).unfocus();
-                                      _searchFocus.unfocus();
-                                    },
-                                    icon: const Icon(Icons.arrow_back, size: 18),
-                                  )
-                                : const Icon(Icons.search, size: 18),
-                            prefixIconConstraints: const BoxConstraints(
-                                minWidth: 36, minHeight: 36),
-                            suffixIcon: _searching
-                                ? const Padding(
-                                    padding: EdgeInsets.all(10),
-                                    child: SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    ),
-                                  )
-                                : (_search.text.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () {
-                                          _search.clear();
-                                          setState(() => _results = const []);
-                                        },
-                                        icon: const Icon(Icons.close, size: 16),
-                                      )),
-                            suffixIconConstraints: const BoxConstraints(
-                                minWidth: 36, minHeight: 36),
-                            contentPadding:
-                                const EdgeInsets.symmetric(horizontal: 10),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                top: 8,
+                child: SizedBox(
+                  height: 44,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    itemCount: _suggestions.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 6),
+                    itemBuilder: (context, index) {
+                      final item = _suggestions[index];
+                      final isFavorite = item['type'] == 'favorite';
+                      return Material(
+                        color: scheme.surface,
+                        elevation: 2,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => _selectResult(item),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: scheme.outlineVariant),
                             ),
-                          ),
-                        ),
-                        if (!_searchFocused &&
-                            _search.text.trim().isEmpty &&
-                            _suggestions.isNotEmpty)
-                          SizedBox(
-                            height: 44,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.only(top: 6, bottom: 4),
-                              itemCount: _suggestions.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 6),
-                              itemBuilder: (context, index) {
-                                final item = _suggestions[index];
-                                final isFavorite = item['type'] == 'favorite';
-                                return Material(
-                                  color: scheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(20),
-                                    onTap: () => _selectResult(item),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(
-                                            color: scheme.outlineVariant),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            isFavorite
-                                                ? Icons.star_outline
-                                                : Icons.history,
-                                            size: 15,
-                                            color: scheme.primary,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                                maxWidth: 160),
-                                            child: Text(
-                                              '${item['name'] ?? ''}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w600),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        if (_results.isNotEmpty)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 210),
-                            child: ListView.separated(
-                              shrinkWrap: true,
-                              padding: const EdgeInsets.only(top: 4),
-                              itemCount: _results.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final item = _results[index];
-                                return ListTile(
-                                  dense: true,
-                                  visualDensity: VisualDensity.compact,
-                                  contentPadding:
-                                      const EdgeInsets.symmetric(horizontal: 2),
-                                  leading: const Icon(Icons.place_outlined,
-                                      size: 18),
-                                  title: Text(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isFavorite
+                                      ? Icons.star_outline
+                                      : Icons.history,
+                                  size: 15,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 5),
+                                ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 160),
+                                  child: Text(
                                     '${item['name'] ?? ''}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w600),
                                   ),
-                                  subtitle: Text(
-                                    '${item['address'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  onTap: () => _selectResult(item),
-                                );
-                              },
+                                ),
+                              ],
                             ),
                           ),
-                      ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            if (_results.isNotEmpty && _search.text.trim().isNotEmpty)
+              Positioned(
+                left: 10,
+                right: 10,
+                top: 8,
+                child: Material(
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(16),
+                  color: scheme.surface,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      itemCount: _results.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final item = _results[index];
+                        return ListTile(
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 10),
+                          leading: const Icon(Icons.place_outlined, size: 18),
+                          title: Text(
+                            '${item['name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            '${item['address'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          onTap: () => _selectResult(item),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -695,190 +662,223 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 left: 12,
                 right: 12,
                 bottom: 12,
-                child: Material(
-                elevation: 6,
-                borderRadius: BorderRadius.circular(18),
-                color: scheme.surface,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${UiText.t(context, 'Order ke')} '
-                              '${widget.driverName}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 13),
-                            ),
-                          ),
-                          Text(
-                            _distanceText,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (!_review)
+                      FloatingActionButton.small(
+                        heroTag: 'order-my-location',
+                        onPressed: _locating ? null : _useMyLocation,
+                        child: _locating
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.my_location, size: 20),
                       ),
-                      const SizedBox(height: 6),
-                      _PointRow(
-                        icon: Icons.trip_origin,
-                        color: const Color(0xFF2563EB),
-                        label: _startLabel.isEmpty
-                            ? UiText.t(context, 'Belum dipilih')
-                            : _startLabel,
-                        selected: _pickStart,
-                        editable: !_review,
-                        onTap: () => setState(() => _pickStart = true),
-                      ),
-                      const SizedBox(height: 2),
-                      _PointRow(
-                        icon: Icons.location_on,
-                        color: const Color(0xFFE11D48),
-                        label: _endLabel.isEmpty
-                            ? UiText.t(context, 'Belum dipilih')
-                            : _endLabel,
-                        selected: !_pickStart,
-                        editable: !_review,
-                        onTap: () => setState(() => _pickStart = false),
-                      ),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            _error!,
-                            style: TextStyle(color: scheme.error, fontSize: 11),
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      if (!_review) ...[
-                        Text(
-                          UiText.t(context,
-                              'Ketuk peta, cari alamat, atau pakai lokasi saya.'),
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed:
-                                _start == null || _end == null || _routing
-                                    ? null
-                                    : () async {
-                                        FocusManager.instance.primaryFocus
-                                            ?.unfocus();
-                                        setState(() => _review = true);
-                                        if (_routePoints.isEmpty) {
-                                          await _route();
-                                        } else {
-                                          _fitRoute();
-                                        }
-                                        await _estimatePrice(force: true);
-                                      },
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(46),
-                            ),
-                            icon: const Icon(Icons.arrow_forward, size: 18),
-                            label: Text(UiText.t(context, 'Berikutnya')),
-                          ),
-                        ),
-                      ] else ...[
-                        Row(
+                    const SizedBox(height: 8),
+                    Material(
+                      elevation: 6,
+                      borderRadius: BorderRadius.circular(18),
+                      color: scheme.surface,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.route, size: 15, color: scheme.primary),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                UiText.t(context, 'Review rute'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.primary,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => setState(() => _review = false),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                minimumSize: const Size(0, 28),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 6),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                UiText.t(context, 'Ubah titik'),
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_routing || _estimating)
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 6),
-                            child: LinearProgressIndicator(minHeight: 2),
-                          ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _price,
-                                keyboardType: TextInputType.number,
-                                style: const TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.w700),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  hintText: UiText.t(
-                                      context, 'Harga awal (opsional)'),
-                                  prefixIcon: const Icon(
-                                      Icons.payments_outlined,
-                                      size: 18),
-                                  prefixIconConstraints: const BoxConstraints(
-                                      minWidth: 36, minHeight: 36),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 10),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${UiText.t(context, 'Order ke')} '
+                                    '${widget.driverName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13),
                                   ),
                                 ),
-                              ),
+                                Text(
+                                  _distanceText,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            FilledButton.icon(
-                              onPressed: _sending || _routing ? null : _submit,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(0, 46),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 14),
-                              ),
-                              icon: _sending
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2, color: Colors.white),
-                                    )
-                                  : const Icon(Icons.send, size: 18),
-                              label: Text(UiText.t(context, 'Pesan driver')),
+                            const SizedBox(height: 6),
+                            _PointRow(
+                              icon: Icons.location_on,
+                              color: const Color(0xFF2563EB),
+                              label: _startLabel.isEmpty
+                                  ? UiText.t(context, 'Belum dipilih')
+                                  : _startLabel,
+                              selected: _pickStart,
+                              editable: !_review,
+                              onTap: () => setState(() => _pickStart = true),
                             ),
+                            _DottedConnector(color: scheme.outlineVariant),
+                            _PointRow(
+                              icon: Icons.location_on,
+                              color: const Color(0xFFE11D48),
+                              label: _endLabel.isEmpty
+                                  ? UiText.t(context, 'Belum dipilih')
+                                  : _endLabel,
+                              selected: !_pickStart,
+                              editable: !_review,
+                              onTap: () => setState(() => _pickStart = false),
+                            ),
+                            if (_error != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  _error!,
+                                  style: TextStyle(
+                                      color: scheme.error, fontSize: 11),
+                                ),
+                              ),
+                            const SizedBox(height: 8),
+                            if (!_review) ...[
+                              Text(
+                                UiText.t(context,
+                                    'Ketuk peta, cari alamat, atau pakai lokasi saya.'),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton.icon(
+                                  onPressed:
+                                      _start == null || _end == null || _routing
+                                          ? null
+                                          : () async {
+                                              FocusManager.instance.primaryFocus
+                                                  ?.unfocus();
+                                              setState(() => _review = true);
+                                              if (_routePoints.isEmpty) {
+                                                await _route();
+                                              } else {
+                                                _fitRoute();
+                                              }
+                                              await _estimatePrice(force: true);
+                                            },
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(46),
+                                  ),
+                                  icon:
+                                      const Icon(Icons.arrow_forward, size: 18),
+                                  label: Text(UiText.t(context, 'Berikutnya')),
+                                ),
+                              ),
+                            ] else ...[
+                              Row(
+                                children: [
+                                  Icon(Icons.route,
+                                      size: 15, color: scheme.primary),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      UiText.t(context, 'Review rute'),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: scheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        setState(() => _review = false),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      minimumSize: const Size(0, 28),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: Text(
+                                      UiText.t(context, 'Ubah titik'),
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (_routing || _estimating)
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 6),
+                                  child: LinearProgressIndicator(minHeight: 2),
+                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _price,
+                                      keyboardType: TextInputType.number,
+                                      style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: UiText.t(
+                                            context, 'Harga awal (opsional)'),
+                                        prefixIcon: const Icon(
+                                            Icons.payments_outlined,
+                                            size: 18),
+                                        prefixIconConstraints:
+                                            const BoxConstraints(
+                                                minWidth: 36, minHeight: 36),
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 10),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FilledButton.icon(
+                                    onPressed:
+                                        _sending || _routing ? null : _submit,
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(0, 46),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14),
+                                    ),
+                                    icon: _sending
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white),
+                                          )
+                                        : const Icon(Icons.send, size: 18),
+                                    label:
+                                        Text(UiText.t(context, 'Pesan driver')),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -886,6 +886,38 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
   }
 }
 
+class _DottedConnector extends StatelessWidget {
+  const _DottedConnector({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 10,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 15),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: List.generate(
+              3,
+              (_) => Container(
+                width: 2.5,
+                height: 2.5,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _PointRow extends StatelessWidget {
   const _PointRow({
