@@ -285,4 +285,15 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get noInternetRetrying =>
       'स्वचालित रूप से फिर से कनेक्ट करने का प्रयास…';
+
+  @override
+  String get backgroundLocation => 'पृष्ठभूमि में स्थान साझा करें';
+
+  @override
+  String get backgroundLocationBody =>
+      'ऐप पृष्ठभूमि में रहने पर हर 2 मिनट में अपडेट होता है। प्रति घंटा लगभग 2% बैटरी।';
+
+  @override
+  String get backgroundLocationDenied =>
+      'पृष्ठभूमि अपडेट के लिए \'हर समय\' स्थान अनुमति आवश्यक है।';
 }

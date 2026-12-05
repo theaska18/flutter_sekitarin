@@ -280,4 +280,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noInternetRetrying => '正在自动重新连接…';
+
+  @override
+  String get backgroundLocation => '后台共享位置';
+
+  @override
+  String get backgroundLocationBody => '应用在后台时每 2 分钟更新一次。每小时约耗电 2%。';
+
+  @override
+  String get backgroundLocationDenied => '后台更新需要“始终允许”定位权限。';
 }

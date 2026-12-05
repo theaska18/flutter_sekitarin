@@ -90,5 +90,8 @@
   "notVerified": "Belum verifikasi",
   "noInternetTitle": "Không có kết nối internet",
   "noInternetBody": "Kiểm tra Wi-Fi hoặc dữ liệu di động của bạn rồi thử lại.",
-  "noInternetRetrying": "Đang tự động kết nối lại…"
+  "noInternetRetrying": "Đang tự động kết nối lại…",
+  "backgroundLocation": "Chia sẻ vị trí khi chạy nền",
+  "backgroundLocationBody": "Cập nhật mỗi 2 phút khi ứng dụng chạy nền. Khoảng 2% pin mỗi giờ.",
+  "backgroundLocationDenied": "Cần quyền vị trí 'Luôn cho phép' để cập nhật khi chạy nền."
 }

@@ -90,5 +90,8 @@
   "notVerified": "Nicht bestätigt",
   "noInternetTitle": "Keine Internetverbindung",
   "noInternetBody": "Prüfen Sie Ihr WLAN oder mobile Daten und versuchen Sie es erneut.",
-  "noInternetRetrying": "Automatischer Wiederverbindungsversuch…"
+  "noInternetRetrying": "Automatischer Wiederverbindungsversuch…",
+  "backgroundLocation": "Standort im Hintergrund teilen",
+  "backgroundLocationBody": "Aktualisiert alle 2 Minuten im Hintergrund. Etwa 2% Akku pro Stunde.",
+  "backgroundLocationDenied": "Für Hintergrund-Updates ist die Standortberechtigung „Immer zulassen“ erforderlich."
 }

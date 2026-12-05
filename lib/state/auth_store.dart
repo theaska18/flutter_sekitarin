@@ -5,7 +5,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
 import '../core/api_exception.dart';
@@ -24,6 +27,7 @@ class AuthStore extends ChangeNotifier {
     );
     _pushTokenSub = PushService.tokenRefreshes.listen(_savePushToken);
     _lifecycle = AppLifecycleListener(onStateChange: _onAppStateChanged);
+    unawaited(_loadBackgroundLocation());
   }
 
   late final AppLifecycleListener _lifecycle;
@@ -489,6 +493,7 @@ class AuthStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(_stopBackgroundStream());
     _lifecycle.dispose();
     _wsEventsSub?.cancel();
     _pushForegroundSub?.cancel();
@@ -511,17 +516,147 @@ class AuthStore extends ChangeNotifier {
   DateTime _lastLocationSync = DateTime.fromMillisecondsSinceEpoch(0);
   bool _appInBackground = false;
 
+  static const _backgroundLocationKey = 'sekitar_background_location';
+
+  /// Opt-in: keep sending the position every 2 minutes while the app is in the
+  /// background (foreground service on Android).
+  bool backgroundLocation = false;
+  StreamSubscription<Position>? _backgroundSub;
+  DateTime _lastBackgroundPush = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> _loadBackgroundLocation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      backgroundLocation = prefs.getBool(_backgroundLocationKey) ?? false;
+      if (backgroundLocation && _appInBackground && signedIn) {
+        _startBackgroundStream();
+      }
+      if (backgroundLocation) notifyListeners();
+    } catch (_) {
+      // Defaults to off.
+    }
+  }
+
+  /// Enables or disables background updates, asking for the "always" location
+  /// permission (and the battery optimisation exemption on Android).
+  Future<bool> setBackgroundLocation(bool enabled) async {
+    if (enabled) {
+      var status = await Permission.locationAlways.status;
+      if (!status.isGranted) {
+        if (!(await Permission.location.status).isGranted) {
+          await Permission.location.request();
+        }
+        status = await Permission.locationAlways.request();
+        if (!status.isGranted) return false;
+      }
+      if (Platform.isAndroid) {
+        final battery = await Permission.ignoreBatteryOptimizations.status;
+        if (!battery.isGranted) {
+          await Permission.ignoreBatteryOptimizations.request();
+        }
+      }
+    }
+    backgroundLocation = enabled;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_backgroundLocationKey, enabled);
+    } catch (_) {}
+    if (enabled) {
+      if (_appInBackground) _startBackgroundStream();
+    } else {
+      await _stopBackgroundStream();
+    }
+    notifyListeners();
+    return true;
+  }
+
   void _onAppStateChanged(AppLifecycleState state) {
-    _appInBackground = state != AppLifecycleState.resumed;
+    // `inactive` also fires for the notification shade or an incoming call;
+    // only a real background transition should start the location service.
+    final background = state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached;
+    _appInBackground = background;
+    if (background) {
+      if (backgroundLocation) _startBackgroundStream();
+    } else {
+      unawaited(_stopBackgroundStream());
+    }
+  }
+
+  void _startBackgroundStream() {
+    if (!signedIn || !_locationConsent || _backgroundSub != null) return;
+    final LocationSettings settings = Platform.isAndroid
+        ? AndroidSettings(
+            accuracy: LocationAccuracy.medium,
+            intervalDuration: const Duration(minutes: 2),
+            distanceFilter: 0,
+            foregroundNotificationConfig: const ForegroundNotificationConfig(
+              notificationTitle: 'Sekitarin',
+              notificationText: 'Memperbarui lokasi tiap 2 menit',
+              notificationChannelName: 'Lokasi Sekitarin',
+              enableWakeLock: true,
+              setOngoing: true,
+            ),
+          )
+        : AppleSettings(
+            accuracy: LocationAccuracy.medium,
+            activityType: ActivityType.other,
+            allowBackgroundLocationUpdates: true,
+            showBackgroundLocationIndicator: true,
+            pauseLocationUpdatesAutomatically: false,
+          );
+    _backgroundSub =
+        Geolocator.getPositionStream(locationSettings: settings).listen(
+      (position) {
+        // The OS may deliver more often than the requested interval.
+        if (DateTime.now().difference(_lastBackgroundPush) <
+            const Duration(seconds: 110)) {
+          return;
+        }
+        _lastBackgroundPush = DateTime.now();
+        final reading = LocationSample(
+          latitude: position.latitude,
+          longitude: position.longitude,
+          mocked: position.isMocked,
+          accuracyM:
+              position.accuracy.isFinite ? position.accuracy.round() : null,
+          speedMps: position.speed.isFinite ? position.speed : null,
+          heading: position.heading.isFinite ? position.heading.round() : null,
+        );
+        unawaited(_pushReading(reading, force: true));
+      },
+      onError: (_) {},
+      cancelOnError: false,
+    );
+  }
+
+  Future<void> _stopBackgroundStream() async {
+    await _backgroundSub?.cancel();
+    _backgroundSub = null;
   }
 
   Future<void> _syncRealtimeLocations() async {
     if (!signedIn || !_locationConsent || _realtimeBusy) return;
     // Presence must stay fresh (online window is ~2 min), but there is no
     // reason to read GPS and hit the API every 20 s in the background.
-    final minInterval =
-        _appInBackground ? const Duration(seconds: 90) : const Duration(seconds: 20);
+    final minInterval = _appInBackground
+        ? const Duration(seconds: 90)
+        : const Duration(seconds: 20);
     if (DateTime.now().difference(_lastLocationSync) < minInterval) return;
+    final reading = await LocationService.sample();
+    if (reading == null) return;
+    await _pushReading(reading);
+  }
+
+  /// Sends one reading to every account that follows the device position.
+  Future<void> _pushReading(LocationSample reading,
+      {bool force = false}) async {
+    if (!signedIn || !_locationConsent) {
+      if (_backgroundSub != null) await _stopBackgroundStream();
+      return;
+    }
+    if (_realtimeBusy) return;
     final targets = accounts.where((account) {
       final allowsPresence = account['allows_presence'] == true;
       if (allowsPresence) return account['location_mode'] == 'realtime';
@@ -532,13 +667,12 @@ class AuthStore extends ChangeNotifier {
     if (targets.isEmpty) return;
     _realtimeBusy = true;
     try {
-      final reading = await LocationService.sample();
-      if (reading == null) return;
       for (final account in targets) {
         final accountId = account['account_id'];
         if (accountId == null) continue;
         final previous = _sentLocations[accountId];
-        if (previous != null &&
+        if (!force &&
+            previous != null &&
             previous.movedLessThan(reading.latitude, reading.longitude, 15) &&
             DateTime.now().difference(previous.at) <
                 const Duration(seconds: 60)) {
@@ -559,8 +693,8 @@ class AuthStore extends ChangeNotifier {
             if (reading.heading != null) 'heading': reading.heading,
             if (!allowsPresence) 'source': 'gps',
           });
-          _sentLocations[accountId] =
-              _SentLocation(reading.latitude, reading.longitude, DateTime.now());
+          _sentLocations[accountId] = _SentLocation(
+              reading.latitude, reading.longitude, DateTime.now());
         } catch (_) {
           // One account failing should not stop the others.
         }
@@ -646,6 +780,7 @@ class AuthStore extends ChangeNotifier {
     _locationConsent = false;
     _realtimeTimer?.cancel();
     _realtimeTimer = null;
+    await _stopBackgroundStream();
     await store.clear();
     await ws.disconnect();
   }

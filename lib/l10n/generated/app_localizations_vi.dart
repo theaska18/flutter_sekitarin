@@ -284,4 +284,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Đang tự động kết nối lại…';
+
+  @override
+  String get backgroundLocation => 'Chia sẻ vị trí khi chạy nền';
+
+  @override
+  String get backgroundLocationBody =>
+      'Cập nhật mỗi 2 phút khi ứng dụng chạy nền. Khoảng 2% pin mỗi giờ.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'Cần quyền vị trí \'Luôn cho phép\' để cập nhật khi chạy nền.';
 }

@@ -286,4 +286,15 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Cuba menyambung semula secara automatik…';
+
+  @override
+  String get backgroundLocation => 'Kongsi lokasi di latar belakang';
+
+  @override
+  String get backgroundLocationBody =>
+      'Dikemas kini setiap 2 minit semasa aplikasi di latar belakang. Kira-kira 2% bateri sejam.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'Kebenaran lokasi \'Sepanjang masa\' diperlukan untuk kemas kini di latar belakang.';
 }

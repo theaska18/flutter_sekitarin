@@ -90,5 +90,8 @@
   "notVerified": "No verificado",
   "noInternetTitle": "Sin conexión a internet",
   "noInternetBody": "Revisa tu Wi-Fi o datos móviles e inténtalo de nuevo.",
-  "noInternetRetrying": "Intentando reconectar automáticamente…"
+  "noInternetRetrying": "Intentando reconectar automáticamente…",
+  "backgroundLocation": "Compartir ubicación en segundo plano",
+  "backgroundLocationBody": "Se actualiza cada 2 minutos en segundo plano. Consume ~2% de batería por hora.",
+  "backgroundLocationDenied": "Se requiere el permiso de ubicación 'Todo el tiempo' para actualizar en segundo plano."
 }

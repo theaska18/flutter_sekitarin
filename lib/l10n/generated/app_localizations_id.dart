@@ -284,4 +284,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Mencoba menyambung ulang otomatis…';
+
+  @override
+  String get backgroundLocation => 'Bagikan lokasi realtime';
+
+  @override
+  String get backgroundLocationBody =>
+      'Perbarui tiap 2 menit saat aplikasi di belakang. Perkiraan 2% baterai per jam.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'Izin lokasi \'Sepanjang waktu\' diperlukan untuk pembaruan di latar belakang.';
 }

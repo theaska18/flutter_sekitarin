@@ -93,6 +93,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _setBackgroundLocation(bool value) async {
+    final ok = await context.read<AuthStore>().setBackgroundLocation(value);
+    if (!mounted) return;
+    if (!ok) {
+      showErrorSnack(context, AppLocalizations.of(context).backgroundLocationDenied);
+    }
+  }
+
   Future<void> _setConsent(String scope, bool value) async {
     setState(() => _consents[scope] = value);
     try {
@@ -587,6 +595,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: const TextStyle(fontSize: 11),
                 ),
               ),
+              if (_consents['location'] == true)
+                SwitchListTile(
+                  dense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12),
+                  value: auth.backgroundLocation,
+                  onChanged: (value) => _setBackgroundLocation(value),
+                  secondary:
+                      const Icon(Icons.my_location_outlined, size: 20),
+                  title: Text(l10n.backgroundLocation,
+                      style: const TextStyle(fontSize: 13)),
+                  subtitle: Text(
+                    l10n.backgroundLocationBody,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
               SwitchListTile(
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),

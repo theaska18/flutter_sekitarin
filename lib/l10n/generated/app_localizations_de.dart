@@ -286,4 +286,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Automatischer Wiederverbindungsversuch…';
+
+  @override
+  String get backgroundLocation => 'Standort im Hintergrund teilen';
+
+  @override
+  String get backgroundLocationBody =>
+      'Aktualisiert alle 2 Minuten im Hintergrund. Etwa 2% Akku pro Stunde.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'Für Hintergrund-Updates ist die Standortberechtigung „Immer zulassen“ erforderlich.';
 }

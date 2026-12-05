@@ -284,4 +284,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'جارٍ محاولة إعادة الاتصال تلقائيًا…';
+
+  @override
+  String get backgroundLocation => 'مشاركة الموقع في الخلفية';
+
+  @override
+  String get backgroundLocationBody =>
+      'يتم التحديث كل دقيقتين أثناء عمل التطبيق في الخلفية. نحو 2% من البطارية في الساعة.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'مطلوب إذن الموقع «طوال الوقت» للتحديث في الخلفية.';
 }

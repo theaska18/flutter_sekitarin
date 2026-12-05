@@ -285,4 +285,15 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'กำลังพยายามเชื่อมต่อใหม่โดยอัตโนมัติ…';
+
+  @override
+  String get backgroundLocation => 'แชร์ตำแหน่งในเบื้องหลัง';
+
+  @override
+  String get backgroundLocationBody =>
+      'อัปเดตทุก 2 นาทีขณะแอปอยู่เบื้องหลัง ใช้แบตเตอรี่ประมาณ 2% ต่อชั่วโมง';
+
+  @override
+  String get backgroundLocationDenied =>
+      'ต้องอนุญาตตำแหน่ง \'ตลอดเวลา\' สำหรับการอัปเดตเบื้องหลัง';
 }

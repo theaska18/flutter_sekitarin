@@ -287,4 +287,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noInternetRetrying =>
       'Nouvelle tentative de connexion automatique…';
+
+  @override
+  String get backgroundLocation => 'Partager la position en arrière-plan';
+
+  @override
+  String get backgroundLocationBody =>
+      'Mise à jour toutes les 2 minutes en arrière-plan. Environ 2 % de batterie par heure.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'L\'autorisation de localisation « Toujours » est requise pour les mises à jour en arrière-plan.';
 }

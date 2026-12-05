@@ -90,5 +90,8 @@
   "notVerified": "未验证",
   "noInternetTitle": "无法连接互联网",
   "noInternetBody": "请检查您的 Wi-Fi 或移动数据，然后重试。",
-  "noInternetRetrying": "正在自动重新连接…"
+  "noInternetRetrying": "正在自动重新连接…",
+  "backgroundLocation": "后台共享位置",
+  "backgroundLocationBody": "应用在后台时每 2 分钟更新一次。每小时约耗电 2%。",
+  "backgroundLocationDenied": "后台更新需要“始终允许”定位权限。"
 }

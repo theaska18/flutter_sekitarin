@@ -90,5 +90,8 @@
   "notVerified": "Non vérifié",
   "noInternetTitle": "Pas de connexion internet",
   "noInternetBody": "Vérifiez votre Wi-Fi ou vos données mobiles, puis réessayez.",
-  "noInternetRetrying": "Nouvelle tentative de connexion automatique…"
+  "noInternetRetrying": "Nouvelle tentative de connexion automatique…",
+  "backgroundLocation": "Partager la position en arrière-plan",
+  "backgroundLocationBody": "Mise à jour toutes les 2 minutes en arrière-plan. Environ 2 % de batterie par heure.",
+  "backgroundLocationDenied": "L'autorisation de localisation « Toujours » est requise pour les mises à jour en arrière-plan."
 }

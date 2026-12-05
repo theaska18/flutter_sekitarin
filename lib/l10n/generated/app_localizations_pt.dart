@@ -286,4 +286,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Tentando reconectar automaticamente…';
+
+  @override
+  String get backgroundLocation => 'Compartilhar localização em segundo plano';
+
+  @override
+  String get backgroundLocationBody =>
+      'Atualiza a cada 2 minutos em segundo plano. Cerca de 2% de bateria por hora.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'É necessária a permissão de localização \'Sempre\' para atualizações em segundo plano.';
 }

@@ -286,4 +286,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Automatisch opnieuw verbinden…';
+
+  @override
+  String get backgroundLocation => 'Locatie delen op de achtergrond';
+
+  @override
+  String get backgroundLocationBody =>
+      'Werkt elke 2 minuten bij op de achtergrond. Ongeveer 2% batterij per uur.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'De locatietoestemming \'Altijd\' is nodig voor updates op de achtergrond.';
 }

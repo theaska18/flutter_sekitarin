@@ -286,4 +286,15 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Awtomatikong sinusubukang kumonekta muli…';
+
+  @override
+  String get backgroundLocation => 'Ibahagi ang lokasyon sa background';
+
+  @override
+  String get backgroundLocationBody =>
+      'Nag-a-update tuwing 2 minuto habang nasa background ang app. Mga 2% na baterya kada oras.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'Kailangan ang pahintulot sa lokasyon na \'Palaging payagan\' para sa background updates.';
 }

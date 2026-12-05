@@ -671,6 +671,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trying to reconnect automatically…'**
   String get noInternetRetrying;
+
+  /// No description provided for @backgroundLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Share location in background'**
+  String get backgroundLocation;
+
+  /// No description provided for @backgroundLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates every 2 minutes while the app is in the background. About 2% battery per hour.'**
+  String get backgroundLocationBody;
+
+  /// No description provided for @backgroundLocationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'The \'Allow all the time\' location permission is required for background updates.'**
+  String get backgroundLocationDenied;
 }
 
 class _AppLocalizationsDelegate

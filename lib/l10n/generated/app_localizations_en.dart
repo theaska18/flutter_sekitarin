@@ -285,4 +285,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noInternetRetrying => 'Trying to reconnect automatically…';
+
+  @override
+  String get backgroundLocation => 'Share location in background';
+
+  @override
+  String get backgroundLocationBody =>
+      'Updates every 2 minutes while the app is in the background. About 2% battery per hour.';
+
+  @override
+  String get backgroundLocationDenied =>
+      'The \'Allow all the time\' location permission is required for background updates.';
 }
