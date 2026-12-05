@@ -293,7 +293,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Mise à jour toutes les 3 minutes en arrière-plan. Environ 1–2 % de batterie par heure.';
+      'Partagez votre position et actualisez-la toutes les 3 minutes en arrière-plan (±1–2 % de batterie par heure). Désactivez pour arrêter le partage.';
 
   @override
   String get backgroundLocationDenied =>

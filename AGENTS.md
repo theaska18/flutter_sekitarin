@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-05 | 0.12.281+297 | **Satu saklar lokasi**: "Bagikan lokasi" dan pembaruan latar belakang digabung menjadi satu switch **Bagikan lokasi realtime** — aktif berarti memberi izin sekaligus update tiap 3 menit, mati berarti berhenti berbagi sepenuhnya. Tidak ada lagi pilihan mode terpisah. |
 | 2026-12-05 | 0.12.280+296 | **Setelan lokasi disatukan**: "Bagikan lokasi" kini punya pilihan **Hanya saat aplikasi dibuka** atau **Selalu (tiap 3 menit)** dalam satu baris, menggantikan dua toggle terpisah. Mematikan izin lokasi otomatis menghentikan pembaruan di latar belakang. |
 | 2026-12-05 | 0.12.279+295 | **GPS latar belakang tiap 3 menit**: interval pembaruan di belakang layar diubah dari 2 menjadi 3 menit (hemat baterai ±1–2% per jam), pengiriman dibatasi 170 detik, dan halaman CMS **Lokasi pengguna** kini hanya menampilkan akun personal (bukan akun bisnis). |
 | 2026-12-05 | 0.12.278+294 | **GPS latar belakang opsional**: Setelan → Privasi punya toggle **Bagikan lokasi realtime** yang memperbarui lokasi tiap **2 menit** saat aplikasi di belakang lewat foreground service (notifikasi permanen), meminta izin lokasi "Sepanjang waktu" dan pengecualian optimasi baterai. Di depan tetap 20 detik; driver dengan order aktif tetap memakai tracking order. Service berhenti saat toggle dimatikan, logout, atau consent/izin dicabut. |
@@ -597,7 +598,7 @@ the manifest and downloads/installs the APK.
   `IndexedStack` stay alive on every tab, so their timers cost battery even
   when hidden.
 - **Background location (opt-in):** `AuthStore.backgroundLocation` persists a
-  per-device mode (Setelan → Privasi → Pembaruan lokasi, only when location consent is granted)
+  single per-device switch (Setelan → Privasi → Bagikan lokasi realtime) that also grants the location consent
   and starts `Geolocator.getPositionStream` when the app is paused. Android uses
   a foreground service (`FOREGROUND_SERVICE_LOCATION`,
   `ACCESS_BACKGROUND_LOCATION`, medium accuracy, 3-minute interval) and iOS uses

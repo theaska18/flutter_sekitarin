@@ -292,7 +292,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Atualiza a cada 3 minutos em segundo plano. Cerca de 1–2% de bateria por hora.';
+      'Compartilhe sua localização e atualize a cada 3 minutos em segundo plano (±1–2% de bateria por hora). Desative para parar de compartilhar.';
 
   @override
   String get backgroundLocationDenied =>

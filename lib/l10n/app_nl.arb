@@ -92,7 +92,7 @@
   "noInternetBody": "Controleer je Wi-Fi of mobiele data en probeer het opnieuw.",
   "noInternetRetrying": "Automatisch opnieuw verbinden…",
   "backgroundLocation": "Locatie delen op de achtergrond",
-  "backgroundLocationBody": "Werkt elke 3 minuten bij op de achtergrond. Ongeveer 1–2% batterij per uur.",
+  "backgroundLocationBody": "Deel je locatie en werk deze elke 3 minuten bij op de achtergrond (±1–2% batterij per uur). Zet uit om te stoppen met delen.",
   "backgroundLocationDenied": "De locatietoestemming 'Altijd' is nodig voor updates op de achtergrond.",
   "locationUpdate": "Locatie-updates",
   "locationUpdateForeground": "Alleen terwijl de app open is",

@@ -290,7 +290,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Cập nhật mỗi 3 phút khi ứng dụng chạy nền. Khoảng 1–2% pin mỗi giờ.';
+      'Chia sẻ vị trí và cập nhật mỗi 3 phút khi chạy nền (±1–2% pin mỗi giờ). Tắt để ngừng chia sẻ.';
 
   @override
   String get backgroundLocationDenied =>

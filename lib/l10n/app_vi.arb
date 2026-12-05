@@ -92,7 +92,7 @@
   "noInternetBody": "Kiểm tra Wi-Fi hoặc dữ liệu di động của bạn rồi thử lại.",
   "noInternetRetrying": "Đang tự động kết nối lại…",
   "backgroundLocation": "Chia sẻ vị trí khi chạy nền",
-  "backgroundLocationBody": "Cập nhật mỗi 3 phút khi ứng dụng chạy nền. Khoảng 1–2% pin mỗi giờ.",
+  "backgroundLocationBody": "Chia sẻ vị trí và cập nhật mỗi 3 phút khi chạy nền (±1–2% pin mỗi giờ). Tắt để ngừng chia sẻ.",
   "backgroundLocationDenied": "Cần quyền vị trí 'Luôn cho phép' để cập nhật khi chạy nền.",
   "locationUpdate": "Cập nhật vị trí",
   "locationUpdateForeground": "Chỉ khi ứng dụng đang mở",

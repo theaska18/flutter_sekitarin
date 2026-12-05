@@ -92,7 +92,7 @@
   "noInternetBody": "Vérifiez votre Wi-Fi ou vos données mobiles, puis réessayez.",
   "noInternetRetrying": "Nouvelle tentative de connexion automatique…",
   "backgroundLocation": "Partager la position en arrière-plan",
-  "backgroundLocationBody": "Mise à jour toutes les 3 minutes en arrière-plan. Environ 1–2 % de batterie par heure.",
+  "backgroundLocationBody": "Partagez votre position et actualisez-la toutes les 3 minutes en arrière-plan (±1–2 % de batterie par heure). Désactivez pour arrêter le partage.",
   "backgroundLocationDenied": "L'autorisation de localisation « Toujours » est requise pour les mises à jour en arrière-plan.",
   "locationUpdate": "Mises à jour de localisation",
   "locationUpdateForeground": "Uniquement lorsque l'app est ouverte",

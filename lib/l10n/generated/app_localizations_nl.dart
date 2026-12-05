@@ -292,7 +292,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Werkt elke 3 minuten bij op de achtergrond. Ongeveer 1–2% batterij per uur.';
+      'Deel je locatie en werk deze elke 3 minuten bij op de achtergrond (±1–2% batterij per uur). Zet uit om te stoppen met delen.';
 
   @override
   String get backgroundLocationDenied =>

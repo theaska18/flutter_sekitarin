@@ -93,45 +93,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _pickLocationUpdate() async {
+  /// One switch controls everything: the location consent and the 3-minute
+  /// background updates. Turning it off stops sharing completely.
+  Future<void> _setRealtimeLocation(bool value) async {
     final auth = context.read<AuthStore>();
-    final l10n = AppLocalizations.of(context);
-    final current = auth.backgroundLocation;
-    final choice = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(l10n.locationUpdate,
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.phone_iphone),
-              title: Text(l10n.locationUpdateForeground),
-              trailing: current ? null : const Icon(Icons.check),
-              onTap: () => Navigator.of(sheetContext).pop(false),
-            ),
-            ListTile(
-              leading: const Icon(Icons.schedule),
-              title: Text(l10n.locationUpdateAlways),
-              subtitle: Text(l10n.backgroundLocationBody),
-              trailing: current ? const Icon(Icons.check) : null,
-              onTap: () => Navigator.of(sheetContext).pop(true),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-    if (choice == null || choice == current || !mounted) return;
-    final ok = await auth.setBackgroundLocation(choice);
+    if (!value) {
+      await _setConsent('location', false);
+      return;
+    }
+    await _setConsent('location', true);
+    if (!mounted || _consents['location'] != true) return;
+    final ok = await auth.setBackgroundLocation(true);
     if (!mounted) return;
     if (!ok) {
-      showErrorSnack(
-          context, AppLocalizations.of(context).backgroundLocationDenied);
+      await _setConsent('location', false);
+      if (mounted) {
+        showErrorSnack(
+            context, AppLocalizations.of(context).backgroundLocationDenied);
+      }
     }
   }
 
@@ -622,33 +601,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SwitchListTile(
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                value: _consents['location'] ?? false,
-                onChanged: (value) => _setConsent('location', value),
-                secondary: const Icon(Icons.location_on_outlined, size: 20),
-                title: Text(l10n.shareLocation,
+                value: (_consents['location'] ?? false) &&
+                    auth.backgroundLocation,
+                onChanged: _setRealtimeLocation,
+                secondary: const Icon(Icons.my_location_outlined, size: 20),
+                title: Text(l10n.backgroundLocation,
                     style: const TextStyle(fontSize: 13)),
                 subtitle: Text(
-                  l10n.shareLocationBody,
+                  l10n.backgroundLocationBody,
                   style: const TextStyle(fontSize: 11),
                 ),
               ),
-              if (_consents['location'] == true)
-                ListTile(
-                  dense: true,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12),
-                  leading: const Icon(Icons.schedule_outlined, size: 20),
-                  title: Text(l10n.locationUpdate,
-                      style: const TextStyle(fontSize: 13)),
-                  subtitle: Text(
-                    auth.backgroundLocation
-                        ? l10n.locationUpdateAlways
-                        : l10n.locationUpdateForeground,
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: _pickLocationUpdate,
-                ),
               SwitchListTile(
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),

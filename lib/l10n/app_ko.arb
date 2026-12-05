@@ -92,7 +92,7 @@
   "noInternetBody": "Wi-Fi 또는 모바일 데이터를 확인한 후 다시 시도하세요.",
   "noInternetRetrying": "자동으로 다시 연결하는 중…",
   "backgroundLocation": "백그라운드에서 위치 공유",
-  "backgroundLocationBody": "앱이 백그라운드일 때 3분마다 업데이트합니다. 시간당 약 1–2%의 배터리를 사용합니다.",
+  "backgroundLocationBody": "위치를 공유하고 백그라운드에서 3분마다 업데이트합니다(시간당 약 1–2% 배터리). 끄면 공유가 중지됩니다.",
   "backgroundLocationDenied": "백그라운드 업데이트에는 '항상 허용' 위치 권한이 필요합니다.",
   "locationUpdate": "위치 업데이트",
   "locationUpdateForeground": "앱을 열어 둔 동안만",
