@@ -87,6 +87,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.initState();
     searchFocusMode.addListener(_onSearchFocus);
     orderOpenRequest.addListener(_onOrderOpen);
+    openConversationRequest.addListener(_onConversationOpen);
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _checkPendingOrderCalls());
     WidgetsBinding.instance.addObserver(this);
@@ -292,6 +293,32 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     orderOpenRequest.value = null;
   }
 
+  /// Opens a conversation requested by another screen (e.g. an order placed
+  /// from the map) on the Chat tab.
+  Future<void> _onConversationOpen() async {
+    final target = openConversationRequest.value;
+    if (!mounted || target == null) return;
+    openConversationRequest.value = null;
+    if (MediaQuery.sizeOf(context).width >= 980) {
+      setState(() {
+        _index = 0;
+        _selectedConversation = target;
+      });
+    } else {
+      setState(() => _index = 0);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatRoomScreen(conversation: target),
+        ),
+      );
+    }
+    if (!mounted) return;
+    chatListRefreshTick.value++;
+    chatOrdersRefreshTick.value++;
+    context.read<AuthStore>().refresh();
+    _loadRequesterOrders();
+  }
+
   void _onSearchFocus() {
     if (!mounted || _searchFocus == searchFocusMode.value) return;
     setState(() => _searchFocus = searchFocusMode.value);
@@ -335,6 +362,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     searchFocusMode.removeListener(_onSearchFocus);
     orderOpenRequest.removeListener(_onOrderOpen);
+    openConversationRequest.removeListener(_onConversationOpen);
     _orderEventsSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);

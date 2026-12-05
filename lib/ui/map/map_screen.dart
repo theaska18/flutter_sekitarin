@@ -15,6 +15,7 @@ import '../business/chat_order_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
+import '../../state/order_navigation.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_search_field.dart';
@@ -1282,7 +1283,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       final conversationId =
           conversation['conversation_id'] ?? conversation['id'];
       if (conversationId is! int) return;
-      await Navigator.of(context).push<Map<String, dynamic>>(
+      final created = await Navigator.of(context).push<Map<String, dynamic>>(
         MaterialPageRoute(
           builder: (_) => ChatOrderScreen(
             conversationId: conversationId,
@@ -1291,6 +1292,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
         ),
       );
+      if (!mounted || created == null) return;
+      // The order lives in the chat with the driver: land there so the card
+      // and its actions are visible instead of dropping the user on the map.
+      openConversationRequest.value = conversation;
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
