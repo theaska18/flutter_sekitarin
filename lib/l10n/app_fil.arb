@@ -92,7 +92,7 @@
   "noInternetBody": "Suriin ang iyong Wi-Fi o mobile data, pagkatapos subukan muli.",
   "noInternetRetrying": "Awtomatikong sinusubukang kumonekta muli…",
   "backgroundLocation": "Ibahagi ang lokasyon sa background",
-  "backgroundLocationBody": "Ibahagi ang iyong lokasyon at i-update tuwing 3 minuto sa background (±1–2% na baterya kada oras). I-off para itigil ang pagbabahagi.",
+  "backgroundLocationBody": "Ibahagi ang iyong lokasyon at i-update tuwing 5 minuto sa background (±1% na baterya kada oras). I-off para itigil ang pagbabahagi.",
   "backgroundLocationDenied": "Kailangan ang pahintulot sa lokasyon na 'Palaging payagan' para sa background updates.",
   "locationUpdate": "Mga update sa lokasyon",
   "locationUpdateForeground": "Habang bukas lamang ang app",

@@ -290,7 +290,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'شارك موقعك وحدّثه كل 3 دقائق في الخلفية (±1–2% من البطارية في الساعة). أوقف المشاركة لإيقاف التحديث.';
+      'شارك موقعك وحدّثه كل 5 دقائق في الخلفية (±1% من البطارية في الساعة). أوقف المشاركة لإيقاف التحديث.';
 
   @override
   String get backgroundLocationDenied =>

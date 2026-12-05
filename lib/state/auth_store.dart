@@ -518,7 +518,7 @@ class AuthStore extends ChangeNotifier {
 
   static const _backgroundLocationKey = 'sekitar_background_location';
 
-  /// Opt-in: keep sending the position every 3 minutes while the app is in the
+  /// Opt-in: keep sending the position every 5 minutes while the app is in the
   /// background (foreground service on Android).
   bool backgroundLocation = false;
   StreamSubscription<Position>? _backgroundSub;
@@ -589,11 +589,11 @@ class AuthStore extends ChangeNotifier {
     final LocationSettings settings = Platform.isAndroid
         ? AndroidSettings(
             accuracy: LocationAccuracy.medium,
-            intervalDuration: const Duration(minutes: 3),
+            intervalDuration: const Duration(minutes: 5),
             distanceFilter: 0,
             foregroundNotificationConfig: const ForegroundNotificationConfig(
               notificationTitle: 'Sekitarin',
-              notificationText: 'Memperbarui lokasi tiap 3 menit',
+              notificationText: 'Memperbarui lokasi tiap 5 menit',
               notificationChannelName: 'Lokasi Sekitarin',
               enableWakeLock: true,
               setOngoing: true,
@@ -611,7 +611,7 @@ class AuthStore extends ChangeNotifier {
       (position) {
         // The OS may deliver more often than the requested interval.
         if (DateTime.now().difference(_lastBackgroundPush) <
-            const Duration(seconds: 170)) {
+            const Duration(seconds: 290)) {
           return;
         }
         _lastBackgroundPush = DateTime.now();

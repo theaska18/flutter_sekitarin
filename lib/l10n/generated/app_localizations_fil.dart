@@ -292,7 +292,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Ibahagi ang iyong lokasyon at i-update tuwing 3 minuto sa background (±1–2% na baterya kada oras). I-off para itigil ang pagbabahagi.';
+      'Ibahagi ang iyong lokasyon at i-update tuwing 5 minuto sa background (±1% na baterya kada oras). I-off para itigil ang pagbabahagi.';
 
   @override
   String get backgroundLocationDenied =>

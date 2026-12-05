@@ -290,7 +290,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Bagikan lokasi Anda dan perbarui tiap 3 menit saat aplikasi di belakang (±1–2% baterai/jam). Matikan untuk berhenti berbagi.';
+      'Bagikan lokasi Anda dan perbarui tiap 5 menit saat aplikasi di belakang (±1% baterai/jam). Matikan untuk berhenti berbagi.';
 
   @override
   String get backgroundLocationDenied =>

@@ -286,7 +286,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      '共享您的位置，并在后台每 3 分钟更新一次（每小时约耗电 1–2%）。关闭即停止共享。';
+      '共享您的位置，并在后台每 5 分钟更新一次（每小时约耗电 1%）。关闭即停止共享。';
 
   @override
   String get backgroundLocationDenied => '后台更新需要“始终允许”定位权限。';

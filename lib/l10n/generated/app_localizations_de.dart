@@ -292,7 +292,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Teilt Ihren Standort und aktualisiert ihn alle 3 Minuten im Hintergrund (ca. 1–2% Akku pro Stunde). Ausschalten beendet das Teilen.';
+      'Teilt Ihren Standort und aktualisiert ihn alle 5 Minuten im Hintergrund (ca. 1% Akku pro Stunde). Ausschalten beendet das Teilen.';
 
   @override
   String get backgroundLocationDenied =>

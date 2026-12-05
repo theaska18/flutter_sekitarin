@@ -681,7 +681,7 @@ abstract class AppLocalizations {
   /// No description provided for @backgroundLocationBody.
   ///
   /// In en, this message translates to:
-  /// **'Share your location and update it every 3 minutes in the background (±1–2% battery per hour). Turn off to stop sharing.'**
+  /// **'Share your location and update it every 5 minutes in the background (±1% battery per hour). Turn off to stop sharing.'**
   String get backgroundLocationBody;
 
   /// No description provided for @backgroundLocationDenied.

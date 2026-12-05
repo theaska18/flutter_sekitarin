@@ -92,7 +92,7 @@
   "noInternetBody": "Verifique seu Wi-Fi ou dados móveis e tente novamente.",
   "noInternetRetrying": "Tentando reconectar automaticamente…",
   "backgroundLocation": "Compartilhar localização em segundo plano",
-  "backgroundLocationBody": "Compartilhe sua localização e atualize a cada 3 minutos em segundo plano (±1–2% de bateria por hora). Desative para parar de compartilhar.",
+  "backgroundLocationBody": "Compartilhe sua localização e atualize a cada 5 minutos em segundo plano (±1% de bateria por hora). Desative para parar de compartilhar.",
   "backgroundLocationDenied": "É necessária a permissão de localização 'Sempre' para atualizações em segundo plano.",
   "locationUpdate": "Atualizações de localização",
   "locationUpdateForeground": "Somente com o app aberto",

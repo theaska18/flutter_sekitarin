@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-05 | 0.12.282+298 | **GPS latar belakang tiap 5 menit**: interval pembaruan di belakang layar diubah dari 3 menjadi 5 menit (±1% baterai per jam) dan pengiriman dibatasi 290 detik. |
 | 2026-12-05 | 0.12.281+297 | **Satu saklar lokasi**: "Bagikan lokasi" dan pembaruan latar belakang digabung menjadi satu switch **Bagikan lokasi realtime** — aktif berarti memberi izin sekaligus update tiap 3 menit, mati berarti berhenti berbagi sepenuhnya. Tidak ada lagi pilihan mode terpisah. |
 | 2026-12-05 | 0.12.280+296 | **Setelan lokasi disatukan**: "Bagikan lokasi" kini punya pilihan **Hanya saat aplikasi dibuka** atau **Selalu (tiap 3 menit)** dalam satu baris, menggantikan dua toggle terpisah. Mematikan izin lokasi otomatis menghentikan pembaruan di latar belakang. |
 | 2026-12-05 | 0.12.279+295 | **GPS latar belakang tiap 3 menit**: interval pembaruan di belakang layar diubah dari 2 menjadi 3 menit (hemat baterai ±1–2% per jam), pengiriman dibatasi 170 detik, dan halaman CMS **Lokasi pengguna** kini hanya menampilkan akun personal (bukan akun bisnis). |
@@ -601,10 +602,10 @@ the manifest and downloads/installs the APK.
   single per-device switch (Setelan → Privasi → Bagikan lokasi realtime) that also grants the location consent
   and starts `Geolocator.getPositionStream` when the app is paused. Android uses
   a foreground service (`FOREGROUND_SERVICE_LOCATION`,
-  `ACCESS_BACKGROUND_LOCATION`, medium accuracy, 3-minute interval) and iOS uses
-  `UIBackgroundModes: location`. Sends are throttled to 170 s and stop on
+  `ACCESS_BACKGROUND_LOCATION`, medium accuracy, 5-minute interval) and iOS uses
+  `UIBackgroundModes: location`. Sends are throttled to 290 s and stop on
   logout, revoked consent or a disabled toggle. Do not enable it by default —
-  it costs roughly 1–2% battery per hour.
+  it costs roughly 1% battery per hour.
 - **Map start position:** never hardcode a city centre. `LastLocation` caches
   the last successful fix (in memory + SharedPreferences, loaded in `main`);
   screens start there, then refine with `LocationService.lastKnown()` and

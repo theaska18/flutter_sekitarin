@@ -291,7 +291,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'แชร์ตำแหน่งของคุณและอัปเดตทุก 3 นาทีในเบื้องหลัง (±1–2% แบตเตอรี่ต่อชั่วโมง) ปิดเพื่อหยุดแชร์';
+      'แชร์ตำแหน่งของคุณและอัปเดตทุก 5 นาทีในเบื้องหลัง (±1% แบตเตอรี่ต่อชั่วโมง) ปิดเพื่อหยุดแชร์';
 
   @override
   String get backgroundLocationDenied =>

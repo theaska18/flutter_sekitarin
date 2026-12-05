@@ -291,7 +291,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'अपना स्थान साझा करें और पृष्ठभूमि में हर 3 मिनट में अपडेट करें (प्रति घंटा लगभग 1–2% बैटरी)। साझा करना बंद करने के लिए बंद करें।';
+      'अपना स्थान साझा करें और पृष्ठभूमि में हर 5 मिनट में अपडेट करें (प्रति घंटा लगभग 1% बैटरी)। साझा करना बंद करने के लिए बंद करें।';
 
   @override
   String get backgroundLocationDenied =>

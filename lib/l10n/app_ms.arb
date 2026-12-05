@@ -92,7 +92,7 @@
   "noInternetBody": "Semak Wi-Fi atau data mudah alih anda, kemudian cuba lagi.",
   "noInternetRetrying": "Cuba menyambung semula secara automatik…",
   "backgroundLocation": "Kongsi lokasi di latar belakang",
-  "backgroundLocationBody": "Kongsi lokasi anda dan kemas kini setiap 3 minit di latar belakang (±1–2% bateri sejam). Matikan untuk berhenti berkongsi.",
+  "backgroundLocationBody": "Kongsi lokasi anda dan kemas kini setiap 5 minit di latar belakang (±1% bateri sejam). Matikan untuk berhenti berkongsi.",
   "backgroundLocationDenied": "Kebenaran lokasi 'Sepanjang masa' diperlukan untuk kemas kini di latar belakang.",
   "locationUpdate": "Kemas kini lokasi",
   "locationUpdateForeground": "Hanya semasa aplikasi dibuka",

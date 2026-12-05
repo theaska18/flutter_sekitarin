@@ -292,7 +292,7 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Kongsi lokasi anda dan kemas kini setiap 3 minit di latar belakang (±1–2% bateri sejam). Matikan untuk berhenti berkongsi.';
+      'Kongsi lokasi anda dan kemas kini setiap 5 minit di latar belakang (±1% bateri sejam). Matikan untuk berhenti berkongsi.';
 
   @override
   String get backgroundLocationDenied =>
