@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../state/last_location.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
@@ -79,11 +80,19 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
 
   Future<void> _locate() async {
     setState(() => _locating = true);
-    final position = await LocationService.current();
+    final fresh = await LocationService.quick() ??
+        await LocationService.lastKnown();
+    final point = fresh?.point ?? LastLocation.cached;
     if (!mounted) return;
+    if (point == null) {
+      setState(() => _locating = false);
+      showErrorSnack(context, UiText.t(context, 'Lokasi tidak aktif'));
+      return;
+    }
+    if (fresh != null) LastLocation.save(point);
     setState(() {
       _locating = false;
-      _start = position ?? const LatLng(-6.9147, 107.6098);
+      _start = point;
       _startLabel = UiText.t(context, 'Lokasi saya');
       _pickStart = false;
     });
@@ -545,8 +554,10 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
             FlutterMap(
               mapController: _map,
               options: MapOptions(
-                initialCenter: _start ?? const LatLng(-6.9147, 107.6098),
-                initialZoom: 15,
+                initialCenter:
+                    _start ?? LastLocation.cached ?? const LatLng(-2.5, 118),
+                initialZoom: _start != null || LastLocation.cached != null ? 15 : 5,
+                minZoom: 4,
                 onTap: (_, point) {
                   // Reviewing the route: map taps must not change the points.
                   if (_review) return;

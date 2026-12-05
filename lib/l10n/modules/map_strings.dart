@@ -1,6 +1,43 @@
 /// Localized strings for the map screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> mapStrings = {
+  'Mencari lokasi…': {
+    'id': 'Mencari lokasi…',
+    'en': 'Finding your location…',
+    'ms': 'Mencari lokasi anda…',
+    'th': 'กำลังค้นหาตำแหน่งของคุณ…',
+    'es': 'Buscando tu ubicación…',
+    'zh': '正在定位…',
+    'ar': 'جارٍ البحث عن موقعك…',
+    'ja': '位置情報を取得中…',
+    'ko': '위치를 찾는 중…',
+    'hi': 'आपका स्थान खोजा जा रहा है…',
+    'vi': 'Đang tìm vị trí của bạn…',
+    'de': 'Standort wird ermittelt…',
+    'fr': 'Recherche de votre position…',
+    'pt': 'Localizando você…',
+    'nl': 'Je locatie wordt gezocht…',
+    'fil': 'Hinahanap ang iyong lokasyon…',
+  },
+  'Lokasi tidak aktif': {
+    'id': 'Lokasi tidak aktif',
+    'en': 'Location is off',
+    'ms': 'Lokasi tidak aktif',
+    'th': 'ตำแหน่งถูกปิดอยู่',
+    'es': 'Ubicación desactivada',
+    'zh': '定位已关闭',
+    'ar': 'الموقع غير مفعّل',
+    'ja': '位置情報がオフです',
+    'ko': '위치가 꺼져 있습니다',
+    'hi': 'स्थान बंद है',
+    'vi': 'Vị trí đang tắt',
+    'de': 'Standort ist aus',
+    'fr': 'Localisation désactivée',
+    'pt': 'Localização desativada',
+    'nl': 'Locatie staat uit',
+    'fil': 'Naka-off ang lokasyon',
+  },
+
   'Akunmu': {
     'id': 'Akunmu',
     'en': 'Your account',

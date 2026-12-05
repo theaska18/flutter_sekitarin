@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-05 | 0.12.277+293 | **Peta tidak lagi mulai dari Bandung**: posisi terakhir disimpan (`LastLocation`) dan dipakai saat aplikasi dibuka, fix cepat (akurasi medium, 6 detik) dipakai untuk memusatkan peta, peta tidak melompat bila pengguna sudah menggeser, dan tanpa lokasi peta mulai dari tampilan Indonesia (zoom 5) dengan penanda **Mencari lokasi… / Lokasi tidak aktif**. Pemilih lokasi order dan titik awal order memakai sumber lokasi yang sama. |
 | 2026-12-05 | 0.12.276+292 | **Layar "Internet tidak terjangkau"**: saat perangkat tidak punya jaringan (Wi-Fi/data mati), seluruh aplikasi menampilkan layar penuh dengan tombol **Coba lagi** dan percobaan sambung ulang otomatis tiap 3 detik; saat jaringan kembali, halaman yang sedang dibuka tetap utuh dan WebSocket/refresh dipulihkan otomatis. |
 | 2026-12-05 | 0.12.275+291 | **Order dari peta langsung masuk chat**: setelah pesanan dibuat lewat peta, aplikasi pindah ke tab **Chat** dan membuka ruang chat dengan driver/bisnis itu sehingga kartu order dan tombol aksinya langsung terlihat; tombol Back kembali ke daftar chat, dan membatalkan layar order tetap di peta. |
 | 2026-12-04 | 0.12.274+290 | **Aplikasi lebih ringan**: animasi kedip daftar Bisnis hanya berjalan saat ada order aktif, chat room tidak lagi me-rebuild seluruh daftar pesan tiap detik, semua countdown memakai satu timer bersama (bukan satu timer per chip), sync lokasi/presence 20 detik dengan jeda 90 detik di background dan melewati posisi yang tidak berubah, chat room tidak query DB selama WebSocket sehat, daftar chat tidak lagi mengambil kontak tiap 60 detik, dan polling peta 20 detik. |
@@ -592,6 +593,13 @@ the manifest and downloads/installs the APK.
   skip location sync when the position has not changed. Screens inside the
   `IndexedStack` stay alive on every tab, so their timers cost battery even
   when hidden.
+- **Map start position:** never hardcode a city centre. `LastLocation` caches
+  the last successful fix (in memory + SharedPreferences, loaded in `main`);
+  screens start there, then refine with `LocationService.lastKnown()` and
+  `LocationService.quick()` (medium accuracy, 6 s). `sample()` stays the
+  high-accuracy fix for orders. Without any position the map opens on Indonesia
+  (zoom 5) with a "finding location" chip, and auto-centring is skipped once the
+  user has panned the map.
 - **No connection = full-screen state:** `NetworkStatus` watches
   `connectivity_plus`; `NetworkGate` (installed in `MaterialApp.builder`) paints
   `NoInternetScreen` over the app when the device has no transport at all. It is

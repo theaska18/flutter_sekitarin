@@ -15,6 +15,7 @@ import '../business/chat_order_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
+import '../../state/last_location.dart';
 import '../../state/order_navigation.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
@@ -50,10 +51,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   String? _pickedName;
   String? _pickedAddress;
   static const double _minDataZoom = 14.5;
-  LatLng _center = const LatLng(-6.9147, 107.6098);
+  LatLng _center = LastLocation.cached ?? const LatLng(-2.5, 118);
   LatLng? _userLocation;
   bool? _lastConsent;
-  double _zoom = 16;
+  double _zoom = LastLocation.cached == null ? 5 : 16;
+  bool _userMovedMap = false;
+  bool _locatingMe = false;
+  bool _locationFailed = false;
   double _radius = 1000;
   Timer? _poll;
   Timer? _moveDebounce;
@@ -123,6 +127,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    if (hasGesture) _userMovedMap = true;
     _center = camera.center;
     _zoom = camera.zoom;
     _moveDebounce?.cancel();
@@ -147,23 +152,48 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _refresh() async {
-    final position = await LocationService.current();
-    if (position != null) {
-      if (mounted) {
-        setState(() {
-          _center = position;
-          _userLocation = position;
-          _zoom = 16.5;
-          _radius = 1000;
-        });
+    if (!mounted) return;
+    setState(() {
+      _locatingMe = _userLocation == null;
+      _locationFailed = false;
+    });
+    // Last known position first (instant), then a fresh coarse fix.
+    final known = await LocationService.lastKnown();
+    if (!mounted) return;
+    if (known != null) _applyLocation(known.point, persist: false);
+    final fresh = await LocationService.quick();
+    if (!mounted) return;
+    if (fresh != null) {
+      _applyLocation(fresh.point, persist: true);
+    } else {
+      setState(() {
+        _locatingMe = false;
+        _locationFailed = _userLocation == null;
+      });
+    }
+    await _loadPlaces(showLoading: false);
+  }
+
+  void _applyLocation(LatLng point, {required bool persist}) {
+    if (!mounted) return;
+    setState(() {
+      _userLocation = point;
+      _locatingMe = false;
+      _locationFailed = false;
+      if (!_userMovedMap) {
+        _center = point;
+        _zoom = 16.5;
+        _radius = 1000;
       }
+    });
+    if (persist) LastLocation.save(point);
+    if (!_userMovedMap) {
       try {
-        _mapController.move(position, 16.5);
+        _mapController.move(point, 16.5);
       } catch (_) {
         // The map may not be attached on the first frame.
       }
     }
-    await _loadPlaces(showLoading: false);
   }
 
   Future<void> _loadPlaces({bool showLoading = true}) async {
@@ -1417,8 +1447,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           mapController: _mapController,
           options: MapOptions(
             initialCenter: _center,
-            initialZoom: 16,
-            minZoom: 12,
+            initialZoom: _zoom,
+            minZoom: 4,
             maxZoom: 19,
             onPositionChanged: _onPositionChanged,
             onTap: (_, __) => FocusScope.of(context).unfocus(),
@@ -1477,6 +1507,48 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
+        if (_userLocation == null && (_locatingMe || _locationFailed))
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: Card(
+                  elevation: 2,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_locatingMe)
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          Icon(
+                            Icons.location_off_outlined,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        const SizedBox(width: 8),
+                        Text(
+                          UiText.t(
+                            context,
+                            _locatingMe
+                                ? 'Mencari lokasi…'
+                                : 'Lokasi tidak aktif',
+                          ),
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         Positioned(
           left: 12,
           right: 12,

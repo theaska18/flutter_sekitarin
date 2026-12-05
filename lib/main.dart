@@ -12,6 +12,7 @@ import 'services/push_service.dart';
 import 'services/update_service.dart';
 import 'state/auth_store.dart';
 import 'state/chat_cache.dart';
+import 'state/last_location.dart';
 import 'state/locale_controller.dart';
 import 'state/network_status.dart';
 import 'state/order_navigation.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   await PushService.initialize();
   await ChatCache.init();
   await LocaleController.instance.load();
+  await LastLocation.init();
   await ThemeController.instance.init();
   await UpdateService.instance.init();
   final api = ApiClient();

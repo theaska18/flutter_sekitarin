@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
+import '../../state/last_location.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
 class LocationPickerScreen extends StatefulWidget {
@@ -16,7 +17,10 @@ class LocationPickerScreen extends StatefulWidget {
 }
 
 class _LocationPickerScreenState extends State<LocationPickerScreen> {
-  late LatLng _center = widget.initial ?? const LatLng(-6.9147, 107.6098);
+  late LatLng _center =
+      widget.initial ?? LastLocation.cached ?? const LatLng(-2.5, 118);
+  bool get _hasStart =>
+      widget.initial != null || LastLocation.cached != null;
   LatLng? _selected;
   final _mapController = MapController();
 
@@ -28,16 +32,18 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   }
 
   Future<void> _centerCurrent() async {
-    final position = await LocationService.current();
-    if (position != null && mounted) {
-      setState(() {
-        _center = position;
-        _selected ??= position;
-      });
-      try {
-        _mapController.move(position, 15);
-      } catch (_) {}
-    }
+    final known = await LocationService.lastKnown();
+    final fresh = known ?? await LocationService.quick();
+    if (fresh == null || !mounted) return;
+    final point = fresh.point;
+    LastLocation.save(point);
+    setState(() {
+      _center = point;
+      _selected ??= point;
+    });
+    try {
+      _mapController.move(point, 15);
+    } catch (_) {}
   }
 
   @override
@@ -50,7 +56,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             mapController: _mapController,
             options: MapOptions(
               initialCenter: _center,
-              initialZoom: 15,
+              initialZoom: _hasStart ? 15 : 5,
+              minZoom: 4,
               onTap: (_, point) => setState(() => _selected = point),
             ),
             children: [
