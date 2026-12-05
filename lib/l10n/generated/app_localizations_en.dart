@@ -296,4 +296,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'The \'Allow all the time\' location permission is required for background updates.';
+
+  @override
+  String get locationUpdate => 'Location updates';
+
+  @override
+  String get locationUpdateForeground => 'Only while the app is open';
+
+  @override
+  String get locationUpdateAlways => 'Always (every 3 minutes)';
 }

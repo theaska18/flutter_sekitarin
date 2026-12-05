@@ -689,6 +689,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The \'Allow all the time\' location permission is required for background updates.'**
   String get backgroundLocationDenied;
+
+  /// No description provided for @locationUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Location updates'**
+  String get locationUpdate;
+
+  /// No description provided for @locationUpdateForeground.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while the app is open'**
+  String get locationUpdateForeground;
+
+  /// No description provided for @locationUpdateAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always (every 3 minutes)'**
+  String get locationUpdateAlways;
 }
 
 class _AppLocalizationsDelegate

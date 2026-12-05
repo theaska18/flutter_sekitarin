@@ -289,4 +289,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backgroundLocationDenied => '后台更新需要“始终允许”定位权限。';
+
+  @override
+  String get locationUpdate => '位置更新';
+
+  @override
+  String get locationUpdateForeground => '仅在应用打开时';
+
+  @override
+  String get locationUpdateAlways => '始终（每 3 分钟）';
 }

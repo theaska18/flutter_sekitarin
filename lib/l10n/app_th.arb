@@ -93,5 +93,8 @@
   "noInternetRetrying": "กำลังพยายามเชื่อมต่อใหม่โดยอัตโนมัติ…",
   "backgroundLocation": "แชร์ตำแหน่งในเบื้องหลัง",
   "backgroundLocationBody": "อัปเดตทุก 3 นาทีขณะแอปอยู่เบื้องหลัง ใช้แบตเตอรี่ประมาณ 1–2% ต่อชั่วโมง",
-  "backgroundLocationDenied": "ต้องอนุญาตตำแหน่ง 'ตลอดเวลา' สำหรับการอัปเดตเบื้องหลัง"
+  "backgroundLocationDenied": "ต้องอนุญาตตำแหน่ง 'ตลอดเวลา' สำหรับการอัปเดตเบื้องหลัง",
+  "locationUpdate": "การอัปเดตตำแหน่ง",
+  "locationUpdateForeground": "เฉพาะเมื่อเปิดแอป",
+  "locationUpdateAlways": "ตลอดเวลา (ทุก 3 นาที)"
 }

@@ -295,4 +295,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'مطلوب إذن الموقع «طوال الوقت» للتحديث في الخلفية.';
+
+  @override
+  String get locationUpdate => 'تحديثات الموقع';
+
+  @override
+  String get locationUpdateForeground => 'فقط أثناء فتح التطبيق';
+
+  @override
+  String get locationUpdateAlways => 'دائمًا (كل 3 دقائق)';
 }

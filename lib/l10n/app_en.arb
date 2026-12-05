@@ -93,5 +93,8 @@
   "noInternetRetrying": "Trying to reconnect automatically…",
   "backgroundLocation": "Share location in background",
   "backgroundLocationBody": "Updates every 3 minutes while the app is in the background. About 1–2% battery per hour.",
-  "backgroundLocationDenied": "The 'Allow all the time' location permission is required for background updates."
+  "backgroundLocationDenied": "The 'Allow all the time' location permission is required for background updates.",
+  "locationUpdate": "Location updates",
+  "locationUpdateForeground": "Only while the app is open",
+  "locationUpdateAlways": "Always (every 3 minutes)"
 }

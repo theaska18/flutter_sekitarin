@@ -93,11 +93,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _setBackgroundLocation(bool value) async {
-    final ok = await context.read<AuthStore>().setBackgroundLocation(value);
+  Future<void> _pickLocationUpdate() async {
+    final auth = context.read<AuthStore>();
+    final l10n = AppLocalizations.of(context);
+    final current = auth.backgroundLocation;
+    final choice = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(l10n.locationUpdate,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.phone_iphone),
+              title: Text(l10n.locationUpdateForeground),
+              trailing: current ? null : const Icon(Icons.check),
+              onTap: () => Navigator.of(sheetContext).pop(false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.schedule),
+              title: Text(l10n.locationUpdateAlways),
+              subtitle: Text(l10n.backgroundLocationBody),
+              trailing: current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.of(sheetContext).pop(true),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || choice == current || !mounted) return;
+    final ok = await auth.setBackgroundLocation(choice);
     if (!mounted) return;
     if (!ok) {
-      showErrorSnack(context, AppLocalizations.of(context).backgroundLocationDenied);
+      showErrorSnack(
+          context, AppLocalizations.of(context).backgroundLocationDenied);
     }
   }
 
@@ -109,6 +143,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         'granted': value,
         'policy_version': '1.0',
       });
+      if (scope == 'location' && !value) {
+        await auth.setBackgroundLocation(false);
+      }
       await auth.refresh();
     } catch (error) {
       if (mounted) {
@@ -596,20 +633,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               if (_consents['location'] == true)
-                SwitchListTile(
+                ListTile(
                   dense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12),
-                  value: auth.backgroundLocation,
-                  onChanged: (value) => _setBackgroundLocation(value),
-                  secondary:
-                      const Icon(Icons.my_location_outlined, size: 20),
-                  title: Text(l10n.backgroundLocation,
+                  leading: const Icon(Icons.schedule_outlined, size: 20),
+                  title: Text(l10n.locationUpdate,
                       style: const TextStyle(fontSize: 13)),
                   subtitle: Text(
-                    l10n.backgroundLocationBody,
+                    auth.backgroundLocation
+                        ? l10n.locationUpdateAlways
+                        : l10n.locationUpdateForeground,
                     style: const TextStyle(fontSize: 11),
                   ),
+                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  onTap: _pickLocationUpdate,
                 ),
               SwitchListTile(
                 dense: true,

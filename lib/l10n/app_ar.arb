@@ -93,5 +93,8 @@
   "noInternetRetrying": "جارٍ محاولة إعادة الاتصال تلقائيًا…",
   "backgroundLocation": "مشاركة الموقع في الخلفية",
   "backgroundLocationBody": "يتم التحديث كل 3 دقائق أثناء عمل التطبيق في الخلفية. نحو 1–2% من البطارية في الساعة.",
-  "backgroundLocationDenied": "مطلوب إذن الموقع «طوال الوقت» للتحديث في الخلفية."
+  "backgroundLocationDenied": "مطلوب إذن الموقع «طوال الوقت» للتحديث في الخلفية.",
+  "locationUpdate": "تحديثات الموقع",
+  "locationUpdateForeground": "فقط أثناء فتح التطبيق",
+  "locationUpdateAlways": "دائمًا (كل 3 دقائق)"
 }

@@ -93,5 +93,8 @@
   "noInternetRetrying": "Awtomatikong sinusubukang kumonekta muli…",
   "backgroundLocation": "Ibahagi ang lokasyon sa background",
   "backgroundLocationBody": "Nag-a-update tuwing 3 minuto habang nasa background ang app. Mga 1–2% na baterya kada oras.",
-  "backgroundLocationDenied": "Kailangan ang pahintulot sa lokasyon na 'Palaging payagan' para sa background updates."
+  "backgroundLocationDenied": "Kailangan ang pahintulot sa lokasyon na 'Palaging payagan' para sa background updates.",
+  "locationUpdate": "Mga update sa lokasyon",
+  "locationUpdateForeground": "Habang bukas lamang ang app",
+  "locationUpdateAlways": "Palagi (tuwing 3 minuto)"
 }

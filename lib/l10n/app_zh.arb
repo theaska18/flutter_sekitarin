@@ -93,5 +93,8 @@
   "noInternetRetrying": "正在自动重新连接…",
   "backgroundLocation": "后台共享位置",
   "backgroundLocationBody": "应用在后台时每 3 分钟更新一次。每小时约耗电 1–2%。",
-  "backgroundLocationDenied": "后台更新需要“始终允许”定位权限。"
+  "backgroundLocationDenied": "后台更新需要“始终允许”定位权限。",
+  "locationUpdate": "位置更新",
+  "locationUpdateForeground": "仅在应用打开时",
+  "locationUpdateAlways": "始终（每 3 分钟）"
 }

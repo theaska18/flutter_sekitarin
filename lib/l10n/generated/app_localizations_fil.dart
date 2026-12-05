@@ -297,4 +297,13 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'Kailangan ang pahintulot sa lokasyon na \'Palaging payagan\' para sa background updates.';
+
+  @override
+  String get locationUpdate => 'Mga update sa lokasyon';
+
+  @override
+  String get locationUpdateForeground => 'Habang bukas lamang ang app';
+
+  @override
+  String get locationUpdateAlways => 'Palagi (tuwing 3 minuto)';
 }

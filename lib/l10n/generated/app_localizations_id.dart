@@ -295,4 +295,13 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'Izin lokasi \'Sepanjang waktu\' diperlukan untuk pembaruan di latar belakang.';
+
+  @override
+  String get locationUpdate => 'Pembaruan lokasi';
+
+  @override
+  String get locationUpdateForeground => 'Hanya saat aplikasi dibuka';
+
+  @override
+  String get locationUpdateAlways => 'Selalu (tiap 3 menit)';
 }

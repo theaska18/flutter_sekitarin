@@ -296,4 +296,13 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'ต้องอนุญาตตำแหน่ง \'ตลอดเวลา\' สำหรับการอัปเดตเบื้องหลัง';
+
+  @override
+  String get locationUpdate => 'การอัปเดตตำแหน่ง';
+
+  @override
+  String get locationUpdateForeground => 'เฉพาะเมื่อเปิดแอป';
+
+  @override
+  String get locationUpdateAlways => 'ตลอดเวลา (ทุก 3 นาที)';
 }

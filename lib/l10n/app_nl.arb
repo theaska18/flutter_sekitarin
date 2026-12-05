@@ -93,5 +93,8 @@
   "noInternetRetrying": "Automatisch opnieuw verbinden…",
   "backgroundLocation": "Locatie delen op de achtergrond",
   "backgroundLocationBody": "Werkt elke 3 minuten bij op de achtergrond. Ongeveer 1–2% batterij per uur.",
-  "backgroundLocationDenied": "De locatietoestemming 'Altijd' is nodig voor updates op de achtergrond."
+  "backgroundLocationDenied": "De locatietoestemming 'Altijd' is nodig voor updates op de achtergrond.",
+  "locationUpdate": "Locatie-updates",
+  "locationUpdateForeground": "Alleen terwijl de app open is",
+  "locationUpdateAlways": "Altijd (elke 3 minuten)"
 }

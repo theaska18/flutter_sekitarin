@@ -290,4 +290,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get backgroundLocationDenied => '백그라운드 업데이트에는 \'항상 허용\' 위치 권한이 필요합니다.';
+
+  @override
+  String get locationUpdate => '위치 업데이트';
+
+  @override
+  String get locationUpdateForeground => '앱을 열어 둔 동안만';
+
+  @override
+  String get locationUpdateAlways => '항상 (3분마다)';
 }

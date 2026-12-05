@@ -291,4 +291,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backgroundLocationDenied => 'バックグラウンド更新には「常に許可」の位置情報権限が必要です。';
+
+  @override
+  String get locationUpdate => '位置情報の更新';
+
+  @override
+  String get locationUpdateForeground => 'アプリを開いている間のみ';
+
+  @override
+  String get locationUpdateAlways => '常に（3分ごと）';
 }

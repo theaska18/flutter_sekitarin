@@ -297,4 +297,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'Für Hintergrund-Updates ist die Standortberechtigung „Immer zulassen“ erforderlich.';
+
+  @override
+  String get locationUpdate => 'Standortaktualisierung';
+
+  @override
+  String get locationUpdateForeground => 'Nur bei geöffneter App';
+
+  @override
+  String get locationUpdateAlways => 'Immer (alle 3 Minuten)';
 }

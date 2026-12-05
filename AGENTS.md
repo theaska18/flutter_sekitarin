@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-05 | 0.12.280+296 | **Setelan lokasi disatukan**: "Bagikan lokasi" kini punya pilihan **Hanya saat aplikasi dibuka** atau **Selalu (tiap 3 menit)** dalam satu baris, menggantikan dua toggle terpisah. Mematikan izin lokasi otomatis menghentikan pembaruan di latar belakang. |
 | 2026-12-05 | 0.12.279+295 | **GPS latar belakang tiap 3 menit**: interval pembaruan di belakang layar diubah dari 2 menjadi 3 menit (hemat baterai ±1–2% per jam), pengiriman dibatasi 170 detik, dan halaman CMS **Lokasi pengguna** kini hanya menampilkan akun personal (bukan akun bisnis). |
 | 2026-12-05 | 0.12.278+294 | **GPS latar belakang opsional**: Setelan → Privasi punya toggle **Bagikan lokasi realtime** yang memperbarui lokasi tiap **2 menit** saat aplikasi di belakang lewat foreground service (notifikasi permanen), meminta izin lokasi "Sepanjang waktu" dan pengecualian optimasi baterai. Di depan tetap 20 detik; driver dengan order aktif tetap memakai tracking order. Service berhenti saat toggle dimatikan, logout, atau consent/izin dicabut. |
 | 2026-12-05 | 0.12.277+293 | **Peta tidak lagi mulai dari Bandung**: posisi terakhir disimpan (`LastLocation`) dan dipakai saat aplikasi dibuka, fix cepat (akurasi medium, 6 detik) dipakai untuk memusatkan peta, peta tidak melompat bila pengguna sudah menggeser, dan tanpa lokasi peta mulai dari tampilan Indonesia (zoom 5) dengan penanda **Mencari lokasi… / Lokasi tidak aktif**. Pemilih lokasi order dan titik awal order memakai sumber lokasi yang sama. |
@@ -596,7 +597,7 @@ the manifest and downloads/installs the APK.
   `IndexedStack` stay alive on every tab, so their timers cost battery even
   when hidden.
 - **Background location (opt-in):** `AuthStore.backgroundLocation` persists a
-  per-device toggle (Setelan → Privasi, only when location consent is granted)
+  per-device mode (Setelan → Privasi → Pembaruan lokasi, only when location consent is granted)
   and starts `Geolocator.getPositionStream` when the app is paused. Android uses
   a foreground service (`FOREGROUND_SERVICE_LOCATION`,
   `ACCESS_BACKGROUND_LOCATION`, medium accuracy, 3-minute interval) and iOS uses

@@ -295,4 +295,13 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'Cần quyền vị trí \'Luôn cho phép\' để cập nhật khi chạy nền.';
+
+  @override
+  String get locationUpdate => 'Cập nhật vị trí';
+
+  @override
+  String get locationUpdateForeground => 'Chỉ khi ứng dụng đang mở';
+
+  @override
+  String get locationUpdateAlways => 'Luôn luôn (mỗi 3 phút)';
 }

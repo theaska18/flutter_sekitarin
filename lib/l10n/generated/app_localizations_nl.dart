@@ -297,4 +297,13 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'De locatietoestemming \'Altijd\' is nodig voor updates op de achtergrond.';
+
+  @override
+  String get locationUpdate => 'Locatie-updates';
+
+  @override
+  String get locationUpdateForeground => 'Alleen terwijl de app open is';
+
+  @override
+  String get locationUpdateAlways => 'Altijd (elke 3 minuten)';
 }

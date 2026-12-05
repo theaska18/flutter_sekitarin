@@ -296,4 +296,13 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'पृष्ठभूमि अपडेट के लिए \'हर समय\' स्थान अनुमति आवश्यक है।';
+
+  @override
+  String get locationUpdate => 'स्थान अपडेट';
+
+  @override
+  String get locationUpdateForeground => 'केवल ऐप खुला रहने पर';
+
+  @override
+  String get locationUpdateAlways => 'हमेशा (हर 3 मिनट)';
 }

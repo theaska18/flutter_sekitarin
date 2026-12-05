@@ -298,4 +298,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'L\'autorisation de localisation « Toujours » est requise pour les mises à jour en arrière-plan.';
+
+  @override
+  String get locationUpdate => 'Mises à jour de localisation';
+
+  @override
+  String get locationUpdateForeground =>
+      'Uniquement lorsque l\'app est ouverte';
+
+  @override
+  String get locationUpdateAlways => 'Toujours (toutes les 3 minutes)';
 }

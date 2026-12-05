@@ -93,5 +93,8 @@
   "noInternetRetrying": "Tentando reconectar automaticamente…",
   "backgroundLocation": "Compartilhar localização em segundo plano",
   "backgroundLocationBody": "Atualiza a cada 3 minutos em segundo plano. Cerca de 1–2% de bateria por hora.",
-  "backgroundLocationDenied": "É necessária a permissão de localização 'Sempre' para atualizações em segundo plano."
+  "backgroundLocationDenied": "É necessária a permissão de localização 'Sempre' para atualizações em segundo plano.",
+  "locationUpdate": "Atualizações de localização",
+  "locationUpdateForeground": "Somente com o app aberto",
+  "locationUpdateAlways": "Sempre (a cada 3 minutos)"
 }

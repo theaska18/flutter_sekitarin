@@ -297,4 +297,13 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'É necessária a permissão de localização \'Sempre\' para atualizações em segundo plano.';
+
+  @override
+  String get locationUpdate => 'Atualizações de localização';
+
+  @override
+  String get locationUpdateForeground => 'Somente com o app aberto';
+
+  @override
+  String get locationUpdateAlways => 'Sempre (a cada 3 minutos)';
 }

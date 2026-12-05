@@ -297,4 +297,13 @@ class AppLocalizationsMs extends AppLocalizations {
   @override
   String get backgroundLocationDenied =>
       'Kebenaran lokasi \'Sepanjang masa\' diperlukan untuk kemas kini di latar belakang.';
+
+  @override
+  String get locationUpdate => 'Kemas kini lokasi';
+
+  @override
+  String get locationUpdateForeground => 'Hanya semasa aplikasi dibuka';
+
+  @override
+  String get locationUpdateAlways => 'Sentiasa (setiap 3 minit)';
 }
