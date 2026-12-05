@@ -274,4 +274,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notVerified => 'غير موثّق';
+
+  @override
+  String get noInternetTitle => 'لا يمكن الوصول إلى الإنترنت';
+
+  @override
+  String get noInternetBody =>
+      'تحقق من شبكة Wi-Fi أو بيانات الجوال ثم حاول مرة أخرى.';
+
+  @override
+  String get noInternetRetrying => 'جارٍ محاولة إعادة الاتصال تلقائيًا…';
 }

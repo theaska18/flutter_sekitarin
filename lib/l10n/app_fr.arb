@@ -87,5 +87,8 @@
   "logoutBody": "Le compte reste enregistré sur cet appareil, vous pouvez donc vous reconnecter sans mot de passe.",
   "active": "Actif",
   "inactive": "Inactif",
-  "notVerified": "Non vérifié"
+  "notVerified": "Non vérifié",
+  "noInternetTitle": "Pas de connexion internet",
+  "noInternetBody": "Vérifiez votre Wi-Fi ou vos données mobiles, puis réessayez.",
+  "noInternetRetrying": "Nouvelle tentative de connexion automatique…"
 }

@@ -87,5 +87,8 @@
   "logoutBody": "Akaun kekal tersimpan pada peranti ini, jadi anda boleh masuk semula tanpa kata laluan.",
   "active": "Aktif",
   "inactive": "Tidak aktif",
-  "notVerified": "Belum disahkan"
+  "notVerified": "Belum disahkan",
+  "noInternetTitle": "Internet tidak dapat diakses",
+  "noInternetBody": "Semak Wi-Fi atau data mudah alih anda, kemudian cuba lagi.",
+  "noInternetRetrying": "Cuba menyambung semula secara automatik…"
 }

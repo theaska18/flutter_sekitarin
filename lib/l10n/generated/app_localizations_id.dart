@@ -274,4 +274,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get notVerified => 'Belum verifikasi';
+
+  @override
+  String get noInternetTitle => 'Internet tidak terjangkau';
+
+  @override
+  String get noInternetBody =>
+      'Periksa Wi-Fi atau data seluler Anda, lalu coba lagi.';
+
+  @override
+  String get noInternetRetrying => 'Mencoba menyambung ulang otomatis…';
 }

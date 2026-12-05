@@ -274,4 +274,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get notVerified => 'Belum verifikasi';
+
+  @override
+  String get noInternetTitle => 'Không có kết nối internet';
+
+  @override
+  String get noInternetBody =>
+      'Kiểm tra Wi-Fi hoặc dữ liệu di động của bạn rồi thử lại.';
+
+  @override
+  String get noInternetRetrying => 'Đang tự động kết nối lại…';
 }

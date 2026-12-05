@@ -276,4 +276,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notVerified => 'Nicht bestätigt';
+
+  @override
+  String get noInternetTitle => 'Keine Internetverbindung';
+
+  @override
+  String get noInternetBody =>
+      'Prüfen Sie Ihr WLAN oder mobile Daten und versuchen Sie es erneut.';
+
+  @override
+  String get noInternetRetrying => 'Automatischer Wiederverbindungsversuch…';
 }

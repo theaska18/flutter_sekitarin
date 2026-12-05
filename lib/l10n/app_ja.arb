@@ -87,5 +87,8 @@
   "logoutBody": "アカウントはこの端末に保存されるため、パスワードなしで再度ログインできます。",
   "active": "有効",
   "inactive": "無効",
-  "notVerified": "未確認"
+  "notVerified": "未確認",
+  "noInternetTitle": "インターネットに接続できません",
+  "noInternetBody": "Wi-Fi またはモバイルデータを確認して、もう一度お試しください。",
+  "noInternetRetrying": "自動的に再接続しています…"
 }

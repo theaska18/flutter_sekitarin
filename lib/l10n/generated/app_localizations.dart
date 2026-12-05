@@ -653,6 +653,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not verified'**
   String get notVerified;
+
+  /// No description provided for @noInternetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection'**
+  String get noInternetTitle;
+
+  /// No description provided for @noInternetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your Wi-Fi or mobile data, then try again.'**
+  String get noInternetBody;
+
+  /// No description provided for @noInternetRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying to reconnect automatically…'**
+  String get noInternetRetrying;
 }
 
 class _AppLocalizationsDelegate

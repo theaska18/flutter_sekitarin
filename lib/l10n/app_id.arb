@@ -87,5 +87,8 @@
   "logoutBody": "Akun tetap tersimpan di perangkat ini, jadi Anda bisa masuk lagi tanpa password.",
   "active": "Aktif",
   "inactive": "Nonaktif",
-  "notVerified": "Belum verifikasi"
+  "notVerified": "Belum verifikasi",
+  "noInternetTitle": "Internet tidak terjangkau",
+  "noInternetBody": "Periksa Wi-Fi atau data seluler Anda, lalu coba lagi.",
+  "noInternetRetrying": "Mencoba menyambung ulang otomatis…"
 }

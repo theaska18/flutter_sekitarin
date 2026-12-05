@@ -271,4 +271,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get notVerified => '미인증';
+
+  @override
+  String get noInternetTitle => '인터넷에 연결할 수 없습니다';
+
+  @override
+  String get noInternetBody => 'Wi-Fi 또는 모바일 데이터를 확인한 후 다시 시도하세요.';
+
+  @override
+  String get noInternetRetrying => '자동으로 다시 연결하는 중…';
 }

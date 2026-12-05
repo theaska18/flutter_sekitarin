@@ -87,5 +87,8 @@
   "logoutBody": "Mananatiling naka-save ang account sa device na ito, kaya makakapasok ka muli nang walang password.",
   "active": "Aktibo",
   "inactive": "Hindi aktibo",
-  "notVerified": "Hindi verified"
+  "notVerified": "Hindi verified",
+  "noInternetTitle": "Walang koneksyon sa internet",
+  "noInternetBody": "Suriin ang iyong Wi-Fi o mobile data, pagkatapos subukan muli.",
+  "noInternetRetrying": "Awtomatikong sinusubukang kumonekta muli…"
 }

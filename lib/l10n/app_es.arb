@@ -87,5 +87,8 @@
   "logoutBody": "La cuenta se guarda en este dispositivo, así que puedes volver a entrar sin contraseña.",
   "active": "Activo",
   "inactive": "Inactivo",
-  "notVerified": "No verificado"
+  "notVerified": "No verificado",
+  "noInternetTitle": "Sin conexión a internet",
+  "noInternetBody": "Revisa tu Wi-Fi o datos móviles e inténtalo de nuevo.",
+  "noInternetRetrying": "Intentando reconectar automáticamente…"
 }

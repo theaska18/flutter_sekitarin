@@ -276,4 +276,14 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get notVerified => 'Belum disahkan';
+
+  @override
+  String get noInternetTitle => 'Internet tidak dapat diakses';
+
+  @override
+  String get noInternetBody =>
+      'Semak Wi-Fi atau data mudah alih anda, kemudian cuba lagi.';
+
+  @override
+  String get noInternetRetrying => 'Cuba menyambung semula secara automatik…';
 }

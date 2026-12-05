@@ -276,4 +276,14 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get notVerified => 'Hindi verified';
+
+  @override
+  String get noInternetTitle => 'Walang koneksyon sa internet';
+
+  @override
+  String get noInternetBody =>
+      'Suriin ang iyong Wi-Fi o mobile data, pagkatapos subukan muli.';
+
+  @override
+  String get noInternetRetrying => 'Awtomatikong sinusubukang kumonekta muli…';
 }

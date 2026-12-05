@@ -13,6 +13,7 @@ import 'services/update_service.dart';
 import 'state/auth_store.dart';
 import 'state/chat_cache.dart';
 import 'state/locale_controller.dart';
+import 'state/network_status.dart';
 import 'state/order_navigation.dart';
 import 'state/theme_controller.dart';
 
@@ -32,6 +33,7 @@ Future<void> main() async {
   final store = await TokenStore.create();
   final ws = WsClient();
   final auth = AuthStore(api, store, ws);
+  final network = NetworkStatus()..start();
   await auth.bootstrap();
   CallService.instance.attach(auth);
   FlutterCallkitIncoming.onEvent.listen((event) {
@@ -46,6 +48,7 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider<NetworkStatus>.value(value: network),
         ChangeNotifierProvider<AuthStore>.value(value: auth),
       ],
       child: const SekitarApp(),

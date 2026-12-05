@@ -7,6 +7,7 @@ import 'state/theme_controller.dart';
 import 'ui/auth/auth_gate.dart';
 import 'ui/onboarding_gate.dart';
 import 'ui/theme.dart';
+import 'ui/widgets/network_gate.dart';
 
 class SekitarApp extends StatefulWidget {
   const SekitarApp({super.key});
@@ -62,6 +63,10 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
           return const Locale(LocaleController.fallbackLanguage);
         },
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+        builder: (context, child) => Directionality(
+          textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+          child: NetworkGate(child: child ?? const SizedBox.shrink()),
+        ),
         theme: buildSekitarTheme(Brightness.light),
         darkTheme: buildSekitarTheme(Brightness.dark),
         themeMode: ThemeController.instance.mode,

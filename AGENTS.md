@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-05 | 0.12.276+292 | **Layar "Internet tidak terjangkau"**: saat perangkat tidak punya jaringan (Wi-Fi/data mati), seluruh aplikasi menampilkan layar penuh dengan tombol **Coba lagi** dan percobaan sambung ulang otomatis tiap 3 detik; saat jaringan kembali, halaman yang sedang dibuka tetap utuh dan WebSocket/refresh dipulihkan otomatis. |
 | 2026-12-05 | 0.12.275+291 | **Order dari peta langsung masuk chat**: setelah pesanan dibuat lewat peta, aplikasi pindah ke tab **Chat** dan membuka ruang chat dengan driver/bisnis itu sehingga kartu order dan tombol aksinya langsung terlihat; tombol Back kembali ke daftar chat, dan membatalkan layar order tetap di peta. |
 | 2026-12-04 | 0.12.274+290 | **Aplikasi lebih ringan**: animasi kedip daftar Bisnis hanya berjalan saat ada order aktif, chat room tidak lagi me-rebuild seluruh daftar pesan tiap detik, semua countdown memakai satu timer bersama (bukan satu timer per chip), sync lokasi/presence 20 detik dengan jeda 90 detik di background dan melewati posisi yang tidak berubah, chat room tidak query DB selama WebSocket sehat, daftar chat tidak lagi mengambil kontak tiap 60 detik, dan polling peta 20 detik. |
 | 2026-12-04 | 0.12.273+289 | **Badge & daftar panggilan realtime**: server memancarkan `notification.created` setiap notifikasi dibuat/diagregasi, sehingga badge notifikasi/chat dan daftar notifikasi langsung berubah. Polling order 20 detik dan badge 25 detik di HomeShell dihapus (memakai `chat_order.updated`, `notification.created`, `call.*`, reconnect, dan resume); log panggilan memakai event `call.*` dengan cadangan 60 detik; titik online chat cukup 60 detik. |
@@ -591,6 +592,13 @@ the manifest and downloads/installs the APK.
   skip location sync when the position has not changed. Screens inside the
   `IndexedStack` stay alive on every tab, so their timers cost battery even
   when hidden.
+- **No connection = full-screen state:** `NetworkStatus` watches
+  `connectivity_plus`; `NetworkGate` (installed in `MaterialApp.builder`) paints
+  `NoInternetScreen` over the app when the device has no transport at all. It is
+  an overlay, not a replacement, so navigation state survives the outage. On
+  reconnect it calls `auth.reconnectRealtime()` and `refresh()`. A connected
+  network that cannot reach the server still uses the existing
+  `_ConnectionRetry` screen in `AuthGate`.
 - **Order from the map lands in the chat:** `ChatOrderScreen` returns the
   created order; `MapScreen._openOrderFor` publishes the conversation through
   `openConversationRequest`, and `HomeShell` switches to the Chat tab (two-pane

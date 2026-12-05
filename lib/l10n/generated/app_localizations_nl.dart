@@ -276,4 +276,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notVerified => 'Niet geverifieerd';
+
+  @override
+  String get noInternetTitle => 'Geen internetverbinding';
+
+  @override
+  String get noInternetBody =>
+      'Controleer je Wi-Fi of mobiele data en probeer het opnieuw.';
+
+  @override
+  String get noInternetRetrying => 'Automatisch opnieuw verbinden…';
 }

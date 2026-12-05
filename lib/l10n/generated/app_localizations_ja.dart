@@ -272,4 +272,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get notVerified => '未確認';
+
+  @override
+  String get noInternetTitle => 'インターネットに接続できません';
+
+  @override
+  String get noInternetBody => 'Wi-Fi またはモバイルデータを確認して、もう一度お試しください。';
+
+  @override
+  String get noInternetRetrying => '自動的に再接続しています…';
 }

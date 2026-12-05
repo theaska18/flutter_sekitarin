@@ -271,4 +271,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notVerified => '未验证';
+
+  @override
+  String get noInternetTitle => '无法连接互联网';
+
+  @override
+  String get noInternetBody => '请检查您的 Wi-Fi 或移动数据，然后重试。';
+
+  @override
+  String get noInternetRetrying => '正在自动重新连接…';
 }

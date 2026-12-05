@@ -274,4 +274,15 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get notVerified => 'सत्यापित नहीं';
+
+  @override
+  String get noInternetTitle => 'इंटरनेट उपलब्ध नहीं है';
+
+  @override
+  String get noInternetBody =>
+      'अपना Wi-Fi या मोबाइल डेटा जांचें, फिर पुनः प्रयास करें।';
+
+  @override
+  String get noInternetRetrying =>
+      'स्वचालित रूप से फिर से कनेक्ट करने का प्रयास…';
 }

@@ -87,5 +87,8 @@
   "logoutBody": "Das Konto bleibt auf diesem Gerät gespeichert, du kannst dich also ohne Passwort erneut anmelden.",
   "active": "Aktiv",
   "inactive": "Inaktiv",
-  "notVerified": "Nicht bestätigt"
+  "notVerified": "Nicht bestätigt",
+  "noInternetTitle": "Keine Internetverbindung",
+  "noInternetBody": "Prüfen Sie Ihr WLAN oder mobile Daten und versuchen Sie es erneut.",
+  "noInternetRetrying": "Automatischer Wiederverbindungsversuch…"
 }

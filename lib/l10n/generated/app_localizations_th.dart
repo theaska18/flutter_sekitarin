@@ -275,4 +275,14 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get notVerified => 'ยังไม่ยืนยัน';
+
+  @override
+  String get noInternetTitle => 'เชื่อมต่ออินเทอร์เน็ตไม่ได้';
+
+  @override
+  String get noInternetBody =>
+      'ตรวจสอบ Wi-Fi หรือข้อมูลมือถือของคุณ แล้วลองอีกครั้ง';
+
+  @override
+  String get noInternetRetrying => 'กำลังพยายามเชื่อมต่อใหม่โดยอัตโนมัติ…';
 }

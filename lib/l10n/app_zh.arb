@@ -87,5 +87,8 @@
   "logoutBody": "账号会保存在此设备上，你可以在无需密码的情况下重新登录。",
   "active": "活跃",
   "inactive": "未启用",
-  "notVerified": "未验证"
+  "notVerified": "未验证",
+  "noInternetTitle": "无法连接互联网",
+  "noInternetBody": "请检查您的 Wi-Fi 或移动数据，然后重试。",
+  "noInternetRetrying": "正在自动重新连接…"
 }

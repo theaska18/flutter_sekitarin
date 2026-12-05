@@ -87,5 +87,8 @@
   "logoutBody": "The account stays saved on this device, so you can sign in again without a password.",
   "active": "Active",
   "inactive": "Inactive",
-  "notVerified": "Not verified"
+  "notVerified": "Not verified",
+  "noInternetTitle": "No internet connection",
+  "noInternetBody": "Check your Wi-Fi or mobile data, then try again.",
+  "noInternetRetrying": "Trying to reconnect automatically…"
 }

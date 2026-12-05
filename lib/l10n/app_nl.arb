@@ -87,5 +87,8 @@
   "logoutBody": "Het account blijft op dit apparaat opgeslagen, dus je kunt opnieuw inloggen zonder wachtwoord.",
   "active": "Actief",
   "inactive": "Inactief",
-  "notVerified": "Niet geverifieerd"
+  "notVerified": "Niet geverifieerd",
+  "noInternetTitle": "Geen internetverbinding",
+  "noInternetBody": "Controleer je Wi-Fi of mobiele data en probeer het opnieuw.",
+  "noInternetRetrying": "Automatisch opnieuw verbinden…"
 }
