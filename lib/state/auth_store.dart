@@ -506,7 +506,7 @@ class AuthStore extends ChangeNotifier {
 
   void _startRealtimeTracking() {
     _realtimeTimer ??= Timer.periodic(
-      const Duration(seconds: 20),
+      const Duration(seconds: 60),
       (_) => _syncRealtimeLocations(),
     );
   }
@@ -639,10 +639,10 @@ class AuthStore extends ChangeNotifier {
   Future<void> _syncRealtimeLocations() async {
     if (!signedIn || !_locationConsent || _realtimeBusy) return;
     // Presence must stay fresh (online window is ~2 min), but there is no
-    // reason to read GPS and hit the API every 20 s in the background.
+    // reason to read GPS and hit the API more often than once a minute.
     final minInterval = _appInBackground
         ? const Duration(seconds: 90)
-        : const Duration(seconds: 20);
+        : const Duration(seconds: 60);
     if (DateTime.now().difference(_lastLocationSync) < minInterval) return;
     final reading = await LocationService.sample();
     if (reading == null) return;
