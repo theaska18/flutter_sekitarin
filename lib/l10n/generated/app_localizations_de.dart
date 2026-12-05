@@ -292,7 +292,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'Aktualisiert alle 2 Minuten im Hintergrund. Etwa 2% Akku pro Stunde.';
+      'Aktualisiert alle 3 Minuten im Hintergrund. Etwa 1–2% Akku pro Stunde.';
 
   @override
   String get backgroundLocationDenied =>

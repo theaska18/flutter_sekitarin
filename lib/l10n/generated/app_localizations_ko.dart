@@ -286,7 +286,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      '앱이 백그라운드일 때 2분마다 업데이트합니다. 시간당 약 2%의 배터리를 사용합니다.';
+      '앱이 백그라운드일 때 3분마다 업데이트합니다. 시간당 약 1–2%의 배터리를 사용합니다.';
 
   @override
   String get backgroundLocationDenied => '백그라운드 업데이트에는 \'항상 허용\' 위치 권한이 필요합니다.';

@@ -92,6 +92,6 @@
   "noInternetBody": "Controleer je Wi-Fi of mobiele data en probeer het opnieuw.",
   "noInternetRetrying": "Automatisch opnieuw verbinden…",
   "backgroundLocation": "Locatie delen op de achtergrond",
-  "backgroundLocationBody": "Werkt elke 2 minuten bij op de achtergrond. Ongeveer 2% batterij per uur.",
+  "backgroundLocationBody": "Werkt elke 3 minuten bij op de achtergrond. Ongeveer 1–2% batterij per uur.",
   "backgroundLocationDenied": "De locatietoestemming 'Altijd' is nodig voor updates op de achtergrond."
 }

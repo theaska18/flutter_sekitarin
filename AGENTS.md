@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-05 | 0.12.279+295 | **GPS latar belakang tiap 3 menit**: interval pembaruan di belakang layar diubah dari 2 menjadi 3 menit (hemat baterai ±1–2% per jam), pengiriman dibatasi 170 detik, dan halaman CMS **Lokasi pengguna** kini hanya menampilkan akun personal (bukan akun bisnis). |
 | 2026-12-05 | 0.12.278+294 | **GPS latar belakang opsional**: Setelan → Privasi punya toggle **Bagikan lokasi realtime** yang memperbarui lokasi tiap **2 menit** saat aplikasi di belakang lewat foreground service (notifikasi permanen), meminta izin lokasi "Sepanjang waktu" dan pengecualian optimasi baterai. Di depan tetap 20 detik; driver dengan order aktif tetap memakai tracking order. Service berhenti saat toggle dimatikan, logout, atau consent/izin dicabut. |
 | 2026-12-05 | 0.12.277+293 | **Peta tidak lagi mulai dari Bandung**: posisi terakhir disimpan (`LastLocation`) dan dipakai saat aplikasi dibuka, fix cepat (akurasi medium, 6 detik) dipakai untuk memusatkan peta, peta tidak melompat bila pengguna sudah menggeser, dan tanpa lokasi peta mulai dari tampilan Indonesia (zoom 5) dengan penanda **Mencari lokasi… / Lokasi tidak aktif**. Pemilih lokasi order dan titik awal order memakai sumber lokasi yang sama. |
 | 2026-12-05 | 0.12.276+292 | **Layar "Internet tidak terjangkau"**: saat perangkat tidak punya jaringan (Wi-Fi/data mati), seluruh aplikasi menampilkan layar penuh dengan tombol **Coba lagi** dan percobaan sambung ulang otomatis tiap 3 detik; saat jaringan kembali, halaman yang sedang dibuka tetap utuh dan WebSocket/refresh dipulihkan otomatis. |
@@ -598,10 +599,10 @@ the manifest and downloads/installs the APK.
   per-device toggle (Setelan → Privasi, only when location consent is granted)
   and starts `Geolocator.getPositionStream` when the app is paused. Android uses
   a foreground service (`FOREGROUND_SERVICE_LOCATION`,
-  `ACCESS_BACKGROUND_LOCATION`, medium accuracy, 2-minute interval) and iOS uses
-  `UIBackgroundModes: location`. Sends are throttled to 110 s and stop on
+  `ACCESS_BACKGROUND_LOCATION`, medium accuracy, 3-minute interval) and iOS uses
+  `UIBackgroundModes: location`. Sends are throttled to 170 s and stop on
   logout, revoked consent or a disabled toggle. Do not enable it by default —
-  it costs roughly 2% battery per hour.
+  it costs roughly 1–2% battery per hour.
 - **Map start position:** never hardcode a city centre. `LastLocation` caches
   the last successful fix (in memory + SharedPreferences, loaded in `main`);
   screens start there, then refine with `LocationService.lastKnown()` and

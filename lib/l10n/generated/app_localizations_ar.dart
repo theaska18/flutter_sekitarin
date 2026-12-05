@@ -290,7 +290,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'يتم التحديث كل دقيقتين أثناء عمل التطبيق في الخلفية. نحو 2% من البطارية في الساعة.';
+      'يتم التحديث كل 3 دقائق أثناء عمل التطبيق في الخلفية. نحو 1–2% من البطارية في الساعة.';
 
   @override
   String get backgroundLocationDenied =>

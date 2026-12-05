@@ -681,7 +681,7 @@ abstract class AppLocalizations {
   /// No description provided for @backgroundLocationBody.
   ///
   /// In en, this message translates to:
-  /// **'Updates every 2 minutes while the app is in the background. About 2% battery per hour.'**
+  /// **'Updates every 3 minutes while the app is in the background. About 1–2% battery per hour.'**
   String get backgroundLocationBody;
 
   /// No description provided for @backgroundLocationDenied.

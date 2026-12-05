@@ -291,7 +291,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'อัปเดตทุก 2 นาทีขณะแอปอยู่เบื้องหลัง ใช้แบตเตอรี่ประมาณ 2% ต่อชั่วโมง';
+      'อัปเดตทุก 3 นาทีขณะแอปอยู่เบื้องหลัง ใช้แบตเตอรี่ประมาณ 1–2% ต่อชั่วโมง';
 
   @override
   String get backgroundLocationDenied =>

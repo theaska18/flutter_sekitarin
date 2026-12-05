@@ -92,6 +92,6 @@
   "noInternetBody": "Check your Wi-Fi or mobile data, then try again.",
   "noInternetRetrying": "Trying to reconnect automatically…",
   "backgroundLocation": "Share location in background",
-  "backgroundLocationBody": "Updates every 2 minutes while the app is in the background. About 2% battery per hour.",
+  "backgroundLocationBody": "Updates every 3 minutes while the app is in the background. About 1–2% battery per hour.",
   "backgroundLocationDenied": "The 'Allow all the time' location permission is required for background updates."
 }

@@ -92,6 +92,6 @@
   "noInternetBody": "Wi-Fi またはモバイルデータを確認して、もう一度お試しください。",
   "noInternetRetrying": "自動的に再接続しています…",
   "backgroundLocation": "バックグラウンドで位置情報を共有",
-  "backgroundLocationBody": "バックグラウンド中は2分ごとに更新します。1時間あたり約2%のバッテリーを消費します。",
+  "backgroundLocationBody": "バックグラウンド中は3分ごとに更新します。1時間あたり約1–2%のバッテリーを消費します。",
   "backgroundLocationDenied": "バックグラウンド更新には「常に許可」の位置情報権限が必要です。"
 }

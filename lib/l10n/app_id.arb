@@ -92,6 +92,6 @@
   "noInternetBody": "Periksa Wi-Fi atau data seluler Anda, lalu coba lagi.",
   "noInternetRetrying": "Mencoba menyambung ulang otomatis…",
   "backgroundLocation": "Bagikan lokasi realtime",
-  "backgroundLocationBody": "Perbarui tiap 2 menit saat aplikasi di belakang. Perkiraan 2% baterai per jam.",
+  "backgroundLocationBody": "Perbarui tiap 3 menit saat aplikasi di belakang. Perkiraan 1–2% baterai per jam.",
   "backgroundLocationDenied": "Izin lokasi 'Sepanjang waktu' diperlukan untuk pembaruan di latar belakang."
 }

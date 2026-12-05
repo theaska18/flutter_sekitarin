@@ -287,7 +287,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backgroundLocationBody =>
-      'バックグラウンド中は2分ごとに更新します。1時間あたり約2%のバッテリーを消費します。';
+      'バックグラウンド中は3分ごとに更新します。1時間あたり約1–2%のバッテリーを消費します。';
 
   @override
   String get backgroundLocationDenied => 'バックグラウンド更新には「常に許可」の位置情報権限が必要です。';
