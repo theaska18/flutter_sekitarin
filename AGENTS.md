@@ -59,6 +59,9 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.292+308 | **Perbaikan hasil alamat**: pesan "Alamat tidak ditemukan" hanya muncul bila daftar benar-benar kosong (sebelumnya ikut tampil di bawah hasil), dan hasil alamat diurutkan **paling dekat** di aplikasi. |
+| 2026-12-06 | 0.12.291+307 | **Hasil pencarian alamat diberi jarak dan highlight**: setiap baris alamat kini menampilkan jarak di kanan dan kata yang dicari ditebalkan pada nama/alamat. |
+| 2026-12-06 | 0.12.290+306 | **Atribusi OSM tidak lagi menutupi hasil pencarian**: teks "© OpenStreetMap contributors" dipindah ke lapisan bawah peta sehingga daftar hasil bisnis/alamat selalu tampil di atasnya. |
 | 2026-12-06 | 0.12.289+305 | **Hasil pencarian alamat juga tepat di bawah kolom pencarian**: daftar alamat dan pesan "Alamat tidak ditemukan" kini muncul langsung di bawah input teks seperti hasil bisnis, di semua ukuran layar. |
 | 2026-12-06 | 0.12.288+304 | **Highlight hasil pencarian bisnis**: kata yang dicari ditebalkan di nama bisnis; jika hasil cocok lewat **deskripsi**, potongan deskripsi ikut ditampilkan dengan kata yang cocok di-highlight. |
 | 2026-12-06 | 0.12.287+303 | **Hasil pencarian bisnis tepat di bawah kolom pencarian**: daftar hasil di peta kini muncul langsung di bawah input teks (di atas chip Bisnis/Alamat dan filter tipe), bukan lagi menumpuk di bawah filter. |

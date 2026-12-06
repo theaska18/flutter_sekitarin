@@ -352,6 +352,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
           : <Map<String, dynamic>>[];
+      // Server order is a hint; guarantee nearest-first for the list.
+      rows.sort((a, b) {
+        final latA = a['lat'];
+        final lngA = a['lng'];
+        final latB = b['lat'];
+        final lngB = b['lng'];
+        final da = latA is num && lngA is num ? _distanceTo(a) : 1 << 30;
+        final db = latB is num && lngB is num ? _distanceTo(b) : 1 << 30;
+        return da.compareTo(db);
+      });
       setState(() => _addressResults = rows);
     } catch (_) {
       if (mounted) {
@@ -1615,6 +1625,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
+        Positioned(
+          left: 12,
+          bottom: 10 + navInset,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            color: Colors.white70,
+            child: const Text(
+              '© OpenStreetMap contributors',
+              style: TextStyle(fontSize: 10),
+            ),
+          ),
+        ),
         if (_userLocation == null && (_locatingMe || _locationFailed))
           Positioned.fill(
             child: IgnorePointer(
@@ -1823,19 +1845,45 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       separatorBuilder: (_, __) => const Divider(height: 1),
                       itemBuilder: (_, index) {
                         final result = _addressResults[index];
+                        final highlight = TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Theme.of(context).colorScheme.primary,
+                        );
                         return ListTile(
                           dense: true,
                           leading: const Icon(Icons.place_outlined, size: 20),
-                          title: Text(
-                            '${result['name'] ?? ''}',
+                          title: Text.rich(
+                            TextSpan(
+                              children: _highlightSpans(
+                                '${result['name'] ?? ''}',
+                                _query.trim(),
+                                highlight,
+                              ),
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: Text(
-                            '${result['address'] ?? ''}',
+                          subtitle: Text.rich(
+                            TextSpan(
+                              children: _highlightSpans(
+                                '${result['address'] ?? ''}',
+                                _query.trim(),
+                                highlight,
+                              ),
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          trailing: result['lat'] is num && result['lng'] is num
+                              ? Text(
+                                  _distanceLabel(_distanceTo(result)),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                )
+                              : null,
                           onTap: () => _pickAddress(result),
                         );
                       },
@@ -1843,7 +1891,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ],
-              if (_addressMode && _addressSearched &&
+              if (_addressMode &&
+                  _addressSearched &&
+                  _addressResults.isEmpty &&
                   _query.trim().length >= 3 &&
                   !_addressLoading) ...[
                 const SizedBox(height: 6),
@@ -1995,18 +2045,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               child: const Icon(Icons.my_location),
             ),
           ),
-        Positioned(
-          left: 12,
-          bottom: 10 + navInset,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            color: Colors.white70,
-            child: const Text(
-              '© OpenStreetMap contributors',
-              style: TextStyle(fontSize: 10),
-            ),
-          ),
-        ),
       ],
     );
   }
