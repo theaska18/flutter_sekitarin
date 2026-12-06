@@ -28,6 +28,7 @@ class ChatListScreen extends StatefulWidget {
     this.active = true,
     this.onOpenConversation,
     this.selectedConversationId,
+    this.onConversationRemoved,
   });
 
   final bool active;
@@ -38,6 +39,10 @@ class ChatListScreen extends StatefulWidget {
 
   /// Conversation currently shown in the right-hand pane (highlighted row).
   final int? selectedConversationId;
+
+  /// Called when the open conversation no longer exists (deleted, left, or
+  /// hidden) so the tablet pane can close it.
+  final void Function(int conversationId)? onConversationRemoved;
 
   @override
   State<ChatListScreen> createState() => _ChatListScreenState();
@@ -371,6 +376,11 @@ class _ChatListScreenState extends State<ChatListScreen>
                 .toList()
             : [];
       });
+      final selectedId = widget.selectedConversationId;
+      if (selectedId != null &&
+          !_items.any((item) => item['conversation_id'] == selectedId)) {
+        widget.onConversationRemoved?.call(selectedId);
+      }
       _syncSubscriptions();
       CallService.instance.syncConversations(_items);
     } catch (error) {

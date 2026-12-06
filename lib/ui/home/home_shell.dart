@@ -802,6 +802,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             onOpenConversation: (selected) {
               setState(() => _selectedConversation = selected);
             },
+            onConversationRemoved: (conversationId) {
+              final selected = _selectedConversation?['conversation_id'];
+              if (selected != conversationId) return;
+              setState(() => _selectedConversation = null);
+            },
           ),
         ),
         const VerticalDivider(width: 1),

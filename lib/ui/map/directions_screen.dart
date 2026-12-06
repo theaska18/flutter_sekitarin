@@ -731,7 +731,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                       child: Icon(
                         _navigating ? Icons.navigation : Icons.my_location,
                         size: 30,
-                        color: scheme.primary,
+                        color: const Color(0xFF1D4ED8),
                         shadows: const [
                           Shadow(color: Colors.white, blurRadius: 4),
                         ],
