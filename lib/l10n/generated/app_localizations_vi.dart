@@ -339,4 +339,8 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pinContinue => 'Tiếp tục';
+
+  @override
+  String get pinDeviceNote =>
+      'PIN này thuộc về thiết bị này và áp dụng cho mọi tài khoản trên đó. Thiết bị khác sẽ dùng PIN khác.';
 }

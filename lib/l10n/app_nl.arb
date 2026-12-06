@@ -107,5 +107,6 @@
   "pinEnterTitle": "PIN invoeren",
   "pinEnterBody": "Voer je 6-cijferige PIN in om bij dit account in te loggen.",
   "pinWrong": "Onjuiste PIN.",
-  "pinContinue": "Doorgaan"
+  "pinContinue": "Doorgaan",
+  "pinDeviceNote": "Deze PIN hoort bij dit toestel en geldt voor alle accounts erop. Andere toestellen gebruiken een andere PIN."
 }

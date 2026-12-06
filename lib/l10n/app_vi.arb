@@ -107,5 +107,6 @@
   "pinEnterTitle": "Nhập PIN",
   "pinEnterBody": "Nhập PIN 6 chữ số để đăng nhập vào tài khoản này.",
   "pinWrong": "PIN sai.",
-  "pinContinue": "Tiếp tục"
+  "pinContinue": "Tiếp tục",
+  "pinDeviceNote": "PIN này thuộc về thiết bị này và áp dụng cho mọi tài khoản trên đó. Thiết bị khác sẽ dùng PIN khác."
 }

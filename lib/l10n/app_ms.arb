@@ -107,5 +107,6 @@
   "pinEnterTitle": "Masukkan PIN",
   "pinEnterBody": "Masukkan PIN 6 digit untuk masuk ke akaun ini.",
   "pinWrong": "PIN salah.",
-  "pinContinue": "Teruskan"
+  "pinContinue": "Teruskan",
+  "pinDeviceNote": "PIN ini khusus untuk peranti ini dan terpakai untuk semua akaun di sini. Peranti lain mempunyai PIN berbeza."
 }

@@ -773,6 +773,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue'**
   String get pinContinue;
+
+  /// No description provided for @pinDeviceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This PIN belongs to this device and applies to every account on it. Other devices use a different PIN.'**
+  String get pinDeviceNote;
 }
 
 class _AppLocalizationsDelegate

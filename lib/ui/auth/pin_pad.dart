@@ -213,7 +213,20 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                 style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                l10n.pinDeviceNote,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.35,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
             PinDots(filled: _pin.length, error: _error),
             const SizedBox(height: 14),
             SizedBox(
@@ -231,7 +244,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
               onDigit: _onDigit,
               onBackspace: _onBackspace,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 64),
           ],
         ),
       ),

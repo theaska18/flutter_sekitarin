@@ -107,5 +107,6 @@
   "pinEnterTitle": "PIN 입력",
   "pinEnterBody": "이 계정에 로그인하려면 6자리 PIN을 입력하세요.",
   "pinWrong": "PIN이 올바르지 않습니다.",
-  "pinContinue": "계속"
+  "pinContinue": "계속",
+  "pinDeviceNote": "이 PIN은 이 기기 전용이며 이 기기의 모든 계정에 적용됩니다. 다른 기기에서는 다른 PIN을 사용합니다."
 }

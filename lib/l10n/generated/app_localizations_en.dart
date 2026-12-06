@@ -340,4 +340,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinContinue => 'Continue';
+
+  @override
+  String get pinDeviceNote =>
+      'This PIN belongs to this device and applies to every account on it. Other devices use a different PIN.';
 }

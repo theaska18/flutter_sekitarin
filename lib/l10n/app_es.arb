@@ -107,5 +107,6 @@
   "pinEnterTitle": "Introduce el PIN",
   "pinEnterBody": "Introduce tu PIN de 6 dígitos para entrar en esta cuenta.",
   "pinWrong": "PIN incorrecto.",
-  "pinContinue": "Continuar"
+  "pinContinue": "Continuar",
+  "pinDeviceNote": "Este PIN es de este dispositivo y se aplica a todas las cuentas aquí. Otros dispositivos usan un PIN diferente."
 }

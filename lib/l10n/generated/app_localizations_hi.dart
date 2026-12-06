@@ -340,4 +340,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pinContinue => 'जारी रखें';
+
+  @override
+  String get pinDeviceNote =>
+      'यह PIN इस डिवाइस का है और यहां के सभी खातों पर लागू होता है। अन्य डिवाइस पर अलग PIN होगा।';
 }

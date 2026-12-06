@@ -107,5 +107,6 @@
   "pinEnterTitle": "PIN を入力",
   "pinEnterBody": "このアカウントにログインするには6桁のPINを入力してください。",
   "pinWrong": "PIN が違います。",
-  "pinContinue": "続行"
+  "pinContinue": "続行",
+  "pinDeviceNote": "このPINはこの端末専用で、この端末上のすべてのアカウントに適用されます。他の端末では別のPINになります。"
 }

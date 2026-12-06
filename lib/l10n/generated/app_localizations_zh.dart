@@ -332,4 +332,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pinContinue => '继续';
+
+  @override
+  String get pinDeviceNote => '此 PIN 属于本设备，适用于此设备上的所有账号。其他设备会使用不同的 PIN。';
 }

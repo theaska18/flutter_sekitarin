@@ -339,4 +339,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pinContinue => 'متابعة';
+
+  @override
+  String get pinDeviceNote =>
+      'رمز PIN هذا خاص بهذا الجهاز ويُستخدم لكل الحسابات عليه. الأجهزة الأخرى لها رمز مختلف.';
 }

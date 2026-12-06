@@ -101,7 +101,20 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                       TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  l10n.pinDeviceNote,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.35,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
               PinDots(filled: _entry.length, error: _errorText != null),
               const SizedBox(height: 14),
               SizedBox(
@@ -119,14 +132,14 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 onDigit: _onDigit,
                 onBackspace: _onBackspace,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 40),
               TextButton(
                 onPressed: _saving
                     ? null
                     : () => context.read<AuthStore>().logout(),
                 child: Text(l10n.signOut),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
             ],
           ),
         ),

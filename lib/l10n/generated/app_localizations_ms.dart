@@ -340,4 +340,8 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get pinContinue => 'Teruskan';
+
+  @override
+  String get pinDeviceNote =>
+      'PIN ini khusus untuk peranti ini dan terpakai untuk semua akaun di sini. Peranti lain mempunyai PIN berbeza.';
 }

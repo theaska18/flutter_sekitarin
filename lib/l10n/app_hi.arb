@@ -107,5 +107,6 @@
   "pinEnterTitle": "PIN दर्ज करें",
   "pinEnterBody": "इस खाते में साइन इन करने के लिए 6 अंकों का PIN दर्ज करें।",
   "pinWrong": "गलत PIN।",
-  "pinContinue": "जारी रखें"
+  "pinContinue": "जारी रखें",
+  "pinDeviceNote": "यह PIN इस डिवाइस का है और यहां के सभी खातों पर लागू होता है। अन्य डिवाइस पर अलग PIN होगा।"
 }

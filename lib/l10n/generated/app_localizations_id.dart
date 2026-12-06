@@ -338,4 +338,8 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pinContinue => 'Lanjut';
+
+  @override
+  String get pinDeviceNote =>
+      'PIN ini khusus perangkat ini dan berlaku untuk semua akun di sini. Di perangkat lain, PIN-nya berbeda.';
 }

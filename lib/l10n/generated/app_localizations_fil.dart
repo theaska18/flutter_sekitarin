@@ -341,4 +341,8 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get pinContinue => 'Magpatuloy';
+
+  @override
+  String get pinDeviceNote =>
+      'Ang PIN na ito ay para sa device na ito at sa lahat ng account dito. Iba ang PIN sa ibang device.';
 }

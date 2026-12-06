@@ -332,4 +332,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pinContinue => '계속';
+
+  @override
+  String get pinDeviceNote =>
+      '이 PIN은 이 기기 전용이며 이 기기의 모든 계정에 적용됩니다. 다른 기기에서는 다른 PIN을 사용합니다.';
 }

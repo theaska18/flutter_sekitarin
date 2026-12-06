@@ -339,4 +339,8 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pinContinue => 'ดำเนินการต่อ';
+
+  @override
+  String get pinDeviceNote =>
+      'PIN นี้ใช้เฉพาะอุปกรณ์นี้และใช้กับทุกบัญชีบนอุปกรณ์นี้ อุปกรณ์อื่นจะมี PIN ที่แตกต่างกัน';
 }

@@ -107,5 +107,6 @@
   "pinEnterTitle": "Saisir le PIN",
   "pinEnterBody": "Saisissez votre code PIN à 6 chiffres pour accéder à ce compte.",
   "pinWrong": "Code PIN incorrect.",
-  "pinContinue": "Continuer"
+  "pinContinue": "Continuer",
+  "pinDeviceNote": "Ce code PIN est propre à cet appareil et s'applique à tous les comptes qu'il contient. Les autres appareils utilisent un PIN différent."
 }

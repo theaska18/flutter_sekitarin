@@ -333,4 +333,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pinContinue => '続行';
+
+  @override
+  String get pinDeviceNote =>
+      'このPINはこの端末専用で、この端末上のすべてのアカウントに適用されます。他の端末では別のPINになります。';
 }

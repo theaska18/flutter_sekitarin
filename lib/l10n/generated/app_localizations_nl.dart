@@ -341,4 +341,8 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinContinue => 'Doorgaan';
+
+  @override
+  String get pinDeviceNote =>
+      'Deze PIN hoort bij dit toestel en geldt voor alle accounts erop. Andere toestellen gebruiken een andere PIN.';
 }
