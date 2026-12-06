@@ -1809,6 +1809,49 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ),
                     ),
                 ],
+              if (_addressMode && _addressResults.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Material(
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _addressResults.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, index) {
+                        final result = _addressResults[index];
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.place_outlined, size: 20),
+                          title: Text(
+                            '${result['name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            '${result['address'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => _pickAddress(result),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+              if (_addressMode && _addressSearched &&
+                  _query.trim().length >= 3 &&
+                  !_addressLoading) ...[
+                const SizedBox(height: 6),
+                Text(
+                  UiText.t(context, 'Alamat tidak ditemukan'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -1845,47 +1888,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         ),
                     ],
                   ),
-                ),
-              ] else if (_addressResults.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Material(
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(14),
-                  clipBehavior: Clip.antiAlias,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 240),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: _addressResults.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (_, index) {
-                        final result = _addressResults[index];
-                        return ListTile(
-                          dense: true,
-                          leading: const Icon(Icons.place_outlined, size: 20),
-                          title: Text(
-                            '${result['name'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            '${result['address'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => _pickAddress(result),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ] else if (_addressSearched &&
-                  _query.trim().length >= 3 &&
-                  !_addressLoading) ...[
-                const SizedBox(height: 6),
-                Text(
-                  UiText.t(context, 'Alamat tidak ditemukan'),
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ],

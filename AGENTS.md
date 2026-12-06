@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.289+305 | **Hasil pencarian alamat juga tepat di bawah kolom pencarian**: daftar alamat dan pesan "Alamat tidak ditemukan" kini muncul langsung di bawah input teks seperti hasil bisnis, di semua ukuran layar. |
 | 2026-12-06 | 0.12.288+304 | **Highlight hasil pencarian bisnis**: kata yang dicari ditebalkan di nama bisnis; jika hasil cocok lewat **deskripsi**, potongan deskripsi ikut ditampilkan dengan kata yang cocok di-highlight. |
 | 2026-12-06 | 0.12.287+303 | **Hasil pencarian bisnis tepat di bawah kolom pencarian**: daftar hasil di peta kini muncul langsung di bawah input teks (di atas chip Bisnis/Alamat dan filter tipe), bukan lagi menumpuk di bawah filter. |
 | 2026-12-06 | 0.12.286+302 | **Pencarian bisnis di peta**: mencari nama, handle, **deskripsi** dan alamat lewat server (radius 50 km, urut terdekat) sehingga bisnis di luar area peta tetap ditemukan; jarak kini tampil di kanan setiap baris hasil. |
