@@ -411,6 +411,58 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     }
   }
 
+  /// OSRM's public server has no live traffic, so prefer routes that use
+  /// numbered/main roads (ref or common main-road names) and only fall back to
+  /// smaller streets when the main-road option is clearly slower.
+  static const List<String> _majorRoadHints = [
+    'raya',
+    'tol',
+    'bypass',
+    'by pass',
+    'nasional',
+    'arteri',
+    'protokol',
+  ];
+
+  Map _preferredRoute(List routes) {
+    Map? best;
+    var bestScore = double.infinity;
+    for (final route in routes) {
+      if (route is! Map) continue;
+      final duration = (route['duration'] as num?)?.toDouble() ?? 0;
+      final distance = (route['distance'] as num?)?.toDouble() ?? 0;
+      if (distance <= 0) continue;
+      var majorDistance = 0.0;
+      final legs = route['legs'];
+      if (legs is List) {
+        for (final leg in legs) {
+          if (leg is! Map) continue;
+          final steps = leg['steps'];
+          if (steps is! List) continue;
+          for (final step in steps) {
+            if (step is! Map) continue;
+            final stepDistance =
+                (step['distance'] as num?)?.toDouble() ?? 0;
+            final ref = '${step['ref'] ?? ''}'.trim();
+            final name = '${step['name'] ?? ''}'.toLowerCase();
+            final isMajor = ref.isNotEmpty ||
+                _majorRoadHints.any((hint) => name.contains(hint));
+            if (isMajor) majorDistance += stepDistance;
+          }
+        }
+      }
+      final ratio = (majorDistance / distance).clamp(0.0, 1.0);
+      // Give the main-road route up to 25% more time before choosing small
+      // streets instead.
+      final score = duration * (1 - 0.25 * ratio);
+      if (score < bestScore) {
+        bestScore = score;
+        best = route;
+      }
+    }
+    return best ?? routes.first;
+  }
+
   Future<void> _fetchRoute(LatLng from) async {
     if (_routing) return;
     _routing = true;
@@ -418,7 +470,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       final uri = Uri.parse(
         'https://router.project-osrm.org/route/v1/driving/'
         '${from.longitude},${from.latitude};${_target.longitude},${_target.latitude}'
-        '?overview=full&geometries=geojson&steps=true',
+        '?overview=full&geometries=geojson&steps=true&alternatives=3',
       );
       final response = await http.get(uri).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) throw Exception('route');
@@ -426,8 +478,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       if (data is! Map) throw Exception('route');
       final routes = data['routes'];
       if (routes is! List || routes.isEmpty) throw Exception('route');
-      final first = routes.first;
-      if (first is! Map) throw Exception('route');
+      final first = _preferredRoute(routes);
       final geometry = first['geometry'];
       final coordinates = geometry is Map ? geometry['coordinates'] : null;
       if (coordinates is! List || coordinates.isEmpty) throw Exception('route');
