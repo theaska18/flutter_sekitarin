@@ -1076,6 +1076,45 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Splits [text] into spans, bolding every case-insensitive match of [query].
+  static List<InlineSpan> _highlightSpans(
+      String text, String query, TextStyle highlight) {
+    final needle = query.trim();
+    if (needle.isEmpty) return [TextSpan(text: text)];
+    final lowerText = text.toLowerCase();
+    final lowerNeedle = needle.toLowerCase();
+    final spans = <InlineSpan>[];
+    var index = 0;
+    while (index < text.length) {
+      final found = lowerText.indexOf(lowerNeedle, index);
+      if (found < 0) {
+        spans.add(TextSpan(text: text.substring(index)));
+        break;
+      }
+      if (found > index) {
+        spans.add(TextSpan(text: text.substring(index, found)));
+      }
+      spans.add(TextSpan(
+        text: text.substring(found, found + needle.length),
+        style: highlight,
+      ));
+      index = found + needle.length;
+    }
+    return spans.isEmpty ? [TextSpan(text: text)] : spans;
+  }
+
+  /// A short window around the first match so it is visible in the list.
+  static String _matchSnippet(String text, String query, {int before = 32, int after = 60}) {
+    final needle = query.trim();
+    if (needle.isEmpty) return text;
+    final at = text.toLowerCase().indexOf(needle.toLowerCase());
+    if (at < 0) return text;
+    final start = at - before < 0 ? 0 : at - before;
+    final end = at + needle.length + after;
+    final cut = text.substring(start, end > text.length ? text.length : end);
+    return '${start > 0 ? '…' : ''}$cut${end < text.length ? '…' : ''}';
+  }
+
   String _distanceLabel(int meters) {
     return meters >= 1000
         ? '${(meters / 1000).toStringAsFixed(1)} km'
@@ -1675,8 +1714,30 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           itemBuilder: (_, index) {
                             final place = _businessResults[index];
                             final type = '${place['type_code'] ?? ''}';
+                            final query = _query.trim();
+                            final name = '${place['display_name'] ?? ''}';
+                            final bio = '${place['bio'] ?? ''}'.trim();
+                            final bioMatch = query.isNotEmpty &&
+                                bio.toLowerCase().contains(query.toLowerCase());
+                            final highlight = TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: Theme.of(context).colorScheme.primary,
+                            );
+                            final meta = Text(
+                              [
+                                businessTypeName(context, type, type),
+                                if (('${place['unit_label'] ?? ''}')
+                                    .trim()
+                                    .isNotEmpty)
+                                  '${place['unit_label']}',
+                              ].join(' • '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            );
                             return ListTile(
                               dense: true,
+                              isThreeLine: bioMatch,
                               leading: CircleAvatar(
                                 radius: 14,
                                 backgroundColor:
@@ -1687,22 +1748,38 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   color: typeColor(type),
                                 ),
                               ),
-                              title: Text(
-                                '${place['display_name'] ?? ''}',
+                              title: Text.rich(
+                                TextSpan(children: _highlightSpans(
+                                    name, query, highlight)),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              subtitle: Text(
-                                [
-                                  businessTypeName(context, type, type),
-                                  if (('${place['unit_label'] ?? ''}')
-                                      .trim()
-                                      .isNotEmpty)
-                                    '${place['unit_label']}',
-                                ].join(' • '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              subtitle: bioMatch
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        meta,
+                                        Text.rich(
+                                          TextSpan(children: _highlightSpans(
+                                            _matchSnippet(bio, query),
+                                            query,
+                                            highlight,
+                                          )),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant),
+                                        ),
+                                      ],
+                                    )
+                                  : meta,
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
