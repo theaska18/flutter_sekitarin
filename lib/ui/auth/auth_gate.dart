@@ -7,7 +7,6 @@ import '../../state/auth_store.dart';
 import '../../l10n/ui_text.dart';
 import '../home/home_shell.dart';
 import 'login_screen.dart';
-import 'pin_setup_screen.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -70,7 +69,6 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     if (auth.signedIn) {
       _retryTimer?.cancel();
       _retryTimer = null;
-      if (!auth.pinSet) return const PinSetupScreen();
       return const HomeShell();
     }
     if (auth.hasStoredToken) {

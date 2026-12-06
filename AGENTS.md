@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.297+313 | **Layar PIN muncul setelah masuk**: pengguna tanpa PIN tetap diterima masuk (Home sudah dimuat), lalu `PinGate` menampilkan layar pembuatan PIN di atas aplikasi sampai PIN disimpan; tombol back diblokir pada layar itu. |
 | 2026-12-06 | 0.12.296+312 | **PIN 6 digit wajib**: setelah masuk, pengguna harus membuat PIN 6 digit; masuk kembali lewat akun tersimpan (tanpa password) meminta PIN. PIN disimpan sebagai hash di server, percobaan dibatasi 6×/15 menit, dan pengguna yang lupa PIN bisa masuk dengan password lalu membuat PIN baru. |
 | 2026-12-06 | 0.12.295+311 | **Setelan dirapikan**: tema & bahasa pindah ke halaman baru **Tampilan** (Setelan hanya menampilkan satu tombol Tampilan), tombol **Pesanan** dan **feed Notifikasi** dihapus dari Setelan, dan **Post disimpan** dipindah ke header halaman Profil di samping Riwayat order. |
 | 2026-12-06 | 0.12.294+310 | **Rute langsung fokus saat dibuka ulang**: posisi pengguna terakhir di-cache sehingga halaman rute langsung mengikuti pengguna (atau menampilkan seluruh rute bila belum navigasi) tanpa menunggu GPS. Tombol **stop** di kartu petunjuk diperbesar menjadi tombol bulat merah. |
@@ -631,8 +632,9 @@ the manifest and downloads/installs the APK.
   (`POST /api/v1/me/pin`, hashed with `password_hash`). `POST /api/v1/auth/switch`
   returns `pin_required` / `pin_invalid` (401) until the PIN is supplied and
   verified, rate-limited to 6 attempts per 15 minutes. `GET /me` exposes
-  `pin_set`. `AuthGate` blocks the app with `PinSetupScreen` while
-  `AuthStore.pinSet` is false; the login screen prompts with `showPinPrompt`.
+  `pin_set`. `PinGate` (in `MaterialApp.builder`) overlays `PinSetupScreen` on the
+  already-loaded app while `AuthStore.pinSet` is false; the login screen
+  prompts with `showPinPrompt` for saved accounts that already have a PIN.
 - **No connection = full-screen state:** `NetworkStatus` watches
   `connectivity_plus`; `NetworkGate` (installed in `MaterialApp.builder`) paints
   `NoInternetScreen` over the app when the device has no transport at all. It is

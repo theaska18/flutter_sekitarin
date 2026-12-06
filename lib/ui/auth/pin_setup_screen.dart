@@ -144,3 +144,28 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     );
   }
 }
+
+/// Overlays the PIN creation page on top of the app as soon as a signed-in
+/// user has no PIN yet. The app is already "entered"; this page covers it
+/// until the PIN is saved.
+class PinGate extends StatelessWidget {
+  const PinGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthStore>();
+    final needsPin = auth.signedIn && !auth.pinSet;
+    return Stack(
+      children: [
+        child,
+        if (needsPin)
+          const PopScope(
+            canPop: false,
+            child: PinSetupScreen(),
+          ),
+      ],
+    );
+  }
+}

@@ -7,6 +7,7 @@ import 'state/theme_controller.dart';
 import 'ui/auth/auth_gate.dart';
 import 'ui/onboarding_gate.dart';
 import 'ui/theme.dart';
+import 'ui/auth/pin_setup_screen.dart';
 import 'ui/widgets/network_gate.dart';
 
 class SekitarApp extends StatefulWidget {
@@ -65,7 +66,9 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,
         builder: (context, child) => Directionality(
           textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
-          child: NetworkGate(child: child ?? const SizedBox.shrink()),
+          child: NetworkGate(
+            child: PinGate(child: child ?? const SizedBox.shrink()),
+          ),
         ),
         theme: buildSekitarTheme(Brightness.light),
         darkTheme: buildSekitarTheme(Brightness.dark),
