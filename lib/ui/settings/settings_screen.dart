@@ -11,14 +11,12 @@ import '../../state/auth_store.dart';
 import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
 import '../common.dart';
-import '../notifications/notifications_screen.dart';
-import '../orders/orders_screen.dart';
 import '../profile/business_location_screen.dart';
+import 'appearance_settings_screen.dart';
 import '../profile/business_verification_screen.dart';
 import '../profile/create_account_screen.dart';
 import '../../l10n/business_types.dart';
 import '../profile/identity_verification_screen.dart';
-import '../feed/saved_posts_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
@@ -245,55 +243,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _pickLanguage() async {
-    final l10n = AppLocalizations.of(context);
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        final current = LocaleController.instance.code;
-        return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Text(
-                  l10n.language,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.phone_android),
-                title: Text(l10n.languageSystem),
-                trailing: current == LocaleController.systemCode
-                    ? const Icon(Icons.check)
-                    : null,
-                onTap: () =>
-                    Navigator.of(sheetContext).pop(LocaleController.systemCode),
-              ),
-              const Divider(height: 1),
-              for (final entry in LocaleController.languages)
-                ListTile(
-                  title: Text(entry.$2),
-                  trailing:
-                      current == entry.$1 ? const Icon(Icons.check) : null,
-                  onTap: () => Navigator.of(sheetContext).pop(entry.$1),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-    if (selected != null) {
-      await LocaleController.instance.select(selected);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
@@ -377,62 +326,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 14),
         _SectionTitle(l10n.sectionDisplay),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.theme, style: const TextStyle(fontSize: 13)),
-                const SizedBox(height: 8),
-                AnimatedBuilder(
-                  animation: ThemeController.instance,
-                  builder: (context, _) => SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    style: SegmentedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    segments: [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text(l10n.themeSystem),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text(l10n.themeLight),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text(l10n.themeDark),
-                      ),
-                    ],
-                    selected: {ThemeController.instance.mode},
-                    onSelectionChanged: (values) =>
-                        ThemeController.instance.setMode(values.first),
+        AnimatedBuilder(
+          animation: Listenable.merge(
+              [ThemeController.instance, LocaleController.instance]),
+          builder: (context, _) {
+            final themeLabel = switch (ThemeController.instance.mode) {
+              ThemeMode.system => l10n.themeSystem,
+              ThemeMode.light => l10n.themeLight,
+              ThemeMode.dark => l10n.themeDark,
+            };
+            final locale = LocaleController.instance;
+            final languageLabel = locale.followsSystem
+                ? l10n.languageSystem
+                : LocaleController.nativeName(locale.code);
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: Text(l10n.sectionDisplay),
+                subtitle: Text('$themeLabel · $languageLabel'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AppearanceSettingsScreen(),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Card(
-          child: AnimatedBuilder(
-            animation: LocaleController.instance,
-            builder: (context, _) {
-              final controller = LocaleController.instance;
-              final label = controller.followsSystem
-                  ? l10n.languageSystem
-                  : LocaleController.nativeName(controller.code);
-              return ListTile(
-                leading: const Icon(Icons.language),
-                title: Text(l10n.language),
-                subtitle: Text(label),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _pickLanguage,
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 14),
         _SectionTitle(l10n.sectionAccount),
@@ -638,31 +558,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
-                leading: const Icon(Icons.receipt_long_outlined, size: 20),
-                title: Text(l10n.orders, style: const TextStyle(fontSize: 13)),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const OrdersScreen(),
-                  ),
-                ),
-              ),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
-                leading: const Icon(Icons.bookmark_border, size: 20),
-                title: Text(
-                  UiText.t(context, 'Post disimpan'),
-                  style: const TextStyle(fontSize: 13),
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SavedPostsScreen(),
-                  ),
-                ),
-              ),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.privacy_tip_outlined, size: 20),
                 title: Text(
                   UiText.t(context, 'Kebijakan privasi'),
@@ -684,23 +579,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => launchUrl(
                   Uri.parse(AppConfig.termsUrl),
                   mode: LaunchMode.externalApplication,
-                ),
-              ),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
-                leading: const Icon(Icons.notifications_none, size: 20),
-                title: Text(l10n.notificationFeed,
-                    style: const TextStyle(fontSize: 13)),
-                trailing: auth.unreadNotifications > 0
-                    ? Badge(
-                        label: Text('${auth.unreadNotifications}'),
-                      )
-                    : null,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const NotificationsScreen(),
-                  ),
                 ),
               ),
               ListTile(

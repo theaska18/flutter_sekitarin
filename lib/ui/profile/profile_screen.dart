@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
+import '../feed/saved_posts_screen.dart';
 import '../business/order_history_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
@@ -174,6 +175,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const OrderHistoryScreen(),
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.bookmark_border),
+            tooltip: UiText.t(context, 'Post disimpan'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const SavedPostsScreen(),
               ),
             ),
           ),

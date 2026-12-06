@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.295+311 | **Setelan dirapikan**: tema & bahasa pindah ke halaman baru **Tampilan** (Setelan hanya menampilkan satu tombol Tampilan), tombol **Pesanan** dan **feed Notifikasi** dihapus dari Setelan, dan **Post disimpan** dipindah ke header halaman Profil di samping Riwayat order. |
 | 2026-12-06 | 0.12.294+310 | **Rute langsung fokus saat dibuka ulang**: posisi pengguna terakhir di-cache sehingga halaman rute langsung mengikuti pengguna (atau menampilkan seluruh rute bila belum navigasi) tanpa menunggu GPS. Tombol **stop** di kartu petunjuk diperbesar menjadi tombol bulat merah. |
 | 2026-12-06 | 0.12.293+309 | **Buka ulang halaman rute tanpa loading**: rute yang sudah dihitung di-cache (`_RouteCache`) dan langsung ditampilkan saat halaman dibuka lagi dari header; permintaan ulang ke OSRM hanya saat navigasi aktif dan pengguna sudah bergerak >50 m dari titik awal rute. |
 | 2026-12-06 | 0.12.292+308 | **Perbaikan hasil alamat**: pesan "Alamat tidak ditemukan" hanya muncul bila daftar benar-benar kosong (sebelumnya ikut tampil di bawah hasil), dan hasil alamat diurutkan **paling dekat** di aplikasi. |
