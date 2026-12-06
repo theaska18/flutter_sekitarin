@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.309+325 | **Pencarian peta digabung**: toggle Bisnis/Alamat dihapus; satu kolom mencari **bisnis dan alamat sekaligus**, hasil dikelompokkan **Bisnis** lalu **Alamat** (masing-masing urut terdekat, dengan highlight), dan filter tipe bisnis tetap di bawah kolom pencarian. |
 | 2026-12-07 | 0.12.308+324 | **Titik awal rute bergaya pin biru**: sebelum navigasi aktif, titik awal memakai ikon pin lokasi biru yang bentuknya sama dengan titik tujuan; setelah **Mulai**, ikon berubah menjadi panah navigasi. |
 | 2026-12-07 | 0.12.307+323 | **Peta tidak bergeser saat mengetik**: tab Peta memakai `resizeToAvoidBottomInset: false` dan fokus kolom pencarian tidak lagi menyembunyikan header, sehingga keyboard muncul/hilang tanpa mengubah ukuran peta maupun memindahkan tombol di kanan. |
 | 2026-12-07 | 0.12.306+322 | **Rute lebih wajar**: hanya alternatif yang maksimal 10% lebih lambat dan 30% lebih jauh dari rute tercepat yang dipertimbangkan; di antaranya dipilih yang proporsi jalan besarnya paling tinggi (ref, nama jalan utama, atau kecepatan ≥35 km/jam), lalu waktu tercepat, lalu jarak terdekat. |

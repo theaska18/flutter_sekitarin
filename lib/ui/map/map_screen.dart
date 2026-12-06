@@ -40,11 +40,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   final List<Map<String, dynamic>> _areas = [];
   String _query = '';
   String? _typeFilter;
-  bool _addressMode = true;
   bool _pickingPoint = false;
   bool _addressLoading = false;
   bool _locating = false;
-  bool _addressSearched = false;
   List<Map<String, dynamic>> _searchPlaces = const [];
   Timer? _businessDebounce;
   bool _businessSearching = false;
@@ -271,33 +269,32 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   void _onQueryChanged(String value) {
     setState(() => _query = value);
-    if (!_addressMode) {
-      _businessDebounce?.cancel();
-      if (value.trim().length < 2) {
-        setState(() {
-          _searchPlaces = const [];
-          _businessSearching = false;
-        });
-        return;
-      }
-      _businessDebounce =
-          Timer(const Duration(milliseconds: 300), _searchBusinesses);
-      return;
-    }
+    _businessDebounce?.cancel();
     _addressDebounce?.cancel();
-    if (value.trim().length < 3) {
+    final query = value.trim();
+    if (query.length < 2) {
       setState(() {
+        _searchPlaces = const [];
         _addressResults = [];
-        _addressSearched = false;
+        _businessSearching = false;
+        _addressLoading = false;
       });
       return;
     }
-    _addressDebounce = Timer(const Duration(milliseconds: 300), _searchAddress);
+    // Businesses and addresses are searched together; each section appears
+    // when it has results.
+    _businessDebounce =
+        Timer(const Duration(milliseconds: 300), _searchBusinesses);
+    if (query.length >= 3) {
+      _addressDebounce =
+          Timer(const Duration(milliseconds: 350), _searchAddress);
+    } else {
+      setState(() {
+        _addressResults = [];
+      });
+    }
   }
 
-  /// Searches businesses by name, handle, description or address, sorted by
-  /// distance from the user. Unlike the viewport list this can find places
-  /// outside the current map area.
   Future<void> _searchBusinesses() async {
     final query = _query.trim();
     if (query.length < 2) return;
@@ -345,7 +342,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         },
       );
       if (!mounted || query != _query.trim()) return;
-      _addressSearched = true;
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
@@ -367,7 +363,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           _addressResults = [];
-          _addressSearched = true;
         });
       }
     } finally {
@@ -386,7 +381,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _pickedName = '${result['name'] ?? result['address'] ?? ''}';
       _pickedAddress = '${result['address'] ?? ''}';
       _addressResults = [];
-      _addressSearched = false;
       _query = '';
       _pickingPoint = false;
     });
@@ -798,7 +792,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       setState(() {
         _query = '';
         _addressResults = [];
-        _addressSearched = false;
       });
     }
     final points = _areaPolygon(area);
@@ -1508,28 +1501,147 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     return null;
   }
 
-  bool get _resultsVisible =>
-      (_addressMode && (_addressResults.isNotEmpty || _addressLoading)) ||
-      (!_addressMode && _query.trim().length >= 2);
+  bool get _resultsVisible => _query.trim().length >= 2;
 
-  Widget _modeChip(BuildContext context, bool address, String label) {
-    final selected = _addressMode == address;
-    return FilterChip(
-      selected: selected,
-      label: Text(label, style: const TextStyle(fontSize: 11)),
-      onSelected: (_) {
-        setState(() {
-          _addressMode = address;
-          _addressResults = [];
-          _addressSearched = false;
-          _searchPlaces = const [];
-          if (address) _query = _searchController.text;
-        });
-        if (address && _query.trim().length >= 3) _searchAddress();
-        if (!address && _query.trim().length >= 2) _searchBusinesses();
-      },
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  Widget _resultSection(BuildContext context, String label) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      child: Text(
+        label.toUpperCase(),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Widget _businessResultTile(BuildContext context, Map<String, dynamic> place) {
+    final type = '${place['type_code'] ?? ''}';
+    final query = _query.trim();
+    final name = '${place['display_name'] ?? ''}';
+    final bio = '${place['bio'] ?? ''}'.trim();
+    final bioMatch = query.isNotEmpty &&
+        bio.toLowerCase().contains(query.toLowerCase());
+    final highlight = TextStyle(
+      fontWeight: FontWeight.w800,
+      color: Theme.of(context).colorScheme.primary,
+    );
+    final meta = Text(
+      [
+        businessTypeName(context, type, type),
+        if (('${place['unit_label'] ?? ''}').trim().isNotEmpty)
+          '${place['unit_label']}',
+      ].join(' • '),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+    return ListTile(
+      dense: true,
+      isThreeLine: bioMatch,
+      leading: CircleAvatar(
+        radius: 14,
+        backgroundColor: typeColor(type).withValues(alpha: 0.15),
+        child: Icon(
+          typeIcon(type),
+          size: 16,
+          color: typeColor(type),
+        ),
+      ),
+      title: Text.rich(
+        TextSpan(children: _highlightSpans(name, query, highlight)),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: bioMatch
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                meta,
+                Text.rich(
+                  TextSpan(children: _highlightSpans(
+                    _matchSnippet(bio, query),
+                    query,
+                    highlight,
+                  )),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
+            )
+          : meta,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (place['verified'] == true) ...[
+            const Icon(
+              Icons.verified,
+              size: 16,
+              color: Color(0xFF16A34A),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            _distanceLabel(_distanceTo(place)),
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+      onTap: () => _focusPlace(place),
+    );
+  }
+
+  Widget _addressResultTile(BuildContext context, Map<String, dynamic> result) {
+    final highlight = TextStyle(
+      fontWeight: FontWeight.w800,
+      color: Theme.of(context).colorScheme.primary,
+    );
+    return ListTile(
+      dense: true,
+      leading: const Icon(Icons.place_outlined, size: 20),
+      title: Text.rich(
+        TextSpan(
+          children: _highlightSpans(
+            '${result['name'] ?? ''}',
+            _query.trim(),
+            highlight,
+          ),
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text.rich(
+        TextSpan(
+          children: _highlightSpans(
+            '${result['address'] ?? ''}',
+            _query.trim(),
+            highlight,
+          ),
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      trailing: result['lat'] is num && result['lng'] is num
+          ? Text(
+              _distanceLabel(_distanceTo(result)),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            )
+          : null,
+      onTap: () => _pickAddress(result),
     );
   }
 
@@ -1691,10 +1803,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(22),
                 child: AppSearchField(
                   controller: _searchController,
-                  hint: UiText.t(
-                    context,
-                    _addressMode ? 'Cari alamat…' : 'Cari usaha atau tempat',
-                  ),
+                  hint: UiText.t(context, 'Cari bisnis atau alamat'),
                   onChanged: _onQueryChanged,
                   showClear: _query.isNotEmpty,
                   onClear: () {
@@ -1702,213 +1811,40 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     setState(() {
                       _query = '';
                       _addressResults = [];
-                      _addressSearched = false;
                       _searchPlaces = const [];
                       _businessSearching = false;
+                      _addressLoading = false;
                     });
                   },
                 ),
               ),
-              if (!_addressMode && _query.trim().length >= 2) ...[
-                  const SizedBox(height: 6),
-                  if (_businessResults.isEmpty)
-                    Text(
-                      UiText.t(
-                        context,
-                        _businessSearching
-                            ? 'Mencari bisnis…'
-                            : 'Bisnis tidak ditemukan',
-                      ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    )
-                  else
-                    Material(
-                      elevation: 3,
-                      borderRadius: BorderRadius.circular(14),
-                      clipBehavior: Clip.antiAlias,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 260),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: _businessResults.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (_, index) {
-                            final place = _businessResults[index];
-                            final type = '${place['type_code'] ?? ''}';
-                            final query = _query.trim();
-                            final name = '${place['display_name'] ?? ''}';
-                            final bio = '${place['bio'] ?? ''}'.trim();
-                            final bioMatch = query.isNotEmpty &&
-                                bio.toLowerCase().contains(query.toLowerCase());
-                            final highlight = TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: Theme.of(context).colorScheme.primary,
-                            );
-                            final meta = Text(
-                              [
-                                businessTypeName(context, type, type),
-                                if (('${place['unit_label'] ?? ''}')
-                                    .trim()
-                                    .isNotEmpty)
-                                  '${place['unit_label']}',
-                              ].join(' • '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            );
-                            return ListTile(
-                              dense: true,
-                              isThreeLine: bioMatch,
-                              leading: CircleAvatar(
-                                radius: 14,
-                                backgroundColor:
-                                    typeColor(type).withValues(alpha: 0.15),
-                                child: Icon(
-                                  typeIcon(type),
-                                  size: 16,
-                                  color: typeColor(type),
-                                ),
-                              ),
-                              title: Text.rich(
-                                TextSpan(children: _highlightSpans(
-                                    name, query, highlight)),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: bioMatch
-                                  ? Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        meta,
-                                        Text.rich(
-                                          TextSpan(children: _highlightSpans(
-                                            _matchSnippet(bio, query),
-                                            query,
-                                            highlight,
-                                          )),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurfaceVariant),
-                                        ),
-                                      ],
-                                    )
-                                  : meta,
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (place['verified'] == true) ...[
-                                    const Icon(
-                                      Icons.verified,
-                                      size: 16,
-                                      color: Color(0xFF16A34A),
-                                    ),
-                                    const SizedBox(width: 6),
-                                  ],
-                                  Text(
-                                    _distanceLabel(_distanceTo(place)),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                              onTap: () => _focusPlace(place),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                ],
-              if (_addressMode && _addressResults.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Material(
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(14),
-                  clipBehavior: Clip.antiAlias,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 240),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: _addressResults.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (_, index) {
-                        final result = _addressResults[index];
-                        final highlight = TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: Theme.of(context).colorScheme.primary,
-                        );
-                        return ListTile(
-                          dense: true,
-                          leading: const Icon(Icons.place_outlined, size: 20),
-                          title: Text.rich(
-                            TextSpan(
-                              children: _highlightSpans(
-                                '${result['name'] ?? ''}',
-                                _query.trim(),
-                                highlight,
-                              ),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text.rich(
-                            TextSpan(
-                              children: _highlightSpans(
-                                '${result['address'] ?? ''}',
-                                _query.trim(),
-                                highlight,
-                              ),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          trailing: result['lat'] is num && result['lng'] is num
-                              ? Text(
-                                  _distanceLabel(_distanceTo(result)),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(fontWeight: FontWeight.w600),
-                                )
-                              : null,
-                          onTap: () => _pickAddress(result),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
-              if (_addressMode &&
-                  _addressSearched &&
-                  _addressResults.isEmpty &&
-                  _query.trim().length >= 3 &&
-                  !_addressLoading) ...[
-                const SizedBox(height: 6),
-                Text(
-                  UiText.t(context, 'Alamat tidak ditemukan'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _modeChip(context, false, UiText.t(context, 'Bisnis')),
-                  const SizedBox(width: 6),
-                  _modeChip(context, true, UiText.t(context, 'Alamat')),
+                  Expanded(
+                    child: SizedBox(
+                      height: 34,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          _typeChip(
+                              context, null, UiText.t(context, 'Semua')),
+                          for (final type in {
+                            for (final place in _places)
+                              if (place['type_code'] != null)
+                                '${place['type_code']}'
+                          })
+                            _typeChip(
+                              context,
+                              type,
+                              businessTypeName(context, type, type),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                   if (_addressLoading || _businessSearching) ...[
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     const SizedBox(
                       width: 14,
                       height: 14,
@@ -1917,27 +1853,44 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ],
                 ],
               ),
-              if (!_addressMode) ...[
+              if (_query.trim().length >= 2) ...[
                 const SizedBox(height: 6),
-                SizedBox(
-                  height: 34,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _typeChip(context, null, UiText.t(context, 'Semua')),
-                      for (final type in {
-                        for (final place in _places)
-                          if (place['type_code'] != null)
-                            '${place['type_code']}'
-                      })
-                        _typeChip(
-                          context,
-                          type,
-                          businessTypeName(context, type, type),
-                        ),
-                    ],
+                if (_businessResults.isEmpty && _addressResults.isEmpty)
+                  Text(
+                    UiText.t(
+                      context,
+                      _addressLoading || _businessSearching
+                          ? 'Mencari…'
+                          : 'Bisnis atau alamat tidak ditemukan',
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  )
+                else
+                  Material(
+                    elevation: 3,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 340),
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          if (_businessResults.isNotEmpty) ...[
+                            _resultSection(
+                                context, UiText.t(context, 'Bisnis')),
+                            for (final place in _businessResults)
+                              _businessResultTile(context, place),
+                          ],
+                          if (_addressResults.isNotEmpty) ...[
+                            _resultSection(
+                                context, UiText.t(context, 'Alamat')),
+                            for (final result in _addressResults)
+                              _addressResultTile(context, result),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
               ],
             ],
           ),
