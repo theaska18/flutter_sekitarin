@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.299+315 | **PIN hanya disimpan di perangkat**: PIN 6 digit tidak lagi dikirim atau diperiksa server; hash (salt + 30.000 iterasi SHA-256) disimpan di secure storage perangkat. Verifikasi PIN dilakukan lokal saat membuka akun tersimpan, dan membuat PIN hanya diminta sekali per perangkat (tidak muncul lagi saat login dengan password bila PIN sudah ada). |
 | 2026-12-06 | 0.12.298+314 | **Perbaikan masuk dengan PIN**: dialog PIN sebelumnya tidak muncul karena `AuthStore.switchTo` menyalakan `loading` sehingga `AuthGate` mengganti layar login dengan spinner dan membuang state-nya. Sekarang layar login tetap hidup, dialog PIN tampil, dan kegagalan ditampilkan lewat snackbar. |
 | 2026-12-06 | 0.12.297+313 | **Layar PIN muncul setelah masuk**: pengguna tanpa PIN tetap diterima masuk (Home sudah dimuat), lalu `PinGate` menampilkan layar pembuatan PIN di atas aplikasi sampai PIN disimpan; tombol back diblokir pada layar itu. |
 | 2026-12-06 | 0.12.296+312 | **PIN 6 digit wajib**: setelah masuk, pengguna harus membuat PIN 6 digit; masuk kembali lewat akun tersimpan (tanpa password) meminta PIN. PIN disimpan sebagai hash di server, percobaan dibatasi 6×/15 menit, dan pengguna yang lupa PIN bisa masuk dengan password lalu membuat PIN baru. |
@@ -629,13 +630,13 @@ the manifest and downloads/installs the APK.
   high-accuracy fix for orders. Without any position the map opens on Indonesia
   (zoom 5) with a "finding location" chip, and auto-centring is skipped once the
   user has panned the map.
-- **Saved-account PIN:** every user must set a 6-digit PIN after signing in
-  (`POST /api/v1/me/pin`, hashed with `password_hash`). `POST /api/v1/auth/switch`
-  returns `pin_required` / `pin_invalid` (401) until the PIN is supplied and
-  verified, rate-limited to 6 attempts per 15 minutes. `GET /me` exposes
-  `pin_set`. `PinGate` (in `MaterialApp.builder`) overlays `PinSetupScreen` on the
-  already-loaded app while `AuthStore.pinSet` is false; the login screen
-  prompts with `showPinPrompt` for saved accounts that already have a PIN.
+- **Saved-account PIN (device only):** a 6-digit PIN locks saved-account
+  sign-in. It is **never sent to the server**: the app stores `salt:hash`
+  (30,000 SHA-256 rounds) in secure storage (`TokenStore.savePinHash`) and
+  verifies locally before calling `POST /auth/switch`. `AuthStore.pinSet` is
+  loaded in `bootstrap`; `PinGate` overlays `PinSetupScreen` only when the device
+  has no PIN yet, and logout keeps it. Forgot PIN = clear app data or reinstall.
+
 - **No connection = full-screen state:** `NetworkStatus` watches
   `connectivity_plus`; `NetworkGate` (installed in `MaterialApp.builder`) paints
   `NoInternetScreen` over the app when the device has no transport at all. It is

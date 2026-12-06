@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:crypto/crypto.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -204,6 +205,7 @@ class AuthStore extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
+      await _loadPin();
       await _loadSavedSessions();
       _accessToken = await store.readAccessToken();
       _refreshToken = await store.readRefreshToken();
@@ -319,25 +321,56 @@ class AuthStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sets (or replaces) the 6-digit PIN used by saved-account sign-in.
+  /// Local 6-digit PIN, hashed on this device only (never sent to the server).
+  static const _pinRounds = 30000;
+  bool pinSet = false;
+
+  Future<void> _loadPin() async {
+    try {
+      final stored = await store.readPinHash();
+      pinSet = stored != null && stored.isNotEmpty;
+    } catch (_) {
+      pinSet = false;
+    }
+  }
+
+  String _hashPin(String pin, String salt) {
+    List<int> bytes = utf8.encode('$salt|$pin');
+    for (var i = 0; i < _pinRounds; i++) {
+      bytes = sha256.convert(bytes).bytes;
+    }
+    return base64Url.encode(bytes);
+  }
+
   Future<bool> setPin(String pin) async {
     try {
-      await api.post('me/pin', {'pin': pin});
+      final random = math.Random.secure();
+      final saltBytes =
+          List<int>.generate(16, (_) => random.nextInt(256));
+      final salt = base64Url.encode(saltBytes);
+      await store.savePinHash('$salt:${_hashPin(pin, salt)}');
       pinSet = true;
       notifyListeners();
       return true;
-    } on ApiException catch (error) {
-      lastError = error.message;
-      return false;
     } catch (_) {
-      lastError = 'Tidak dapat terhubung ke server.';
+      lastError = 'Gagal menyimpan PIN di perangkat ini.';
       return false;
     }
   }
 
-  /// Saved-account sign-in. Returns null on success, or the server error code
-  /// (`pin_required`, `pin_invalid`, `unauthenticated`, `rate_limited`).
-  Future<String?> switchTo(int userId, {String? pin}) async {
+  Future<bool> verifyPin(String pin) async {
+    try {
+      final stored = await store.readPinHash();
+      if (stored == null || !stored.contains(':')) return false;
+      final salt = stored.substring(0, stored.indexOf(':'));
+      return stored == '$salt:${_hashPin(pin, salt)}';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Saved-account sign-in (PIN is verified locally by the caller).
+  Future<bool> switchTo(int userId) async {
     final entry = savedSessions.firstWhere(
       (item) => '${item['user_id']}' == '$userId',
       orElse: () => <String, dynamic>{},
@@ -346,14 +379,13 @@ class AuthStore extends ChangeNotifier {
     if (key.isEmpty) {
       lastError = 'Akun ini perlu masuk dengan password sekali lagi.';
       notifyListeners();
-      return 'unauthenticated';
+      return false;
     }
     lastError = null;
     notifyListeners();
     try {
       final data = await api.post('auth/switch', {
         'login_key': key,
-        if (pin != null && pin.isNotEmpty) 'pin': pin,
         'device': await _devicePayload(),
       });
       _loginKey = key;
@@ -361,23 +393,16 @@ class AuthStore extends ChangeNotifier {
         Map<String, dynamic>.from(data as Map),
         keepLoginKey: key,
       );
-      return null;
+      return true;
     } on ApiException catch (error) {
       lastError = error.message;
-      if (error.code == 'pin_required' || error.code == 'pin_invalid') {
-        return error.code;
-      }
-      if (error.code == 'rate_limited') {
-        return 'rate_limited';
-      }
       if (error.statusCode == 401) {
         await forgetSession(userId, notifyServer: false);
-        return 'unauthenticated';
       }
-      return 'error';
+      return false;
     } catch (_) {
       lastError = 'Tidak dapat terhubung ke server.';
-      return 'error';
+      return false;
     } finally {
       loading = false;
       notifyListeners();
@@ -506,7 +531,6 @@ class AuthStore extends ChangeNotifier {
     unreadChatNotifications = data['unread_chat_notifications'] is int
         ? data['unread_chat_notifications'] as int
         : 0;
-    pinSet = data['pin_set'] == true;
     final consents = data['consents'];
     _locationConsent = consents is Map &&
         consents['location'] is Map &&
@@ -547,7 +571,6 @@ class AuthStore extends ChangeNotifier {
   /// Opt-in: keep sending the position every 5 minutes while the app is in the
   /// background (foreground service on Android).
   bool backgroundLocation = false;
-  bool pinSet = false;
   StreamSubscription<Position>? _backgroundSub;
   DateTime _lastBackgroundPush = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -804,7 +827,6 @@ class AuthStore extends ChangeNotifier {
     activeAccountId = null;
     unreadNotifications = 0;
     unreadChatNotifications = 0;
-    pinSet = false;
     _locationConsent = false;
     _realtimeTimer?.cancel();
     _realtimeTimer = null;

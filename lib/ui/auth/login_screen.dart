@@ -60,23 +60,22 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = context.read<AuthStore>();
     final l10n = AppLocalizations.of(context);
     try {
-      var result = await auth.switchTo(id);
-      var attempts = 0;
-      while (mounted && result == 'pin_required' && attempts < 3) {
-        attempts++;
-        final pin = await showPinPrompt(context);
-        if (!mounted || pin == null) {
-          result = 'cancelled';
-          break;
-        }
-        result = await auth.switchTo(id, pin: pin);
-        if (result == 'pin_invalid' && mounted) {
+      if (auth.pinSet) {
+        var attempts = 0;
+        while (mounted && attempts < 3) {
+          attempts++;
+          final pin = await showPinPrompt(context);
+          if (!mounted || pin == null) return;
+          if (await auth.verifyPin(pin)) break;
+          if (!mounted) return;
           showErrorSnack(context, l10n.pinWrong);
-          result = 'pin_required';
+          if (attempts >= 3) return;
         }
+        if (!mounted) return;
       }
+      final ok = await auth.switchTo(id);
       if (!mounted) return;
-      if (result != null && result != 'cancelled') {
+      if (!ok) {
         final message = auth.lastError;
         setState(() => _error = message);
         if (message != null && message.isNotEmpty) {
