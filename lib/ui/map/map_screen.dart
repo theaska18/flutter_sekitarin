@@ -45,6 +45,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   bool _addressLoading = false;
   bool _locating = false;
   bool _addressSearched = false;
+  List<Map<String, dynamic>> _searchPlaces = const [];
+  Timer? _businessDebounce;
+  bool _businessSearching = false;
   List<Map<String, dynamic>> _addressResults = [];
   Timer? _addressDebounce;
   LatLng? _pickedPoint;
@@ -119,6 +122,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     searchFocusMode.value = false;
     _searchController.dispose();
     _addressDebounce?.cancel();
+    _businessDebounce?.cancel();
     DirectionService.instance.removeListener(_onDirectionChanged);
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
@@ -267,7 +271,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   void _onQueryChanged(String value) {
     setState(() => _query = value);
-    if (!_addressMode) return;
+    if (!_addressMode) {
+      _businessDebounce?.cancel();
+      if (value.trim().length < 2) {
+        setState(() {
+          _searchPlaces = const [];
+          _businessSearching = false;
+        });
+        return;
+      }
+      _businessDebounce =
+          Timer(const Duration(milliseconds: 300), _searchBusinesses);
+      return;
+    }
     _addressDebounce?.cancel();
     if (value.trim().length < 3) {
       setState(() {
@@ -277,6 +293,41 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       return;
     }
     _addressDebounce = Timer(const Duration(milliseconds: 300), _searchAddress);
+  }
+
+  /// Searches businesses by name, handle, description or address, sorted by
+  /// distance from the user. Unlike the viewport list this can find places
+  /// outside the current map area.
+  Future<void> _searchBusinesses() async {
+    final query = _query.trim();
+    if (query.length < 2) return;
+    final from = _userLocation ?? _center;
+    setState(() => _businessSearching = true);
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'nearby',
+        query: {
+          'lat': '${from.latitude}',
+          'lng': '${from.longitude}',
+          'radius': '50000',
+          'limit': '40',
+          'q': query,
+        },
+      );
+      if (!mounted || query != _query.trim()) return;
+      setState(() {
+        _searchPlaces = data is Map && data['data'] is List
+            ? (data['data'] as List)
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
+            : const [];
+      });
+    } catch (_) {
+      if (mounted) setState(() => _searchPlaces = const []);
+    } finally {
+      if (mounted) setState(() => _businessSearching = false);
+    }
   }
 
   Future<void> _searchAddress() async {
@@ -614,8 +665,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       ..sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
   }
 
-  List<Map<String, dynamic>> get _businessResults =>
-      _filteredPlaces.take(20).toList();
+  List<Map<String, dynamic>> get _businessResults {
+    final source = _query.trim().length >= 2 ? _searchPlaces : _filteredPlaces;
+    final rows = _typeFilter == null
+        ? List<Map<String, dynamic>>.from(source)
+        : source
+            .where((place) => place['type_code'] == _typeFilter)
+            .toList();
+    rows.sort((a, b) => _distanceTo(a).compareTo(_distanceTo(b)));
+    return rows.take(20).toList();
+  }
 
   /// Jump the map to a business picked from the search result list.
   Future<void> _focusBusiness(Map<String, dynamic> place) async {
@@ -1401,7 +1460,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   bool get _resultsVisible =>
-      _addressMode && (_addressResults.isNotEmpty || _addressLoading);
+      (_addressMode && (_addressResults.isNotEmpty || _addressLoading)) ||
+      (!_addressMode && _query.trim().length >= 2);
 
   Widget _modeChip(BuildContext context, bool address, String label) {
     final selected = _addressMode == address;
@@ -1413,9 +1473,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           _addressMode = address;
           _addressResults = [];
           _addressSearched = false;
+          _searchPlaces = const [];
           if (address) _query = _searchController.text;
         });
         if (address && _query.trim().length >= 3) _searchAddress();
+        if (!address && _query.trim().length >= 2) _searchBusinesses();
       },
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1581,6 +1643,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       _query = '';
                       _addressResults = [];
                       _addressSearched = false;
+                      _searchPlaces = const [];
+                      _businessSearching = false;
                     });
                   },
                 ),
@@ -1591,7 +1655,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   _modeChip(context, false, UiText.t(context, 'Bisnis')),
                   const SizedBox(width: 6),
                   _modeChip(context, true, UiText.t(context, 'Alamat')),
-                  if (_addressLoading) ...[
+                  if (_addressLoading || _businessSearching) ...[
                     const Spacer(),
                     const SizedBox(
                       width: 14,
@@ -1626,7 +1690,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   const SizedBox(height: 6),
                   if (_businessResults.isEmpty)
                     Text(
-                      UiText.t(context, 'Bisnis tidak ditemukan'),
+                      UiText.t(
+                        context,
+                        _businessSearching
+                            ? 'Mencari bisnis…'
+                            : 'Bisnis tidak ditemukan',
+                      ),
                       style: Theme.of(context).textTheme.bodySmall,
                     )
                   else
@@ -1663,7 +1732,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               subtitle: Text(
                                 [
                                   businessTypeName(context, type, type),
-                                  _distanceLabel(_distanceTo(place)),
                                   if (('${place['unit_label'] ?? ''}')
                                       .trim()
                                       .isNotEmpty)
@@ -1672,13 +1740,28 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              trailing: place['verified'] == true
-                                  ? const Icon(
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (place['verified'] == true) ...[
+                                    const Icon(
                                       Icons.verified,
                                       size: 16,
                                       color: Color(0xFF16A34A),
-                                    )
-                                  : null,
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Text(
+                                    _distanceLabel(_distanceTo(place)),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                ],
+                              ),
                               onTap: () => _focusPlace(place),
                             );
                           },

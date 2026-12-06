@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.286+302 | **Pencarian bisnis di peta**: mencari nama, handle, **deskripsi** dan alamat lewat server (radius 50 km, urut terdekat) sehingga bisnis di luar area peta tetap ditemukan; jarak kini tampil di kanan setiap baris hasil. |
 | 2026-12-06 | 0.12.285+301 | **Panel chat tablet ikut tertutup**: saat percakapan yang sedang terbuka di panel kanan dihapus/ditinggalkan dari daftar, panel kanan otomatis dikosongkan (sebelumnya masih menampilkan percakapan yang sudah hilang). Petunjuk posisi GPS di halaman rute kini **biru**. |
 | 2026-12-06 | 0.12.284+300 | **Tombol fokus di peta**: tombol refresh diganti tombol fokus (ikon crosshair) — fungsinya tetap memperbarui GPS dan memuat ulang sekitar, tetapi kini **selalu memusatkan kamera ke titik GPS** walau peta sudah digeser. |
 | 2026-12-05 | 0.12.283+299 | **Update lokasi di depan tiap 1 menit**: sinkronisasi lokasi saat aplikasi dibuka diubah dari 20 detik menjadi 60 detik (latar belakang tetap 5 menit), sehingga lebih hemat baterai dan tetap menjaga status online. |

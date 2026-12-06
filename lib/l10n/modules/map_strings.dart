@@ -1,6 +1,25 @@
 /// Localized strings for the map screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> mapStrings = {
+  'Mencari bisnis…': {
+    'id': 'Mencari bisnis…',
+    'en': 'Searching businesses…',
+    'ms': 'Mencari perniagaan…',
+    'th': 'กำลังค้นหาธุรกิจ…',
+    'es': 'Buscando negocios…',
+    'zh': '正在搜索商家…',
+    'ar': 'جارٍ البحث عن الأعمال…',
+    'ja': 'ビジネスを検索中…',
+    'ko': '비즈니스 검색 중…',
+    'hi': 'व्यवसाय खोजे जा रहे हैं…',
+    'vi': 'Đang tìm doanh nghiệp…',
+    'de': 'Unternehmen werden gesucht…',
+    'fr': "Recherche d'entreprises…",
+    'pt': 'Buscando empresas…',
+    'nl': 'Bedrijven zoeken…',
+    'fil': 'Naghahanap ng mga negosyo…',
+  },
+
   'Fokus ke lokasi saya': {
     'id': 'Fokus ke lokasi saya',
     'en': 'Focus on my location',
