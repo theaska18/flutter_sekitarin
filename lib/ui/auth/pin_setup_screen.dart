@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
+import 'pin_pad.dart';
 
 /// Mandatory first step after signing in: a 6-digit PIN protects the saved
-/// account when it is opened again without a password.
+/// account when it is opened again without a password. Banking-style keypad.
 class PinSetupScreen extends StatefulWidget {
   const PinSetupScreen({super.key});
 
@@ -14,132 +16,120 @@ class PinSetupScreen extends StatefulWidget {
 }
 
 class _PinSetupScreenState extends State<PinSetupScreen> {
-  final _pin = TextEditingController();
-  final _confirm = TextEditingController();
-  String? _error;
+  String _entry = '';
+  String? _first;
+  String? _errorText;
   bool _saving = false;
 
-  @override
-  void dispose() {
-    _pin.dispose();
-    _confirm.dispose();
-    super.dispose();
+  void _onDigit(String digit) {
+    if (_saving || _entry.length >= 6) return;
+    setState(() {
+      _entry += digit;
+      _errorText = null;
+    });
+    if (_entry.length == 6) _complete();
   }
 
-  Future<void> _save() async {
+  void _onBackspace() {
+    if (_saving || _entry.isEmpty) return;
+    setState(() => _entry = _entry.substring(0, _entry.length - 1));
+  }
+
+  Future<void> _complete() async {
     final l10n = AppLocalizations.of(context);
-    final pin = _pin.text.trim();
-    setState(() => _error = null);
-    if (pin.length != 6) {
-      setState(() => _error = l10n.pinInvalidLength);
+    if (_first == null) {
+      setState(() {
+        _first = _entry;
+        _entry = '';
+      });
       return;
     }
-    if (pin != _confirm.text.trim()) {
-      setState(() => _error = l10n.pinMismatch);
+    if (_entry != _first) {
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _errorText = l10n.pinMismatch;
+        _entry = '';
+        _first = null;
+      });
       return;
     }
     setState(() => _saving = true);
     final auth = context.read<AuthStore>();
-    final ok = await auth.setPin(pin);
+    final ok = await auth.setPin(_entry);
     if (!mounted) return;
     if (!ok) {
       setState(() {
         _saving = false;
-        _error = auth.lastError ?? l10n.pinInvalidLength;
+        _errorText = auth.lastError ?? l10n.pinMismatch;
+        _entry = '';
+        _first = null;
       });
     }
+    // On success `PinGate` removes this overlay automatically.
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.pinSetupTitle),
-        automaticallyImplyLeading: false,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        children: [
-          Icon(
-            Icons.lock_outline,
-            size: 56,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.pinSetupTitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.pinSetupBody,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 24),
-          TextField(
-            controller: _pin,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            maxLength: 6,
-            enabled: !_saving,
-            decoration: InputDecoration(
-              labelText: l10n.pinLabel,
-              counterText: '',
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _confirm,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            maxLength: 6,
-            enabled: !_saving,
-            onSubmitted: (_) => _save(),
-            decoration: InputDecoration(
-              labelText: l10n.pinConfirmLabel,
-              counterText: '',
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _error!,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.error,
+    final scheme = Theme.of(context).colorScheme;
+    final confirming = _first != null;
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.pinSetupTitle),
+          automaticallyImplyLeading: false,
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Spacer(),
+              Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+              const SizedBox(height: 16),
+              Text(
+                confirming ? l10n.pinConfirmLabel : l10n.pinLabel,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-            ),
-            child: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.pinSave),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  l10n.pinSetupBody,
+                  textAlign: TextAlign.center,
+                  style:
+                      TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                ),
+              ),
+              const SizedBox(height: 28),
+              PinDots(filled: _entry.length, error: _errorText != null),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 20,
+                child: _errorText != null
+                    ? Text(
+                        _errorText!,
+                        style: TextStyle(fontSize: 13, color: scheme.error),
+                      )
+                    : null,
+              ),
+              const Spacer(),
+              PinKeypad(
+                enabled: !_saving,
+                onDigit: _onDigit,
+                onBackspace: _onBackspace,
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _saving
+                    ? null
+                    : () => context.read<AuthStore>().logout(),
+                child: Text(l10n.signOut),
+              ),
+              const SizedBox(height: 8),
+            ],
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: _saving
-                ? null
-                : () => context.read<AuthStore>().logout(),
-            child: Text(l10n.signOut),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -160,11 +150,7 @@ class PinGate extends StatelessWidget {
     return Stack(
       children: [
         child,
-        if (needsPin)
-          const PopScope(
-            canPop: false,
-            child: PinSetupScreen(),
-          ),
+        if (needsPin) const PinSetupScreen(),
       ],
     );
   }

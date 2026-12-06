@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.300+316 | **PIN gaya perbankan**: input PIN memakai keypad buatan sendiri (angka 0–9 + backspace, tanpa keyboard sistem), titik-titik 6 digit yang terisi, getar saat salah, dan layar penuh. Pembuatan PIN memakai dua langkah (masukkan lalu ulangi) dengan desain yang sama. |
 | 2026-12-06 | 0.12.299+315 | **PIN hanya disimpan di perangkat**: PIN 6 digit tidak lagi dikirim atau diperiksa server; hash (salt + 30.000 iterasi SHA-256) disimpan di secure storage perangkat. Verifikasi PIN dilakukan lokal saat membuka akun tersimpan, dan membuat PIN hanya diminta sekali per perangkat (tidak muncul lagi saat login dengan password bila PIN sudah ada). |
 | 2026-12-06 | 0.12.298+314 | **Perbaikan masuk dengan PIN**: dialog PIN sebelumnya tidak muncul karena `AuthStore.switchTo` menyalakan `loading` sehingga `AuthGate` mengganti layar login dengan spinner dan membuang state-nya. Sekarang layar login tetap hidup, dialog PIN tampil, dan kegagalan ditampilkan lewat snackbar. |
 | 2026-12-06 | 0.12.297+313 | **Layar PIN muncul setelah masuk**: pengguna tanpa PIN tetap diterima masuk (Home sudah dimuat), lalu `PinGate` menampilkan layar pembuatan PIN di atas aplikasi sampai PIN disimpan; tombol back diblokir pada layar itu. |

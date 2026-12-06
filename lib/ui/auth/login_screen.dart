@@ -8,7 +8,7 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/sekitarin_logo.dart';
-import 'pin_prompt.dart';
+import 'pin_pad.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -58,20 +58,14 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     final auth = context.read<AuthStore>();
-    final l10n = AppLocalizations.of(context);
     try {
       if (auth.pinSet) {
-        var attempts = 0;
-        while (mounted && attempts < 3) {
-          attempts++;
-          final pin = await showPinPrompt(context);
-          if (!mounted || pin == null) return;
-          if (await auth.verifyPin(pin)) break;
-          if (!mounted) return;
-          showErrorSnack(context, l10n.pinWrong);
-          if (attempts >= 3) return;
-        }
-        if (!mounted) return;
+        final verified = await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(
+            builder: (_) => const PinEntryScreen(),
+          ),
+        );
+        if (!mounted || verified != true) return;
       }
       final ok = await auth.switchTo(id);
       if (!mounted) return;
