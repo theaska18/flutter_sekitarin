@@ -887,6 +887,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return Scaffold(
       // Let maps/lists continue behind the floating pill navigation.
       extendBody: true,
+      // The map must not resize when the search keyboard opens (the map and
+      // its floating buttons would jump); other tabs still avoid the keyboard.
+      resizeToAvoidBottomInset: _index != 1,
       appBar: _searchFocus
           ? null
           : AppBar(

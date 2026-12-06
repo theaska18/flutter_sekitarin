@@ -1696,7 +1696,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     _addressMode ? 'Cari alamat…' : 'Cari usaha atau tempat',
                   ),
                   onChanged: _onQueryChanged,
-                  onFocusChange: (focused) => searchFocusMode.value = focused,
                   showClear: _query.isNotEmpty,
                   onClear: () {
                     _searchController.clear();
