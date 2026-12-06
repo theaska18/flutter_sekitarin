@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.303+319 | **Navigasi lebih halus**: petunjuk suara tidak lagi menyebut "jalan ini" saat nama jalan tidak diketahui (pakai kalimat umum), GPS memakai akurasi `bestForNavigation` dan polling **3 detik** saat navigasi aktif, serta kamera bergerak halus (animasi 900 ms) alih-alih melompat. |
 | 2026-12-06 | 0.12.302+318 | **PIN per pengguna + batas 3 percobaan**: PIN disimpan per akun per perangkat, lupa PIN harus masuk dengan password, 3× salah langsung kembali ke login, deskripsi menyebut PIN khusus akun di perangkat itu, dan Setelan punya menu **Ubah PIN** (PIN saat ini → PIN baru → ulangi). |
 | 2026-12-06 | 0.12.301+317 | **PIN lebih nyaman & jelas**: keypad dinaikkan dari tepi bawah, dan layar buat/masukkan PIN kini menjelaskan bahwa PIN khusus perangkat ini, berlaku untuk semua akun di perangkat, dan berbeda di perangkat lain. |
 | 2026-12-06 | 0.12.300+316 | **PIN gaya perbankan**: input PIN memakai keypad buatan sendiri (angka 0–9 + backspace, tanpa keyboard sistem), titik-titik 6 digit yang terisi, getar saat salah, dan layar penuh. Pembuatan PIN memakai dua langkah (masukkan lalu ulangi) dengan desain yang sama. |

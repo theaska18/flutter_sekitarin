@@ -31,6 +31,12 @@ class LocationService {
         timeLimit: const Duration(seconds: 12),
       );
 
+  /// High-accuracy fix for turn-by-turn navigation (best sensor mode).
+  static Future<LocationSample?> navigation() => _read(
+        accuracy: LocationAccuracy.bestForNavigation,
+        timeLimit: const Duration(seconds: 5),
+      );
+
   /// Fast, lower-accuracy fix for centring the map or the order start point.
   static Future<LocationSample?> quick() => _read(
         accuracy: LocationAccuracy.medium,

@@ -89,7 +89,8 @@ class _RouteCache {
 _RouteCache? _routeCache;
 LatLng? _lastUserPosition;
 
-class _DirectionsScreenState extends State<DirectionsScreen> {
+class _DirectionsScreenState extends State<DirectionsScreen>
+    with TickerProviderStateMixin {
   final MapController _map = MapController();
   final Distance _distance = const Distance();
 
@@ -113,6 +114,14 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   int _spokenStep = -1;
   int _spokenBucket = -1;
   bool _pip = false;
+  bool _refreshing = false;
+  late final AnimationController _cameraAnim;
+  LatLng? _animFromCenter;
+  LatLng? _animToCenter;
+  double _animFromZoom = 18;
+  double _animToZoom = 18;
+  double _animFromRotation = 0;
+  double _animToRotation = 0;
 
   late DirectionTarget _currentTarget = widget.target;
   LatLng? _routeOrigin;
@@ -141,6 +150,10 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _user = _lastUserPosition;
       _loading = false;
     }
+    _cameraAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..addListener(_onCameraTick);
     _configureTts();
     DirectionService.instance.directionsOpen = true;
     // Keep the display awake while the route screen is open, even before the
@@ -158,9 +171,71 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
         _fitRoute();
       }
     });
-    _poll = Timer.periodic(const Duration(seconds: 6), (_) {
-      _refreshPosition();
-    });
+    _startPolling();
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(
+      Duration(seconds: _navigating ? 3 : 6),
+      (_) => _refreshPosition(),
+    );
+  }
+
+  void _onCameraTick() {
+    final from = _animFromCenter;
+    final to = _animToCenter;
+    if (from == null || to == null) return;
+    final t = Curves.easeInOut.transform(_cameraAnim.value);
+    final center = LatLng(
+      from.latitude + (to.latitude - from.latitude) * t,
+      from.longitude + (to.longitude - from.longitude) * t,
+    );
+    final zoom = _animFromZoom + (_animToZoom - _animFromZoom) * t;
+    final rotation =
+        _animFromRotation + (_animToRotation - _animFromRotation) * t;
+    try {
+      _map.move(center, zoom);
+      _map.rotate(rotation);
+    } catch (_) {}
+  }
+
+  double _shortestRotation(double from, double to) {
+    var delta = (to - from) % 360;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    return from + delta;
+  }
+
+  void _animateCamera(LatLng target, double zoom, double rotation) {
+    if (!_mapReady) {
+      try {
+        _map.move(target, zoom);
+        _map.rotate(rotation);
+      } catch (_) {}
+      return;
+    }
+    LatLng current;
+    double currentZoom;
+    double currentRotation;
+    try {
+      current = _map.camera.center;
+      currentZoom = _map.camera.zoom;
+      currentRotation = _map.camera.rotation;
+    } catch (_) {
+      return;
+    }
+    if (_distance.as(LengthUnit.Meter, current, target) < 1 &&
+        (currentZoom - zoom).abs() < 0.05) {
+      return;
+    }
+    _animFromCenter = current;
+    _animToCenter = target;
+    _animFromZoom = currentZoom;
+    _animToZoom = zoom;
+    _animFromRotation = currentRotation;
+    _animToRotation = _shortestRotation(currentRotation, rotation);
+    _cameraAnim.forward(from: 0);
   }
 
   Future<void> _configureTts() async {
@@ -219,6 +294,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     PipService.inPip.removeListener(_onPipChanged);
     _tts.stop();
     _poll?.cancel();
+    _cameraAnim.dispose();
     if (!DirectionService.instance.navigating) {
       PipService.setAutoEnter(false);
     }
@@ -226,7 +302,16 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   }
 
   Future<void> _refreshPosition() async {
-    final position = await LocationService.current();
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+    LatLng? position;
+    if (_navigating) {
+      final sample = await LocationService.navigation();
+      position = sample?.point;
+    } else {
+      position = await LocationService.current();
+    }
     if (!mounted) return;
     if (position == null) {
       setState(() {
@@ -257,6 +342,9 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
         _distance.as(LengthUnit.Meter, origin, position) > 50;
     if (_route.isEmpty || (_navigating && routeStale)) {
       await _fetchRoute(position);
+    }
+    } finally {
+      _refreshing = false;
     }
   }
 
@@ -432,63 +520,104 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   }
 
   String _stepText(String type, String modifier, String name, dynamic exit) {
-    final street = name.isEmpty ? UiText.t(context, 'jalan ini') : name;
+    final hasStreet = name.isNotEmpty;
     switch (type) {
       case 'depart':
-        if (name.isEmpty) {
+        if (!hasStreet) {
           return UiText.t(context, 'Mulai dari lokasi Anda');
         }
-        return UiText.t(context, 'Mulai dari {0}', [street]);
+        return UiText.t(context, 'Mulai dari {0}', [name]);
       case 'arrive':
         return UiText.t(context, 'Anda tiba di tujuan');
       case 'roundabout':
       case 'rotary':
         final number = exit is num ? exit.toInt() : null;
-        return number != null
+        if (number != null) {
+          return hasStreet
+              ? UiText.t(
+                  context,
+                  'Masuk bundaran, ambil jalan keluar {0} ke {1}',
+                  ['$number', name],
+                )
+              : UiText.t(
+                  context,
+                  'Masuk bundaran, ambil jalan keluar {0}',
+                  ['$number'],
+                );
+        }
+        return hasStreet
+            ? UiText.t(context, 'Masuk bundaran ke {0}', [name])
+            : UiText.t(context, 'Masuk bundaran');
+      case 'merge':
+        return hasStreet
+            ? UiText.t(context, 'Gabung ke {0}', [name])
+            : UiText.t(context, 'Gabung ke jalan utama');
+      case 'fork':
+        return hasStreet
             ? UiText.t(
                 context,
-                'Masuk bundaran, ambil jalan keluar {0} ke {1}',
-                ['$number', street],
+                'Ambil cabang {0} ke {1}',
+                [_modifierText(modifier), name],
               )
-            : UiText.t(context, 'Masuk bundaran ke {0}', [street]);
-      case 'merge':
-        return UiText.t(context, 'Gabung ke {0}', [street]);
-      case 'fork':
-        return UiText.t(
-          context,
-          'Ambil cabang {0} ke {1}',
-          [_modifierText(modifier), street],
-        );
+            : UiText.t(
+                context,
+                'Ambil cabang {0}',
+                [_modifierText(modifier)],
+              );
       case 'on ramp':
-        return UiText.t(
-          context,
-          'Masuk jalan {0} ke {1}',
-          [_modifierText(modifier), street],
-        );
+        return hasStreet
+            ? UiText.t(
+                context,
+                'Masuk jalan {0} ke {1}',
+                [_modifierText(modifier), name],
+              )
+            : UiText.t(
+                context,
+                'Ambil jalur masuk {0}',
+                [_modifierText(modifier)],
+              );
       case 'off ramp':
-        return UiText.t(
-          context,
-          'Keluar {0} ke {1}',
-          [_modifierText(modifier), street],
-        );
+        return hasStreet
+            ? UiText.t(
+                context,
+                'Keluar {0} ke {1}',
+                [_modifierText(modifier), name],
+              )
+            : UiText.t(
+                context,
+                'Ambil jalur keluar {0}',
+                [_modifierText(modifier)],
+              );
       case 'end of road':
-        return UiText.t(
-          context,
-          'Di ujung jalan, {0} ke {1}',
-          [_modifierText(modifier), street],
-        );
+        return hasStreet
+            ? UiText.t(
+                context,
+                'Di ujung jalan, {0} ke {1}',
+                [_modifierText(modifier), name],
+              )
+            : UiText.t(
+                context,
+                'Di ujung jalan, {0}',
+                [_modifierText(modifier)],
+              );
       case 'continue':
       case 'new name':
-        return UiText.t(context, 'Lanjutkan ke {0}', [street]);
+        return hasStreet
+            ? UiText.t(context, 'Lanjutkan ke {0}', [name])
+            : UiText.t(context, 'Lanjutkan lurus');
       default:
         if (modifier.isEmpty || modifier == 'straight') {
-          return UiText.t(context, 'Lurus terus ke {0}', [street]);
+          return hasStreet
+              ? UiText.t(context, 'Lurus terus ke {0}', [name])
+              : UiText.t(context, 'Lurus terus');
         }
-        return UiText.t(
-          context,
-          '{0} ke {1}',
-          [_modifierText(modifier), street],
-        );
+        return hasStreet
+            ? UiText.t(
+                context,
+                '{0} ke {1}',
+                [_modifierText(modifier), name],
+              )
+            : UiText.t(context, '{0}', [_modifierText(modifier)]);
     }
   }
 
@@ -585,6 +714,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     });
     DirectionService.instance.start(_currentTarget);
     DirectionService.instance.setNavigating(true);
+    _startPolling();
     if (!_switchedToNext) {
       unawaited(widget.onPickupStarted?.call() ?? Future<void>.value());
     }
@@ -615,10 +745,11 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     if (!_mapReady || user == null || !_follow) return;
     final ahead = _lookAhead(user);
     final rotation = ahead != null ? -_bearing(user, ahead) : 0.0;
-    try {
-      _map.move(_userBelowCenter(ahead, rotation), 18);
-      _map.rotate(_normalizeRotation(rotation));
-    } catch (_) {}
+    _animateCamera(
+      _userBelowCenter(ahead, rotation),
+      18,
+      _normalizeRotation(rotation),
+    );
   }
 
   /// Keeps the user marker slightly below the centre (a little more room to
