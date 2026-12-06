@@ -1,6 +1,25 @@
 /// Localized strings for the map screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> mapStrings = {
+  'Fokus ke lokasi saya': {
+    'id': 'Fokus ke lokasi saya',
+    'en': 'Focus on my location',
+    'ms': 'Fokus ke lokasi saya',
+    'th': 'โฟกัสตำแหน่งของฉัน',
+    'es': 'Centrar en mi ubicación',
+    'zh': '聚焦到我的位置',
+    'ar': 'التركيز على موقعي',
+    'ja': '現在地にフォーカス',
+    'ko': '내 위치에 포커스',
+    'hi': 'मेरे स्थान पर फ़ोकस करें',
+    'vi': 'Tập trung vào vị trí của tôi',
+    'de': 'Auf meinen Standort fokussieren',
+    'fr': 'Centrer sur ma position',
+    'pt': 'Focar na minha localização',
+    'nl': 'Focus op mijn locatie',
+    'fil': 'I-focus sa aking lokasyon',
+  },
+
   'Mencari lokasi…': {
     'id': 'Mencari lokasi…',
     'en': 'Finding your location…',

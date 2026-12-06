@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.284+300 | **Tombol fokus di peta**: tombol refresh diganti tombol fokus (ikon crosshair) — fungsinya tetap memperbarui GPS dan memuat ulang sekitar, tetapi kini **selalu memusatkan kamera ke titik GPS** walau peta sudah digeser. |
 | 2026-12-05 | 0.12.283+299 | **Update lokasi di depan tiap 1 menit**: sinkronisasi lokasi saat aplikasi dibuka diubah dari 20 detik menjadi 60 detik (latar belakang tetap 5 menit), sehingga lebih hemat baterai dan tetap menjaga status online. |
 | 2026-12-05 | 0.12.282+298 | **GPS latar belakang tiap 5 menit**: interval pembaruan di belakang layar diubah dari 3 menjadi 5 menit (±1% baterai per jam) dan pengiriman dibatasi 290 detik. |
 | 2026-12-05 | 0.12.281+297 | **Satu saklar lokasi**: "Bagikan lokasi" dan pembaruan latar belakang digabung menjadi satu switch **Bagikan lokasi realtime** — aktif berarti memberi izin sekaligus update tiap 3 menit, mati berarti berhenti berbagi sepenuhnya. Tidak ada lagi pilihan mode terpisah. |

@@ -151,6 +151,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     return distance.clamp(150, 5000).toDouble();
   }
 
+  /// Manual "focus" action: re-centre on the GPS point even if the user has
+  /// panned the map before.
+  Future<void> _focusLocation() async {
+    _userMovedMap = false;
+    await _refresh();
+  }
+
   Future<void> _refresh() async {
     if (!mounted) return;
     setState(() {
@@ -1820,10 +1827,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             right: 14,
             bottom: 18 + navInset,
             child: FloatingActionButton.small(
-              heroTag: 'map-refresh',
-              onPressed: _refresh,
-              tooltip: UiText.t(context, 'Muat ulang sekitar'),
-              child: const Icon(Icons.refresh),
+              heroTag: 'map-focus',
+              onPressed: _focusLocation,
+              tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
+              child: const Icon(Icons.my_location),
             ),
           ),
         Positioned(
