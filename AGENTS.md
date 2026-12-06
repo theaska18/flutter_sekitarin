@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.298+314 | **Perbaikan masuk dengan PIN**: dialog PIN sebelumnya tidak muncul karena `AuthStore.switchTo` menyalakan `loading` sehingga `AuthGate` mengganti layar login dengan spinner dan membuang state-nya. Sekarang layar login tetap hidup, dialog PIN tampil, dan kegagalan ditampilkan lewat snackbar. |
 | 2026-12-06 | 0.12.297+313 | **Layar PIN muncul setelah masuk**: pengguna tanpa PIN tetap diterima masuk (Home sudah dimuat), lalu `PinGate` menampilkan layar pembuatan PIN di atas aplikasi sampai PIN disimpan; tombol back diblokir pada layar itu. |
 | 2026-12-06 | 0.12.296+312 | **PIN 6 digit wajib**: setelah masuk, pengguna harus membuat PIN 6 digit; masuk kembali lewat akun tersimpan (tanpa password) meminta PIN. PIN disimpan sebagai hash di server, percobaan dibatasi 6×/15 menit, dan pengguna yang lupa PIN bisa masuk dengan password lalu membuat PIN baru. |
 | 2026-12-06 | 0.12.295+311 | **Setelan dirapikan**: tema & bahasa pindah ke halaman baru **Tampilan** (Setelan hanya menampilkan satu tombol Tampilan), tombol **Pesanan** dan **feed Notifikasi** dihapus dari Setelan, dan **Post disimpan** dipindah ke header halaman Profil di samping Riwayat order. |

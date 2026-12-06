@@ -348,7 +348,6 @@ class AuthStore extends ChangeNotifier {
       notifyListeners();
       return 'unauthenticated';
     }
-    loading = true;
     lastError = null;
     notifyListeners();
     try {

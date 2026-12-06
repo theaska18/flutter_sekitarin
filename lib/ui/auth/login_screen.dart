@@ -59,28 +59,33 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     final auth = context.read<AuthStore>();
     final l10n = AppLocalizations.of(context);
-    var result = await auth.switchTo(id);
-    var attempts = 0;
-    while (mounted && result == 'pin_required' && attempts < 3) {
-      attempts++;
-      final pin = await showPinPrompt(context);
-      if (!mounted || pin == null) {
-        result = 'cancelled';
-        break;
+    try {
+      var result = await auth.switchTo(id);
+      var attempts = 0;
+      while (mounted && result == 'pin_required' && attempts < 3) {
+        attempts++;
+        final pin = await showPinPrompt(context);
+        if (!mounted || pin == null) {
+          result = 'cancelled';
+          break;
+        }
+        result = await auth.switchTo(id, pin: pin);
+        if (result == 'pin_invalid' && mounted) {
+          showErrorSnack(context, l10n.pinWrong);
+          result = 'pin_required';
+        }
       }
-      result = await auth.switchTo(id, pin: pin);
-      if (result == 'pin_invalid' && mounted) {
-        showErrorSnack(context, l10n.pinWrong);
-        result = 'pin_required';
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _busyUserId = null;
+      if (!mounted) return;
       if (result != null && result != 'cancelled') {
-        _error = auth.lastError;
+        final message = auth.lastError;
+        setState(() => _error = message);
+        if (message != null && message.isNotEmpty) {
+          showErrorSnack(context, message);
+        }
       }
-    });
+    } finally {
+      if (mounted) setState(() => _busyUserId = null);
+    }
   }
 
   Future<void> _deleteSaved(Map<String, dynamic> entry) async {
