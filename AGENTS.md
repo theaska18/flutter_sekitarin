@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.293+309 | **Buka ulang halaman rute tanpa loading**: rute yang sudah dihitung di-cache (`_RouteCache`) dan langsung ditampilkan saat halaman dibuka lagi dari header; permintaan ulang ke OSRM hanya saat navigasi aktif dan pengguna sudah bergerak >50 m dari titik awal rute. |
 | 2026-12-06 | 0.12.292+308 | **Perbaikan hasil alamat**: pesan "Alamat tidak ditemukan" hanya muncul bila daftar benar-benar kosong (sebelumnya ikut tampil di bawah hasil), dan hasil alamat diurutkan **paling dekat** di aplikasi. |
 | 2026-12-06 | 0.12.291+307 | **Hasil pencarian alamat diberi jarak dan highlight**: setiap baris alamat kini menampilkan jarak di kanan dan kata yang dicari ditebalkan pada nama/alamat. |
 | 2026-12-06 | 0.12.290+306 | **Atribusi OSM tidak lagi menutupi hasil pencarian**: teks "© OpenStreetMap contributors" dipindah ke lapisan bawah peta sehingga daftar hasil bisnis/alamat selalu tampil di atasnya. |

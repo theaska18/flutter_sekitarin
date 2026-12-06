@@ -62,6 +62,32 @@ class DirectionsScreen extends StatefulWidget {
   State<DirectionsScreen> createState() => _DirectionsScreenState();
 }
 
+/// Keeps the last computed route so reopening the page from the app header
+/// shows it immediately instead of fetching OSRM again.
+class _RouteCache {
+  const _RouteCache({
+    required this.targetLat,
+    required this.targetLng,
+    required this.origin,
+    required this.points,
+    required this.steps,
+    required this.stepIndexes,
+    required this.meters,
+    required this.seconds,
+  });
+
+  final double targetLat;
+  final double targetLng;
+  final LatLng origin;
+  final List<LatLng> points;
+  final List<_RouteStep> steps;
+  final List<int> stepIndexes;
+  final double meters;
+  final double seconds;
+}
+
+_RouteCache? _routeCache;
+
 class _DirectionsScreenState extends State<DirectionsScreen> {
   final MapController _map = MapController();
   final Distance _distance = const Distance();
@@ -88,6 +114,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
   bool _pip = false;
 
   late DirectionTarget _currentTarget = widget.target;
+  LatLng? _routeOrigin;
   bool _switchedToNext = false;
 
   LatLng get _target => LatLng(_currentTarget.lat, _currentTarget.lng);
@@ -97,6 +124,18 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     super.initState();
     _navigating = DirectionService.instance.navigating;
     _follow = _navigating;
+    final cache = _routeCache;
+    if (cache != null &&
+        cache.targetLat == _currentTarget.lat &&
+        cache.targetLng == _currentTarget.lng) {
+      _route = cache.points;
+      _steps = cache.steps;
+      _stepIndexes = cache.stepIndexes;
+      _meters = cache.meters;
+      _seconds = cache.seconds;
+      _routeOrigin = cache.origin;
+      _loading = false;
+    }
     _configureTts();
     DirectionService.instance.directionsOpen = true;
     // Keep the display awake while the route screen is open, even before the
@@ -108,6 +147,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     _refreshPosition();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _mapReady = true;
+      if (_route.length >= 2 && !_fitted) _fitRoute();
       if (_navigating) _followUser();
     });
     _poll = Timer.periodic(const Duration(seconds: 6), (_) {
@@ -190,8 +230,6 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       });
       return;
     }
-    final moved =
-        _user == null || _distance.as(LengthUnit.Meter, _user!, position) > 20;
     setState(() {
       _user = position;
       _loading = false;
@@ -205,7 +243,10 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _followUser();
       _maybeSpeak();
     }
-    if (moved || _route.isEmpty) {
+    final origin = _routeOrigin;
+    final routeStale = origin != null &&
+        _distance.as(LengthUnit.Meter, origin, position) > 50;
+    if (_route.isEmpty || (_navigating && routeStale)) {
       await _fetchRoute(position);
     }
   }
@@ -258,6 +299,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _stepIndexes = const [];
       _fitted = false;
     });
+    _routeCache = null;
     DirectionService.instance.start(_currentTarget);
     unawaited(widget.onDeliveryStarted?.call() ?? Future<void>.value());
     if (user != null) {
@@ -298,6 +340,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       if (!mounted) return;
       final steps = _parseSteps(first);
       if (!mounted) return;
+      _routeOrigin = from;
       setState(() {
         _route = points;
         _steps = steps;
@@ -308,9 +351,11 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
         _seconds = (first['duration'] as num?)?.toDouble() ?? 0;
         _error = null;
       });
+      _rememberRoute();
       if (!_navigating) _fitRoute();
     } catch (_) {
       if (!mounted) return;
+      _routeOrigin = from;
       setState(() {
         _route = [from, _target];
         _steps = const [];
@@ -319,10 +364,24 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
         _seconds = 0;
         _error = null;
       });
+      _rememberRoute();
       if (!_navigating) _fitRoute();
     } finally {
       _routing = false;
     }
+  }
+
+  void _rememberRoute() {
+    _routeCache = _RouteCache(
+      targetLat: _currentTarget.lat,
+      targetLng: _currentTarget.lng,
+      origin: _routeOrigin ?? _route.first,
+      points: _route,
+      steps: _steps,
+      stepIndexes: _stepIndexes,
+      meters: _meters,
+      seconds: _seconds,
+    );
   }
 
   List<_RouteStep> _parseSteps(Map route) {
