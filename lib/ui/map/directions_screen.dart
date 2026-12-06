@@ -111,8 +111,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   bool _navigating = false;
   bool _follow = true;
   final FlutterTts _tts = FlutterTts();
-  int _spokenStep = -1;
-  int _spokenBucket = -1;
+  String _spokenKey = '';
+  int _spokenBucket = 2;
   bool _pip = false;
   bool _refreshing = false;
   late final AnimationController _cameraAnim;
@@ -253,24 +253,30 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     if (!_navigating || _steps.isEmpty) return;
     final step = _nextStep;
     if (step == null) return;
-    final index = _steps.indexOf(step);
+    // The first "depart" step is only a start marker; after moving it must
+    // never be announced again (reroutes recreate it from the current spot).
+    if (step.type == 'depart') return;
     final remaining = _stepDistance(step);
-    final bucket = remaining > 500
-        ? 500
-        : remaining > 200
-            ? 200
-            : remaining > 80
-                ? 80
-                : remaining > 30
-                    ? 30
-                    : 0;
-    final changed = index != _spokenStep || bucket < _spokenBucket;
-    if (!changed) return;
-    _spokenStep = index;
+    final isArrive = step.type == 'arrive';
+    final closeAt = isArrive ? 40.0 : 60.0;
+    final bucket = remaining <= closeAt ? 1 : 2;
+    final key = '${step.type}|${step.instruction}|'
+        '${step.point.latitude.toStringAsFixed(3)},'
+        '${step.point.longitude.toStringAsFixed(3)}';
+    final newStep = key != _spokenKey;
+    // Only two moments per maneuver: when it becomes the next instruction and
+    // when it is close. No periodic chatter.
+    if (!newStep && bucket >= _spokenBucket) return;
+    _spokenKey = key;
     _spokenBucket = bucket;
-    final distance = _shortDistance(remaining);
-    final text =
-        bucket > 0 ? 'Dalam $distance, ${step.instruction}' : step.instruction;
+    final String text;
+    if (isArrive) {
+      text = step.instruction;
+    } else if (bucket == 2) {
+      text = 'Dalam ${_shortDistance(remaining)}, ${step.instruction}';
+    } else {
+      text = step.instruction;
+    }
     _tts.stop();
     _tts.speak(text);
   }
