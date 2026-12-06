@@ -342,5 +342,20 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'PIN นี้ใช้เฉพาะอุปกรณ์นี้และใช้กับทุกบัญชีบนอุปกรณ์นี้ อุปกรณ์อื่นจะมี PIN ที่แตกต่างกัน';
+      'PIN นี้สำหรับบัญชีนี้บนอุปกรณ์นี้ บัญชีหรืออุปกรณ์อื่นมี PIN ที่แตกต่างกัน';
+
+  @override
+  String get pinForgot => 'ลืม PIN? เข้าสู่ระบบด้วยรหัสผ่าน';
+
+  @override
+  String get pinTooMany => 'พยายามหลายครั้งเกินไป โปรดเข้าสู่ระบบด้วยรหัสผ่าน';
+
+  @override
+  String get changePin => 'เปลี่ยน PIN';
+
+  @override
+  String get pinChanged => 'อัปเดต PIN แล้ว';
+
+  @override
+  String get pinCurrent => 'PIN ปัจจุบัน';
 }

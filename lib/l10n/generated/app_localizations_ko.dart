@@ -335,5 +335,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      '이 PIN은 이 기기 전용이며 이 기기의 모든 계정에 적용됩니다. 다른 기기에서는 다른 PIN을 사용합니다.';
+      '이 PIN은 이 기기의 이 계정용입니다. 다른 계정이나 기기는 다른 PIN을 사용합니다.';
+
+  @override
+  String get pinForgot => 'PIN을 잊으셨나요? 비밀번호로 로그인';
+
+  @override
+  String get pinTooMany => '시도 횟수가 너무 많습니다. 비밀번호로 로그인하세요.';
+
+  @override
+  String get changePin => 'PIN 변경';
+
+  @override
+  String get pinChanged => 'PIN이 업데이트되었습니다.';
+
+  @override
+  String get pinCurrent => '현재 PIN';
 }

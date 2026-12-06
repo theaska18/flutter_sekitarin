@@ -108,5 +108,10 @@
   "pinEnterBody": "Voer je 6-cijferige PIN in om bij dit account in te loggen.",
   "pinWrong": "Onjuiste PIN.",
   "pinContinue": "Doorgaan",
-  "pinDeviceNote": "Deze PIN hoort bij dit toestel en geldt voor alle accounts erop. Andere toestellen gebruiken een andere PIN."
+  "pinDeviceNote": "Deze PIN hoort bij dit account op dit toestel. Andere accounts of toestellen hebben een andere PIN.",
+  "pinForgot": "PIN vergeten? Log in met wachtwoord",
+  "pinTooMany": "Te veel pogingen. Log in met je wachtwoord.",
+  "changePin": "PIN wijzigen",
+  "pinChanged": "PIN bijgewerkt.",
+  "pinCurrent": "Huidige PIN"
 }

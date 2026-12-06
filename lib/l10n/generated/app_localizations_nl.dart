@@ -344,5 +344,20 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'Deze PIN hoort bij dit toestel en geldt voor alle accounts erop. Andere toestellen gebruiken een andere PIN.';
+      'Deze PIN hoort bij dit account op dit toestel. Andere accounts of toestellen hebben een andere PIN.';
+
+  @override
+  String get pinForgot => 'PIN vergeten? Log in met wachtwoord';
+
+  @override
+  String get pinTooMany => 'Te veel pogingen. Log in met je wachtwoord.';
+
+  @override
+  String get changePin => 'PIN wijzigen';
+
+  @override
+  String get pinChanged => 'PIN bijgewerkt.';
+
+  @override
+  String get pinCurrent => 'Huidige PIN';
 }

@@ -343,5 +343,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'This PIN belongs to this device and applies to every account on it. Other devices use a different PIN.';
+      'This PIN is for this account on this device. Other accounts or devices have different PINs.';
+
+  @override
+  String get pinForgot => 'Forgot PIN? Sign in with password';
+
+  @override
+  String get pinTooMany =>
+      'Too many attempts. Please sign in with your password.';
+
+  @override
+  String get changePin => 'Change PIN';
+
+  @override
+  String get pinChanged => 'PIN updated.';
+
+  @override
+  String get pinCurrent => 'Current PIN';
 }

@@ -342,5 +342,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'رمز PIN هذا خاص بهذا الجهاز ويُستخدم لكل الحسابات عليه. الأجهزة الأخرى لها رمز مختلف.';
+      'رمز PIN هذا لهذا الحساب على هذا الجهاز. الحسابات أو الأجهزة الأخرى لها رموز مختلفة.';
+
+  @override
+  String get pinForgot => 'نسيت الرمز؟ سجّل الدخول بكلمة المرور';
+
+  @override
+  String get pinTooMany =>
+      'محاولات كثيرة جدًا. يرجى تسجيل الدخول بكلمة المرور.';
+
+  @override
+  String get changePin => 'تغيير الرمز';
+
+  @override
+  String get pinChanged => 'تم تحديث الرمز.';
+
+  @override
+  String get pinCurrent => 'الرمز الحالي';
 }

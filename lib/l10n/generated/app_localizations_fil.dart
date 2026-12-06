@@ -344,5 +344,21 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'Ang PIN na ito ay para sa device na ito at sa lahat ng account dito. Iba ang PIN sa ibang device.';
+      'Ang PIN na ito ay para sa account na ito sa device na ito. Iba ang PIN ng ibang account o device.';
+
+  @override
+  String get pinForgot => 'Nakalimutan ang PIN? Mag-sign in gamit ang password';
+
+  @override
+  String get pinTooMany =>
+      'Sobrang dami ng pagtatangka. Mag-sign in gamit ang password.';
+
+  @override
+  String get changePin => 'Palitan ang PIN';
+
+  @override
+  String get pinChanged => 'Na-update ang PIN.';
+
+  @override
+  String get pinCurrent => 'Kasalukuyang PIN';
 }

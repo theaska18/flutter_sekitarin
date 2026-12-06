@@ -777,8 +777,38 @@ abstract class AppLocalizations {
   /// No description provided for @pinDeviceNote.
   ///
   /// In en, this message translates to:
-  /// **'This PIN belongs to this device and applies to every account on it. Other devices use a different PIN.'**
+  /// **'This PIN is for this account on this device. Other accounts or devices have different PINs.'**
   String get pinDeviceNote;
+
+  /// No description provided for @pinForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot PIN? Sign in with password'**
+  String get pinForgot;
+
+  /// No description provided for @pinTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please sign in with your password.'**
+  String get pinTooMany;
+
+  /// No description provided for @changePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get changePin;
+
+  /// No description provided for @pinChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN updated.'**
+  String get pinChanged;
+
+  /// No description provided for @pinCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current PIN'**
+  String get pinCurrent;
 }
 
 class _AppLocalizationsDelegate

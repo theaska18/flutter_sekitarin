@@ -344,5 +344,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'Este PIN pertence a este dispositivo e vale para todas as contas nele. Outros dispositivos usam um PIN diferente.';
+      'Este PIN é desta conta neste dispositivo. Outras contas ou dispositivos têm PINs diferentes.';
+
+  @override
+  String get pinForgot => 'Esqueceu o PIN? Entre com a senha';
+
+  @override
+  String get pinTooMany => 'Muitas tentativas. Entre com sua senha.';
+
+  @override
+  String get changePin => 'Alterar PIN';
+
+  @override
+  String get pinChanged => 'PIN atualizado.';
+
+  @override
+  String get pinCurrent => 'PIN atual';
 }

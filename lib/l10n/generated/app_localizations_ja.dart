@@ -335,6 +335,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pinContinue => '続行';
 
   @override
-  String get pinDeviceNote =>
-      'このPINはこの端末専用で、この端末上のすべてのアカウントに適用されます。他の端末では別のPINになります。';
+  String get pinDeviceNote => 'このPINはこの端末のこのアカウント用です。他のアカウントや端末では別のPINになります。';
+
+  @override
+  String get pinForgot => 'PINをお忘れですか？パスワードでログイン';
+
+  @override
+  String get pinTooMany => '試行回数が多すぎます。パスワードでログインしてください。';
+
+  @override
+  String get changePin => 'PINを変更';
+
+  @override
+  String get pinChanged => 'PINを更新しました。';
+
+  @override
+  String get pinCurrent => '現在のPIN';
 }

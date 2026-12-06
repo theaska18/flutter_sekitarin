@@ -108,5 +108,10 @@
   "pinEnterBody": "Nhập PIN 6 chữ số để đăng nhập vào tài khoản này.",
   "pinWrong": "PIN sai.",
   "pinContinue": "Tiếp tục",
-  "pinDeviceNote": "PIN này thuộc về thiết bị này và áp dụng cho mọi tài khoản trên đó. Thiết bị khác sẽ dùng PIN khác."
+  "pinDeviceNote": "PIN này dành cho tài khoản này trên thiết bị này. Tài khoản hoặc thiết bị khác có PIN khác.",
+  "pinForgot": "Quên PIN? Đăng nhập bằng mật khẩu",
+  "pinTooMany": "Quá nhiều lần thử. Vui lòng đăng nhập bằng mật khẩu.",
+  "changePin": "Đổi PIN",
+  "pinChanged": "Đã cập nhật PIN.",
+  "pinCurrent": "PIN hiện tại"
 }

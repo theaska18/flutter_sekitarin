@@ -108,5 +108,10 @@
   "pinEnterBody": "Masukkan PIN 6 digit untuk masuk ke akaun ini.",
   "pinWrong": "PIN salah.",
   "pinContinue": "Teruskan",
-  "pinDeviceNote": "PIN ini khusus untuk peranti ini dan terpakai untuk semua akaun di sini. Peranti lain mempunyai PIN berbeza."
+  "pinDeviceNote": "PIN ini untuk akaun ini pada peranti ini. Akaun atau peranti lain mempunyai PIN berbeza.",
+  "pinForgot": "Lupa PIN? Masuk dengan kata laluan",
+  "pinTooMany": "Terlalu banyak percubaan. Sila masuk dengan kata laluan.",
+  "changePin": "Tukar PIN",
+  "pinChanged": "PIN berjaya dikemas kini.",
+  "pinCurrent": "PIN semasa"
 }

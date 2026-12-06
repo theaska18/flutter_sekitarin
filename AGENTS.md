@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.302+318 | **PIN per pengguna + batas 3 percobaan**: PIN disimpan per akun per perangkat, lupa PIN harus masuk dengan password, 3× salah langsung kembali ke login, deskripsi menyebut PIN khusus akun di perangkat itu, dan Setelan punya menu **Ubah PIN** (PIN saat ini → PIN baru → ulangi). |
 | 2026-12-06 | 0.12.301+317 | **PIN lebih nyaman & jelas**: keypad dinaikkan dari tepi bawah, dan layar buat/masukkan PIN kini menjelaskan bahwa PIN khusus perangkat ini, berlaku untuk semua akun di perangkat, dan berbeda di perangkat lain. |
 | 2026-12-06 | 0.12.300+316 | **PIN gaya perbankan**: input PIN memakai keypad buatan sendiri (angka 0–9 + backspace, tanpa keyboard sistem), titik-titik 6 digit yang terisi, getar saat salah, dan layar penuh. Pembuatan PIN memakai dua langkah (masukkan lalu ulangi) dengan desain yang sama. |
 | 2026-12-06 | 0.12.299+315 | **PIN hanya disimpan di perangkat**: PIN 6 digit tidak lagi dikirim atau diperiksa server; hash (salt + 30.000 iterasi SHA-256) disimpan di secure storage perangkat. Verifikasi PIN dilakukan lokal saat membuka akun tersimpan, dan membuat PIN hanya diminta sekali per perangkat (tidak muncul lagi saat login dengan password bila PIN sudah ada). |
@@ -634,9 +635,9 @@ the manifest and downloads/installs the APK.
   user has panned the map.
 - **Saved-account PIN (device only):** a 6-digit PIN locks saved-account
   sign-in. It is **never sent to the server**: the app stores `salt:hash`
-  (30,000 SHA-256 rounds) in secure storage (`TokenStore.savePinHash`) and
-  verifies locally before calling `POST /auth/switch`. `AuthStore.pinSet` is
-  loaded in `bootstrap`; `PinGate` overlays `PinSetupScreen` only when the device
+  (30,000 SHA-256 rounds) per user in secure storage (`TokenStore.savePinHash`) and
+  verifies locally before calling `POST /auth/switch`. `AuthStore.pinSet` reflects the signed-in user's PIN after `/me`;
+  the login screen checks `hasPinFor(userId)` before switching; `PinGate` overlays `PinSetupScreen` only when the device
   has no PIN yet, and logout keeps it. Forgot PIN = clear app data or reinstall.
 
 - **No connection = full-screen state:** `NetworkStatus` watches

@@ -108,5 +108,10 @@
   "pinEnterBody": "Saisissez votre code PIN à 6 chiffres pour accéder à ce compte.",
   "pinWrong": "Code PIN incorrect.",
   "pinContinue": "Continuer",
-  "pinDeviceNote": "Ce code PIN est propre à cet appareil et s'applique à tous les comptes qu'il contient. Les autres appareils utilisent un PIN différent."
+  "pinDeviceNote": "Ce code PIN concerne ce compte sur cet appareil. D'autres comptes ou appareils ont un PIN différent.",
+  "pinForgot": "PIN oublié ? Connectez-vous avec le mot de passe",
+  "pinTooMany": "Trop de tentatives. Connectez-vous avec votre mot de passe.",
+  "changePin": "Modifier le PIN",
+  "pinChanged": "PIN mis à jour.",
+  "pinCurrent": "PIN actuel"
 }

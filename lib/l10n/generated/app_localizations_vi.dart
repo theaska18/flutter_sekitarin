@@ -342,5 +342,21 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'PIN này thuộc về thiết bị này và áp dụng cho mọi tài khoản trên đó. Thiết bị khác sẽ dùng PIN khác.';
+      'PIN này dành cho tài khoản này trên thiết bị này. Tài khoản hoặc thiết bị khác có PIN khác.';
+
+  @override
+  String get pinForgot => 'Quên PIN? Đăng nhập bằng mật khẩu';
+
+  @override
+  String get pinTooMany =>
+      'Quá nhiều lần thử. Vui lòng đăng nhập bằng mật khẩu.';
+
+  @override
+  String get changePin => 'Đổi PIN';
+
+  @override
+  String get pinChanged => 'Đã cập nhật PIN.';
+
+  @override
+  String get pinCurrent => 'PIN hiện tại';
 }

@@ -108,5 +108,10 @@
   "pinEnterBody": "このアカウントにログインするには6桁のPINを入力してください。",
   "pinWrong": "PIN が違います。",
   "pinContinue": "続行",
-  "pinDeviceNote": "このPINはこの端末専用で、この端末上のすべてのアカウントに適用されます。他の端末では別のPINになります。"
+  "pinDeviceNote": "このPINはこの端末のこのアカウント用です。他のアカウントや端末では別のPINになります。",
+  "pinForgot": "PINをお忘れですか？パスワードでログイン",
+  "pinTooMany": "試行回数が多すぎます。パスワードでログインしてください。",
+  "changePin": "PINを変更",
+  "pinChanged": "PINを更新しました。",
+  "pinCurrent": "現在のPIN"
 }

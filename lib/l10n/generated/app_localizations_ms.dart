@@ -343,5 +343,21 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'PIN ini khusus untuk peranti ini dan terpakai untuk semua akaun di sini. Peranti lain mempunyai PIN berbeza.';
+      'PIN ini untuk akaun ini pada peranti ini. Akaun atau peranti lain mempunyai PIN berbeza.';
+
+  @override
+  String get pinForgot => 'Lupa PIN? Masuk dengan kata laluan';
+
+  @override
+  String get pinTooMany =>
+      'Terlalu banyak percubaan. Sila masuk dengan kata laluan.';
+
+  @override
+  String get changePin => 'Tukar PIN';
+
+  @override
+  String get pinChanged => 'PIN berjaya dikemas kini.';
+
+  @override
+  String get pinCurrent => 'PIN semasa';
 }

@@ -334,5 +334,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pinContinue => '继续';
 
   @override
-  String get pinDeviceNote => '此 PIN 属于本设备，适用于此设备上的所有账号。其他设备会使用不同的 PIN。';
+  String get pinDeviceNote => '此 PIN 属于本设备上的此账号。其他账号或设备使用不同的 PIN。';
+
+  @override
+  String get pinForgot => '忘记 PIN？使用密码登录';
+
+  @override
+  String get pinTooMany => '尝试次数过多。请使用密码登录。';
+
+  @override
+  String get changePin => '更改 PIN';
+
+  @override
+  String get pinChanged => 'PIN 已更新。';
+
+  @override
+  String get pinCurrent => '当前 PIN';
 }

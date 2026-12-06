@@ -59,10 +59,12 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     final auth = context.read<AuthStore>();
     try {
-      if (auth.pinSet) {
+      final hasPin = await auth.hasPinFor(id);
+      if (!mounted) return;
+      if (hasPin) {
         final verified = await Navigator.of(context).push<bool>(
           MaterialPageRoute<bool>(
-            builder: (_) => const PinEntryScreen(),
+            builder: (_) => PinEntryScreen(userId: id),
           ),
         );
         if (!mounted || verified != true) return;

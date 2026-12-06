@@ -13,7 +13,8 @@ class TokenStore {
   static const _accountKey = 'sekitar_active_account';
   static const _deviceKey = 'sekitar_device_uuid';
   static const _sessionsKey = 'sekitar_saved_sessions';
-  static const _pinKey = 'sekitar_pin_hash';
+  static const _pinKeyPrefix = 'sekitar_pin_hash_';
+  static const _legacyPinKey = 'sekitar_pin_hash';
 
   static Future<TokenStore> create() async {
     final prefs = await SharedPreferences.getInstance();
@@ -58,9 +59,17 @@ class TokenStore {
     return generated;
   }
 
-  Future<String?> readPinHash() => _secure.read(key: _pinKey);
-  Future<void> savePinHash(String value) => _secure.write(key: _pinKey, value: value);
-  Future<void> deletePinHash() => _secure.delete(key: _pinKey);
+  String _pinKey(int userId) => '$_pinKeyPrefix$userId';
+
+  Future<String?> readPinHash(int userId) =>
+      _secure.read(key: _pinKey(userId));
+  Future<void> savePinHash(int userId, String value) =>
+      _secure.write(key: _pinKey(userId), value: value);
+  Future<void> deletePinHash(int userId) =>
+      _secure.delete(key: _pinKey(userId));
+
+  Future<String?> readLegacyPinHash() => _secure.read(key: _legacyPinKey);
+  Future<void> deleteLegacyPinHash() => _secure.delete(key: _legacyPinKey);
 
   Future<String?> readSavedSessions() => _secure.read(key: _sessionsKey);
 

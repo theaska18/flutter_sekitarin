@@ -343,5 +343,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'यह PIN इस डिवाइस का है और यहां के सभी खातों पर लागू होता है। अन्य डिवाइस पर अलग PIN होगा।';
+      'यह PIN इस डिवाइस पर इस खाते के लिए है। अन्य खातों या डिवाइस पर अलग PIN होगा।';
+
+  @override
+  String get pinForgot => 'PIN भूल गए? पासवर्ड से साइन इन करें';
+
+  @override
+  String get pinTooMany => 'बहुत अधिक प्रयास। कृपया पासवर्ड से साइन इन करें।';
+
+  @override
+  String get changePin => 'PIN बदलें';
+
+  @override
+  String get pinChanged => 'PIN अपडेट हो गया।';
+
+  @override
+  String get pinCurrent => 'वर्तमान PIN';
 }

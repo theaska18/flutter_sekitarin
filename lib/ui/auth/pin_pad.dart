@@ -142,7 +142,11 @@ class PinKeypad extends StatelessWidget {
 
 /// Full-screen PIN challenge used when opening a saved account.
 class PinEntryScreen extends StatefulWidget {
-  const PinEntryScreen({super.key});
+  const PinEntryScreen({super.key, required this.userId});
+
+  /// PINs are per user on this device, so the screen must know whose PIN to
+  /// verify before the saved-account session is opened.
+  final int userId;
 
   @override
   State<PinEntryScreen> createState() => _PinEntryScreenState();
@@ -152,6 +156,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
   String _pin = '';
   bool _error = false;
   bool _checking = false;
+  int _attempts = 0;
 
   void _onDigit(String digit) {
     if (_checking || _pin.length >= 6) return;
@@ -168,14 +173,34 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _checking = true);
-    final ok = await context.read<AuthStore>().verifyPin(_pin);
+    final ok =
+        await context.read<AuthStore>().verifyPinFor(widget.userId, _pin);
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
       return;
     }
     HapticFeedback.heavyImpact();
+    _attempts++;
+    if (_attempts >= 3) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.pinEnterTitle),
+          content: Text(l10n.pinTooMany),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.pinContinue),
+            ),
+          ],
+        ),
+      );
+      if (mounted) Navigator.of(context).pop(false);
+      return;
+    }
     setState(() {
       _checking = false;
       _error = true;
@@ -244,7 +269,12 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
               onDigit: _onDigit,
               onBackspace: _onBackspace,
             ),
-            const SizedBox(height: 64),
+            TextButton(
+              onPressed:
+                  _checking ? null : () => Navigator.of(context).pop(false),
+              child: Text(l10n.pinForgot),
+            ),
+            const SizedBox(height: 36),
           ],
         ),
       ),

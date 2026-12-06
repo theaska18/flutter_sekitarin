@@ -205,7 +205,6 @@ class AuthStore extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
-      await _loadPin();
       await _loadSavedSessions();
       _accessToken = await store.readAccessToken();
       _refreshToken = await store.readRefreshToken();
@@ -322,15 +321,25 @@ class AuthStore extends ChangeNotifier {
   }
 
   /// Local 6-digit PIN, hashed on this device only (never sent to the server).
+  /// One PIN per user per device.
   static const _pinRounds = 30000;
   bool pinSet = false;
 
-  Future<void> _loadPin() async {
+  Future<bool> _loadPinFor(int userId) async {
     try {
-      final stored = await store.readPinHash();
-      pinSet = stored != null && stored.isNotEmpty;
+      var stored = await store.readPinHash(userId);
+      if (stored == null || stored.isEmpty) {
+        // Migrate the old device-wide PIN to the first user that signs in.
+        final legacy = await store.readLegacyPinHash();
+        if (legacy != null && legacy.isNotEmpty) {
+          await store.savePinHash(userId, legacy);
+          await store.deleteLegacyPinHash();
+          stored = legacy;
+        }
+      }
+      return stored != null && stored.isNotEmpty;
     } catch (_) {
-      pinSet = false;
+      return false;
     }
   }
 
@@ -342,13 +351,19 @@ class AuthStore extends ChangeNotifier {
     return base64Url.encode(bytes);
   }
 
+  int? get _currentUserId {
+    final id = user?['user_id'];
+    return id is int ? id : int.tryParse('${id ?? ''}');
+  }
+
   Future<bool> setPin(String pin) async {
+    final userId = _currentUserId;
+    if (userId == null) return false;
     try {
       final random = math.Random.secure();
-      final saltBytes =
-          List<int>.generate(16, (_) => random.nextInt(256));
+      final saltBytes = List<int>.generate(16, (_) => random.nextInt(256));
       final salt = base64Url.encode(saltBytes);
-      await store.savePinHash('$salt:${_hashPin(pin, salt)}');
+      await store.savePinHash(userId, '$salt:${_hashPin(pin, salt)}');
       pinSet = true;
       notifyListeners();
       return true;
@@ -358,9 +373,19 @@ class AuthStore extends ChangeNotifier {
     }
   }
 
-  Future<bool> verifyPin(String pin) async {
+  /// True when this user already has a PIN on this device.
+  Future<bool> hasPinFor(int userId) async {
     try {
-      final stored = await store.readPinHash();
+      final stored = await store.readPinHash(userId);
+      return stored != null && stored.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> verifyPinFor(int userId, String pin) async {
+    try {
+      final stored = await store.readPinHash(userId);
       if (stored == null || !stored.contains(':')) return false;
       final salt = stored.substring(0, stored.indexOf(':'));
       return stored == '$salt:${_hashPin(pin, salt)}';
@@ -531,6 +556,8 @@ class AuthStore extends ChangeNotifier {
     unreadChatNotifications = data['unread_chat_notifications'] is int
         ? data['unread_chat_notifications'] as int
         : 0;
+    final uid = user?['user_id'];
+    pinSet = uid is int ? await _loadPinFor(uid) : false;
     final consents = data['consents'];
     _locationConsent = consents is Map &&
         consents['location'] is Map &&
@@ -828,6 +855,7 @@ class AuthStore extends ChangeNotifier {
     unreadNotifications = 0;
     unreadChatNotifications = 0;
     _locationConsent = false;
+    pinSet = false;
     _realtimeTimer?.cancel();
     _realtimeTimer = null;
     await _stopBackgroundStream();

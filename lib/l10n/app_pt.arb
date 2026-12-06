@@ -108,5 +108,10 @@
   "pinEnterBody": "Digite seu PIN de 6 dígitos para entrar nesta conta.",
   "pinWrong": "PIN incorreto.",
   "pinContinue": "Continuar",
-  "pinDeviceNote": "Este PIN pertence a este dispositivo e vale para todas as contas nele. Outros dispositivos usam um PIN diferente."
+  "pinDeviceNote": "Este PIN é desta conta neste dispositivo. Outras contas ou dispositivos têm PINs diferentes.",
+  "pinForgot": "Esqueceu o PIN? Entre com a senha",
+  "pinTooMany": "Muitas tentativas. Entre com sua senha.",
+  "changePin": "Alterar PIN",
+  "pinChanged": "PIN atualizado.",
+  "pinCurrent": "PIN atual"
 }

@@ -341,5 +341,21 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'PIN ini khusus perangkat ini dan berlaku untuk semua akun di sini. Di perangkat lain, PIN-nya berbeda.';
+      'PIN ini khusus untuk akun ini di perangkat ini. Akun lain atau perangkat lain punya PIN yang berbeda.';
+
+  @override
+  String get pinForgot => 'Lupa PIN? Masuk dengan password';
+
+  @override
+  String get pinTooMany =>
+      'Terlalu banyak percobaan. Silakan masuk dengan password.';
+
+  @override
+  String get changePin => 'Ubah PIN';
+
+  @override
+  String get pinChanged => 'PIN berhasil diperbarui.';
+
+  @override
+  String get pinCurrent => 'PIN saat ini';
 }

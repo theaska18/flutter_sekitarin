@@ -346,5 +346,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pinDeviceNote =>
-      'Ce code PIN est propre à cet appareil et s\'applique à tous les comptes qu\'il contient. Les autres appareils utilisent un PIN différent.';
+      'Ce code PIN concerne ce compte sur cet appareil. D\'autres comptes ou appareils ont un PIN différent.';
+
+  @override
+  String get pinForgot => 'PIN oublié ? Connectez-vous avec le mot de passe';
+
+  @override
+  String get pinTooMany =>
+      'Trop de tentatives. Connectez-vous avec votre mot de passe.';
+
+  @override
+  String get changePin => 'Modifier le PIN';
+
+  @override
+  String get pinChanged => 'PIN mis à jour.';
+
+  @override
+  String get pinCurrent => 'PIN actuel';
 }

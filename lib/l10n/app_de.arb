@@ -108,5 +108,10 @@
   "pinEnterBody": "Gib deine 6-stellige PIN ein, um dich bei diesem Konto anzumelden.",
   "pinWrong": "Falsche PIN.",
   "pinContinue": "Weiter",
-  "pinDeviceNote": "Diese PIN gehört zu diesem Gerät und gilt für alle Konten darauf. Andere Geräte verwenden eine andere PIN."
+  "pinDeviceNote": "Diese PIN gilt für dieses Konto auf diesem Gerät. Andere Konten oder Geräte haben andere PINs.",
+  "pinForgot": "PIN vergessen? Mit Passwort anmelden",
+  "pinTooMany": "Zu viele Versuche. Bitte mit Passwort anmelden.",
+  "changePin": "PIN ändern",
+  "pinChanged": "PIN aktualisiert.",
+  "pinCurrent": "Aktuelle PIN"
 }

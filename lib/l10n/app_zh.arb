@@ -108,5 +108,10 @@
   "pinEnterBody": "输入 6 位 PIN 以登录此账号。",
   "pinWrong": "PIN 错误。",
   "pinContinue": "继续",
-  "pinDeviceNote": "此 PIN 属于本设备，适用于此设备上的所有账号。其他设备会使用不同的 PIN。"
+  "pinDeviceNote": "此 PIN 属于本设备上的此账号。其他账号或设备使用不同的 PIN。",
+  "pinForgot": "忘记 PIN？使用密码登录",
+  "pinTooMany": "尝试次数过多。请使用密码登录。",
+  "changePin": "更改 PIN",
+  "pinChanged": "PIN 已更新。",
+  "pinCurrent": "当前 PIN"
 }
