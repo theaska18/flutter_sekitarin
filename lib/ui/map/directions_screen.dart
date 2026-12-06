@@ -1007,14 +1007,19 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   if (_user != null)
                     Marker(
                       point: _user!,
-                      width: 38,
-                      height: 38,
+                      width: _navigating ? 38 : 44,
+                      height: _navigating ? 38 : 44,
+                      // Before navigation the start uses the same pin shape as
+                      // the destination (blue), so both ends read as places.
+                      alignment:
+                          _navigating ? Alignment.center : Alignment.topCenter,
                       child: Icon(
-                        _navigating ? Icons.navigation : Icons.my_location,
-                        size: 30,
+                        _navigating ? Icons.navigation : Icons.location_on,
+                        size: _navigating ? 30 : 44,
                         color: const Color(0xFF1D4ED8),
                         shadows: const [
-                          Shadow(color: Colors.white, blurRadius: 4),
+                          Shadow(color: Colors.white, blurRadius: 3),
+                          Shadow(color: Colors.black38, blurRadius: 6),
                         ],
                       ),
                     ),
