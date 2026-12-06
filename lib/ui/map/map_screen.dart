@@ -1649,44 +1649,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _modeChip(context, false, UiText.t(context, 'Bisnis')),
-                  const SizedBox(width: 6),
-                  _modeChip(context, true, UiText.t(context, 'Alamat')),
-                  if (_addressLoading || _businessSearching) ...[
-                    const Spacer(),
-                    const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ],
-                ],
-              ),
-              if (!_addressMode) ...[
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 34,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _typeChip(context, null, UiText.t(context, 'Semua')),
-                      for (final type in {
-                        for (final place in _places)
-                          if (place['type_code'] != null)
-                            '${place['type_code']}'
-                      })
-                        _typeChip(
-                          context,
-                          type,
-                          businessTypeName(context, type, type),
-                        ),
-                    ],
-                  ),
-                ),
-                if (_query.trim().length >= 2) ...[
+              if (!_addressMode && _query.trim().length >= 2) ...[
                   const SizedBox(height: 6),
                   if (_businessResults.isEmpty)
                     Text(
@@ -1769,6 +1732,43 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ),
                     ),
                 ],
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _modeChip(context, false, UiText.t(context, 'Bisnis')),
+                  const SizedBox(width: 6),
+                  _modeChip(context, true, UiText.t(context, 'Alamat')),
+                  if (_addressLoading || _businessSearching) ...[
+                    const Spacer(),
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ],
+                ],
+              ),
+              if (!_addressMode) ...[
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 34,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      _typeChip(context, null, UiText.t(context, 'Semua')),
+                      for (final type in {
+                        for (final place in _places)
+                          if (place['type_code'] != null)
+                            '${place['type_code']}'
+                      })
+                        _typeChip(
+                          context,
+                          type,
+                          businessTypeName(context, type, type),
+                        ),
+                    ],
+                  ),
+                ),
               ] else if (_addressResults.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Material(
