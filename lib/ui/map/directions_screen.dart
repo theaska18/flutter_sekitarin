@@ -87,6 +87,7 @@ class _RouteCache {
 }
 
 _RouteCache? _routeCache;
+LatLng? _lastUserPosition;
 
 class _DirectionsScreenState extends State<DirectionsScreen> {
   final MapController _map = MapController();
@@ -136,6 +137,10 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       _routeOrigin = cache.origin;
       _loading = false;
     }
+    if (_lastUserPosition != null) {
+      _user = _lastUserPosition;
+      _loading = false;
+    }
     _configureTts();
     DirectionService.instance.directionsOpen = true;
     // Keep the display awake while the route screen is open, even before the
@@ -147,8 +152,11 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     _refreshPosition();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _mapReady = true;
-      if (_route.length >= 2 && !_fitted) _fitRoute();
-      if (_navigating) _followUser();
+      if (_navigating && _user != null) {
+        _followUser();
+      } else if (_route.length >= 2 && !_fitted) {
+        _fitRoute();
+      }
     });
     _poll = Timer.periodic(const Duration(seconds: 6), (_) {
       _refreshPosition();
@@ -230,6 +238,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       });
       return;
     }
+    _lastUserPosition = position;
     setState(() {
       _user = position;
       _loading = false;
@@ -976,11 +985,24 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: UiText.t(context, 'Hentikan navigasi'),
-                        onPressed: _stop,
-                        color: const Color(0xFFE5484D),
-                        icon: const Icon(Icons.stop_circle),
+                      Tooltip(
+                        message: UiText.t(context, 'Hentikan navigasi'),
+                        child: Material(
+                          color: const Color(0xFFE5484D),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _stop,
+                            child: const Padding(
+                              padding: EdgeInsets.all(11),
+                              child: Icon(
+                                Icons.stop_rounded,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
