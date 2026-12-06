@@ -5,8 +5,10 @@ import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
+import '../common.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/sekitarin_logo.dart';
+import 'pin_prompt.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -55,11 +57,29 @@ class _LoginScreenState extends State<LoginScreen> {
       _busyUserId = id;
       _error = null;
     });
-    final ok = await context.read<AuthStore>().switchTo(id);
+    final auth = context.read<AuthStore>();
+    final l10n = AppLocalizations.of(context);
+    var result = await auth.switchTo(id);
+    var attempts = 0;
+    while (mounted && result == 'pin_required' && attempts < 3) {
+      attempts++;
+      final pin = await showPinPrompt(context);
+      if (!mounted || pin == null) {
+        result = 'cancelled';
+        break;
+      }
+      result = await auth.switchTo(id, pin: pin);
+      if (result == 'pin_invalid' && mounted) {
+        showErrorSnack(context, l10n.pinWrong);
+        result = 'pin_required';
+      }
+    }
     if (!mounted) return;
     setState(() {
       _busyUserId = null;
-      if (!ok) _error = context.read<AuthStore>().lastError;
+      if (result != null && result != 'cancelled') {
+        _error = auth.lastError;
+      }
     });
   }
 

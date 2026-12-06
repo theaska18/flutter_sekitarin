@@ -304,4 +304,39 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'دائمًا (كل 3 دقائق)';
+
+  @override
+  String get pinSetupTitle => 'إنشاء رمز PIN أمني';
+
+  @override
+  String get pinSetupBody =>
+      'أنشئ رمز PIN من 6 أرقام. سيُطلب عند تسجيل الدخول مجددًا دون كلمة مرور.';
+
+  @override
+  String get pinLabel => 'رمز PIN من 6 أرقام';
+
+  @override
+  String get pinConfirmLabel => 'أعد إدخال الرمز';
+
+  @override
+  String get pinMismatch => 'رمزا PIN غير متطابقين.';
+
+  @override
+  String get pinInvalidLength => 'يجب أن يكون الرمز 6 أرقام.';
+
+  @override
+  String get pinSave => 'حفظ الرمز';
+
+  @override
+  String get pinEnterTitle => 'أدخل الرمز';
+
+  @override
+  String get pinEnterBody =>
+      'أدخل رمز PIN المكوّن من 6 أرقام للدخول إلى هذا الحساب.';
+
+  @override
+  String get pinWrong => 'رمز PIN غير صحيح.';
+
+  @override
+  String get pinContinue => 'متابعة';
 }

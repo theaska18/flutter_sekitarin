@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "L'autorisation de localisation « Toujours » est requise pour les mises à jour en arrière-plan.",
   "locationUpdate": "Mises à jour de localisation",
   "locationUpdateForeground": "Uniquement lorsque l'app est ouverte",
-  "locationUpdateAlways": "Toujours (toutes les 3 minutes)"
+  "locationUpdateAlways": "Toujours (toutes les 3 minutes)",
+  "pinSetupTitle": "Créer un code PIN de sécurité",
+  "pinSetupBody": "Créez un code PIN à 6 chiffres. Il sera demandé lors d'une reconnexion sans mot de passe.",
+  "pinLabel": "Code PIN à 6 chiffres",
+  "pinConfirmLabel": "Répétez le code PIN",
+  "pinMismatch": "Les codes PIN ne correspondent pas.",
+  "pinInvalidLength": "Le code PIN doit comporter 6 chiffres.",
+  "pinSave": "Enregistrer le PIN",
+  "pinEnterTitle": "Saisir le PIN",
+  "pinEnterBody": "Saisissez votre code PIN à 6 chiffres pour accéder à ce compte.",
+  "pinWrong": "Code PIN incorrect.",
+  "pinContinue": "Continuer"
 }

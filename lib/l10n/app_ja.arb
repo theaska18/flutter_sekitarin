@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "バックグラウンド更新には「常に許可」の位置情報権限が必要です。",
   "locationUpdate": "位置情報の更新",
   "locationUpdateForeground": "アプリを開いている間のみ",
-  "locationUpdateAlways": "常に（3分ごと）"
+  "locationUpdateAlways": "常に（3分ごと）",
+  "pinSetupTitle": "セキュリティ PIN を作成",
+  "pinSetupBody": "6桁のPINを作成します。パスワードなしで再ログインする際に求められます。",
+  "pinLabel": "6桁のPIN",
+  "pinConfirmLabel": "PIN を再入力",
+  "pinMismatch": "PIN が一致しません。",
+  "pinInvalidLength": "PIN は6桁である必要があります。",
+  "pinSave": "PIN を保存",
+  "pinEnterTitle": "PIN を入力",
+  "pinEnterBody": "このアカウントにログインするには6桁のPINを入力してください。",
+  "pinWrong": "PIN が違います。",
+  "pinContinue": "続行"
 }

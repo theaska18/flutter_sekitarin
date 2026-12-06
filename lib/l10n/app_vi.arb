@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "Cần quyền vị trí 'Luôn cho phép' để cập nhật khi chạy nền.",
   "locationUpdate": "Cập nhật vị trí",
   "locationUpdateForeground": "Chỉ khi ứng dụng đang mở",
-  "locationUpdateAlways": "Luôn luôn (mỗi 3 phút)"
+  "locationUpdateAlways": "Luôn luôn (mỗi 3 phút)",
+  "pinSetupTitle": "Tạo PIN bảo mật",
+  "pinSetupBody": "Tạo PIN 6 chữ số. PIN sẽ được hỏi khi bạn đăng nhập lại mà không dùng mật khẩu.",
+  "pinLabel": "PIN 6 chữ số",
+  "pinConfirmLabel": "Nhập lại PIN",
+  "pinMismatch": "PIN không khớp.",
+  "pinInvalidLength": "PIN phải có 6 chữ số.",
+  "pinSave": "Lưu PIN",
+  "pinEnterTitle": "Nhập PIN",
+  "pinEnterBody": "Nhập PIN 6 chữ số để đăng nhập vào tài khoản này.",
+  "pinWrong": "PIN sai.",
+  "pinContinue": "Tiếp tục"
 }

@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "Kailangan ang pahintulot sa lokasyon na 'Palaging payagan' para sa background updates.",
   "locationUpdate": "Mga update sa lokasyon",
   "locationUpdateForeground": "Habang bukas lamang ang app",
-  "locationUpdateAlways": "Palagi (tuwing 3 minuto)"
+  "locationUpdateAlways": "Palagi (tuwing 3 minuto)",
+  "pinSetupTitle": "Gumawa ng security PIN",
+  "pinSetupBody": "Gumawa ng 6-digit na PIN. Hihilingin ito kapag muli kang nag-sign in nang walang password.",
+  "pinLabel": "6-digit na PIN",
+  "pinConfirmLabel": "Ulitin ang PIN",
+  "pinMismatch": "Hindi tugma ang PIN.",
+  "pinInvalidLength": "Dapat 6 na digit ang PIN.",
+  "pinSave": "I-save ang PIN",
+  "pinEnterTitle": "Ilagay ang PIN",
+  "pinEnterBody": "Ilagay ang iyong 6-digit na PIN para mag-sign in sa account na ito.",
+  "pinWrong": "Maling PIN.",
+  "pinContinue": "Magpatuloy"
 }

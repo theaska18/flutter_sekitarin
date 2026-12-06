@@ -319,7 +319,25 @@ class AuthStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> switchTo(int userId) async {
+  /// Sets (or replaces) the 6-digit PIN used by saved-account sign-in.
+  Future<bool> setPin(String pin) async {
+    try {
+      await api.post('me/pin', {'pin': pin});
+      pinSet = true;
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      lastError = error.message;
+      return false;
+    } catch (_) {
+      lastError = 'Tidak dapat terhubung ke server.';
+      return false;
+    }
+  }
+
+  /// Saved-account sign-in. Returns null on success, or the server error code
+  /// (`pin_required`, `pin_invalid`, `unauthenticated`, `rate_limited`).
+  Future<String?> switchTo(int userId, {String? pin}) async {
     final entry = savedSessions.firstWhere(
       (item) => '${item['user_id']}' == '$userId',
       orElse: () => <String, dynamic>{},
@@ -328,7 +346,7 @@ class AuthStore extends ChangeNotifier {
     if (key.isEmpty) {
       lastError = 'Akun ini perlu masuk dengan password sekali lagi.';
       notifyListeners();
-      return false;
+      return 'unauthenticated';
     }
     loading = true;
     lastError = null;
@@ -336,6 +354,7 @@ class AuthStore extends ChangeNotifier {
     try {
       final data = await api.post('auth/switch', {
         'login_key': key,
+        if (pin != null && pin.isNotEmpty) 'pin': pin,
         'device': await _devicePayload(),
       });
       _loginKey = key;
@@ -343,16 +362,23 @@ class AuthStore extends ChangeNotifier {
         Map<String, dynamic>.from(data as Map),
         keepLoginKey: key,
       );
-      return true;
+      return null;
     } on ApiException catch (error) {
       lastError = error.message;
+      if (error.code == 'pin_required' || error.code == 'pin_invalid') {
+        return error.code;
+      }
+      if (error.code == 'rate_limited') {
+        return 'rate_limited';
+      }
       if (error.statusCode == 401) {
         await forgetSession(userId, notifyServer: false);
+        return 'unauthenticated';
       }
-      return false;
+      return 'error';
     } catch (_) {
       lastError = 'Tidak dapat terhubung ke server.';
-      return false;
+      return 'error';
     } finally {
       loading = false;
       notifyListeners();
@@ -481,6 +507,7 @@ class AuthStore extends ChangeNotifier {
     unreadChatNotifications = data['unread_chat_notifications'] is int
         ? data['unread_chat_notifications'] as int
         : 0;
+    pinSet = data['pin_set'] == true;
     final consents = data['consents'];
     _locationConsent = consents is Map &&
         consents['location'] is Map &&
@@ -521,6 +548,7 @@ class AuthStore extends ChangeNotifier {
   /// Opt-in: keep sending the position every 5 minutes while the app is in the
   /// background (foreground service on Android).
   bool backgroundLocation = false;
+  bool pinSet = false;
   StreamSubscription<Position>? _backgroundSub;
   DateTime _lastBackgroundPush = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -777,6 +805,7 @@ class AuthStore extends ChangeNotifier {
     activeAccountId = null;
     unreadNotifications = 0;
     unreadChatNotifications = 0;
+    pinSet = false;
     _locationConsent = false;
     _realtimeTimer?.cancel();
     _realtimeTimer = null;

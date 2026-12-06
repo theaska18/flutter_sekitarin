@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "The 'Allow all the time' location permission is required for background updates.",
   "locationUpdate": "Location updates",
   "locationUpdateForeground": "Only while the app is open",
-  "locationUpdateAlways": "Always (every 3 minutes)"
+  "locationUpdateAlways": "Always (every 3 minutes)",
+  "pinSetupTitle": "Create a security PIN",
+  "pinSetupBody": "Create a 6-digit PIN. It is asked when you sign in again without a password.",
+  "pinLabel": "6-digit PIN",
+  "pinConfirmLabel": "Repeat PIN",
+  "pinMismatch": "PINs do not match.",
+  "pinInvalidLength": "PIN must be 6 digits.",
+  "pinSave": "Save PIN",
+  "pinEnterTitle": "Enter PIN",
+  "pinEnterBody": "Enter your 6-digit PIN to sign in to this account.",
+  "pinWrong": "Wrong PIN.",
+  "pinContinue": "Continue"
 }

@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "É necessária a permissão de localização 'Sempre' para atualizações em segundo plano.",
   "locationUpdate": "Atualizações de localização",
   "locationUpdateForeground": "Somente com o app aberto",
-  "locationUpdateAlways": "Sempre (a cada 3 minutos)"
+  "locationUpdateAlways": "Sempre (a cada 3 minutos)",
+  "pinSetupTitle": "Criar um PIN de segurança",
+  "pinSetupBody": "Crie um PIN de 6 dígitos. Ele será pedido quando você entrar novamente sem senha.",
+  "pinLabel": "PIN de 6 dígitos",
+  "pinConfirmLabel": "Repita o PIN",
+  "pinMismatch": "Os PINs não coincidem.",
+  "pinInvalidLength": "O PIN deve ter 6 dígitos.",
+  "pinSave": "Salvar PIN",
+  "pinEnterTitle": "Digite o PIN",
+  "pinEnterBody": "Digite seu PIN de 6 dígitos para entrar nesta conta.",
+  "pinWrong": "PIN incorreto.",
+  "pinContinue": "Continuar"
 }

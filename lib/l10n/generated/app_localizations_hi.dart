@@ -305,4 +305,39 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'हमेशा (हर 3 मिनट)';
+
+  @override
+  String get pinSetupTitle => 'सुरक्षा PIN बनाएं';
+
+  @override
+  String get pinSetupBody =>
+      '6 अंकों का PIN बनाएं। पासवर्ड के बिना दोबारा साइन इन करते समय यह मांगा जाएगा।';
+
+  @override
+  String get pinLabel => '6 अंकों का PIN';
+
+  @override
+  String get pinConfirmLabel => 'PIN दोहराएं';
+
+  @override
+  String get pinMismatch => 'PIN मेल नहीं खाते।';
+
+  @override
+  String get pinInvalidLength => 'PIN 6 अंकों का होना चाहिए।';
+
+  @override
+  String get pinSave => 'PIN सहेजें';
+
+  @override
+  String get pinEnterTitle => 'PIN दर्ज करें';
+
+  @override
+  String get pinEnterBody =>
+      'इस खाते में साइन इन करने के लिए 6 अंकों का PIN दर्ज करें।';
+
+  @override
+  String get pinWrong => 'गलत PIN।';
+
+  @override
+  String get pinContinue => 'जारी रखें';
 }

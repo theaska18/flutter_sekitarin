@@ -306,4 +306,39 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'Immer (alle 3 Minuten)';
+
+  @override
+  String get pinSetupTitle => 'Sicherheits-PIN erstellen';
+
+  @override
+  String get pinSetupBody =>
+      'Erstelle eine 6-stellige PIN. Sie wird beim erneuten Anmelden ohne Passwort abgefragt.';
+
+  @override
+  String get pinLabel => '6-stellige PIN';
+
+  @override
+  String get pinConfirmLabel => 'PIN wiederholen';
+
+  @override
+  String get pinMismatch => 'PINs stimmen nicht überein.';
+
+  @override
+  String get pinInvalidLength => 'Die PIN muss 6-stellig sein.';
+
+  @override
+  String get pinSave => 'PIN speichern';
+
+  @override
+  String get pinEnterTitle => 'PIN eingeben';
+
+  @override
+  String get pinEnterBody =>
+      'Gib deine 6-stellige PIN ein, um dich bei diesem Konto anzumelden.';
+
+  @override
+  String get pinWrong => 'Falsche PIN.';
+
+  @override
+  String get pinContinue => 'Weiter';
 }

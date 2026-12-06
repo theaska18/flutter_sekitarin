@@ -299,4 +299,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => '始终（每 3 分钟）';
+
+  @override
+  String get pinSetupTitle => '创建安全 PIN';
+
+  @override
+  String get pinSetupBody => '创建 6 位 PIN。再次免密登录时会要求输入。';
+
+  @override
+  String get pinLabel => '6 位 PIN';
+
+  @override
+  String get pinConfirmLabel => '再次输入 PIN';
+
+  @override
+  String get pinMismatch => '两次 PIN 不一致。';
+
+  @override
+  String get pinInvalidLength => 'PIN 必须为 6 位。';
+
+  @override
+  String get pinSave => '保存 PIN';
+
+  @override
+  String get pinEnterTitle => '输入 PIN';
+
+  @override
+  String get pinEnterBody => '输入 6 位 PIN 以登录此账号。';
+
+  @override
+  String get pinWrong => 'PIN 错误。';
+
+  @override
+  String get pinContinue => '继续';
 }

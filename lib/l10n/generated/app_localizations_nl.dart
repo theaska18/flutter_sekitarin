@@ -306,4 +306,39 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'Altijd (elke 3 minuten)';
+
+  @override
+  String get pinSetupTitle => 'Beveiligings-PIN maken';
+
+  @override
+  String get pinSetupBody =>
+      'Maak een 6-cijferige PIN. Deze wordt gevraagd als je opnieuw inlogt zonder wachtwoord.';
+
+  @override
+  String get pinLabel => '6-cijferige PIN';
+
+  @override
+  String get pinConfirmLabel => 'Herhaal PIN';
+
+  @override
+  String get pinMismatch => 'PIN\'s komen niet overeen.';
+
+  @override
+  String get pinInvalidLength => 'De PIN moet 6 cijfers hebben.';
+
+  @override
+  String get pinSave => 'PIN opslaan';
+
+  @override
+  String get pinEnterTitle => 'PIN invoeren';
+
+  @override
+  String get pinEnterBody =>
+      'Voer je 6-cijferige PIN in om bij dit account in te loggen.';
+
+  @override
+  String get pinWrong => 'Onjuiste PIN.';
+
+  @override
+  String get pinContinue => 'Doorgaan';
 }

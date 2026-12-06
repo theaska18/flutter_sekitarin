@@ -306,4 +306,38 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'Sentiasa (setiap 3 minit)';
+
+  @override
+  String get pinSetupTitle => 'Buat PIN keselamatan';
+
+  @override
+  String get pinSetupBody =>
+      'Buat PIN 6 digit. PIN ini diminta apabila anda masuk semula tanpa kata laluan.';
+
+  @override
+  String get pinLabel => 'PIN 6 digit';
+
+  @override
+  String get pinConfirmLabel => 'Ulang PIN';
+
+  @override
+  String get pinMismatch => 'PIN tidak sepadan.';
+
+  @override
+  String get pinInvalidLength => 'PIN mesti 6 digit.';
+
+  @override
+  String get pinSave => 'Simpan PIN';
+
+  @override
+  String get pinEnterTitle => 'Masukkan PIN';
+
+  @override
+  String get pinEnterBody => 'Masukkan PIN 6 digit untuk masuk ke akaun ini.';
+
+  @override
+  String get pinWrong => 'PIN salah.';
+
+  @override
+  String get pinContinue => 'Teruskan';
 }

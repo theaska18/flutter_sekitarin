@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "Für Hintergrund-Updates ist die Standortberechtigung „Immer zulassen“ erforderlich.",
   "locationUpdate": "Standortaktualisierung",
   "locationUpdateForeground": "Nur bei geöffneter App",
-  "locationUpdateAlways": "Immer (alle 3 Minuten)"
+  "locationUpdateAlways": "Immer (alle 3 Minuten)",
+  "pinSetupTitle": "Sicherheits-PIN erstellen",
+  "pinSetupBody": "Erstelle eine 6-stellige PIN. Sie wird beim erneuten Anmelden ohne Passwort abgefragt.",
+  "pinLabel": "6-stellige PIN",
+  "pinConfirmLabel": "PIN wiederholen",
+  "pinMismatch": "PINs stimmen nicht überein.",
+  "pinInvalidLength": "Die PIN muss 6-stellig sein.",
+  "pinSave": "PIN speichern",
+  "pinEnterTitle": "PIN eingeben",
+  "pinEnterBody": "Gib deine 6-stellige PIN ein, um dich bei diesem Konto anzumelden.",
+  "pinWrong": "Falsche PIN.",
+  "pinContinue": "Weiter"
 }

@@ -304,4 +304,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'Luôn luôn (mỗi 3 phút)';
+
+  @override
+  String get pinSetupTitle => 'Tạo PIN bảo mật';
+
+  @override
+  String get pinSetupBody =>
+      'Tạo PIN 6 chữ số. PIN sẽ được hỏi khi bạn đăng nhập lại mà không dùng mật khẩu.';
+
+  @override
+  String get pinLabel => 'PIN 6 chữ số';
+
+  @override
+  String get pinConfirmLabel => 'Nhập lại PIN';
+
+  @override
+  String get pinMismatch => 'PIN không khớp.';
+
+  @override
+  String get pinInvalidLength => 'PIN phải có 6 chữ số.';
+
+  @override
+  String get pinSave => 'Lưu PIN';
+
+  @override
+  String get pinEnterTitle => 'Nhập PIN';
+
+  @override
+  String get pinEnterBody =>
+      'Nhập PIN 6 chữ số để đăng nhập vào tài khoản này.';
+
+  @override
+  String get pinWrong => 'PIN sai.';
+
+  @override
+  String get pinContinue => 'Tiếp tục';
 }

@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "ต้องอนุญาตตำแหน่ง 'ตลอดเวลา' สำหรับการอัปเดตเบื้องหลัง",
   "locationUpdate": "การอัปเดตตำแหน่ง",
   "locationUpdateForeground": "เฉพาะเมื่อเปิดแอป",
-  "locationUpdateAlways": "ตลอดเวลา (ทุก 3 นาที)"
+  "locationUpdateAlways": "ตลอดเวลา (ทุก 3 นาที)",
+  "pinSetupTitle": "สร้าง PIN ความปลอดภัย",
+  "pinSetupBody": "สร้าง PIN 6 หลัก ระบบจะถาม PIN นี้เมื่อคุณเข้าสู่ระบบอีกครั้งโดยไม่ใช้รหัสผ่าน",
+  "pinLabel": "PIN 6 หลัก",
+  "pinConfirmLabel": "ยืนยัน PIN",
+  "pinMismatch": "PIN ไม่ตรงกัน",
+  "pinInvalidLength": "PIN ต้องมี 6 หลัก",
+  "pinSave": "บันทึก PIN",
+  "pinEnterTitle": "ใส่ PIN",
+  "pinEnterBody": "ใส่ PIN 6 หลักเพื่อเข้าสู่บัญชีนี้",
+  "pinWrong": "PIN ไม่ถูกต้อง",
+  "pinContinue": "ดำเนินการต่อ"
 }

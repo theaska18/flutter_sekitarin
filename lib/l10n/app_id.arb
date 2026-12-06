@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "Izin lokasi 'Sepanjang waktu' diperlukan untuk pembaruan di latar belakang.",
   "locationUpdate": "Pembaruan lokasi",
   "locationUpdateForeground": "Hanya saat aplikasi dibuka",
-  "locationUpdateAlways": "Selalu (tiap 3 menit)"
+  "locationUpdateAlways": "Selalu (tiap 3 menit)",
+  "pinSetupTitle": "Buat PIN keamanan",
+  "pinSetupBody": "Buat PIN 6 digit. PIN ini diminta saat Anda masuk kembali tanpa password.",
+  "pinLabel": "PIN 6 digit",
+  "pinConfirmLabel": "Ulangi PIN",
+  "pinMismatch": "PIN tidak sama.",
+  "pinInvalidLength": "PIN harus 6 digit.",
+  "pinSave": "Simpan PIN",
+  "pinEnterTitle": "Masukkan PIN",
+  "pinEnterBody": "Masukkan PIN 6 digit untuk masuk ke akun ini.",
+  "pinWrong": "PIN salah.",
+  "pinContinue": "Lanjut"
 }

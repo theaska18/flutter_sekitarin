@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-06 | 0.12.296+312 | **PIN 6 digit wajib**: setelah masuk, pengguna harus membuat PIN 6 digit; masuk kembali lewat akun tersimpan (tanpa password) meminta PIN. PIN disimpan sebagai hash di server, percobaan dibatasi 6×/15 menit, dan pengguna yang lupa PIN bisa masuk dengan password lalu membuat PIN baru. |
 | 2026-12-06 | 0.12.295+311 | **Setelan dirapikan**: tema & bahasa pindah ke halaman baru **Tampilan** (Setelan hanya menampilkan satu tombol Tampilan), tombol **Pesanan** dan **feed Notifikasi** dihapus dari Setelan, dan **Post disimpan** dipindah ke header halaman Profil di samping Riwayat order. |
 | 2026-12-06 | 0.12.294+310 | **Rute langsung fokus saat dibuka ulang**: posisi pengguna terakhir di-cache sehingga halaman rute langsung mengikuti pengguna (atau menampilkan seluruh rute bila belum navigasi) tanpa menunggu GPS. Tombol **stop** di kartu petunjuk diperbesar menjadi tombol bulat merah. |
 | 2026-12-06 | 0.12.293+309 | **Buka ulang halaman rute tanpa loading**: rute yang sudah dihitung di-cache (`_RouteCache`) dan langsung ditampilkan saat halaman dibuka lagi dari header; permintaan ulang ke OSRM hanya saat navigasi aktif dan pengguna sudah bergerak >50 m dari titik awal rute. |
@@ -626,6 +627,12 @@ the manifest and downloads/installs the APK.
   high-accuracy fix for orders. Without any position the map opens on Indonesia
   (zoom 5) with a "finding location" chip, and auto-centring is skipped once the
   user has panned the map.
+- **Saved-account PIN:** every user must set a 6-digit PIN after signing in
+  (`POST /api/v1/me/pin`, hashed with `password_hash`). `POST /api/v1/auth/switch`
+  returns `pin_required` / `pin_invalid` (401) until the PIN is supplied and
+  verified, rate-limited to 6 attempts per 15 minutes. `GET /me` exposes
+  `pin_set`. `AuthGate` blocks the app with `PinSetupScreen` while
+  `AuthStore.pinSet` is false; the login screen prompts with `showPinPrompt`.
 - **No connection = full-screen state:** `NetworkStatus` watches
   `connectivity_plus`; `NetworkGate` (installed in `MaterialApp.builder`) paints
   `NoInternetScreen` over the app when the device has no transport at all. It is

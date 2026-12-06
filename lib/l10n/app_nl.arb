@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "De locatietoestemming 'Altijd' is nodig voor updates op de achtergrond.",
   "locationUpdate": "Locatie-updates",
   "locationUpdateForeground": "Alleen terwijl de app open is",
-  "locationUpdateAlways": "Altijd (elke 3 minuten)"
+  "locationUpdateAlways": "Altijd (elke 3 minuten)",
+  "pinSetupTitle": "Beveiligings-PIN maken",
+  "pinSetupBody": "Maak een 6-cijferige PIN. Deze wordt gevraagd als je opnieuw inlogt zonder wachtwoord.",
+  "pinLabel": "6-cijferige PIN",
+  "pinConfirmLabel": "Herhaal PIN",
+  "pinMismatch": "PIN's komen niet overeen.",
+  "pinInvalidLength": "De PIN moet 6 cijfers hebben.",
+  "pinSave": "PIN opslaan",
+  "pinEnterTitle": "PIN invoeren",
+  "pinEnterBody": "Voer je 6-cijferige PIN in om bij dit account in te loggen.",
+  "pinWrong": "Onjuiste PIN.",
+  "pinContinue": "Doorgaan"
 }

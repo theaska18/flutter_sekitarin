@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "पृष्ठभूमि अपडेट के लिए 'हर समय' स्थान अनुमति आवश्यक है।",
   "locationUpdate": "स्थान अपडेट",
   "locationUpdateForeground": "केवल ऐप खुला रहने पर",
-  "locationUpdateAlways": "हमेशा (हर 3 मिनट)"
+  "locationUpdateAlways": "हमेशा (हर 3 मिनट)",
+  "pinSetupTitle": "सुरक्षा PIN बनाएं",
+  "pinSetupBody": "6 अंकों का PIN बनाएं। पासवर्ड के बिना दोबारा साइन इन करते समय यह मांगा जाएगा।",
+  "pinLabel": "6 अंकों का PIN",
+  "pinConfirmLabel": "PIN दोहराएं",
+  "pinMismatch": "PIN मेल नहीं खाते।",
+  "pinInvalidLength": "PIN 6 अंकों का होना चाहिए।",
+  "pinSave": "PIN सहेजें",
+  "pinEnterTitle": "PIN दर्ज करें",
+  "pinEnterBody": "इस खाते में साइन इन करने के लिए 6 अंकों का PIN दर्ज करें।",
+  "pinWrong": "गलत PIN।",
+  "pinContinue": "जारी रखें"
 }

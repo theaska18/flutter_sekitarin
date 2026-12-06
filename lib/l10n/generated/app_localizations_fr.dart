@@ -308,4 +308,39 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'Toujours (toutes les 3 minutes)';
+
+  @override
+  String get pinSetupTitle => 'Créer un code PIN de sécurité';
+
+  @override
+  String get pinSetupBody =>
+      'Créez un code PIN à 6 chiffres. Il sera demandé lors d\'une reconnexion sans mot de passe.';
+
+  @override
+  String get pinLabel => 'Code PIN à 6 chiffres';
+
+  @override
+  String get pinConfirmLabel => 'Répétez le code PIN';
+
+  @override
+  String get pinMismatch => 'Les codes PIN ne correspondent pas.';
+
+  @override
+  String get pinInvalidLength => 'Le code PIN doit comporter 6 chiffres.';
+
+  @override
+  String get pinSave => 'Enregistrer le PIN';
+
+  @override
+  String get pinEnterTitle => 'Saisir le PIN';
+
+  @override
+  String get pinEnterBody =>
+      'Saisissez votre code PIN à 6 chiffres pour accéder à ce compte.';
+
+  @override
+  String get pinWrong => 'Code PIN incorrect.';
+
+  @override
+  String get pinContinue => 'Continuer';
 }

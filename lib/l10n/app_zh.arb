@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "后台更新需要“始终允许”定位权限。",
   "locationUpdate": "位置更新",
   "locationUpdateForeground": "仅在应用打开时",
-  "locationUpdateAlways": "始终（每 3 分钟）"
+  "locationUpdateAlways": "始终（每 3 分钟）",
+  "pinSetupTitle": "创建安全 PIN",
+  "pinSetupBody": "创建 6 位 PIN。再次免密登录时会要求输入。",
+  "pinLabel": "6 位 PIN",
+  "pinConfirmLabel": "再次输入 PIN",
+  "pinMismatch": "两次 PIN 不一致。",
+  "pinInvalidLength": "PIN 必须为 6 位。",
+  "pinSave": "保存 PIN",
+  "pinEnterTitle": "输入 PIN",
+  "pinEnterBody": "输入 6 位 PIN 以登录此账号。",
+  "pinWrong": "PIN 错误。",
+  "pinContinue": "继续"
 }

@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "مطلوب إذن الموقع «طوال الوقت» للتحديث في الخلفية.",
   "locationUpdate": "تحديثات الموقع",
   "locationUpdateForeground": "فقط أثناء فتح التطبيق",
-  "locationUpdateAlways": "دائمًا (كل 3 دقائق)"
+  "locationUpdateAlways": "دائمًا (كل 3 دقائق)",
+  "pinSetupTitle": "إنشاء رمز PIN أمني",
+  "pinSetupBody": "أنشئ رمز PIN من 6 أرقام. سيُطلب عند تسجيل الدخول مجددًا دون كلمة مرور.",
+  "pinLabel": "رمز PIN من 6 أرقام",
+  "pinConfirmLabel": "أعد إدخال الرمز",
+  "pinMismatch": "رمزا PIN غير متطابقين.",
+  "pinInvalidLength": "يجب أن يكون الرمز 6 أرقام.",
+  "pinSave": "حفظ الرمز",
+  "pinEnterTitle": "أدخل الرمز",
+  "pinEnterBody": "أدخل رمز PIN المكوّن من 6 أرقام للدخول إلى هذا الحساب.",
+  "pinWrong": "رمز PIN غير صحيح.",
+  "pinContinue": "متابعة"
 }

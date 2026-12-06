@@ -300,4 +300,37 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => '常に（3分ごと）';
+
+  @override
+  String get pinSetupTitle => 'セキュリティ PIN を作成';
+
+  @override
+  String get pinSetupBody => '6桁のPINを作成します。パスワードなしで再ログインする際に求められます。';
+
+  @override
+  String get pinLabel => '6桁のPIN';
+
+  @override
+  String get pinConfirmLabel => 'PIN を再入力';
+
+  @override
+  String get pinMismatch => 'PIN が一致しません。';
+
+  @override
+  String get pinInvalidLength => 'PIN は6桁である必要があります。';
+
+  @override
+  String get pinSave => 'PIN を保存';
+
+  @override
+  String get pinEnterTitle => 'PIN を入力';
+
+  @override
+  String get pinEnterBody => 'このアカウントにログインするには6桁のPINを入力してください。';
+
+  @override
+  String get pinWrong => 'PIN が違います。';
+
+  @override
+  String get pinContinue => '続行';
 }

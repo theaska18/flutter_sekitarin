@@ -304,4 +304,38 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'Selalu (tiap 3 menit)';
+
+  @override
+  String get pinSetupTitle => 'Buat PIN keamanan';
+
+  @override
+  String get pinSetupBody =>
+      'Buat PIN 6 digit. PIN ini diminta saat Anda masuk kembali tanpa password.';
+
+  @override
+  String get pinLabel => 'PIN 6 digit';
+
+  @override
+  String get pinConfirmLabel => 'Ulangi PIN';
+
+  @override
+  String get pinMismatch => 'PIN tidak sama.';
+
+  @override
+  String get pinInvalidLength => 'PIN harus 6 digit.';
+
+  @override
+  String get pinSave => 'Simpan PIN';
+
+  @override
+  String get pinEnterTitle => 'Masukkan PIN';
+
+  @override
+  String get pinEnterBody => 'Masukkan PIN 6 digit untuk masuk ke akun ini.';
+
+  @override
+  String get pinWrong => 'PIN salah.';
+
+  @override
+  String get pinContinue => 'Lanjut';
 }

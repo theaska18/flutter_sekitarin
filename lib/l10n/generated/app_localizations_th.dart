@@ -305,4 +305,38 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'ตลอดเวลา (ทุก 3 นาที)';
+
+  @override
+  String get pinSetupTitle => 'สร้าง PIN ความปลอดภัย';
+
+  @override
+  String get pinSetupBody =>
+      'สร้าง PIN 6 หลัก ระบบจะถาม PIN นี้เมื่อคุณเข้าสู่ระบบอีกครั้งโดยไม่ใช้รหัสผ่าน';
+
+  @override
+  String get pinLabel => 'PIN 6 หลัก';
+
+  @override
+  String get pinConfirmLabel => 'ยืนยัน PIN';
+
+  @override
+  String get pinMismatch => 'PIN ไม่ตรงกัน';
+
+  @override
+  String get pinInvalidLength => 'PIN ต้องมี 6 หลัก';
+
+  @override
+  String get pinSave => 'บันทึก PIN';
+
+  @override
+  String get pinEnterTitle => 'ใส่ PIN';
+
+  @override
+  String get pinEnterBody => 'ใส่ PIN 6 หลักเพื่อเข้าสู่บัญชีนี้';
+
+  @override
+  String get pinWrong => 'PIN ไม่ถูกต้อง';
+
+  @override
+  String get pinContinue => 'ดำเนินการต่อ';
 }

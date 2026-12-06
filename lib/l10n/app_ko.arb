@@ -96,5 +96,16 @@
   "backgroundLocationDenied": "백그라운드 업데이트에는 '항상 허용' 위치 권한이 필요합니다.",
   "locationUpdate": "위치 업데이트",
   "locationUpdateForeground": "앱을 열어 둔 동안만",
-  "locationUpdateAlways": "항상 (3분마다)"
+  "locationUpdateAlways": "항상 (3분마다)",
+  "pinSetupTitle": "보안 PIN 만들기",
+  "pinSetupBody": "6자리 PIN을 만드세요. 비밀번호 없이 다시 로그인할 때 요구됩니다.",
+  "pinLabel": "6자리 PIN",
+  "pinConfirmLabel": "PIN 다시 입력",
+  "pinMismatch": "PIN이 일치하지 않습니다.",
+  "pinInvalidLength": "PIN은 6자리여야 합니다.",
+  "pinSave": "PIN 저장",
+  "pinEnterTitle": "PIN 입력",
+  "pinEnterBody": "이 계정에 로그인하려면 6자리 PIN을 입력하세요.",
+  "pinWrong": "PIN이 올바르지 않습니다.",
+  "pinContinue": "계속"
 }

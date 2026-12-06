@@ -306,4 +306,39 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => 'Palagi (tuwing 3 minuto)';
+
+  @override
+  String get pinSetupTitle => 'Gumawa ng security PIN';
+
+  @override
+  String get pinSetupBody =>
+      'Gumawa ng 6-digit na PIN. Hihilingin ito kapag muli kang nag-sign in nang walang password.';
+
+  @override
+  String get pinLabel => '6-digit na PIN';
+
+  @override
+  String get pinConfirmLabel => 'Ulitin ang PIN';
+
+  @override
+  String get pinMismatch => 'Hindi tugma ang PIN.';
+
+  @override
+  String get pinInvalidLength => 'Dapat 6 na digit ang PIN.';
+
+  @override
+  String get pinSave => 'I-save ang PIN';
+
+  @override
+  String get pinEnterTitle => 'Ilagay ang PIN';
+
+  @override
+  String get pinEnterBody =>
+      'Ilagay ang iyong 6-digit na PIN para mag-sign in sa account na ito.';
+
+  @override
+  String get pinWrong => 'Maling PIN.';
+
+  @override
+  String get pinContinue => 'Magpatuloy';
 }

@@ -299,4 +299,37 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get locationUpdateAlways => '항상 (3분마다)';
+
+  @override
+  String get pinSetupTitle => '보안 PIN 만들기';
+
+  @override
+  String get pinSetupBody => '6자리 PIN을 만드세요. 비밀번호 없이 다시 로그인할 때 요구됩니다.';
+
+  @override
+  String get pinLabel => '6자리 PIN';
+
+  @override
+  String get pinConfirmLabel => 'PIN 다시 입력';
+
+  @override
+  String get pinMismatch => 'PIN이 일치하지 않습니다.';
+
+  @override
+  String get pinInvalidLength => 'PIN은 6자리여야 합니다.';
+
+  @override
+  String get pinSave => 'PIN 저장';
+
+  @override
+  String get pinEnterTitle => 'PIN 입력';
+
+  @override
+  String get pinEnterBody => '이 계정에 로그인하려면 6자리 PIN을 입력하세요.';
+
+  @override
+  String get pinWrong => 'PIN이 올바르지 않습니다.';
+
+  @override
+  String get pinContinue => '계속';
 }

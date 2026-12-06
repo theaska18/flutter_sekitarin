@@ -707,6 +707,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Always (every 3 minutes)'**
   String get locationUpdateAlways;
+
+  /// No description provided for @pinSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a security PIN'**
+  String get pinSetupTitle;
+
+  /// No description provided for @pinSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a 6-digit PIN. It is asked when you sign in again without a password.'**
+  String get pinSetupBody;
+
+  /// No description provided for @pinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit PIN'**
+  String get pinLabel;
+
+  /// No description provided for @pinConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat PIN'**
+  String get pinConfirmLabel;
+
+  /// No description provided for @pinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'PINs do not match.'**
+  String get pinMismatch;
+
+  /// No description provided for @pinInvalidLength.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN must be 6 digits.'**
+  String get pinInvalidLength;
+
+  /// No description provided for @pinSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save PIN'**
+  String get pinSave;
+
+  /// No description provided for @pinEnterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PIN'**
+  String get pinEnterTitle;
+
+  /// No description provided for @pinEnterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your 6-digit PIN to sign in to this account.'**
+  String get pinEnterBody;
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN.'**
+  String get pinWrong;
+
+  /// No description provided for @pinContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get pinContinue;
 }
 
 class _AppLocalizationsDelegate
