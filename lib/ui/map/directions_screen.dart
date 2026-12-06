@@ -425,14 +425,20 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   ];
 
   Map _preferredRoute(List routes) {
-    Map? best;
-    var bestScore = double.infinity;
-    for (final route in routes) {
-      if (route is! Map) continue;
-      final duration = (route['duration'] as num?)?.toDouble() ?? 0;
-      final distance = (route['distance'] as num?)?.toDouble() ?? 0;
-      if (distance <= 0) continue;
-      var majorDistance = 0.0;
+    final maps = routes.whereType<Map>().toList();
+    if (maps.isEmpty) return routes.first;
+
+    double durationOf(Map route) =>
+        (route['duration'] as num?)?.toDouble() ?? 0;
+    double distanceOf(Map route) =>
+        (route['distance'] as num?)?.toDouble() ?? 0;
+
+    // Share of the distance that runs on numbered roads, common main-road
+    // names, or segments fast enough to be an arterial (>= 35 km/h).
+    double majorRatio(Map route) {
+      final total = distanceOf(route);
+      if (total <= 0) return 0;
+      var major = 0.0;
       final legs = route['legs'];
       if (legs is List) {
         for (final leg in legs) {
@@ -441,26 +447,45 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           if (steps is! List) continue;
           for (final step in steps) {
             if (step is! Map) continue;
-            final stepDistance =
-                (step['distance'] as num?)?.toDouble() ?? 0;
+            final distance = (step['distance'] as num?)?.toDouble() ?? 0;
+            final duration = (step['duration'] as num?)?.toDouble() ?? 0;
             final ref = '${step['ref'] ?? ''}'.trim();
             final name = '${step['name'] ?? ''}'.toLowerCase();
+            final speedKmh =
+                duration > 0 ? distance / duration * 3.6 : 0.0;
             final isMajor = ref.isNotEmpty ||
-                _majorRoadHints.any((hint) => name.contains(hint));
-            if (isMajor) majorDistance += stepDistance;
+                _majorRoadHints.any((hint) => name.contains(hint)) ||
+                speedKmh >= 35;
+            if (isMajor) major += distance;
           }
         }
       }
-      final ratio = (majorDistance / distance).clamp(0.0, 1.0);
-      // Give the main-road route up to 25% more time before choosing small
-      // streets instead.
-      final score = duration * (1 - 0.25 * ratio);
-      if (score < bestScore) {
-        bestScore = score;
-        best = route;
-      }
+      return (major / total).clamp(0.0, 1.0);
     }
-    return best ?? routes.first;
+
+    final fastest = maps
+        .map(durationOf)
+        .reduce((a, b) => a < b ? a : b);
+    final fastestRoute =
+        maps.firstWhere((route) => durationOf(route) == fastest);
+    final fastestDistance = distanceOf(fastestRoute);
+    // Only compare sensible routes: at most 10% slower and 30% longer than
+    // the fastest one. Anything else is a detour, not a preference.
+    final candidates = maps
+        .where((route) =>
+            durationOf(route) <= fastest * 1.10 &&
+            (fastestDistance <= 0 ||
+                distanceOf(route) <= fastestDistance * 1.30))
+        .toList();
+    if (candidates.isEmpty) return fastestRoute;
+    candidates.sort((a, b) {
+      final byMajor = majorRatio(b).compareTo(majorRatio(a));
+      if (byMajor != 0) return byMajor;
+      final byDuration = durationOf(a).compareTo(durationOf(b));
+      if (byDuration != 0) return byDuration;
+      return distanceOf(a).compareTo(distanceOf(b));
+    });
+    return candidates.first;
   }
 
   Future<void> _fetchRoute(LatLng from) async {

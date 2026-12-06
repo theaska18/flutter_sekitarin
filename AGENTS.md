@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.306+322 | **Rute lebih wajar**: hanya alternatif yang maksimal 10% lebih lambat dan 30% lebih jauh dari rute tercepat yang dipertimbangkan; di antaranya dipilih yang proporsi jalan besarnya paling tinggi (ref, nama jalan utama, atau kecepatan ≥35 km/jam), lalu waktu tercepat, lalu jarak terdekat. |
 | 2026-12-07 | 0.12.305+321 | **Rute utamakan jalan besar**: permintaan rute mengambil beberapa alternatif OSRM lalu memilih yang proporsi jalan bernomor/nama jalan besarnya paling tinggi (toleransi waktu +25%), sehingga jalan kecil hanya dipakai bila rute jalan besar jauh lebih lambat. OSRM publik belum punya data lalu lintas langsung. |
 | 2026-12-06 | 0.12.304+320 | **Suara navigasi hanya di momen penting**: langkah "depart" tidak lagi diumumkan ("Mulai dari lokasi Anda") setelah rute dihitung ulang; setiap belokan diumumkan sekali saat menjadi instruksi berikutnya dan sekali saat mendekat (≤60 m, tiba ≤40 m) tanpa pengulangan periodik. |
 | 2026-12-06 | 0.12.303+319 | **Navigasi lebih halus**: petunjuk suara tidak lagi menyebut "jalan ini" saat nama jalan tidak diketahui (pakai kalimat umum), GPS memakai akurasi `bestForNavigation` dan polling **3 detik** saat navigasi aktif, serta kamera bergerak halus (animasi 900 ms) alih-alih melompat. |
