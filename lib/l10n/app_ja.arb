@@ -155,6 +155,7 @@
   "editService": "編集",
   "serviceSaved": "商品/サービスを保存しました。",
   "serviceDeleted": "商品/サービスを削除しました。",
+  "driverNoCatalog": "商品とサービスはドライバー以外のビジネス専用です。設定からプロフィールと位置情報を管理してください。",
   "stopSharing": "共有を停止",
   "locationUpdate": "位置情報の更新",
   "locationUpdateForeground": "アプリを開いている間のみ",

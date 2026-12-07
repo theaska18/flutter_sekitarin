@@ -155,6 +155,7 @@
   "editService": "تعديل",
   "serviceSaved": "تم حفظ المنتج/الخدمة.",
   "serviceDeleted": "تم حذف المنتج/الخدمة.",
+  "driverNoCatalog": "المنتجات والخدمات مخصصة للأنشطة غير السائقين فقط. استخدم الإعدادات لإدارة الملف والموقع.",
   "stopSharing": "إيقاف المشاركة",
   "locationUpdate": "تحديثات الموقع",
   "locationUpdateForeground": "فقط أثناء فتح التطبيق",

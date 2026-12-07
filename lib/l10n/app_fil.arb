@@ -155,6 +155,7 @@
   "editService": "I-edit",
   "serviceSaved": "Na-save ang produkto/serbisyo.",
   "serviceDeleted": "Na-delete ang produkto/serbisyo.",
+  "driverNoCatalog": "Ang mga produkto at serbisyo ay para lamang sa negosyong hindi driver. Gamitin ang mga setting para pamahalaan ang profile at lokasyon.",
   "stopSharing": "Itigil ang pagbabahagi",
   "locationUpdate": "Mga update sa lokasyon",
   "locationUpdateForeground": "Habang bukas lamang ang app",

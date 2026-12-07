@@ -496,6 +496,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get serviceDeleted => 'تم حذف المنتج/الخدمة.';
 
   @override
+  String get driverNoCatalog =>
+      'المنتجات والخدمات مخصصة للأنشطة غير السائقين فقط. استخدم الإعدادات لإدارة الملف والموقع.';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

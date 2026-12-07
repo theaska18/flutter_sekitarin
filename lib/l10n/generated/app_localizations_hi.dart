@@ -498,6 +498,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get serviceDeleted => 'उत्पाद/सेवा हटाया गया।';
 
   @override
+  String get driverNoCatalog =>
+      'उत्पाद और सेवाएँ केवल गैर-ड्राइवर व्यवसायों के लिए हैं। प्रोफ़ाइल और स्थान प्रबंधित करने के लिए सेटिंग्स का उपयोग करें।';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

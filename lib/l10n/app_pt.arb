@@ -155,6 +155,7 @@
   "editService": "Editar",
   "serviceSaved": "Produto/serviço salvo.",
   "serviceDeleted": "Produto/serviço excluído.",
+  "driverNoCatalog": "Produtos e serviços são apenas para negócios que não são motoristas. Use as configurações para gerenciar perfil e localização.",
   "stopSharing": "Parar de compartilhar",
   "locationUpdate": "Atualizações de localização",
   "locationUpdateForeground": "Somente com o app aberto",

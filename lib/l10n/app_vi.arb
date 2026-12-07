@@ -155,6 +155,7 @@
   "editService": "Sửa",
   "serviceSaved": "Đã lưu sản phẩm/dịch vụ.",
   "serviceDeleted": "Đã xóa sản phẩm/dịch vụ.",
+  "driverNoCatalog": "Sản phẩm và dịch vụ chỉ dành cho doanh nghiệp không phải tài xế. Dùng cài đặt để quản lý hồ sơ và vị trí.",
   "stopSharing": "Dừng chia sẻ",
   "locationUpdate": "Cập nhật vị trí",
   "locationUpdateForeground": "Chỉ khi ứng dụng đang mở",

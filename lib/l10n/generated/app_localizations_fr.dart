@@ -503,6 +503,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serviceDeleted => 'Produit/service supprimé.';
 
   @override
+  String get driverNoCatalog =>
+      'Les produits et services sont réservés aux entreprises non-chauffeurs. Utilisez les réglages pour gérer votre profil et votre position.';
+
+  @override
   String get stopSharing => 'Arrêter le partage';
 
   @override

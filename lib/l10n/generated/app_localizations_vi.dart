@@ -497,6 +497,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get serviceDeleted => 'Đã xóa sản phẩm/dịch vụ.';
 
   @override
+  String get driverNoCatalog =>
+      'Sản phẩm và dịch vụ chỉ dành cho doanh nghiệp không phải tài xế. Dùng cài đặt để quản lý hồ sơ và vị trí.';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override

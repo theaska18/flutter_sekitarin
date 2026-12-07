@@ -498,6 +498,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceDeleted => 'Product/service deleted.';
 
   @override
+  String get driverNoCatalog =>
+      'Products and services are only for non-driver businesses. Use the settings button to manage your profile and location.';
+
+  @override
   String get stopSharing => 'Stop sharing';
 
   @override

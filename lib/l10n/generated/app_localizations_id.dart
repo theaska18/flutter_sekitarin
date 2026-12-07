@@ -497,6 +497,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get serviceDeleted => 'Barang/jasa dihapus.';
 
   @override
+  String get driverNoCatalog =>
+      'Barang & jasa hanya untuk usaha non-driver. Gunakan tombol setelan untuk mengatur profil dan lokasi.';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override

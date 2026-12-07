@@ -502,6 +502,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get serviceDeleted => 'Producto/servicio eliminado.';
 
   @override
+  String get driverNoCatalog =>
+      'Los productos y servicios son solo para negocios que no son conductores. Usa el engranaje para gestionar tu perfil y ubicación.';
+
+  @override
   String get stopSharing => 'Dejar de compartir';
 
   @override

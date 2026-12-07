@@ -500,6 +500,10 @@ class AppLocalizationsMs extends AppLocalizations {
   String get serviceDeleted => 'Produk/perkhidmatan dihapuskan.';
 
   @override
+  String get driverNoCatalog =>
+      'Produk dan perkhidmatan hanya untuk perniagaan bukan pemandu. Gunakan tetapan untuk mengurus profil dan lokasi.';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

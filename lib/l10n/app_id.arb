@@ -155,6 +155,7 @@
   "editService": "Ubah",
   "serviceSaved": "Barang/jasa disimpan.",
   "serviceDeleted": "Barang/jasa dihapus.",
+  "driverNoCatalog": "Barang & jasa hanya untuk usaha non-driver. Gunakan tombol setelan untuk mengatur profil dan lokasi.",
   "stopSharing": "Hentikan berbagi",
   "locationUpdate": "Pembaruan lokasi",
   "locationUpdateForeground": "Hanya saat aplikasi dibuka",

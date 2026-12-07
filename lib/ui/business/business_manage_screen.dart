@@ -143,6 +143,9 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final name = '${_account?['display_name'] ?? ''}';
+    final typeCode = '${_account?['type_code'] ?? ''}';
+    final isDriver =
+        typeCode.startsWith('driver_') || typeCode == 'courier';
     return Scaffold(
       appBar: AppBar(
         title: Text(name.isEmpty ? l10n.sectionAccount : name),
@@ -154,14 +157,39 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _editService(),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.addService),
-      ),
+      floatingActionButton: (_loading || isDriver)
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _editService(),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addService),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
+          : isDriver
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.info_outline,
+                            size: 42, color: scheme.primary),
+                        const SizedBox(height: 14),
+                        Text(
+                          l10n.driverNoCatalog,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            height: 1.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 110),
@@ -316,10 +344,6 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 DropdownMenuItem(
                   value: 'service',
                   child: Text(l10n.serviceService),
-                ),
-                DropdownMenuItem(
-                  value: 'ride',
-                  child: Text(l10n.serviceRide),
                 ),
               ],
               onChanged: (value) {

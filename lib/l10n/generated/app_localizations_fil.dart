@@ -501,6 +501,10 @@ class AppLocalizationsFil extends AppLocalizations {
   String get serviceDeleted => 'Na-delete ang produkto/serbisyo.';
 
   @override
+  String get driverNoCatalog =>
+      'Ang mga produkto at serbisyo ay para lamang sa negosyong hindi driver. Gamitin ang mga setting para pamahalaan ang profile at lokasyon.';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

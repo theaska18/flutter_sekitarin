@@ -497,6 +497,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get serviceDeleted => 'ลบสินค้า/บริการแล้ว';
 
   @override
+  String get driverNoCatalog =>
+      'สินค้าและบริการมีไว้สำหรับธุรกิจที่ไม่ใช่คนขับเท่านั้น ใช้การตั้งค่าเพื่อจัดการโปรไฟล์และตำแหน่ง';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

@@ -501,6 +501,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get serviceDeleted => 'Produkt/Dienstleistung gelöscht.';
 
   @override
+  String get driverNoCatalog =>
+      'Produkte und Dienstleistungen sind nur für Nicht-Fahrer-Geschäfte. Verwalte Profil und Standort über die Einstellungen.';
+
+  @override
   String get stopSharing => 'Teilen beenden';
 
   @override

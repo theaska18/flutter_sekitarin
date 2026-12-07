@@ -155,6 +155,7 @@
   "editService": "Bewerken",
   "serviceSaved": "Product/dienst opgeslagen.",
   "serviceDeleted": "Product/dienst verwijderd.",
+  "driverNoCatalog": "Producten en diensten zijn alleen voor niet-chauffeursbedrijven. Gebruik de instellingen voor profiel en locatie.",
   "stopSharing": "Delen stoppen",
   "locationUpdate": "Locatie-updates",
   "locationUpdateForeground": "Alleen terwijl de app open is",

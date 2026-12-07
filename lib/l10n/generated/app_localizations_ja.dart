@@ -487,6 +487,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get serviceDeleted => '商品/サービスを削除しました。';
 
   @override
+  String get driverNoCatalog =>
+      '商品とサービスはドライバー以外のビジネス専用です。設定からプロフィールと位置情報を管理してください。';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override

@@ -481,6 +481,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serviceDeleted => '商品/服务已删除。';
 
   @override
+  String get driverNoCatalog => '商品与服务仅适用于非司机商家。请使用设置管理资料和位置。';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override

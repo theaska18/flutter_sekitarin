@@ -155,6 +155,7 @@
   "editService": "Ubah",
   "serviceSaved": "Produk/perkhidmatan disimpan.",
   "serviceDeleted": "Produk/perkhidmatan dihapuskan.",
+  "driverNoCatalog": "Produk dan perkhidmatan hanya untuk perniagaan bukan pemandu. Gunakan tetapan untuk mengurus profil dan lokasi.",
   "stopSharing": "Hentikan perkongsian",
   "locationUpdate": "Kemas kini lokasi",
   "locationUpdateForeground": "Hanya semasa aplikasi dibuka",

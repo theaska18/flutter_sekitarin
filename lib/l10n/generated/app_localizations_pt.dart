@@ -501,6 +501,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get serviceDeleted => 'Produto/serviço excluído.';
 
   @override
+  String get driverNoCatalog =>
+      'Produtos e serviços são apenas para negócios que não são motoristas. Use as configurações para gerenciar perfil e localização.';
+
+  @override
   String get stopSharing => 'Parar de compartilhar';
 
   @override

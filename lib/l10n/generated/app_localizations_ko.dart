@@ -485,6 +485,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get serviceDeleted => '상품/서비스가 삭제되었습니다.';
 
   @override
+  String get driverNoCatalog =>
+      '상품 및 서비스는 드라이버가 아닌 비즈니스 전용입니다. 설정에서 프로필과 위치를 관리하세요.';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

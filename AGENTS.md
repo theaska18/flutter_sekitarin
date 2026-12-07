@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.342+358 | **Katalog hanya untuk non-driver**: di halaman kelola bisnis, akun `driver_*`/`courier` tidak menampilkan FAB tambah atau daftar barang/jasa; hanya info dan tombol setelan. Form produk/jasa untuk usaha lain hanya menawarkan jenis **Produk** dan **Jasa** (Perjalanan dihapus). |
 | 2026-12-07 | 0.12.341+357 | **Halaman kelola bisnis**: tombol setelan dihapus dari daftar Akun; mengetuk bisnis membuka `BusinessManageScreen` berisi daftar barang/jasa (tambah/ubah/hapus via `accounts/{id}/services` dan `services/{id}`), dengan tombol konfigurasi di header menuju pengaturan profil/lokasi bisnis. |
 | 2026-12-07 | 0.12.340+356 | **Jarak tab Akun dirapatkan**: daftar akun bisnis dimulai 66 dp dari atas (bukan 102 dp seperti daftar pesanan), sehingga jarak ke bar tab lebih tipis. |
 | 2026-12-07 | 0.12.339+355 | **Tab Akun di halaman Bisnis**: urutan tab menjadi **Pesanan · Akun · Laporan · Rating**. Tab Akun memuat daftar semua akun bisnis (avatar, nama, @handle, tipe, status aktif, mode lokasi, sisa waktu), tombol **Aktifkan** untuk akun nonaktif, dan ikon setelan menuju pengaturan lokasi bisnis. |

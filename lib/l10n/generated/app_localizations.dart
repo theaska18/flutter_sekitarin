@@ -1056,6 +1056,12 @@ abstract class AppLocalizations {
   /// **'Product/service deleted.'**
   String get serviceDeleted;
 
+  /// No description provided for @driverNoCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Products and services are only for non-driver businesses. Use the settings button to manage your profile and location.'**
+  String get driverNoCatalog;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:

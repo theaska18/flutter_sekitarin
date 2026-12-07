@@ -500,6 +500,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get serviceDeleted => 'Product/dienst verwijderd.';
 
   @override
+  String get driverNoCatalog =>
+      'Producten en diensten zijn alleen voor niet-chauffeursbedrijven. Gebruik de instellingen voor profiel en locatie.';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

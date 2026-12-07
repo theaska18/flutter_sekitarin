@@ -155,6 +155,7 @@
   "editService": "编辑",
   "serviceSaved": "商品/服务已保存。",
   "serviceDeleted": "商品/服务已删除。",
+  "driverNoCatalog": "商品与服务仅适用于非司机商家。请使用设置管理资料和位置。",
   "stopSharing": "停止共享",
   "locationUpdate": "位置更新",
   "locationUpdateForeground": "仅在应用打开时",
