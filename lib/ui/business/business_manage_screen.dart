@@ -819,13 +819,6 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         appBar: AppBar(
           title: Text(title),
           leading: const CloseButton(),
-          actions: [
-            IconButton(
-              tooltip: l10n.save,
-              onPressed: _save,
-              icon: const Icon(Icons.check),
-            ),
-          ],
         ),
         body: Column(
           children: [
@@ -842,13 +835,17 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             ),
             SafeArea(
               top: false,
-              child: _actions(l10n),
+              child: Padding(
+                padding: EdgeInsets.only(bottom: keyboardInset),
+                child: _actions(l10n),
+              ),
             ),
           ],
         ),
       );
     }
     final screen = MediaQuery.sizeOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // On tablets keep the window centred and unaffected by the keyboard; the
     // dialog must not be pushed up or resized when the keyboard appears.
     return MediaQuery.removeViewInsets(
@@ -865,24 +862,16 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 8, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
                   ),
-                  IconButton(
-                    tooltip: l10n.save,
-                    onPressed: _save,
-                    icon: const Icon(Icons.check),
-                  ),
-                ],
+                ),
               ),
             ),
             Flexible(
@@ -892,7 +881,10 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               ),
             ),
             const Divider(height: 1),
-            _actions(l10n),
+            Padding(
+              padding: EdgeInsets.only(bottom: keyboard),
+              child: _actions(l10n),
+            ),
           ],
         ),
       ),

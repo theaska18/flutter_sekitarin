@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.359+375 | **Simpan katalog berfungsi saat keyboard disembunyikan**: footer halaman/dialog diberi jarak bawah setinggi keyboard sehingga tombol Batal/Simpan tetap dapat ditekan tanpa mengubah ukuran jendela; tombol Simpan di header dihapus. Update diskon telah diuji (9000 → 8500 tersimpan). |
 | 2026-12-07 | 0.12.358+374 | **Simpan header di tablet**: dialog tablet landscape menampilkan ikon **✓ Simpan** di header, sehingga update harga diskon/field lain bisa disimpan meski keyboard menutupi footer. |
 | 2026-12-07 | 0.12.357+373 | **Simpan diskon lebih jelas**: validasi klien harga diskon harus < harga asli (pesan error di form), dan halaman form HP punya tombol **Simpan** di AppBar sehingga tetap bisa disimpan saat keyboard terbuka. |
 | 2026-12-07 | 0.12.356+372 | **Katalog polish**: tap panel list tidak lagi membuka edit (hanya menu), menu edit/hapus berikon, FAB tidak terpengaruh keyboard, input **harga diskon opsional** dengan harga asli dicoret + harga diskon di list, dan stok bisa diubah langsung di daftar. Backend `sek_service.discount_price`. |
