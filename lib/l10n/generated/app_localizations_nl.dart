@@ -300,6 +300,52 @@ class AppLocalizationsNl extends AppLocalizations {
       'De link is 24 uur geldig. Keer na verificatie terug naar deze app.';
 
   @override
+  String get forgotPassword => 'Wachtwoord vergeten?';
+
+  @override
+  String get forgotPasswordTitle => 'Wachtwoord opnieuw instellen';
+
+  @override
+  String get forgotPasswordBody =>
+      'Voer het e-mailadres van je account in. We sturen een link om een nieuw wachtwoord in te stellen.';
+
+  @override
+  String get sendResetLink => 'Link sturen';
+
+  @override
+  String get resetLinkSent =>
+      'Als dat e-mailadres geregistreerd is, is de link onderweg. Controleer je inbox en spamfolder.';
+
+  @override
+  String get backToSignIn => 'Terug naar inloggen';
+
+  @override
+  String get changePassword => 'Wachtwoord wijzigen';
+
+  @override
+  String get currentPassword => 'Huidig wachtwoord';
+
+  @override
+  String get newPassword => 'Nieuw wachtwoord';
+
+  @override
+  String get confirmNewPassword => 'Herhaal nieuw wachtwoord';
+
+  @override
+  String get passwordChanged => 'Wachtwoord succesvol gewijzigd.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Wachtwoord kon niet worden gewijzigd. Controleer je verbinding en probeer opnieuw.';
+
+  @override
+  String get passwordTooShort =>
+      'Het wachtwoord moet minstens 8 tekens bevatten.';
+
+  @override
+  String get passwordsDoNotMatch => 'De wachtwoorden komen niet overeen.';
+
+  @override
   String get notVerified => 'Niet geverifieerd';
 
   @override

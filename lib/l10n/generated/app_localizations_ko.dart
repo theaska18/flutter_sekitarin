@@ -293,6 +293,49 @@ class AppLocalizationsKo extends AppLocalizations {
   String get verifyEmailHint => '링크는 24시간 동안 유효합니다. 인증 후 이 앱으로 돌아오세요.';
 
   @override
+  String get forgotPassword => '비밀번호를 잊으셨나요?';
+
+  @override
+  String get forgotPasswordTitle => '비밀번호 재설정';
+
+  @override
+  String get forgotPasswordBody => '계정 이메일을 입력하세요. 새 비밀번호를 설정할 링크를 보내드립니다.';
+
+  @override
+  String get sendResetLink => '재설정 링크 보내기';
+
+  @override
+  String get resetLinkSent =>
+      '해당 이메일이 등록되어 있으면 재설정 링크가 전송됩니다. 받은편지함과 스팸 폴더를 확인하세요.';
+
+  @override
+  String get backToSignIn => '로그인으로 돌아가기';
+
+  @override
+  String get changePassword => '비밀번호 변경';
+
+  @override
+  String get currentPassword => '현재 비밀번호';
+
+  @override
+  String get newPassword => '새 비밀번호';
+
+  @override
+  String get confirmNewPassword => '새 비밀번호 다시 입력';
+
+  @override
+  String get passwordChanged => '비밀번호가 변경되었습니다.';
+
+  @override
+  String get passwordChangedFailed => '비밀번호를 변경할 수 없습니다. 연결을 확인하고 다시 시도하세요.';
+
+  @override
+  String get passwordTooShort => '비밀번호는 8자 이상이어야 합니다.';
+
+  @override
+  String get passwordsDoNotMatch => '비밀번호가 일치하지 않습니다.';
+
+  @override
   String get notVerified => '미인증';
 
   @override

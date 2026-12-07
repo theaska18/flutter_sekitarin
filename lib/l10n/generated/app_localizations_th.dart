@@ -299,6 +299,51 @@ class AppLocalizationsTh extends AppLocalizations {
       'ลิงก์ใช้ได้ 24 ชั่วโมง หลังยืนยันแล้วให้กลับมาที่แอปนี้';
 
   @override
+  String get forgotPassword => 'ลืมรหัสผ่าน?';
+
+  @override
+  String get forgotPasswordTitle => 'รีเซ็ตรหัสผ่าน';
+
+  @override
+  String get forgotPasswordBody =>
+      'กรอกอีเมลบัญชีของคุณ เราจะส่งลิงก์เพื่อตั้งรหัสผ่านใหม่';
+
+  @override
+  String get sendResetLink => 'ส่งลิงก์รีเซ็ต';
+
+  @override
+  String get resetLinkSent =>
+      'หากอีเมลนั้นลงทะเบียนไว้ ลิงก์รีเซ็ตกำลังถูกส่ง โปรดตรวจสอบกล่องจดหมายและโฟลเดอร์สแปม';
+
+  @override
+  String get backToSignIn => 'กลับไปเข้าสู่ระบบ';
+
+  @override
+  String get changePassword => 'เปลี่ยนรหัสผ่าน';
+
+  @override
+  String get currentPassword => 'รหัสผ่านปัจจุบัน';
+
+  @override
+  String get newPassword => 'รหัสผ่านใหม่';
+
+  @override
+  String get confirmNewPassword => 'ยืนยันรหัสผ่านใหม่';
+
+  @override
+  String get passwordChanged => 'เปลี่ยนรหัสผ่านสำเร็จ';
+
+  @override
+  String get passwordChangedFailed =>
+      'ไม่สามารถเปลี่ยนรหัสผ่านได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
+
+  @override
+  String get passwordTooShort => 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร';
+
+  @override
+  String get passwordsDoNotMatch => 'รหัสผ่านไม่ตรงกัน';
+
+  @override
   String get notVerified => 'ยังไม่ยืนยัน';
 
   @override

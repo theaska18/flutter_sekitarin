@@ -298,6 +298,51 @@ class AppLocalizationsAr extends AppLocalizations {
       'الرابط صالح لمدة 24 ساعة. بعد التأكيد، عد إلى هذا التطبيق.';
 
   @override
+  String get forgotPassword => 'هل نسيت كلمة المرور؟';
+
+  @override
+  String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get forgotPasswordBody =>
+      'أدخل بريد حسابك. سنرسل رابطًا لتعيين كلمة مرور جديدة.';
+
+  @override
+  String get sendResetLink => 'إرسال رابط إعادة التعيين';
+
+  @override
+  String get resetLinkSent =>
+      'إذا كان هذا البريد مسجلًا، فسيصل رابط إعادة التعيين. تحقق من صندوق الوارد ومجلد البريد العشوائي.';
+
+  @override
+  String get backToSignIn => 'العودة لتسجيل الدخول';
+
+  @override
+  String get changePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get currentPassword => 'كلمة المرور الحالية';
+
+  @override
+  String get newPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmNewPassword => 'أعد كتابة كلمة المرور الجديدة';
+
+  @override
+  String get passwordChanged => 'تم تغيير كلمة المرور بنجاح.';
+
+  @override
+  String get passwordChangedFailed =>
+      'تعذر تغيير كلمة المرور. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get passwordTooShort => 'يجب أن تكون كلمة المرور 8 أحرف على الأقل.';
+
+  @override
+  String get passwordsDoNotMatch => 'كلمتا المرور غير متطابقتين.';
+
+  @override
   String get notVerified => 'غير موثّق';
 
   @override

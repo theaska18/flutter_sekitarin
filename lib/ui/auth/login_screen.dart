@@ -9,6 +9,7 @@ import '../common.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/byderr_logo.dart';
 import 'pin_pad.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -228,6 +229,21 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? UiText.t(context, 'Password wajib diisi')
                           : null,
                       onFieldSubmitted: (_) => _submit(),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => ForgotPasswordScreen(
+                                      initialEmail: _email.text.trim(),
+                                    ),
+                                  ),
+                                ),
+                        child: Text(l10n.forgotPassword),
+                      ),
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 14),

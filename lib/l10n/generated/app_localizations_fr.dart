@@ -300,6 +300,52 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le lien est valable 24 heures. Après vérification, revenez à cette application.';
 
   @override
+  String get forgotPassword => 'Mot de passe oublié ?';
+
+  @override
+  String get forgotPasswordTitle => 'Réinitialiser le mot de passe';
+
+  @override
+  String get forgotPasswordBody =>
+      'Saisissez l\'e-mail de votre compte. Nous enverrons un lien pour définir un nouveau mot de passe.';
+
+  @override
+  String get sendResetLink => 'Envoyer le lien';
+
+  @override
+  String get resetLinkSent =>
+      'Si cet e-mail est enregistré, le lien est en route. Vérifiez votre boîte de réception et vos spams.';
+
+  @override
+  String get backToSignIn => 'Retour à la connexion';
+
+  @override
+  String get changePassword => 'Changer le mot de passe';
+
+  @override
+  String get currentPassword => 'Mot de passe actuel';
+
+  @override
+  String get newPassword => 'Nouveau mot de passe';
+
+  @override
+  String get confirmNewPassword => 'Répétez le nouveau mot de passe';
+
+  @override
+  String get passwordChanged => 'Mot de passe modifié avec succès.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Impossible de changer le mot de passe. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get passwordTooShort =>
+      'Le mot de passe doit comporter au moins 8 caractères.';
+
+  @override
+  String get passwordsDoNotMatch => 'Les mots de passe ne correspondent pas.';
+
+  @override
   String get notVerified => 'Non vérifié';
 
   @override

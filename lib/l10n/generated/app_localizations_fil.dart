@@ -300,6 +300,52 @@ class AppLocalizationsFil extends AppLocalizations {
       'Valid ang link sa loob ng 24 oras. Pagkatapos mag-verify, bumalik sa app na ito.';
 
   @override
+  String get forgotPassword => 'Nakalimutan ang password?';
+
+  @override
+  String get forgotPasswordTitle => 'I-reset ang password';
+
+  @override
+  String get forgotPasswordBody =>
+      'Ilagay ang email ng account mo. Magpapadala kami ng link para magtakda ng bagong password.';
+
+  @override
+  String get sendResetLink => 'Ipadala ang reset link';
+
+  @override
+  String get resetLinkSent =>
+      'Kung rehistrado ang email na iyon, paparating na ang reset link. Tingnan ang inbox at spam folder.';
+
+  @override
+  String get backToSignIn => 'Bumalik sa pag-sign in';
+
+  @override
+  String get changePassword => 'Palitan ang password';
+
+  @override
+  String get currentPassword => 'Kasalukuyang password';
+
+  @override
+  String get newPassword => 'Bagong password';
+
+  @override
+  String get confirmNewPassword => 'Ulitin ang bagong password';
+
+  @override
+  String get passwordChanged => 'Matagumpay na napalitan ang password.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Hindi mapalitan ang password. Tingnan ang koneksyon at subukan muli.';
+
+  @override
+  String get passwordTooShort =>
+      'Dapat may hindi bababa sa 8 character ang password.';
+
+  @override
+  String get passwordsDoNotMatch => 'Hindi tugma ang mga password.';
+
+  @override
   String get notVerified => 'Hindi verified';
 
   @override

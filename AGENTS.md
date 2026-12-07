@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.314+330 | **Lupa password & ganti password**: halaman login punya tombol **Lupa password?** yang mengirim tautan reset ke email (halaman `/reset-password` sudah ada), dan Setelan → Akun mendapat menu **Ganti password** (password saat ini → password baru → ulangi). Semua teks tersedia di 16 bahasa. |
 | 2026-12-07 | 0.12.313+329 | **Email verifikasi mengikuti bahasa aplikasi**: `ApiClient` mengirim `Accept-Language`, `Sek_mailer` memilih email Indonesia atau Inggris, dan tautan email membawa `&lang=` sehingga halaman `/verify-email` dan `/reset-password` ikut bahasa yang sama (bahasa lain jatuh ke Inggris). |
 | 2026-12-07 | 0.12.312+328 | **Verifikasi email wajib**: tautan verifikasi dikirim lewat Brevo (`Sek_mailer` memakai Brevo API, cadangan SMTP) ke halaman `https://byderr.com/verify-email?token=…`; aplikasi menampilkan `VerifyEmailScreen` yang memblokir pemakaian sampai `email_verified`, lengkap dengan **Saya sudah verifikasi**, **Kirim ulang email**, dan **Keluar**. Halaman `/reset-password` juga ditambahkan, `ENVIRONMENT` kini dibaca dari env container di produksi, dan akun lama ditandai terverifikasi agar tidak terkunci. |
 | 2026-12-07 | 0.12.311+327 | **Base URL pindah ke domain Byderr**: API memakai `https://byderr.com/api/v1`, WebSocket memakai `wss://ws.byderr.com`; build dirilis ulang dengan nama dan ikon Byderr (manifest build 2327). |

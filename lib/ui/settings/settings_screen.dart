@@ -12,6 +12,7 @@ import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
 import '../common.dart';
 import '../profile/business_location_screen.dart';
+import '../auth/change_password_screen.dart';
 import '../auth/change_pin_screen.dart';
 import 'appearance_settings_screen.dart';
 import '../profile/business_verification_screen.dart';
@@ -511,6 +512,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     await context.read<AuthStore>().refresh();
                   }
                 },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.password_outlined, size: 20),
+                title: Text(l10n.changePassword,
+                    style: const TextStyle(fontSize: 13)),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ChangePasswordScreen(),
+                  ),
+                ),
               ),
             ],
           ),

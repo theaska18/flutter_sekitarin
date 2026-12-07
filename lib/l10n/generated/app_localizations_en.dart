@@ -299,6 +299,51 @@ class AppLocalizationsEn extends AppLocalizations {
       'The link is valid for 24 hours. After verifying, return to this app.';
 
   @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get forgotPasswordTitle => 'Reset password';
+
+  @override
+  String get forgotPasswordBody =>
+      'Enter your account email. We\'ll send a link to set a new password.';
+
+  @override
+  String get sendResetLink => 'Send reset link';
+
+  @override
+  String get resetLinkSent =>
+      'If that email is registered, a reset link is on its way. Check your inbox and spam folder.';
+
+  @override
+  String get backToSignIn => 'Back to sign in';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmNewPassword => 'Repeat new password';
+
+  @override
+  String get passwordChanged => 'Password changed successfully.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Could not change the password. Check your connection and try again.';
+
+  @override
+  String get passwordTooShort => 'Password must be at least 8 characters.';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match.';
+
+  @override
   String get notVerified => 'Not verified';
 
   @override

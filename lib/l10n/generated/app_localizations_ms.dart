@@ -300,6 +300,52 @@ class AppLocalizationsMs extends AppLocalizations {
       'Pautan sah selama 24 jam. Selepas pengesahan, kembali ke aplikasi ini.';
 
   @override
+  String get forgotPassword => 'Lupa kata laluan?';
+
+  @override
+  String get forgotPasswordTitle => 'Tetapkan semula kata laluan';
+
+  @override
+  String get forgotPasswordBody =>
+      'Masukkan e-mel akaun anda. Kami akan menghantar pautan untuk menetapkan kata laluan baharu.';
+
+  @override
+  String get sendResetLink => 'Hantar pautan tetapan semula';
+
+  @override
+  String get resetLinkSent =>
+      'Jika e-mel itu berdaftar, pautan tetapan semula sedang dihantar. Semak peti masuk dan folder spam.';
+
+  @override
+  String get backToSignIn => 'Kembali ke log masuk';
+
+  @override
+  String get changePassword => 'Tukar kata laluan';
+
+  @override
+  String get currentPassword => 'Kata laluan semasa';
+
+  @override
+  String get newPassword => 'Kata laluan baharu';
+
+  @override
+  String get confirmNewPassword => 'Ulang kata laluan baharu';
+
+  @override
+  String get passwordChanged => 'Kata laluan berjaya ditukar.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Tidak dapat menukar kata laluan. Semak sambungan dan cuba lagi.';
+
+  @override
+  String get passwordTooShort =>
+      'Kata laluan mesti sekurang-kurangnya 8 aksara.';
+
+  @override
+  String get passwordsDoNotMatch => 'Kata laluan tidak sepadan.';
+
+  @override
   String get notVerified => 'Belum disahkan';
 
   @override

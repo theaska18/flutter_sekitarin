@@ -298,6 +298,51 @@ class AppLocalizationsHi extends AppLocalizations {
       'लिंक 24 घंटे के लिए मान्य है। सत्यापन के बाद इस ऐप पर वापस आएँ।';
 
   @override
+  String get forgotPassword => 'पासवर्ड भूल गए?';
+
+  @override
+  String get forgotPasswordTitle => 'पासवर्ड रीसेट करें';
+
+  @override
+  String get forgotPasswordBody =>
+      'अपने खाते का ईमेल दर्ज करें। हम नया पासवर्ड सेट करने का लिंक भेजेंगे।';
+
+  @override
+  String get sendResetLink => 'रीसेट लिंक भेजें';
+
+  @override
+  String get resetLinkSent =>
+      'अगर वह ईमेल पंजीकृत है, तो रीसेट लिंक भेजा जा रहा है। इनबॉक्स और स्पैम फ़ोल्डर जाँचें।';
+
+  @override
+  String get backToSignIn => 'साइन इन पर वापस जाएँ';
+
+  @override
+  String get changePassword => 'पासवर्ड बदलें';
+
+  @override
+  String get currentPassword => 'वर्तमान पासवर्ड';
+
+  @override
+  String get newPassword => 'नया पासवर्ड';
+
+  @override
+  String get confirmNewPassword => 'नया पासवर्ड दोहराएँ';
+
+  @override
+  String get passwordChanged => 'पासवर्ड सफलतापूर्वक बदला गया।';
+
+  @override
+  String get passwordChangedFailed =>
+      'पासवर्ड नहीं बदल सका। कनेक्शन जाँचें और फिर कोशिश करें।';
+
+  @override
+  String get passwordTooShort => 'पासवर्ड कम से कम 8 अक्षर का होना चाहिए।';
+
+  @override
+  String get passwordsDoNotMatch => 'पासवर्ड मेल नहीं खाते।';
+
+  @override
   String get notVerified => 'सत्यापित नहीं';
 
   @override

@@ -298,6 +298,51 @@ class AppLocalizationsVi extends AppLocalizations {
       'Liên kết có hiệu lực 24 giờ. Sau khi xác minh, hãy quay lại ứng dụng này.';
 
   @override
+  String get forgotPassword => 'Quên mật khẩu?';
+
+  @override
+  String get forgotPasswordTitle => 'Đặt lại mật khẩu';
+
+  @override
+  String get forgotPasswordBody =>
+      'Nhập email tài khoản của bạn. Chúng tôi sẽ gửi liên kết để đặt mật khẩu mới.';
+
+  @override
+  String get sendResetLink => 'Gửi liên kết đặt lại';
+
+  @override
+  String get resetLinkSent =>
+      'Nếu email đó đã đăng ký, liên kết đặt lại đang được gửi. Kiểm tra hộp thư đến và thư mục spam.';
+
+  @override
+  String get backToSignIn => 'Quay lại đăng nhập';
+
+  @override
+  String get changePassword => 'Đổi mật khẩu';
+
+  @override
+  String get currentPassword => 'Mật khẩu hiện tại';
+
+  @override
+  String get newPassword => 'Mật khẩu mới';
+
+  @override
+  String get confirmNewPassword => 'Nhập lại mật khẩu mới';
+
+  @override
+  String get passwordChanged => 'Đã đổi mật khẩu thành công.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Không thể đổi mật khẩu. Kiểm tra kết nối và thử lại.';
+
+  @override
+  String get passwordTooShort => 'Mật khẩu phải có ít nhất 8 ký tự.';
+
+  @override
+  String get passwordsDoNotMatch => 'Mật khẩu không khớp.';
+
+  @override
   String get notVerified => 'Belum verifikasi';
 
   @override

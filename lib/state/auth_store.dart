@@ -294,6 +294,22 @@ class AuthStore extends ChangeNotifier {
     await api.post('auth/email/resend', {});
   }
 
+  /// Sends a password reset link to [email] (works while signed out).
+  Future<void> forgotPassword(String email) async {
+    await api.post('auth/password/forgot', {'email': email.trim()});
+  }
+
+  /// Changes the signed-in user's password after checking the current one.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await api.patch('me', {
+      'current_password': currentPassword,
+      'password': newPassword,
+    });
+  }
+
   Future<void> refresh() async {
     if (!signedIn) return;
     try {

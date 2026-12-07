@@ -293,6 +293,50 @@ class AppLocalizationsJa extends AppLocalizations {
   String get verifyEmailHint => 'リンクの有効期限は24時間です。確認後、このアプリに戻ってください。';
 
   @override
+  String get forgotPassword => 'パスワードをお忘れですか？';
+
+  @override
+  String get forgotPasswordTitle => 'パスワードを再設定';
+
+  @override
+  String get forgotPasswordBody =>
+      'アカウントのメールアドレスを入力してください。新しいパスワードを設定するリンクをお送りします。';
+
+  @override
+  String get sendResetLink => '再設定リンクを送信';
+
+  @override
+  String get resetLinkSent =>
+      'そのメールが登録されている場合、再設定リンクを送信しました。受信トレイと迷惑メールフォルダーを確認してください。';
+
+  @override
+  String get backToSignIn => 'ログインに戻る';
+
+  @override
+  String get changePassword => 'パスワードを変更';
+
+  @override
+  String get currentPassword => '現在のパスワード';
+
+  @override
+  String get newPassword => '新しいパスワード';
+
+  @override
+  String get confirmNewPassword => '新しいパスワードを再入力';
+
+  @override
+  String get passwordChanged => 'パスワードを変更しました。';
+
+  @override
+  String get passwordChangedFailed => 'パスワードを変更できませんでした。接続を確認して再試行してください。';
+
+  @override
+  String get passwordTooShort => 'パスワードは8文字以上必要です。';
+
+  @override
+  String get passwordsDoNotMatch => 'パスワードが一致しません。';
+
+  @override
   String get notVerified => '未確認';
 
   @override

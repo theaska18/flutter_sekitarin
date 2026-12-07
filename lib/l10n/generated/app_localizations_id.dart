@@ -298,6 +298,51 @@ class AppLocalizationsId extends AppLocalizations {
       'Tautan berlaku 24 jam. Setelah verifikasi, kembali ke aplikasi ini.';
 
   @override
+  String get forgotPassword => 'Lupa password?';
+
+  @override
+  String get forgotPasswordTitle => 'Atur ulang password';
+
+  @override
+  String get forgotPasswordBody =>
+      'Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat password baru.';
+
+  @override
+  String get sendResetLink => 'Kirim tautan reset';
+
+  @override
+  String get resetLinkSent =>
+      'Jika email itu terdaftar, tautan reset sedang dikirim. Periksa kotak masuk dan folder spam.';
+
+  @override
+  String get backToSignIn => 'Kembali ke masuk';
+
+  @override
+  String get changePassword => 'Ganti password';
+
+  @override
+  String get currentPassword => 'Password saat ini';
+
+  @override
+  String get newPassword => 'Password baru';
+
+  @override
+  String get confirmNewPassword => 'Ulangi password baru';
+
+  @override
+  String get passwordChanged => 'Password berhasil diubah.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Tidak bisa mengubah password. Periksa koneksi lalu coba lagi.';
+
+  @override
+  String get passwordTooShort => 'Password minimal 8 karakter.';
+
+  @override
+  String get passwordsDoNotMatch => 'Konfirmasi password tidak sama.';
+
+  @override
   String get notVerified => 'Belum verifikasi';
 
   @override

@@ -300,6 +300,51 @@ class AppLocalizationsPt extends AppLocalizations {
       'O link é válido por 24 horas. Após verificar, volte a este aplicativo.';
 
   @override
+  String get forgotPassword => 'Esqueceu a senha?';
+
+  @override
+  String get forgotPasswordTitle => 'Redefinir senha';
+
+  @override
+  String get forgotPasswordBody =>
+      'Digite o e-mail da sua conta. Enviaremos um link para definir uma nova senha.';
+
+  @override
+  String get sendResetLink => 'Enviar link';
+
+  @override
+  String get resetLinkSent =>
+      'Se esse e-mail estiver cadastrado, o link está a caminho. Verifique a caixa de entrada e o spam.';
+
+  @override
+  String get backToSignIn => 'Voltar para entrar';
+
+  @override
+  String get changePassword => 'Alterar senha';
+
+  @override
+  String get currentPassword => 'Senha atual';
+
+  @override
+  String get newPassword => 'Nova senha';
+
+  @override
+  String get confirmNewPassword => 'Repita a nova senha';
+
+  @override
+  String get passwordChanged => 'Senha alterada com sucesso.';
+
+  @override
+  String get passwordChangedFailed =>
+      'Não foi possível alterar a senha. Verifique a conexão e tente novamente.';
+
+  @override
+  String get passwordTooShort => 'A senha deve ter pelo menos 8 caracteres.';
+
+  @override
+  String get passwordsDoNotMatch => 'As senhas não coincidem.';
+
+  @override
   String get notVerified => 'Não verificado';
 
   @override

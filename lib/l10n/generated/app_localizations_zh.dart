@@ -293,6 +293,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get verifyEmailHint => '链接有效期为 24 小时。验证后请返回此应用。';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
+  String get forgotPasswordTitle => '重置密码';
+
+  @override
+  String get forgotPasswordBody => '请输入账户邮箱。我们会发送一个设置新密码的链接。';
+
+  @override
+  String get sendResetLink => '发送重置链接';
+
+  @override
+  String get resetLinkSent => '如果该邮箱已注册，重置链接正在发送。请检查收件箱和垃圾邮件文件夹。';
+
+  @override
+  String get backToSignIn => '返回登录';
+
+  @override
+  String get changePassword => '修改密码';
+
+  @override
+  String get currentPassword => '当前密码';
+
+  @override
+  String get newPassword => '新密码';
+
+  @override
+  String get confirmNewPassword => '重复新密码';
+
+  @override
+  String get passwordChanged => '密码修改成功。';
+
+  @override
+  String get passwordChangedFailed => '无法修改密码。请检查网络后重试。';
+
+  @override
+  String get passwordTooShort => '密码至少需要 8 个字符。';
+
+  @override
+  String get passwordsDoNotMatch => '两次输入的密码不一致。';
+
+  @override
   String get notVerified => '未验证';
 
   @override
