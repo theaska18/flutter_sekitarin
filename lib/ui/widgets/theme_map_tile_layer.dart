@@ -4,9 +4,8 @@ import 'package:flutter_map/flutter_map.dart';
 /// Shared Google Maps tile layer for all maps.
 ///
 /// Uses the public Google road-map tile endpoint (no API key). In the dark app
-/// theme the tiles are inverted and hue-rotated so roads and labels stay
-/// readable without loading a different provider. Google's POI badges are
-/// hidden with `apistyle`.
+/// theme the tiles are inverted and hue-rotated so the map follows the theme.
+/// Google's POI badges are hidden with `apistyle`.
 class ThemeMapTileLayer extends StatelessWidget {
   const ThemeMapTileLayer({super.key});
 
@@ -15,8 +14,6 @@ class ThemeMapTileLayer extends StatelessWidget {
       '&apistyle=s.t%3A2%7Cp.v%3Aoff';
   static const _subdomains = ['0', '1', '2', '3'];
 
-  /// Classic dark-map filter: invert the light tiles, then rotate the hue back
-  /// so greens/blues do not turn into oranges/reds.
   static const ColorFilter _invert = ColorFilter.matrix(<double>[
     -1, 0, 0, 0, 255,
     0, -1, 0, 0, 255,

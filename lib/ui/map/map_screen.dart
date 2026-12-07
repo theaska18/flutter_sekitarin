@@ -908,38 +908,55 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     double scale,
   ) {
     final color = _areaColor(area);
-    final size = (34 * scale).clamp(22, 34).toDouble();
+    final size = (36 * scale).clamp(24, 36).toDouble();
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Icon(
-          area['type'] == 'area' ? Icons.location_city : Icons.apartment,
-          size: size,
-          color: color,
-          shadows: const [
-            Shadow(color: Colors.white, blurRadius: 3),
-            Shadow(color: Colors.white, blurRadius: 1.5),
-            Shadow(color: Colors.black45, blurRadius: 5),
-          ],
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(size * 0.3),
+            border: Border.all(color: color, width: 2.2),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 7,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Icon(
+            area['type'] == 'area' ? Icons.location_city : Icons.apartment,
+            size: size * 0.56,
+            color: color,
+          ),
         ),
         if (count > 0)
           Positioned(
-            right: -10,
-            top: -10,
+            right: -9,
+            top: -9,
             child: Container(
+              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
                 color: color,
                 borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: Colors.white, width: 1.8),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black26, blurRadius: 5),
+                ],
               ),
-              child: Text(
-                '$count',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
+              child: Center(
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
                 ),
               ),
             ),
@@ -973,13 +990,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       style: TextStyle(
         fontSize: (10 * scale).clamp(8, 10),
         fontWeight: FontWeight.w700,
-        color: _areaColor(area),
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.white
+            : _areaColor(area),
         height: 1.1,
-        shadows: const [
-          Shadow(color: Colors.white, blurRadius: 4),
-          Shadow(color: Colors.white, blurRadius: 2),
-          Shadow(color: Colors.black26, blurRadius: 5),
-        ],
+        shadows: Theme.of(context).brightness == Brightness.dark
+            ? const [
+                Shadow(color: Colors.black87, blurRadius: 5),
+                Shadow(color: Colors.black54, blurRadius: 2),
+              ]
+            : const [
+                Shadow(color: Colors.white, blurRadius: 4),
+                Shadow(color: Colors.white, blurRadius: 2),
+                Shadow(color: Colors.black26, blurRadius: 5),
+              ],
       ),
     );
     return Marker(
@@ -1740,13 +1764,25 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         Positioned(
           left: 12,
           bottom: 10 + navInset,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            color: Colors.white70,
-            child: const Text(
-              '© OpenStreetMap contributors',
-              style: TextStyle(fontSize: 10),
-            ),
+          child: Builder(
+            builder: (context) {
+              final dark = Theme.of(context).brightness == Brightness.dark;
+              return Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: dark ? Colors.black54 : Colors.white70,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  '© OpenStreetMap contributors',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: dark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+              );
+            },
           ),
         ),
         if (_userLocation == null && (_locatingMe || _locationFailed))

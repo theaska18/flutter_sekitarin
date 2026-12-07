@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.335+351 | **Ikon area jelas**: marker area memakai badge putih bersudut dengan bingkai warna area, ikon bangunan berwarna di tengah, badge jumlah usaha, dan label nama berwarna putih dengan bayangan gelap pada mode gelap. Tile peta kembali memakai Google + filter tema seperti sebelumnya. |
 | 2026-12-07 | 0.12.331+347 | **Setelan dirapikan**: baris **Ganti password** tidak lagi memakai divider atas/bawah; subtitle di bawah **Bagikan lokasi realtime** dan **Notifikasi** dihapus agar daftar lebih ringkas. |
 | 2026-12-07 | 0.12.330+346 | **Pratinjau lokasi milik sendiri**: callback pratinjau menerima status `mine`, sehingga tombol **Rute** hanya tampil untuk lokasi yang dikirim orang lain; pratinjau lokasi sendiri cukup peta + label + koordinat. |
 | 2026-12-07 | 0.12.329+345 | **Pratinjau peta lokasi rapi**: bottom sheet memakai `isScrollControlled`, peta 260 dp dengan sudut membulat, dan label/koordinat/tombol **Rute** disusun vertikal (bukan `ListTile.trailing`) sehingga tidak ada ruang kosong atau teks yang terhimpit. |
@@ -730,10 +731,10 @@ the manifest and downloads/installs the APK.
   15.5. Do
   not put a distance chip on the marker; the distance lives in the bottom
   sheet.
-- **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
-  road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
-  `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The layer follows
-  the app theme: light tiles in light mode, and the same tiles run through an
-  invert + hue-rotate `ColorFilter` in dark mode so roads and labels stay
-  readable. Keep all map screens on this widget so the style can change in one
-  place.
+- **Maps:** use the shared `ThemeMapTileLayer`. Light mode uses the public
+  Google road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
+  `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. Dark mode applies
+  an invert + hue-rotate filter to the same tiles. Area markers use a white
+  rounded badge with a coloured border and show a white label in dark mode so
+  they stay legible. Keep all map screens on this widget so the style can change
+  in one place.
