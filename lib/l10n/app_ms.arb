@@ -1,6 +1,6 @@
 {
   "@@locale": "ms",
-  "appName": "ByDerr",
+  "appName": "ByDerr Beta",
   "tagline": "Sembang, peta dan perniagaan di sekitar anda.",
   "navChat": "Sembang",
   "navMap": "Peta",
@@ -75,7 +75,7 @@
   "installHint": "Muat turun dan pasang APK terkini",
   "install": "Pasang",
   "updateBackground": "Kemas kini dimuat turun di latar belakang (Wi-Fi sahaja).",
-  "unknownApps": "Benarkan “Pasang aplikasi tidak diketahui” untuk ByDerr, kemudian tekan Pasang semula.",
+  "unknownApps": "Benarkan “Pasang aplikasi tidak diketahui” untuk ByDerr Beta, kemudian tekan Pasang semula.",
   "notificationFeed": "Suapan notifikasi",
   "notificationFeedBody": "Mesej, suka, komen dan kemas kini pesanan.",
   "shareLocation": "Kongsi lokasi",

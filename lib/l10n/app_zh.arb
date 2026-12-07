@@ -1,6 +1,6 @@
 {
   "@@locale": "zh",
-  "appName": "ByDerr",
+  "appName": "ByDerr Beta",
   "tagline": "聊天、地图和身边商家。",
   "navChat": "聊天",
   "navMap": "地图",
@@ -75,7 +75,7 @@
   "installHint": "下载并安装最新 APK",
   "install": "安装",
   "updateBackground": "正在后台下载更新（仅 Wi-Fi）。",
-  "unknownApps": "允许 ByDerr 安装未知应用，然后再次点击安装。",
+  "unknownApps": "允许 ByDerr Beta 安装未知应用，然后再次点击安装。",
   "notificationFeed": "通知动态",
   "notificationFeedBody": "消息、点赞、评论和订单更新。",
   "shareLocation": "分享位置",

@@ -60,6 +60,29 @@ class ByderrLogo extends StatelessWidget {
             color: theme.colorScheme.onSurface,
           ),
         ),
+        SizedBox(width: height * 0.16),
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: height * 0.12,
+            vertical: height * 0.035,
+          ),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF59E0B),
+            borderRadius: BorderRadius.circular(height * 0.14),
+          ),
+          child: Text(
+            'BETA',
+            style: TextStyle(
+              fontSize: height * 0.22,
+              height: 1.0,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'ByDerrBrand',
+              fontVariations: const [FontVariation('wght', 800)],
+              letterSpacing: height * 0.02,
+              color: Colors.white,
+            ),
+          ),
+        ),
       ],
     );
   }

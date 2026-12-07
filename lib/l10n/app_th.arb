@@ -1,6 +1,6 @@
 {
   "@@locale": "th",
-  "appName": "ByDerr",
+  "appName": "ByDerr Beta",
   "tagline": "แชท แผนที่ และธุรกิจรอบตัวคุณ",
   "navChat": "แชท",
   "navMap": "แผนที่",
@@ -75,7 +75,7 @@
   "installHint": "ดาวน์โหลดและติดตั้ง APK ล่าสุด",
   "install": "ติดตั้ง",
   "updateBackground": "กำลังดาวน์โหลดอัปเดตเบื้องหลัง (Wi-Fi เท่านั้น)",
-  "unknownApps": "อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ ByDerr แล้วกดติดตั้งอีกครั้ง",
+  "unknownApps": "อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ ByDerr Beta แล้วกดติดตั้งอีกครั้ง",
   "notificationFeed": "ฟีดการแจ้งเตือน",
   "notificationFeedBody": "ข้อความ ไลก์ คอมเมนต์ และอัปเดตคำสั่งซื้อ",
   "shareLocation": "แชร์ตำแหน่ง",

@@ -9,7 +9,7 @@ class AppLocalizationsFil extends AppLocalizations {
   AppLocalizationsFil([String locale = 'fil']) : super(locale);
 
   @override
-  String get appName => 'ByDerr';
+  String get appName => 'ByDerr Beta';
 
   @override
   String get tagline => 'Chat, mapa, at mga negosyo sa paligid mo.';
@@ -236,7 +236,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get unknownApps =>
-      'Payagan ang “I-install ang hindi kilalang app” para sa ByDerr, pagkatapos pindutin muli ang I-install.';
+      'Payagan ang “I-install ang hindi kilalang app” para sa ByDerr Beta, pagkatapos pindutin muli ang I-install.';
 
   @override
   String get notificationFeed => 'Feed ng abiso';

@@ -1,6 +1,6 @@
 {
   "@@locale": "ar",
-  "appName": "ByDerr",
+  "appName": "ByDerr Beta",
   "tagline": "دردشة وخريطة وأعمال من حولك.",
   "navChat": "دردشة",
   "navMap": "الخريطة",
@@ -75,7 +75,7 @@
   "installHint": "نزّل وثبّت أحدث APK",
   "install": "تثبيت",
   "updateBackground": "يجري تنزيل التحديث في الخلفية (Wi-Fi فقط).",
-  "unknownApps": "اسمح بتثبيت التطبيقات غير المعروفة لتطبيق ByDerr ثم اضغط تثبيت مرة أخرى.",
+  "unknownApps": "اسمح بتثبيت التطبيقات غير المعروفة لتطبيق ByDerr Beta ثم اضغط تثبيت مرة أخرى.",
   "notificationFeed": "موجز الإشعارات",
   "notificationFeedBody": "الرسائل والإعجابات والتعليقات وتحديثات الطلبات.",
   "shareLocation": "مشاركة الموقع",

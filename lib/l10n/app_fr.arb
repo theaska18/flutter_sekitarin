@@ -1,6 +1,6 @@
 {
   "@@locale": "fr",
-  "appName": "ByDerr",
+  "appName": "ByDerr Beta",
   "tagline": "Chat, carte et commerces autour de vous.",
   "navChat": "Chat",
   "navMap": "Carte",
@@ -75,7 +75,7 @@
   "installHint": "Télécharger et installer le dernier APK",
   "install": "Installer",
   "updateBackground": "Mise à jour en téléchargement en arrière-plan (Wi-Fi uniquement).",
-  "unknownApps": "Autorisez « Installer des applis inconnues » pour ByDerr, puis appuyez de nouveau sur Installer.",
+  "unknownApps": "Autorisez « Installer des applis inconnues » pour ByDerr Beta, puis appuyez de nouveau sur Installer.",
   "notificationFeed": "Fil de notifications",
   "notificationFeedBody": "Messages, j’aime, commentaires et mises à jour de commandes.",
   "shareLocation": "Partager la position",

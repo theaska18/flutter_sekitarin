@@ -9,7 +9,7 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
-  String get appName => 'ByDerr';
+  String get appName => 'ByDerr Beta';
 
   @override
   String get tagline => 'Chat, peta, dan usaha di sekitar Anda.';
@@ -236,7 +236,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get unknownApps =>
-      'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr, lalu tekan Pasang lagi.';
+      'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr Beta, lalu tekan Pasang lagi.';
 
   @override
   String get notificationFeed => 'Feed notifikasi';

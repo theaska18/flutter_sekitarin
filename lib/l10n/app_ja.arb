@@ -1,6 +1,6 @@
 {
   "@@locale": "ja",
-  "appName": "ByDerr",
+  "appName": "ByDerr Beta",
   "tagline": "チャット、地図、周辺のビジネス。",
   "navChat": "チャット",
   "navMap": "地図",
@@ -75,7 +75,7 @@
   "installHint": "最新のAPKをダウンロードしてインストール",
   "install": "インストール",
   "updateBackground": "バックグラウンドで更新をダウンロード中（Wi-Fiのみ）。",
-  "unknownApps": "ByDerr に不明なアプリのインストールを許可してから、もう一度インストールを押してください。",
+  "unknownApps": "ByDerr Beta に不明なアプリのインストールを許可してから、もう一度インストールを押してください。",
   "notificationFeed": "通知フィード",
   "notificationFeedBody": "メッセージ、いいね、コメント、注文の更新。",
   "shareLocation": "位置情報を共有",

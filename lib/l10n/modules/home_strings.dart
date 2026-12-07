@@ -130,36 +130,36 @@ const Map<String, Map<String, String>> homeStrings = {
     'nl': 'Installeren',
     'fil': 'I-install',
   },
-  'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr, lalu tekan Pasang lagi.':
+  'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr Beta, lalu tekan Pasang lagi.':
       {
     'id':
-        'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr, lalu tekan Pasang lagi.',
-    'en': 'Allow “Install unknown apps” for ByDerr, then tap Install again.',
+        'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr Beta, lalu tekan Pasang lagi.',
+    'en': 'Allow “Install unknown apps” for ByDerr Beta, then tap Install again.',
     'ms':
-        'Benarkan “Pasang aplikasi tidak diketahui” untuk ByDerr, kemudian tekan Pasang sekali lagi.',
+        'Benarkan “Pasang aplikasi tidak diketahui” untuk ByDerr Beta, kemudian tekan Pasang sekali lagi.',
     'th':
-        'อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ ByDerr แล้วแตะติดตั้งอีกครั้ง',
+        'อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ ByDerr Beta แล้วแตะติดตั้งอีกครั้ง',
     'es':
-        'Permite «Instalar apps desconocidas» para ByDerr y vuelve a pulsar Instalar.',
-    'zh': '为 ByDerr 允许“安装未知应用”，然后再次点击安装。',
+        'Permite «Instalar apps desconocidas» para ByDerr Beta y vuelve a pulsar Instalar.',
+    'zh': '为 ByDerr Beta 允许“安装未知应用”，然后再次点击安装。',
     'ar':
-        'اسمح بـ«تثبيت تطبيقات غير معروفة» لتطبيق ByDerr ثم اضغط تثبيت مرة أخرى.',
-    'ja': 'ByDerr に「不明なアプリのインストール」を許可してから、もう一度インストールを押してください。',
-    'ko': 'ByDerr에 \'알 수 없는 앱 설치\'를 허용한 후 설치를 다시 누르세요.',
+        'اسمح بـ«تثبيت تطبيقات غير معروفة» لتطبيق ByDerr Beta ثم اضغط تثبيت مرة أخرى.',
+    'ja': 'ByDerr Beta に「不明なアプリのインストール」を許可してから、もう一度インストールを押してください。',
+    'ko': 'ByDerr Beta에 \'알 수 없는 앱 설치\'를 허용한 후 설치를 다시 누르세요.',
     'hi':
-        'ByDerr के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल फिर से दबाएँ।',
+        'ByDerr Beta के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल फिर से दबाएँ।',
     'vi':
-        'Cho phép “Cài đặt ứng dụng không rõ nguồn gốc” cho ByDerr, rồi nhấn Cài đặt lại.',
+        'Cho phép “Cài đặt ứng dụng không rõ nguồn gốc” cho ByDerr Beta, rồi nhấn Cài đặt lại.',
     'de':
-        'Erlaube „Unbekannte Apps installieren“ für ByDerr und tippe erneut auf Installieren.',
+        'Erlaube „Unbekannte Apps installieren“ für ByDerr Beta und tippe erneut auf Installieren.',
     'fr':
-        'Autorisez « Installer des applis inconnues » pour ByDerr, puis appuyez à nouveau sur Installer.',
+        'Autorisez « Installer des applis inconnues » pour ByDerr Beta, puis appuyez à nouveau sur Installer.',
     'pt':
-        'Permita “Instalar apps desconhecidos” para o ByDerr e toque em Instalar novamente.',
+        'Permita “Instalar apps desconhecidos” para o ByDerr Beta e toque em Instalar novamente.',
     'nl':
-        'Sta ‘Onbekende apps installeren’ toe voor ByDerr en tik opnieuw op Installeren.',
+        'Sta ‘Onbekende apps installeren’ toe voor ByDerr Beta en tik opnieuw op Installeren.',
     'fil':
-        'Payagan ang “I-install ang hindi kilalang app” para sa ByDerr, pagkatapos pindutin muli ang I-install.',
+        'Payagan ang “I-install ang hindi kilalang app” para sa ByDerr Beta, pagkatapos pindutin muli ang I-install.',
   },
   'Update siap dipasang': {
     'id': 'Update siap dipasang',

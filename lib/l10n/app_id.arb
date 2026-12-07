@@ -1,6 +1,6 @@
 {
   "@@locale": "id",
-  "appName": "ByDerr",
+  "appName": "ByDerr Beta",
   "tagline": "Chat, peta, dan usaha di sekitar Anda.",
   "navChat": "Chat",
   "navMap": "Peta",
@@ -75,7 +75,7 @@
   "installHint": "Unduh dan pasang APK terbaru",
   "install": "Pasang",
   "updateBackground": "Update diunduh di latar belakang (hanya Wi-Fi).",
-  "unknownApps": "Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr, lalu tekan Pasang lagi.",
+  "unknownApps": "Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr Beta, lalu tekan Pasang lagi.",
   "notificationFeed": "Feed notifikasi",
   "notificationFeedBody": "Pesan, like, komentar, dan update order.",
   "shareLocation": "Bagikan lokasi",
