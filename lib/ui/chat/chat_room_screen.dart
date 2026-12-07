@@ -1314,7 +1314,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _showLocationSheet() async {
     final l10n = AppLocalizations.of(context);
     final auth = context.read<AuthStore>();
-    final isGroup = widget.conversation['type'] == 'group';
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -1342,8 +1341,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               subtitle: Text(l10n.sendCurrentLocationBody),
               onTap: () => Navigator.of(sheetContext).pop('current'),
             ),
-            if (isGroup) ...[
-              const Divider(height: 1),
+            const Divider(height: 1),
               ListTile(
                 enabled: realtimeOn,
                 leading: const Icon(Icons.share_location),
@@ -1396,12 +1394,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ],
                   ),
                 ),
-            ] else
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(l10n.liveOnlyGroups),
-                titleTextStyle: Theme.of(sheetContext).textTheme.bodySmall,
-              ),
             const SizedBox(height: 6),
           ],
         ),
