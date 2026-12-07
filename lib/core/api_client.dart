@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../state/locale_controller.dart';
 import 'api_exception.dart';
 
 class ApiClient {
@@ -17,7 +18,10 @@ class ApiClient {
   Future<bool> Function()? onUnauthorized;
 
   Map<String, String> _headers({bool json = true, String? accountId}) {
-    final headers = <String, String>{'Accept': 'application/json'};
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Accept-Language': LocaleController.instance.effectiveLanguage,
+    };
     if (json) {
       headers['Content-Type'] = 'application/json';
     }
