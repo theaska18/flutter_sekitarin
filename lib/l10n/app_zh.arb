@@ -139,6 +139,8 @@
   "activateBusiness": "启用",
   "businessNeedsRealtime": "此商家使用实时位置。请在设置中开启“在后台共享位置”。",
   "businessActivated": "商家已启用。",
+  "fixedLocation": "固定位置",
+  "realtimeLocation": "实时 GPS",
   "stopSharing": "停止共享",
   "locationUpdate": "位置更新",
   "locationUpdateForeground": "仅在应用打开时",

@@ -960,6 +960,18 @@ abstract class AppLocalizations {
   /// **'Business activated.'**
   String get businessActivated;
 
+  /// No description provided for @fixedLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed location'**
+  String get fixedLocation;
+
+  /// No description provided for @realtimeLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Realtime GPS'**
+  String get realtimeLocation;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:

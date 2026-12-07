@@ -448,6 +448,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get businessActivated => 'تم تفعيل النشاط.';
 
   @override
+  String get fixedLocation => 'موقع ثابت';
+
+  @override
+  String get realtimeLocation => 'GPS مباشر';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

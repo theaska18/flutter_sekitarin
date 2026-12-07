@@ -139,6 +139,8 @@
   "activateBusiness": "Aktifkan",
   "businessNeedsRealtime": "Bisnis ini memakai lokasi realtime. Aktifkan Bagikan lokasi realtime di Setelan.",
   "businessActivated": "Bisnis diaktifkan.",
+  "fixedLocation": "Lokasi tetap",
+  "realtimeLocation": "Realtime GPS",
   "stopSharing": "Hentikan berbagi",
   "locationUpdate": "Pembaruan lokasi",
   "locationUpdateForeground": "Hanya saat aplikasi dibuka",

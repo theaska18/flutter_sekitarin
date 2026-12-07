@@ -139,6 +139,8 @@
   "activateBusiness": "Aktifkan",
   "businessNeedsRealtime": "Bisnes ini menggunakan lokasi masa nyata. Hidupkan Kongsi lokasi di latar belakang dalam Tetapan.",
   "businessActivated": "Bisnes diaktifkan.",
+  "fixedLocation": "Lokasi tetap",
+  "realtimeLocation": "GPS masa nyata",
   "stopSharing": "Hentikan perkongsian",
   "locationUpdate": "Kemas kini lokasi",
   "locationUpdateForeground": "Hanya semasa aplikasi dibuka",

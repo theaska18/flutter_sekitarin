@@ -450,6 +450,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get businessActivated => 'व्यवसाय सक्रिय हो गया।';
 
   @override
+  String get fixedLocation => 'स्थिर स्थान';
+
+  @override
+  String get realtimeLocation => 'रीयलटाइम GPS';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

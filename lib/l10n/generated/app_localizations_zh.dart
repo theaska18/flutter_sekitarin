@@ -433,6 +433,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get businessActivated => '商家已启用。';
 
   @override
+  String get fixedLocation => '固定位置';
+
+  @override
+  String get realtimeLocation => '实时 GPS';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override

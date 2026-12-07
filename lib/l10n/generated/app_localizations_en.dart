@@ -450,6 +450,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get businessActivated => 'Business activated.';
 
   @override
+  String get fixedLocation => 'Fixed location';
+
+  @override
+  String get realtimeLocation => 'Realtime GPS';
+
+  @override
   String get stopSharing => 'Stop sharing';
 
   @override

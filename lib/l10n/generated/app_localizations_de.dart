@@ -453,6 +453,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get businessActivated => 'Geschäft aktiviert.';
 
   @override
+  String get fixedLocation => 'Fester Standort';
+
+  @override
+  String get realtimeLocation => 'Echtzeit-GPS';
+
+  @override
   String get stopSharing => 'Teilen beenden';
 
   @override

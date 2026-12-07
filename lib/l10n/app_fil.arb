@@ -139,6 +139,8 @@
   "activateBusiness": "I-activate",
   "businessNeedsRealtime": "Gumagamit ang negosyong ito ng realtime na lokasyon. I-on ang Ibahagi ang lokasyon sa background sa Mga Setting.",
   "businessActivated": "Na-activate ang negosyo.",
+  "fixedLocation": "Fixed na lokasyon",
+  "realtimeLocation": "Realtime GPS",
   "stopSharing": "Itigil ang pagbabahagi",
   "locationUpdate": "Mga update sa lokasyon",
   "locationUpdateForeground": "Habang bukas lamang ang app",

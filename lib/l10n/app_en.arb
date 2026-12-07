@@ -160,6 +160,8 @@
   "activateBusiness": "Activate",
   "businessNeedsRealtime": "This business uses realtime location. Turn on Share location in background in Settings.",
   "businessActivated": "Business activated.",
+  "fixedLocation": "Fixed location",
+  "realtimeLocation": "Realtime GPS",
   "stopSharing": "Stop sharing",
   "locationUpdate": "Location updates",
   "locationUpdateForeground": "Only while the app is open",

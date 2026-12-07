@@ -139,6 +139,8 @@
   "activateBusiness": "เปิดใช้งาน",
   "businessNeedsRealtime": "ธุรกิจนี้ใช้ตำแหน่งแบบเรียลไทม์ เปิดการแชร์ตำแหน่งในพื้นหลังในการตั้งค่า",
   "businessActivated": "เปิดใช้งานธุรกิจแล้ว",
+  "fixedLocation": "ตำแหน่งคงที่",
+  "realtimeLocation": "GPS แบบเรียลไทม์",
   "stopSharing": "หยุดแชร์",
   "locationUpdate": "การอัปเดตตำแหน่ง",
   "locationUpdateForeground": "เฉพาะเมื่อเปิดแอป",

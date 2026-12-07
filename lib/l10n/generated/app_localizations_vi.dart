@@ -449,6 +449,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get businessActivated => 'Đã kích hoạt doanh nghiệp.';
 
   @override
+  String get fixedLocation => 'Vị trí cố định';
+
+  @override
+  String get realtimeLocation => 'GPS thời gian thực';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override

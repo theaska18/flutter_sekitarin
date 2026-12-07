@@ -449,6 +449,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get businessActivated => 'เปิดใช้งานธุรกิจแล้ว';
 
   @override
+  String get fixedLocation => 'ตำแหน่งคงที่';
+
+  @override
+  String get realtimeLocation => 'GPS แบบเรียลไทม์';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

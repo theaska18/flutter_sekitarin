@@ -439,6 +439,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get businessActivated => 'ビジネスを有効にしました。';
 
   @override
+  String get fixedLocation => '固定位置';
+
+  @override
+  String get realtimeLocation => 'リアルタイム GPS';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override

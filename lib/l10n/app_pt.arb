@@ -139,6 +139,8 @@
   "activateBusiness": "Ativar",
   "businessNeedsRealtime": "Este negócio usa localização em tempo real. Ative Compartilhar localização em segundo plano nas Configurações.",
   "businessActivated": "Negócio ativado.",
+  "fixedLocation": "Localização fixa",
+  "realtimeLocation": "GPS em tempo real",
   "stopSharing": "Parar de compartilhar",
   "locationUpdate": "Atualizações de localização",
   "locationUpdateForeground": "Somente com o app aberto",

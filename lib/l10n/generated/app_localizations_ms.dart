@@ -452,6 +452,12 @@ class AppLocalizationsMs extends AppLocalizations {
   String get businessActivated => 'Bisnes diaktifkan.';
 
   @override
+  String get fixedLocation => 'Lokasi tetap';
+
+  @override
+  String get realtimeLocation => 'GPS masa nyata';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

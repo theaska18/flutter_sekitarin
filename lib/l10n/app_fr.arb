@@ -139,6 +139,8 @@
   "activateBusiness": "Activer",
   "businessNeedsRealtime": "Cette entreprise utilise la position en temps réel. Activez « Partager la position en arrière-plan » dans les Réglages.",
   "businessActivated": "Entreprise activée.",
+  "fixedLocation": "Position fixe",
+  "realtimeLocation": "GPS en temps réel",
   "stopSharing": "Arrêter le partage",
   "locationUpdate": "Mises à jour de localisation",
   "locationUpdateForeground": "Uniquement lorsque l'app est ouverte",

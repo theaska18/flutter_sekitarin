@@ -139,6 +139,8 @@
   "activateBusiness": "Activeren",
   "businessNeedsRealtime": "Dit bedrijf gebruikt realtime locatie. Schakel Locatie delen op de achtergrond in bij Instellingen.",
   "businessActivated": "Bedrijf geactiveerd.",
+  "fixedLocation": "Vaste locatie",
+  "realtimeLocation": "Realtime-GPS",
   "stopSharing": "Delen stoppen",
   "locationUpdate": "Locatie-updates",
   "locationUpdateForeground": "Alleen terwijl de app open is",

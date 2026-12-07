@@ -139,6 +139,8 @@
   "activateBusiness": "有効にする",
   "businessNeedsRealtime": "このビジネスはリアルタイム位置情報を使用します。設定でバックグラウンド位置情報共有をオンにしてください。",
   "businessActivated": "ビジネスを有効にしました。",
+  "fixedLocation": "固定位置",
+  "realtimeLocation": "リアルタイム GPS",
   "stopSharing": "共有を停止",
   "locationUpdate": "位置情報の更新",
   "locationUpdateForeground": "アプリを開いている間のみ",

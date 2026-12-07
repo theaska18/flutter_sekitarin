@@ -449,6 +449,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get businessActivated => 'Bisnis diaktifkan.';
 
   @override
+  String get fixedLocation => 'Lokasi tetap';
+
+  @override
+  String get realtimeLocation => 'Realtime GPS';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override

@@ -452,6 +452,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get businessActivated => 'Bedrijf geactiveerd.';
 
   @override
+  String get fixedLocation => 'Vaste locatie';
+
+  @override
+  String get realtimeLocation => 'Realtime-GPS';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

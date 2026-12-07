@@ -453,6 +453,12 @@ class AppLocalizationsFil extends AppLocalizations {
   String get businessActivated => 'Na-activate ang negosyo.';
 
   @override
+  String get fixedLocation => 'Fixed na lokasyon';
+
+  @override
+  String get realtimeLocation => 'Realtime GPS';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

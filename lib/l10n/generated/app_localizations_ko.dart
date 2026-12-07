@@ -437,6 +437,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get businessActivated => '비즈니스가 활성화되었습니다.';
 
   @override
+  String get fixedLocation => '고정 위치';
+
+  @override
+  String get realtimeLocation => '실시간 GPS';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

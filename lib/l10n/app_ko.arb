@@ -139,6 +139,8 @@
   "activateBusiness": "활성화",
   "businessNeedsRealtime": "이 비즈니스는 실시간 위치를 사용합니다. 설정에서 백그라운드 위치 공유를 켜세요.",
   "businessActivated": "비즈니스가 활성화되었습니다.",
+  "fixedLocation": "고정 위치",
+  "realtimeLocation": "실시간 GPS",
   "stopSharing": "공유 중지",
   "locationUpdate": "위치 업데이트",
   "locationUpdateForeground": "앱을 열어 둔 동안만",

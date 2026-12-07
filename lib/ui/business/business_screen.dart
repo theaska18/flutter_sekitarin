@@ -27,6 +27,8 @@ import '../widgets/countdown_text.dart';
 import '../widgets/floating_filter_bar.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/pulse_price.dart';
+import '../profile/business_location_screen.dart';
+import '../../l10n/business_types.dart';
 import '../settings/settings_screen.dart';
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
@@ -315,6 +317,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
             index: _tab,
             children: [
               _BusinessChatOrders(header: _businessAlerts(auth)),
+              const _BusinessAccounts(),
               _BusinessReport(
                 summary: _summary,
                 orders: _orders,
@@ -361,8 +364,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     },
                   ),
                   _BusinessTab(
-                    icon: Icons.bar_chart_outlined,
-                    label: UiText.t(context, 'Laporan'),
+                    icon: Icons.storefront_outlined,
+                    label: AppLocalizations.of(context).sectionAccount,
                     selected: _tab == 1,
                     onTap: () {
                       businessListScrolled.value = false;
@@ -370,12 +373,21 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     },
                   ),
                   _BusinessTab(
-                    icon: Icons.star_outline,
-                    label: UiText.t(context, 'Rating'),
+                    icon: Icons.bar_chart_outlined,
+                    label: UiText.t(context, 'Laporan'),
                     selected: _tab == 2,
                     onTap: () {
                       businessListScrolled.value = false;
                       setState(() => _tab = 2);
+                    },
+                  ),
+                  _BusinessTab(
+                    icon: Icons.star_outline,
+                    label: UiText.t(context, 'Rating'),
+                    selected: _tab == 3,
+                    onTap: () {
+                      businessListScrolled.value = false;
+                      setState(() => _tab = 3);
                       chatOrdersRefreshTick.value++;
                     },
                   ),
@@ -384,6 +396,237 @@ class _BusinessScreenState extends State<BusinessScreen> {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _BusinessAccounts extends StatefulWidget {
+  const _BusinessAccounts();
+
+  @override
+  State<_BusinessAccounts> createState() => _BusinessAccountsState();
+}
+
+class _BusinessAccountsState extends State<_BusinessAccounts> {
+  final Set<int> _busy = {};
+
+  Future<void> _activate(int accountId) async {
+    if (_busy.contains(accountId)) return;
+    setState(() => _busy.add(accountId));
+    final auth = context.read<AuthStore>();
+    try {
+      await auth.api.patch('accounts/$accountId', {'is_active': true});
+      await auth.refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).businessActivated),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy.remove(accountId));
+    }
+  }
+
+  Future<void> _openSettings(int accountId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BusinessLocationScreen(accountId: accountId),
+      ),
+    );
+    if (mounted) await context.read<AuthStore>().refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthStore>();
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final token = auth.api.accessToken;
+    final businesses = auth.accounts
+        .where((account) => '${account['type_code']}' != 'personal')
+        .toList();
+    return ListView(
+      padding: const EdgeInsets.only(top: 102, bottom: 150),
+      children: [
+        if (businesses.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
+            child: Center(
+              child: Text(UiText.t(context, 'Belum ada akun bisnis')),
+            ),
+          ),
+        for (final account in businesses)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Material(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: account['account_id'] is int
+                    ? () => _openSettings(account['account_id'] as int)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AccountTypeAvatar(
+                        account: account,
+                        radius: 22,
+                        token: token,
+                        showBadge: true,
+                        showStatusDot: true,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${account['display_name'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '@${account['handle'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              businessTypeName(
+                                context,
+                                account['type_code'] as String?,
+                                '${account['type_label'] ?? ''}',
+                              ),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: (account['is_active'] != false
+                                            ? const Color(0xFF16A34A)
+                                            : const Color(0xFFDC2626))
+                                        .withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    account['is_active'] != false
+                                        ? l10n.active
+                                        : l10n.inactive,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: account['is_active'] != false
+                                          ? const Color(0xFF16A34A)
+                                          : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        scheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '${account['location_mode']}' == 'fixed'
+                                        ? l10n.fixedLocation
+                                        : l10n.realtimeLocation,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (account['is_active'] != false &&
+                                account['active_until'] != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  timeRemaining(account['active_until']),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: l10n.businessSettings,
+                            icon: const Icon(Icons.settings_outlined, size: 19),
+                            onPressed: account['account_id'] is int
+                                ? () => _openSettings(
+                                    account['account_id'] as int)
+                                : null,
+                          ),
+                          if (account['is_active'] == false &&
+                              account['account_id'] is int)
+                            FilledButton(
+                              onPressed: _busy.contains(account['account_id'])
+                                  ? null
+                                  : () => _activate(
+                                      account['account_id'] as int),
+                              style: FilledButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10),
+                                minimumSize: const Size(0, 32),
+                              ),
+                              child: _busy.contains(account['account_id'])
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : Text(l10n.activateBusiness,
+                                      style: const TextStyle(fontSize: 11)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

@@ -139,6 +139,8 @@
   "activateBusiness": "Aktivieren",
   "businessNeedsRealtime": "Dieses Geschäft nutzt Echtzeit-Standort. Aktiviere „Standort im Hintergrund teilen“ in den Einstellungen.",
   "businessActivated": "Geschäft aktiviert.",
+  "fixedLocation": "Fester Standort",
+  "realtimeLocation": "Echtzeit-GPS",
   "stopSharing": "Teilen beenden",
   "locationUpdate": "Standortaktualisierung",
   "locationUpdateForeground": "Nur bei geöffneter App",

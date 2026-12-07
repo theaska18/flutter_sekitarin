@@ -139,6 +139,8 @@
   "activateBusiness": "Kích hoạt",
   "businessNeedsRealtime": "Doanh nghiệp này dùng vị trí thời gian thực. Bật Chia sẻ vị trí trong nền trong Cài đặt.",
   "businessActivated": "Đã kích hoạt doanh nghiệp.",
+  "fixedLocation": "Vị trí cố định",
+  "realtimeLocation": "GPS thời gian thực",
   "stopSharing": "Dừng chia sẻ",
   "locationUpdate": "Cập nhật vị trí",
   "locationUpdateForeground": "Chỉ khi ứng dụng đang mở",
