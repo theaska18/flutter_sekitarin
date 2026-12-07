@@ -474,6 +474,10 @@ class AppLocalizationsFil extends AppLocalizations {
   String get discountPrice => 'Presyong may diskwento (opsyonal)';
 
   @override
+  String get discountTooHigh =>
+      'Dapat mas mababa ang presyong may diskwento kaysa orihinal na presyo.';
+
+  @override
   String get serviceKind => 'Uri';
 
   @override

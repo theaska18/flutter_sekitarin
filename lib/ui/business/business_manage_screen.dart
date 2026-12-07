@@ -562,16 +562,21 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       setState(() => _error = AppLocalizations.of(context).servicePrice);
       return;
     }
+    final discountText = _discount.text.replaceAll('.', '');
+    final parsedDiscount = double.tryParse(discountText);
+    final discount = parsedDiscount != null && parsedDiscount > 0
+        ? parsedDiscount
+        : null;
+    if (discount != null && discount >= price) {
+      setState(
+        () => _error = AppLocalizations.of(context).discountTooHigh,
+      );
+      return;
+    }
     Navigator.of(context).pop({
       'name': name,
       'price': price,
-      'discount_price': (double.tryParse(
-                _discount.text.replaceAll('.', ''),
-              ) ??
-              0) >
-          0
-          ? double.parse(_discount.text.replaceAll('.', ''))
-          : null,
+      'discount_price': discount,
       'kind': _kind,
       'description': _description.text.trim(),
       'unit': _kind == 'service' ? '' : _unit.text.trim(),
@@ -814,6 +819,13 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         appBar: AppBar(
           title: Text(title),
           leading: const CloseButton(),
+          actions: [
+            IconButton(
+              tooltip: l10n.save,
+              onPressed: _save,
+              icon: const Icon(Icons.check),
+            ),
+          ],
         ),
         body: Column(
           children: [

@@ -146,6 +146,7 @@
   "serviceName": "名前",
   "servicePrice": "価格",
   "discountPrice": "割引価格（任意）",
+  "discountTooHigh": "割引価格は元の価格より低くする必要があります。",
   "serviceKind": "種類",
   "serviceDescription": "説明",
   "serviceUnit": "単位",

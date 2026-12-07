@@ -471,6 +471,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get discountPrice => 'छूट मूल्य (वैकल्पिक)';
 
   @override
+  String get discountTooHigh => 'छूट मूल्य मूल कीमत से कम होना चाहिए।';
+
+  @override
   String get serviceKind => 'प्रकार';
 
   @override

@@ -458,6 +458,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discountPrice => '할인 가격(선택)';
 
   @override
+  String get discountTooHigh => '할인 가격은 원래 가격보다 낮아야 합니다.';
+
+  @override
   String get serviceKind => '종류';
 
   @override

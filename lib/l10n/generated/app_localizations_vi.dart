@@ -470,6 +470,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get discountPrice => 'Giá giảm (tùy chọn)';
 
   @override
+  String get discountTooHigh => 'Giá giảm phải thấp hơn giá gốc.';
+
+  @override
   String get serviceKind => 'Loại';
 
   @override

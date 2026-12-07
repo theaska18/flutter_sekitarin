@@ -146,6 +146,7 @@
   "serviceName": "नाम",
   "servicePrice": "मूल्य",
   "discountPrice": "छूट मूल्य (वैकल्पिक)",
+  "discountTooHigh": "छूट मूल्य मूल कीमत से कम होना चाहिए।",
   "serviceKind": "प्रकार",
   "serviceDescription": "विवरण",
   "serviceUnit": "इकाई",

@@ -473,6 +473,10 @@ class AppLocalizationsMs extends AppLocalizations {
   String get discountPrice => 'Harga diskaun (pilihan)';
 
   @override
+  String get discountTooHigh =>
+      'Harga diskaun mesti lebih rendah daripada harga asal.';
+
+  @override
   String get serviceKind => 'Jenis';
 
   @override

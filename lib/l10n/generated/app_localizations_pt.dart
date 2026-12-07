@@ -474,6 +474,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get discountPrice => 'Preço com desconto (opcional)';
 
   @override
+  String get discountTooHigh =>
+      'O preço com desconto deve ser menor que o preço original.';
+
+  @override
   String get serviceKind => 'Tipo';
 
   @override

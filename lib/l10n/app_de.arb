@@ -146,6 +146,7 @@
   "serviceName": "Name",
   "servicePrice": "Preis",
   "discountPrice": "Rabattpreis (optional)",
+  "discountTooHigh": "Der Rabattpreis muss unter dem Originalpreis liegen.",
   "serviceKind": "Art",
   "serviceDescription": "Beschreibung",
   "serviceUnit": "Einheit",

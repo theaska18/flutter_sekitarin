@@ -167,6 +167,7 @@
   "serviceName": "Name",
   "servicePrice": "Price",
   "discountPrice": "Discount price (optional)",
+  "discountTooHigh": "Discount must be lower than the original price.",
   "serviceKind": "Kind",
   "serviceDescription": "Description",
   "serviceUnit": "Unit",

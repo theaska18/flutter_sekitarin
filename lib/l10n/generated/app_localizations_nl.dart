@@ -473,6 +473,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get discountPrice => 'Kortingsprijs (optioneel)';
 
   @override
+  String get discountTooHigh =>
+      'De kortingsprijs moet lager zijn dan de oorspronkelijke prijs.';
+
+  @override
   String get serviceKind => 'Soort';
 
   @override

@@ -146,6 +146,7 @@
   "serviceName": "Pangalan",
   "servicePrice": "Presyo",
   "discountPrice": "Presyong may diskwento (opsyonal)",
+  "discountTooHigh": "Dapat mas mababa ang presyong may diskwento kaysa orihinal na presyo.",
   "serviceKind": "Uri",
   "serviceDescription": "Paglalarawan",
   "serviceUnit": "Yunit",

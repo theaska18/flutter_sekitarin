@@ -1002,6 +1002,12 @@ abstract class AppLocalizations {
   /// **'Discount price (optional)'**
   String get discountPrice;
 
+  /// No description provided for @discountTooHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount must be lower than the original price.'**
+  String get discountTooHigh;
+
   /// No description provided for @serviceKind.
   ///
   /// In en, this message translates to:

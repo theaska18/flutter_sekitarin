@@ -146,6 +146,7 @@
   "serviceName": "이름",
   "servicePrice": "가격",
   "discountPrice": "할인 가격(선택)",
+  "discountTooHigh": "할인 가격은 원래 가격보다 낮아야 합니다.",
   "serviceKind": "종류",
   "serviceDescription": "설명",
   "serviceUnit": "단위",

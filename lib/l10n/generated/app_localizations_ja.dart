@@ -460,6 +460,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discountPrice => '割引価格（任意）';
 
   @override
+  String get discountTooHigh => '割引価格は元の価格より低くする必要があります。';
+
+  @override
   String get serviceKind => '種類';
 
   @override

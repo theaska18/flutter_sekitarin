@@ -146,6 +146,7 @@
   "serviceName": "ชื่อ",
   "servicePrice": "ราคา",
   "discountPrice": "ราคาส่วนลด (ไม่บังคับ)",
+  "discountTooHigh": "ราคาส่วนลดต้องต่ำกว่าราคาปกติ",
   "serviceKind": "ประเภท",
   "serviceDescription": "คำอธิบาย",
   "serviceUnit": "หน่วย",

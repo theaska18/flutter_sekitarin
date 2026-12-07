@@ -474,6 +474,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get discountPrice => 'Rabattpreis (optional)';
 
   @override
+  String get discountTooHigh =>
+      'Der Rabattpreis muss unter dem Originalpreis liegen.';
+
+  @override
   String get serviceKind => 'Art';
 
   @override

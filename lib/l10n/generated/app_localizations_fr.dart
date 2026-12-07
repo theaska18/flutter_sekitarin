@@ -476,6 +476,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get discountPrice => 'Prix remisé (facultatif)';
 
   @override
+  String get discountTooHigh =>
+      'Le prix remisé doit être inférieur au prix d\'origine.';
+
+  @override
   String get serviceKind => 'Type';
 
   @override

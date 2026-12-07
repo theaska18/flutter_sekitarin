@@ -146,6 +146,7 @@
   "serviceName": "Naam",
   "servicePrice": "Prijs",
   "discountPrice": "Kortingsprijs (optioneel)",
+  "discountTooHigh": "De kortingsprijs moet lager zijn dan de oorspronkelijke prijs.",
   "serviceKind": "Soort",
   "serviceDescription": "Beschrijving",
   "serviceUnit": "Eenheid",

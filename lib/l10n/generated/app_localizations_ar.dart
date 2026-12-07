@@ -469,6 +469,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discountPrice => 'سعر الخصم (اختياري)';
 
   @override
+  String get discountTooHigh => 'يجب أن يكون سعر الخصم أقل من السعر الأصلي.';
+
+  @override
   String get serviceKind => 'النوع';
 
   @override

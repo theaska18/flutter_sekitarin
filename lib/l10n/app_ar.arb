@@ -146,6 +146,7 @@
   "serviceName": "الاسم",
   "servicePrice": "السعر",
   "discountPrice": "سعر الخصم (اختياري)",
+  "discountTooHigh": "يجب أن يكون سعر الخصم أقل من السعر الأصلي.",
   "serviceKind": "النوع",
   "serviceDescription": "الوصف",
   "serviceUnit": "الوحدة",

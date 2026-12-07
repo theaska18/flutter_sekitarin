@@ -454,6 +454,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discountPrice => '折扣价（可选）';
 
   @override
+  String get discountTooHigh => '折扣价必须低于原价。';
+
+  @override
   String get serviceKind => '类型';
 
   @override

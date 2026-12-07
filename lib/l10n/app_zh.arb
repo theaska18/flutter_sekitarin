@@ -146,6 +146,7 @@
   "serviceName": "名称",
   "servicePrice": "价格",
   "discountPrice": "折扣价（可选）",
+  "discountTooHigh": "折扣价必须低于原价。",
   "serviceKind": "类型",
   "serviceDescription": "描述",
   "serviceUnit": "单位",

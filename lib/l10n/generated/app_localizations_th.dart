@@ -470,6 +470,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get discountPrice => 'ราคาส่วนลด (ไม่บังคับ)';
 
   @override
+  String get discountTooHigh => 'ราคาส่วนลดต้องต่ำกว่าราคาปกติ';
+
+  @override
   String get serviceKind => 'ประเภท';
 
   @override

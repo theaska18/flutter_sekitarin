@@ -146,6 +146,7 @@
   "serviceName": "Nom",
   "servicePrice": "Prix",
   "discountPrice": "Prix remisé (facultatif)",
+  "discountTooHigh": "Le prix remisé doit être inférieur au prix d'origine.",
   "serviceKind": "Type",
   "serviceDescription": "Description",
   "serviceUnit": "Unité",

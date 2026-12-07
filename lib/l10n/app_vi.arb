@@ -146,6 +146,7 @@
   "serviceName": "Tên",
   "servicePrice": "Giá",
   "discountPrice": "Giá giảm (tùy chọn)",
+  "discountTooHigh": "Giá giảm phải thấp hơn giá gốc.",
   "serviceKind": "Loại",
   "serviceDescription": "Mô tả",
   "serviceUnit": "Đơn vị",

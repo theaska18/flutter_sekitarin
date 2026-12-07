@@ -146,6 +146,7 @@
   "serviceName": "Nama",
   "servicePrice": "Harga",
   "discountPrice": "Harga diskaun (pilihan)",
+  "discountTooHigh": "Harga diskaun mesti lebih rendah daripada harga asal.",
   "serviceKind": "Jenis",
   "serviceDescription": "Penerangan",
   "serviceUnit": "Unit",

@@ -146,6 +146,7 @@
   "serviceName": "Nama",
   "servicePrice": "Harga",
   "discountPrice": "Harga diskon (opsional)",
+  "discountTooHigh": "Harga diskon harus lebih kecil dari harga asli.",
   "serviceKind": "Jenis",
   "serviceDescription": "Deskripsi",
   "serviceUnit": "Satuan",
