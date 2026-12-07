@@ -1541,7 +1541,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (mounted) _loadLiveLocations();
   }
 
-  void _showLocationPreview(Map location) {
+  void _showLocationPreview(Map location, bool mine) {
     final lat = (location['lat'] as num?)?.toDouble();
     final lng = (location['lng'] as num?)?.toDouble();
     if (lat == null || lng == null) return;
@@ -1616,18 +1616,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           .onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.of(sheetContext).pop();
-                        _directionsToLocation(label, lat, lng);
-                      },
-                      icon: const Icon(Icons.directions),
-                      label: Text(AppLocalizations.of(context).directions),
+                  if (!mine) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          _directionsToLocation(label, lat, lng);
+                        },
+                        icon: const Icon(Icons.directions),
+                        label: Text(AppLocalizations.of(context).directions),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -3149,7 +3151,7 @@ class _MessageBubble extends StatelessWidget {
   final bool animate;
   final VoidCallback? onLongPress;
   final ValueChanged<String>? onReact;
-  final ValueChanged<Map>? onLocationTap;
+  final void Function(Map location, bool mine)? onLocationTap;
   final ValueChanged<Map>? onLocationDirections;
 
   @override
@@ -3242,7 +3244,9 @@ class _MessageBubble extends StatelessWidget {
           '${location['label'] ?? '${location['lat']}, ${location['lng']}'}';
       content = InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onLocationTap == null ? null : () => onLocationTap!(location),
+        onTap: onLocationTap == null
+            ? null
+            : () => onLocationTap!(location, mine),
         child: Container(
           padding: const EdgeInsets.fromLTRB(8, 7, 4, 7),
           decoration: BoxDecoration(
