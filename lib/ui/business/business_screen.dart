@@ -451,7 +451,9 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
         .where((account) => '${account['type_code']}' != 'personal')
         .toList();
     return ListView(
-      padding: const EdgeInsets.only(top: 102, bottom: 150),
+      // The Akun tab has no floating filter row, so the list can start just
+      // below the tab bar instead of using the 102 dp order-list inset.
+      padding: const EdgeInsets.only(top: 66, bottom: 150),
       children: [
         if (businesses.isEmpty)
           Padding(
