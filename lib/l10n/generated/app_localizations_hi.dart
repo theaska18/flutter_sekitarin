@@ -526,6 +526,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get minOrder => 'न्यूनतम ऑर्डर';
 
   @override
+  String get serviceDuration => 'सेवा अवधि (मिनट)';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

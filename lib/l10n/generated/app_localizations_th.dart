@@ -525,6 +525,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get minOrder => 'จำนวนสั่งขั้นต่ำ';
 
   @override
+  String get serviceDuration => 'ระยะเวลาบริการ (นาที)';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

@@ -513,6 +513,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get minOrder => '최소 주문 수량';
 
   @override
+  String get serviceDuration => '서비스 시간(분)';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

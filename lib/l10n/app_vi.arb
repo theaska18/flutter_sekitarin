@@ -164,6 +164,7 @@
   "itemActive": "Mục đang bật",
   "stockMinimum": "Tồn kho tối thiểu",
   "minOrder": "Đơn hàng tối thiểu",
+  "serviceDuration": "Thời lượng dịch vụ (menit)",
   "stopSharing": "Dừng chia sẻ",
   "locationUpdate": "Cập nhật vị trí",
   "locationUpdateForeground": "Chỉ khi ứng dụng đang mở",

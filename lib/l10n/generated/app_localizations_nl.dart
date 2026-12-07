@@ -528,6 +528,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get minOrder => 'Minimale bestelling';
 
   @override
+  String get serviceDuration => 'Duur van de dienst (minuten)';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

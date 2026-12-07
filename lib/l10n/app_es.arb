@@ -164,6 +164,7 @@
   "itemActive": "Artículo activo",
   "stockMinimum": "Stock mínimo",
   "minOrder": "Pedido mínimo",
+  "serviceDuration": "Duración del servicio (minutos)",
   "stopSharing": "Dejar de compartir",
   "locationUpdate": "Actualización de ubicación",
   "locationUpdateForeground": "Solo con la aplicación abierta",

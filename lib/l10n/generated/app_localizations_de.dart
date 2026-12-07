@@ -529,6 +529,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get minOrder => 'Mindestbestellung';
 
   @override
+  String get serviceDuration => 'Dauer der Dienstleistung (Minuten)';
+
+  @override
   String get stopSharing => 'Teilen beenden';
 
   @override

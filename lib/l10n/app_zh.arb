@@ -164,6 +164,7 @@
   "itemActive": "商品启用",
   "stockMinimum": "最低库存",
   "minOrder": "最低订购量",
+  "serviceDuration": "服务时长（分钟）",
   "stopSharing": "停止共享",
   "locationUpdate": "位置更新",
   "locationUpdateForeground": "仅在应用打开时",

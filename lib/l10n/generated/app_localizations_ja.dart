@@ -515,6 +515,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get minOrder => '最小注文数';
 
   @override
+  String get serviceDuration => 'サービス時間（分）';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override

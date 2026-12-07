@@ -508,6 +508,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get minOrder => '最低订购量';
 
   @override
+  String get serviceDuration => '服务时长（分钟）';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override

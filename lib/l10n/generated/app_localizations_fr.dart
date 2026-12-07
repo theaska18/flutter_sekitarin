@@ -531,6 +531,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get minOrder => 'Commande minimum';
 
   @override
+  String get serviceDuration => 'Durée du service (minutes)';
+
+  @override
   String get stopSharing => 'Arrêter le partage';
 
   @override

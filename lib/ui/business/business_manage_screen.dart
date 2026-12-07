@@ -76,13 +76,26 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Future<void> _editService([Map<String, dynamic>? service]) async {
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    final payload = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: wide ? 560 : double.infinity),
-        child: _ServiceDialog(service: service),
-      ),
-    );
+    final Map<String, dynamic>? payload;
+    if (wide) {
+      payload = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: _ServiceDialog(service: service),
+        ),
+      );
+    } else {
+      payload = await Navigator.of(context).push<Map<String, dynamic>>(
+        MaterialPageRoute<Map<String, dynamic>>(
+          fullscreenDialog: true,
+          builder: (_) => _ServiceDialog(
+            service: service,
+            fullScreen: true,
+          ),
+        ),
+      );
+    }
     if (payload == null || !mounted) return;
     final api = context.read<AuthStore>().api;
     try {
@@ -290,9 +303,10 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 }
 
 class _ServiceDialog extends StatefulWidget {
-  const _ServiceDialog({this.service});
+  const _ServiceDialog({this.service, this.fullScreen = false});
 
   final Map<String, dynamic>? service;
+  final bool fullScreen;
 
   @override
   State<_ServiceDialog> createState() => _ServiceDialogState();
@@ -311,7 +325,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   );
   late final TextEditingController _unit =
       TextEditingController(text: '${widget.service?['unit'] ?? ''}');
-  late String _kind = '${widget.service?['kind'] ?? 'service'}';
+  late String _kind = '${widget.service?['kind'] ?? 'product'}';
   late bool _trackStock = widget.service?['track_stock'] == true;
   late bool _active = widget.service?['is_active'] != false;
   late final TextEditingController _stock = TextEditingController(
@@ -327,6 +341,11 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   late final TextEditingController _minOrder = TextEditingController(
     text: '${widget.service?['min_order'] ?? 1}',
   );
+  late final TextEditingController _duration = TextEditingController(
+    text: widget.service?['duration_minutes'] == null
+        ? ''
+        : '${widget.service?['duration_minutes']}',
+  );
   late int? _imageMediaId = widget.service?['image_media_id'] as int?;
   bool _imageBusy = false;
   String? _error;
@@ -340,6 +359,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _stock.dispose();
     _stockMin.dispose();
     _minOrder.dispose();
+    _duration.dispose();
     super.dispose();
   }
 
@@ -385,56 +405,29 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       'price': price,
       'kind': _kind,
       'description': _description.text.trim(),
-      'unit': _unit.text.trim(),
-      'track_stock': _trackStock,
-      'stock_quantity': _trackStock ? (int.tryParse(_stock.text) ?? 0) : null,
-      'stock_min': _trackStock ? (int.tryParse(_stockMin.text) ?? 0) : null,
-      'min_order': int.tryParse(_minOrder.text) ?? 1,
+      'unit': _kind == 'service' ? '' : _unit.text.trim(),
+      'track_stock': _kind == 'service' ? false : _trackStock,
+      'stock_quantity': _kind != 'service' && _trackStock
+          ? (int.tryParse(_stock.text) ?? 0)
+          : null,
+      'stock_min': _kind != 'service' && _trackStock
+          ? (int.tryParse(_stockMin.text) ?? 0)
+          : null,
+      'min_order': _kind == 'service'
+          ? 1
+          : (int.tryParse(_minOrder.text) ?? 1),
+      'duration_minutes': _kind == 'service'
+          ? (int.tryParse(_duration.text) ?? 0)
+          : null,
       'is_active': _active,
       'image_media_id': _imageMediaId,
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= 700;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final screen = MediaQuery.sizeOf(context);
-    return Dialog(
-      insetPadding: EdgeInsets.fromLTRB(
-        wide ? 64 : 6,
-        20,
-        wide ? 64 : 6,
-        20 + keyboard,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: wide ? 640 : double.infinity,
-          maxHeight: screen.height - keyboard - 48,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  widget.service == null ? l10n.addService : l10n.editService,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+  Widget _formFields(AppLocalizations l10n) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
                     TextField(
                       controller: _name,
                       textCapitalization: TextCapitalization.sentences,
@@ -468,11 +461,19 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                       },
                     ),
                     const SizedBox(height: 8),
-                    TextField(
-                      controller: _unit,
-                      decoration:
-                          InputDecoration(labelText: l10n.serviceUnit),
-                    ),
+                    if (_kind != 'service')
+                      TextField(
+                        controller: _unit,
+                        decoration:
+                            InputDecoration(labelText: l10n.serviceUnit),
+                      ),
+                    if (_kind == 'service')
+                      TextField(
+                        controller: _duration,
+                        keyboardType: TextInputType.number,
+                        decoration:
+                            InputDecoration(labelText: l10n.serviceDuration),
+                      ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
@@ -484,18 +485,19 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                         style: const TextStyle(fontSize: 13),
                       ),
                     ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      value: _trackStock,
-                      onChanged: (value) =>
-                          setState(() => _trackStock = value),
-                      title: Text(
-                        l10n.enableStock,
-                        style: const TextStyle(fontSize: 13),
+                    if (_kind != 'service')
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        value: _trackStock,
+                        onChanged: (value) =>
+                            setState(() => _trackStock = value),
+                        title: Text(
+                          l10n.enableStock,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ),
-                    ),
-                    if (_trackStock)
+                    if (_kind != 'service' && _trackStock)
                       Row(
                         children: [
                           Expanded(
@@ -517,13 +519,15 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                           ),
                         ],
                       ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _minOrder,
-                      keyboardType: TextInputType.number,
-                      decoration:
-                          InputDecoration(labelText: l10n.minOrder),
-                    ),
+                    if (_kind != 'service') ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _minOrder,
+                        keyboardType: TextInputType.number,
+                        decoration:
+                            InputDecoration(labelText: l10n.minOrder),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     Row(
                       children: [
@@ -592,31 +596,94 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                         ),
                       ),
                     ],
-                  ],
+      ],
+    );
+  }
+
+  Widget _actions(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.cancel),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              onPressed: _save,
+              child: Text(l10n.save),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    final title =
+        widget.service == null ? l10n.addService : l10n.editService;
+    if (widget.fullScreen) {
+      return Scaffold(
+        resizeToAvoidBottomInset: true,
+        appBar: AppBar(
+          title: Text(title),
+          leading: const CloseButton(),
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                child: _formFields(l10n),
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: _actions(l10n),
+            ),
+          ],
+        ),
+      );
+    }
+    final screen = MediaQuery.sizeOf(context);
+    return Dialog(
+      insetPadding: EdgeInsets.fromLTRB(wide ? 64 : 6, 20, wide ? 64 : 6, 20),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: wide ? 640 : double.infinity,
+          maxHeight: screen.height - 48,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(l10n.cancel),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _save,
-                      child: Text(l10n.save),
-                    ),
-                  ),
-                ],
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: _formFields(l10n),
               ),
             ),
+            const Divider(height: 1),
+            _actions(l10n),
           ],
         ),
       ),

@@ -164,6 +164,7 @@
   "itemActive": "เปิดใช้งานรายการ",
   "stockMinimum": "สต็อกขั้นต่ำ",
   "minOrder": "จำนวนสั่งขั้นต่ำ",
+  "serviceDuration": "ระยะเวลาบริการ (นาที)",
   "stopSharing": "หยุดแชร์",
   "locationUpdate": "การอัปเดตตำแหน่ง",
   "locationUpdateForeground": "เฉพาะเมื่อเปิดแอป",

@@ -530,6 +530,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get minOrder => 'Pedido mínimo';
 
   @override
+  String get serviceDuration => 'Duración del servicio (minutos)';
+
+  @override
   String get stopSharing => 'Dejar de compartir';
 
   @override

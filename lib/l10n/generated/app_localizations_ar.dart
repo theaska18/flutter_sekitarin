@@ -524,6 +524,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get minOrder => 'الحد الأدنى للطلب';
 
   @override
+  String get serviceDuration => 'مدة الخدمة (دقائق)';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

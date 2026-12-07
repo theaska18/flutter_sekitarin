@@ -164,6 +164,7 @@
   "itemActive": "Status aktif",
   "stockMinimum": "Stok minimum",
   "minOrder": "Minimal order",
+  "serviceDuration": "Durasi layanan (menit)",
   "stopSharing": "Hentikan berbagi",
   "locationUpdate": "Pembaruan lokasi",
   "locationUpdateForeground": "Hanya saat aplikasi dibuka",

@@ -529,6 +529,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get minOrder => 'Minimum na order';
 
   @override
+  String get serviceDuration => 'Tagal ng serbisyo (minuto)';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

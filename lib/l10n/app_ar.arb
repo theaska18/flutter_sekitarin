@@ -164,6 +164,7 @@
   "itemActive": "العنصر نشط",
   "stockMinimum": "الحد الأدنى للمخزون",
   "minOrder": "الحد الأدنى للطلب",
+  "serviceDuration": "مدة الخدمة (دقائق)",
   "stopSharing": "إيقاف المشاركة",
   "locationUpdate": "تحديثات الموقع",
   "locationUpdateForeground": "فقط أثناء فتح التطبيق",

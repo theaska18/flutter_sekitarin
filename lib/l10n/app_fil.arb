@@ -164,6 +164,7 @@
   "itemActive": "Aktibo ang item",
   "stockMinimum": "Minimum na stock",
   "minOrder": "Minimum na order",
+  "serviceDuration": "Tagal ng serbisyo (minuto)",
   "stopSharing": "Itigil ang pagbabahagi",
   "locationUpdate": "Mga update sa lokasyon",
   "locationUpdateForeground": "Habang bukas lamang ang app",

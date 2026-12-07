@@ -528,6 +528,9 @@ class AppLocalizationsMs extends AppLocalizations {
   String get minOrder => 'Pesanan minimum';
 
   @override
+  String get serviceDuration => 'Tempoh perkhidmatan (minit)';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

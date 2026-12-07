@@ -164,6 +164,7 @@
   "itemActive": "アイテム有効",
   "stockMinimum": "最小在庫",
   "minOrder": "最小注文数",
+  "serviceDuration": "サービス時間（分）",
   "stopSharing": "共有を停止",
   "locationUpdate": "位置情報の更新",
   "locationUpdateForeground": "アプリを開いている間のみ",

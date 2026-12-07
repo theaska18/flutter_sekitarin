@@ -525,6 +525,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get minOrder => 'Đơn hàng tối thiểu';
 
   @override
+  String get serviceDuration => 'Thời lượng dịch vụ (menit)';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override

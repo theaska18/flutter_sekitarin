@@ -1110,6 +1110,12 @@ abstract class AppLocalizations {
   /// **'Minimum order'**
   String get minOrder;
 
+  /// No description provided for @serviceDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Service duration (minutes)'**
+  String get serviceDuration;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:

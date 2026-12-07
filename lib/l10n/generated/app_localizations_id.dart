@@ -525,6 +525,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get minOrder => 'Minimal order';
 
   @override
+  String get serviceDuration => 'Durasi layanan (menit)';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override
