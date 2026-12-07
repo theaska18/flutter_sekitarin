@@ -380,6 +380,44 @@ class AppLocalizationsKo extends AppLocalizations {
   String get groupMapDirections => '멤버까지 길찾기';
 
   @override
+  String get location => '위치';
+
+  @override
+  String get currentLocation => '현재 위치';
+
+  @override
+  String get sendCurrentLocationBody => '현재 위치 보내기';
+
+  @override
+  String get liveLocation => '실시간 위치';
+
+  @override
+  String get shareLiveOneHour => '실시간 공유 · 1시간';
+
+  @override
+  String get shareLiveEightHours => '실시간 공유 · 8시간';
+
+  @override
+  String get liveNeedsRealtime => '실시간 위치를 공유하려면 설정에서 실시간 GPS를 켜세요.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count명의 멤버가 실시간 위치를 공유 중입니다.';
+  }
+
+  @override
+  String get liveYouSharing => '실시간 위치를 공유 중입니다.';
+
+  @override
+  String get liveOnlyGroups => '실시간 위치는 그룹 채팅에서만 사용할 수 있습니다.';
+
+  @override
+  String get locationShared => '위치를 공유했습니다.';
+
+  @override
+  String get stopSharing => '공유 중지';
+
+  @override
   String get locationUpdate => '위치 업데이트';
 
   @override

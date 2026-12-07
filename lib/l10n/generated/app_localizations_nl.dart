@@ -393,6 +393,46 @@ class AppLocalizationsNl extends AppLocalizations {
   String get groupMapDirections => 'Route naar lid';
 
   @override
+  String get location => 'Locatie';
+
+  @override
+  String get currentLocation => 'Huidige locatie';
+
+  @override
+  String get sendCurrentLocationBody => 'Stuur je huidige locatie';
+
+  @override
+  String get liveLocation => 'Live locatie';
+
+  @override
+  String get shareLiveOneHour => 'Live delen · 1 uur';
+
+  @override
+  String get shareLiveEightHours => 'Live delen · 8 uur';
+
+  @override
+  String get liveNeedsRealtime =>
+      'Schakel realtime-GPS in bij Instellingen om live locatie te delen.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count leden delen hun live locatie.';
+  }
+
+  @override
+  String get liveYouSharing => 'Je deelt je live locatie.';
+
+  @override
+  String get liveOnlyGroups =>
+      'Live locatie is alleen beschikbaar in groepschats.';
+
+  @override
+  String get locationShared => 'Locatie gedeeld.';
+
+  @override
+  String get stopSharing => 'Delen stoppen';
+
+  @override
   String get locationUpdate => 'Locatie-updates';
 
   @override

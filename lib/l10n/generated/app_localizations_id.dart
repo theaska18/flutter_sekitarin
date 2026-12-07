@@ -391,6 +391,45 @@ class AppLocalizationsId extends AppLocalizations {
   String get groupMapDirections => 'Rute ke anggota';
 
   @override
+  String get location => 'Lokasi';
+
+  @override
+  String get currentLocation => 'Lokasi saat ini';
+
+  @override
+  String get sendCurrentLocationBody => 'Kirim titik lokasi Anda saat ini';
+
+  @override
+  String get liveLocation => 'Lokasi langsung';
+
+  @override
+  String get shareLiveOneHour => 'Bagikan langsung · 1 jam';
+
+  @override
+  String get shareLiveEightHours => 'Bagikan langsung · 8 jam';
+
+  @override
+  String get liveNeedsRealtime =>
+      'Aktifkan realtime GPS di Setelan untuk membagikan lokasi langsung.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count anggota membagikan lokasi langsung.';
+  }
+
+  @override
+  String get liveYouSharing => 'Anda membagikan lokasi langsung.';
+
+  @override
+  String get liveOnlyGroups => 'Lokasi langsung hanya tersedia di chat grup.';
+
+  @override
+  String get locationShared => 'Lokasi berhasil dibagikan.';
+
+  @override
+  String get stopSharing => 'Hentikan berbagi';
+
+  @override
   String get locationUpdate => 'Pembaruan lokasi';
 
   @override

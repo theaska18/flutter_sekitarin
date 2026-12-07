@@ -391,6 +391,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupMapDirections => 'Directions to member';
 
   @override
+  String get location => 'Location';
+
+  @override
+  String get currentLocation => 'Current location';
+
+  @override
+  String get sendCurrentLocationBody => 'Send your current location point';
+
+  @override
+  String get liveLocation => 'Live location';
+
+  @override
+  String get shareLiveOneHour => 'Share live · 1 hour';
+
+  @override
+  String get shareLiveEightHours => 'Share live · 8 hours';
+
+  @override
+  String get liveNeedsRealtime =>
+      'Turn on realtime GPS in Settings to share live location.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count members are sharing live location.';
+  }
+
+  @override
+  String get liveYouSharing => 'You are sharing live location.';
+
+  @override
+  String get liveOnlyGroups =>
+      'Live location is only available in group chats.';
+
+  @override
+  String get locationShared => 'Location shared.';
+
+  @override
+  String get stopSharing => 'Stop sharing';
+
+  @override
   String get locationUpdate => 'Location updates';
 
   @override

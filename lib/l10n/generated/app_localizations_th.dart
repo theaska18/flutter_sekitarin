@@ -391,6 +391,45 @@ class AppLocalizationsTh extends AppLocalizations {
   String get groupMapDirections => 'เส้นทางไปยังสมาชิก';
 
   @override
+  String get location => 'ตำแหน่ง';
+
+  @override
+  String get currentLocation => 'ตำแหน่งปัจจุบัน';
+
+  @override
+  String get sendCurrentLocationBody => 'ส่งตำแหน่งปัจจุบันของคุณ';
+
+  @override
+  String get liveLocation => 'ตำแหน่งแบบเรียลไทม์';
+
+  @override
+  String get shareLiveOneHour => 'แชร์เรียลไทม์ · 1 ชั่วโมง';
+
+  @override
+  String get shareLiveEightHours => 'แชร์เรียลไทม์ · 8 ชั่วโมง';
+
+  @override
+  String get liveNeedsRealtime =>
+      'เปิด GPS แบบเรียลไทม์ในการตั้งค่าเพื่อแชร์ตำแหน่งแบบเรียลไทม์';
+
+  @override
+  String liveMembersSharing(String count) {
+    return 'สมาชิก $count คนกำลังแชร์ตำแหน่งแบบเรียลไทม์';
+  }
+
+  @override
+  String get liveYouSharing => 'คุณกำลังแชร์ตำแหน่งแบบเรียลไทม์';
+
+  @override
+  String get liveOnlyGroups => 'ตำแหน่งแบบเรียลไทม์ใช้ได้เฉพาะแชทกลุ่ม';
+
+  @override
+  String get locationShared => 'แชร์ตำแหน่งแล้ว';
+
+  @override
+  String get stopSharing => 'หยุดแชร์';
+
+  @override
   String get locationUpdate => 'การอัปเดตตำแหน่ง';
 
   @override

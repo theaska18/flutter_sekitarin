@@ -394,6 +394,46 @@ class AppLocalizationsFil extends AppLocalizations {
   String get groupMapDirections => 'Ruta papunta sa miyembro';
 
   @override
+  String get location => 'Lokasyon';
+
+  @override
+  String get currentLocation => 'Kasalukuyang lokasyon';
+
+  @override
+  String get sendCurrentLocationBody => 'Ipadala ang kasalukuyang lokasyon';
+
+  @override
+  String get liveLocation => 'Live na lokasyon';
+
+  @override
+  String get shareLiveOneHour => 'Ibahagi nang live · 1 oras';
+
+  @override
+  String get shareLiveEightHours => 'Ibahagi nang live · 8 oras';
+
+  @override
+  String get liveNeedsRealtime =>
+      'I-on ang realtime GPS sa Mga Setting para magbahagi ng live na lokasyon.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count miyembro ang nagbabahagi ng live na lokasyon.';
+  }
+
+  @override
+  String get liveYouSharing => 'Nagbabahagi ka ng live na lokasyon.';
+
+  @override
+  String get liveOnlyGroups =>
+      'Ang live na lokasyon ay available lamang sa group chat.';
+
+  @override
+  String get locationShared => 'Naibahagi ang lokasyon.';
+
+  @override
+  String get stopSharing => 'Itigil ang pagbabahagi';
+
+  @override
   String get locationUpdate => 'Mga update sa lokasyon';
 
   @override

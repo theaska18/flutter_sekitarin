@@ -858,6 +858,78 @@ abstract class AppLocalizations {
   /// **'Directions to member'**
   String get groupMapDirections;
 
+  /// No description provided for @location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get location;
+
+  /// No description provided for @currentLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Current location'**
+  String get currentLocation;
+
+  /// No description provided for @sendCurrentLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your current location point'**
+  String get sendCurrentLocationBody;
+
+  /// No description provided for @liveLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Live location'**
+  String get liveLocation;
+
+  /// No description provided for @shareLiveOneHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Share live · 1 hour'**
+  String get shareLiveOneHour;
+
+  /// No description provided for @shareLiveEightHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Share live · 8 hours'**
+  String get shareLiveEightHours;
+
+  /// No description provided for @liveNeedsRealtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on realtime GPS in Settings to share live location.'**
+  String get liveNeedsRealtime;
+
+  /// No description provided for @liveMembersSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members are sharing live location.'**
+  String liveMembersSharing(String count);
+
+  /// No description provided for @liveYouSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'You are sharing live location.'**
+  String get liveYouSharing;
+
+  /// No description provided for @liveOnlyGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Live location is only available in group chats.'**
+  String get liveOnlyGroups;
+
+  /// No description provided for @locationShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Location shared.'**
+  String get locationShared;
+
+  /// No description provided for @stopSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get stopSharing;
+
   /// No description provided for @locationUpdate.
   ///
   /// In en, this message translates to:

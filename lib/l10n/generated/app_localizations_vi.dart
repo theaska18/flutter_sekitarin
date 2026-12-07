@@ -391,6 +391,45 @@ class AppLocalizationsVi extends AppLocalizations {
   String get groupMapDirections => 'Chỉ đường đến thành viên';
 
   @override
+  String get location => 'Vị trí';
+
+  @override
+  String get currentLocation => 'Vị trí hiện tại';
+
+  @override
+  String get sendCurrentLocationBody => 'Gửi vị trí hiện tại';
+
+  @override
+  String get liveLocation => 'Vị trí trực tiếp';
+
+  @override
+  String get shareLiveOneHour => 'Chia sẻ trực tiếp · 1 giờ';
+
+  @override
+  String get shareLiveEightHours => 'Chia sẻ trực tiếp · 8 giờ';
+
+  @override
+  String get liveNeedsRealtime =>
+      'Bật GPS thời gian thực trong Cài đặt để chia sẻ vị trí trực tiếp.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count thành viên đang chia sẻ vị trí trực tiếp.';
+  }
+
+  @override
+  String get liveYouSharing => 'Bạn đang chia sẻ vị trí trực tiếp.';
+
+  @override
+  String get liveOnlyGroups => 'Vị trí trực tiếp chỉ có trong chat nhóm.';
+
+  @override
+  String get locationShared => 'Đã chia sẻ vị trí.';
+
+  @override
+  String get stopSharing => 'Dừng chia sẻ';
+
+  @override
   String get locationUpdate => 'Cập nhật vị trí';
 
   @override

@@ -392,6 +392,45 @@ class AppLocalizationsHi extends AppLocalizations {
   String get groupMapDirections => 'सदस्य तक दिशा';
 
   @override
+  String get location => 'स्थान';
+
+  @override
+  String get currentLocation => 'वर्तमान स्थान';
+
+  @override
+  String get sendCurrentLocationBody => 'अपना वर्तमान स्थान भेजें';
+
+  @override
+  String get liveLocation => 'लाइव स्थान';
+
+  @override
+  String get shareLiveOneHour => 'लाइव साझा करें · 1 घंटा';
+
+  @override
+  String get shareLiveEightHours => 'लाइव साझा करें · 8 घंटे';
+
+  @override
+  String get liveNeedsRealtime =>
+      'लाइव स्थान साझा करने के लिए सेटिंग्स में रीयलटाइम GPS चालू करें।';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count सदस्य लाइव स्थान साझा कर रहे हैं।';
+  }
+
+  @override
+  String get liveYouSharing => 'आप लाइव स्थान साझा कर रहे हैं।';
+
+  @override
+  String get liveOnlyGroups => 'लाइव स्थान केवल समूह चैट में उपलब्ध है।';
+
+  @override
+  String get locationShared => 'स्थान साझा किया गया।';
+
+  @override
+  String get stopSharing => 'साझा करना बंद करें';
+
+  @override
   String get locationUpdate => 'स्थान अपडेट';
 
   @override

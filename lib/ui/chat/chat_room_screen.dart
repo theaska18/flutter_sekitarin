@@ -5,15 +5,19 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
 import '../../core/ws_client.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../services/direction_service.dart';
+import '../../services/location_service.dart';
 import '../../services/media_opener.dart';
 import '../../services/message_sound.dart';
 import '../../state/auth_store.dart';
@@ -34,7 +38,9 @@ import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
 import '../business/order_track_screen.dart';
 import '../map/directions_screen.dart';
+import '../settings/settings_screen.dart';
 import '../widgets/group_avatar.dart';
+import '../widgets/theme_map_tile_layer.dart';
 import 'group_info_screen.dart';
 import 'group_map_screen.dart';
 import 'forward_sheet.dart';
@@ -96,6 +102,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _initialScrollDone = false;
   bool _userInteracted = false;
   bool _autoStickBottom = true;
+  String? _liveMineExpiresAt;
+  int _liveOthers = 0;
+  bool _liveBusy = false;
+  Timer? _livePoll;
 
   @override
   void initState() {
@@ -112,6 +122,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     CallService.instance.setGroupCallFromConversation(widget.conversation);
     _ws.subscribe(_conversationId);
     _loadActiveOrder();
+    _loadLiveLocations();
+    _livePoll = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _loadLiveLocations(),
+    );
     // Only watches for expiry; the countdown chip animates itself, so the
     // chat room is no longer rebuilt every second.
     _orderTick = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -186,6 +201,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             setState(() => _typingNames.remove(userId));
           }
         }
+      } else if (name == 'live_location.updated' ||
+          name == 'live_location.stopped') {
+        _loadLiveLocations();
       } else if (name == 'conversation.updated') {
         setState(() {
           if (payload['title'] != null) {
@@ -354,6 +372,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _ws.unsubscribe(_conversationId);
     _wsSubscription?.cancel();
     _poll?.cancel();
+    _livePoll?.cancel();
     _typingStop?.cancel();
     for (final timer in _typingTimers.values) {
       timer.cancel();
@@ -1227,6 +1246,399 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  Future<void> _loadLiveLocations() async {
+    if (!mounted) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'conversations/$_conversationId/live-location',
+          );
+      if (!mounted) return;
+      final items = data is Map && data['data'] is List
+          ? (data['data'] as List).whereType<Map>()
+          : const <Map>[];
+      final myId = context.read<AuthStore>().user?['user_id'];
+      Map? mine;
+      var others = 0;
+      for (final item in items) {
+        if (item['user_id'] == myId) {
+          mine = item;
+        } else {
+          others++;
+        }
+      }
+      setState(() {
+        _liveMineExpiresAt = mine?['expires_at']?.toString();
+        _liveOthers = others;
+      });
+    } catch (_) {
+      // Live location state is best effort.
+    }
+  }
+
+  Future<void> _openRealtimeSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context).settingsTitle),
+          ),
+          body: const SettingsScreen(highlightRealtimeLocation: true),
+        ),
+      ),
+    );
+    if (mounted) _loadLiveLocations();
+  }
+
+  Future<void> _showRealtimeRequired() async {
+    final l10n = AppLocalizations.of(context);
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.liveLocation),
+        content: Text(l10n.liveNeedsRealtime),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.openSettings),
+          ),
+        ],
+      ),
+    );
+    if (go == true) await _openRealtimeSettings();
+  }
+
+  Future<void> _showLocationSheet() async {
+    final l10n = AppLocalizations.of(context);
+    final auth = context.read<AuthStore>();
+    final isGroup = widget.conversation['type'] == 'group';
+    final realtimeOn = auth.backgroundLocation && auth.locationConsent;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  l10n.location,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.my_location),
+              title: Text(l10n.currentLocation),
+              subtitle: Text(l10n.sendCurrentLocationBody),
+              onTap: () => Navigator.of(sheetContext).pop('current'),
+            ),
+            if (isGroup) ...[
+              const Divider(height: 1),
+              ListTile(
+                enabled: realtimeOn,
+                leading: const Icon(Icons.share_location),
+                title: Text(l10n.shareLiveOneHour),
+                subtitle: Text(l10n.liveLocation),
+                onTap: realtimeOn
+                    ? () => Navigator.of(sheetContext).pop('live1')
+                    : null,
+              ),
+              ListTile(
+                enabled: realtimeOn,
+                leading: const Icon(Icons.share_location),
+                title: Text(l10n.shareLiveEightHours),
+                subtitle: Text(l10n.liveLocation),
+                onTap: realtimeOn
+                    ? () => Navigator.of(sheetContext).pop('live8')
+                    : null,
+              ),
+              if (!realtimeOn)
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3CD),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFF0C36D)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.liveNeedsRealtime,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: Color(0xFF5C4200),
+                        ),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: () =>
+                              Navigator.of(sheetContext).pop('settings'),
+                          child: Text(l10n.openSettings),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF8A5A00),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ] else
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(l10n.liveOnlyGroups),
+                titleTextStyle: Theme.of(sheetContext).textTheme.bodySmall,
+              ),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'current') {
+      await _sendCurrentLocation();
+    } else if (choice == 'live1') {
+      await _shareLiveLocation(3600);
+    } else if (choice == 'live8') {
+      await _shareLiveLocation(28800);
+    } else if (choice == 'settings') {
+      await _openRealtimeSettings();
+    }
+  }
+
+  Future<void> _sendCurrentLocation() async {
+    if (_sending) return;
+    final l10n = AppLocalizations.of(context);
+    final auth = context.read<AuthStore>();
+    setState(() => _sending = true);
+    try {
+      final position = await LocationService.current();
+      if (position == null) {
+        throw Exception(UiText.t(context, 'Lokasi GPS tidak tersedia.'));
+      }
+      final data = await auth.api.post(
+        'conversations/$_conversationId/messages',
+        {
+          'type': 'location',
+          'lat': position.latitude,
+          'lng': position.longitude,
+          'label': l10n.currentLocation,
+        },
+        _sendAccountId?.toString(),
+      );
+      if (data['message'] is Map) {
+        final message = Map<String, dynamic>.from(data['message'] as Map);
+        _upsert(message, playSound: false);
+        await _markRead(message);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.locationShared)),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _shareLiveLocation(int seconds) async {
+    final auth = context.read<AuthStore>();
+    if (!auth.backgroundLocation || !auth.locationConsent) {
+      await _showRealtimeRequired();
+      return;
+    }
+    if (_liveBusy) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _liveBusy = true);
+    try {
+      await auth.api.put('me/consents/location', {
+        'granted': true,
+        'policy_version': '1.0',
+      });
+      final position = await LocationService.current();
+      if (position == null) {
+        throw Exception(UiText.t(context, 'Lokasi GPS tidak tersedia.'));
+      }
+      final data = await auth.api.put(
+        'conversations/$_conversationId/live-location',
+        {
+          'lat': position.latitude,
+          'lng': position.longitude,
+          'expires_in': seconds,
+        },
+      );
+      final live = data['live_location'] is Map
+          ? Map<String, dynamic>.from(data['live_location'] as Map)
+          : null;
+      if (mounted) {
+        setState(() {
+          _liveMineExpiresAt = live?['expires_at']?.toString();
+          _liveBusy = false;
+        });
+      }
+      await _loadLiveLocations();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.locationShared)),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _liveBusy = false);
+    }
+  }
+
+  Future<void> _stopLiveLocation() async {
+    if (_liveBusy) return;
+    setState(() => _liveBusy = true);
+    try {
+      await context.read<AuthStore>().api.delete(
+            'conversations/$_conversationId/live-location',
+          );
+      if (mounted) setState(() => _liveMineExpiresAt = null);
+      await _loadLiveLocations();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _liveBusy = false);
+    }
+  }
+
+  Future<void> _openLiveMap() async {
+    final peer = widget.conversation['peer'];
+    final isGroup = widget.conversation['type'] == 'group';
+    final title = isGroup
+        ? (_groupTitle ?? UiText.t(context, 'Peta grup'))
+        : (peer is Map
+            ? '${peer['display_name'] ?? UiText.t(context, 'Peta')}'
+            : UiText.t(context, 'Peta'));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GroupMapScreen(
+          conversationId: _conversationId,
+          title: title,
+        ),
+      ),
+    );
+    if (mounted) _loadLiveLocations();
+  }
+
+  void _showLocationPreview(Map location) {
+    final lat = (location['lat'] as num?)?.toDouble();
+    final lng = (location['lng'] as num?)?.toDouble();
+    if (lat == null || lng == null) return;
+    final point = LatLng(lat, lng);
+    final label = '${location['label'] ?? '$lat, $lng'}';
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 300,
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: point,
+                  initialZoom: 16,
+                ),
+                children: [
+                  const ThemeMapTileLayer(),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: point,
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(
+                          Icons.location_on,
+                          size: 46,
+                          color: Color(0xFFE11D48),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            ListTile(
+              title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text('$lat, $lng'),
+              trailing: FilledButton(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  _directionsToLocation(label, lat, lng);
+                },
+                child: Text(UiText.t(context, 'Rute')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _directionsToLocation(
+    String name,
+    double lat,
+    double lng,
+  ) async {
+    final target = DirectionTarget(name: name, lat: lat, lng: lng);
+    final previous = DirectionService.instance.active;
+    if (previous != null &&
+        (previous.name != target.name ||
+            previous.lat != target.lat ||
+            previous.lng != target.lng)) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
+          content: Text(
+            UiText.t(
+              dialogContext,
+              'Rute ke {0} sedang aktif. Matikan rute itu dan buat rute baru ke {1}?',
+              [previous.name, target.name],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Matikan & ganti')),
+            ),
+          ],
+        ),
+      );
+      if (replace != true) return;
+    }
+    DirectionService.instance.start(target);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
+    );
+  }
+
   Future<void> _pickAttachment() async {
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -1249,6 +1661,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
               onTap: () => Navigator.of(sheetContext).pop('file'),
             ),
+            ListTile(
+              leading: const Icon(Icons.location_on_outlined),
+              title: Text(
+                AppLocalizations.of(sheetContext).location,
+              ),
+              subtitle: Text(
+                AppLocalizations.of(sheetContext).currentLocation,
+              ),
+              onTap: () => Navigator.of(sheetContext).pop('location'),
+            ),
             const SizedBox(height: 8),
           ],
         ),
@@ -1259,6 +1681,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       await _sendPhoto();
     } else if (choice == 'file') {
       await _sendFile();
+    } else if (choice == 'location') {
+      await _showLocationSheet();
     }
   }
 
@@ -1826,6 +2250,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   onReact: canInteract
                       ? (emoji) => _reactMessage(message, emoji)
                       : null,
+                  onLocationTap: _showLocationPreview,
                   senderName: mine
                       ? null
                       : _memberNames[message['sender_user_id'] as int?],
@@ -2220,6 +2645,83 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
   }
 
+  Widget _buildLiveLocationBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final mine = _liveMineExpiresAt;
+    return Material(
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        child: Row(
+          children: [
+            Icon(Icons.share_location,
+                size: 20, color: scheme.onPrimaryContainer),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (mine != null)
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            l10n.liveYouSharing,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        CountdownText(
+                          expiresAt: mine,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onPrimaryContainer,
+                          ),
+                          onFinished: _loadLiveLocations,
+                        ),
+                      ],
+                    ),
+                  if (_liveOthers > 0)
+                    Text(
+                      l10n.liveMembersSharing('$_liveOthers'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (mine != null)
+              TextButton(
+                onPressed: _liveBusy ? null : _stopLiveLocation,
+                child: Text(l10n.stopSharing),
+                style: TextButton.styleFrom(
+                  foregroundColor: scheme.onPrimaryContainer,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            IconButton(
+              tooltip: UiText.t(context, 'Lihat peta'),
+              onPressed: _openLiveMap,
+              icon: Icon(Icons.map_outlined, color: scheme.onPrimaryContainer),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_stickyDayLabel == null && _dateKeys.isNotEmpty) {
@@ -2408,6 +2910,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       body: Column(
         children: [
           if (isGroup) _GroupCallBanner(conversationId: _conversationId),
+          if (_liveMineExpiresAt != null || _liveOthers > 0)
+            _buildLiveLocationBar(context),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -2567,6 +3071,7 @@ class _MessageBubble extends StatelessWidget {
     this.animate = false,
     this.onLongPress,
     this.onReact,
+    this.onLocationTap,
   });
 
   final Map<String, dynamic> message;
@@ -2576,6 +3081,7 @@ class _MessageBubble extends StatelessWidget {
   final bool animate;
   final VoidCallback? onLongPress;
   final ValueChanged<String>? onReact;
+  final ValueChanged<Map>? onLocationTap;
 
   @override
   Widget build(BuildContext context) {
@@ -2663,17 +3169,25 @@ class _MessageBubble extends StatelessWidget {
         ),
       );
     } else if (type == 'location' && location is Map) {
-      content = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.location_on, size: 16),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              '${location['label'] ?? '${location['lat']}, ${location['lng']}'}',
+      content = InkWell(
+        onTap: onLocationTap == null ? null : () => onLocationTap!(location),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.location_on, size: 16),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                '${location['label'] ?? '${location['lat']}, ${location['lng']}'}',
+                style: const TextStyle(
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 4),
+            const Icon(Icons.map_outlined, size: 14),
+          ],
+        ),
       );
     } else {
       content = Text(

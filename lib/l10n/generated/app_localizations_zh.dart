@@ -378,6 +378,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupMapDirections => '前往成员的路线';
 
   @override
+  String get location => '位置';
+
+  @override
+  String get currentLocation => '当前位置';
+
+  @override
+  String get sendCurrentLocationBody => '发送你的当前位置';
+
+  @override
+  String get liveLocation => '实时位置';
+
+  @override
+  String get shareLiveOneHour => '实时共享 · 1 小时';
+
+  @override
+  String get shareLiveEightHours => '实时共享 · 8 小时';
+
+  @override
+  String get liveNeedsRealtime => '请在设置中开启实时 GPS 以共享实时位置。';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count 位成员正在共享实时位置。';
+  }
+
+  @override
+  String get liveYouSharing => '你正在共享实时位置。';
+
+  @override
+  String get liveOnlyGroups => '实时位置仅适用于群聊。';
+
+  @override
+  String get locationShared => '位置已共享。';
+
+  @override
+  String get stopSharing => '停止共享';
+
+  @override
   String get locationUpdate => '位置更新';
 
   @override

@@ -390,6 +390,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get groupMapDirections => 'الاتجاه إلى العضو';
 
   @override
+  String get location => 'الموقع';
+
+  @override
+  String get currentLocation => 'الموقع الحالي';
+
+  @override
+  String get sendCurrentLocationBody => 'أرسل موقعك الحالي';
+
+  @override
+  String get liveLocation => 'الموقع المباشر';
+
+  @override
+  String get shareLiveOneHour => 'مشاركة مباشرة · ساعة';
+
+  @override
+  String get shareLiveEightHours => 'مشاركة مباشرة · 8 ساعات';
+
+  @override
+  String get liveNeedsRealtime =>
+      'فعّل GPS الفوري في الإعدادات لمشاركة الموقع المباشر.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count أعضاء يشاركون الموقع المباشر.';
+  }
+
+  @override
+  String get liveYouSharing => 'أنت تشارك الموقع المباشر.';
+
+  @override
+  String get liveOnlyGroups => 'الموقع المباشر متاح فقط في محادثات المجموعة.';
+
+  @override
+  String get locationShared => 'تمت مشاركة الموقع.';
+
+  @override
+  String get stopSharing => 'إيقاف المشاركة';
+
+  @override
   String get locationUpdate => 'تحديثات الموقع';
 
   @override

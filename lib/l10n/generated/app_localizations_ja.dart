@@ -382,6 +382,44 @@ class AppLocalizationsJa extends AppLocalizations {
   String get groupMapDirections => 'メンバーへのルート';
 
   @override
+  String get location => '位置情報';
+
+  @override
+  String get currentLocation => '現在地';
+
+  @override
+  String get sendCurrentLocationBody => '現在地を送信';
+
+  @override
+  String get liveLocation => 'リアルタイム位置情報';
+
+  @override
+  String get shareLiveOneHour => 'リアルタイム共有 · 1時間';
+
+  @override
+  String get shareLiveEightHours => 'リアルタイム共有 · 8時間';
+
+  @override
+  String get liveNeedsRealtime => 'リアルタイム位置情報を共有するには設定でリアルタイム GPS をオンにしてください。';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count 人のメンバーがリアルタイム位置情報を共有しています。';
+  }
+
+  @override
+  String get liveYouSharing => 'あなたはリアルタイム位置情報を共有しています。';
+
+  @override
+  String get liveOnlyGroups => 'リアルタイム位置情報はグループチャットでのみ利用できます。';
+
+  @override
+  String get locationShared => '位置情報を共有しました。';
+
+  @override
+  String get stopSharing => '共有を停止';
+
+  @override
   String get locationUpdate => '位置情報の更新';
 
   @override

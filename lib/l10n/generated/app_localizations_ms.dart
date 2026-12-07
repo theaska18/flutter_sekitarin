@@ -393,6 +393,46 @@ class AppLocalizationsMs extends AppLocalizations {
   String get groupMapDirections => 'Arah ke ahli';
 
   @override
+  String get location => 'Lokasi';
+
+  @override
+  String get currentLocation => 'Lokasi semasa';
+
+  @override
+  String get sendCurrentLocationBody => 'Hantar titik lokasi semasa anda';
+
+  @override
+  String get liveLocation => 'Lokasi langsung';
+
+  @override
+  String get shareLiveOneHour => 'Kongsi langsung · 1 jam';
+
+  @override
+  String get shareLiveEightHours => 'Kongsi langsung · 8 jam';
+
+  @override
+  String get liveNeedsRealtime =>
+      'Hidupkan GPS masa nyata dalam Tetapan untuk berkongsi lokasi langsung.';
+
+  @override
+  String liveMembersSharing(String count) {
+    return '$count ahli berkongsi lokasi langsung.';
+  }
+
+  @override
+  String get liveYouSharing => 'Anda berkongsi lokasi langsung.';
+
+  @override
+  String get liveOnlyGroups =>
+      'Lokasi langsung hanya tersedia dalam sembang kumpulan.';
+
+  @override
+  String get locationShared => 'Lokasi berjaya dikongsi.';
+
+  @override
+  String get stopSharing => 'Hentikan perkongsian';
+
+  @override
   String get locationUpdate => 'Kemas kini lokasi';
 
   @override
