@@ -9,7 +9,7 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
-  String get appName => 'Byderr';
+  String get appName => 'ByDerr';
 
   @override
   String get tagline => 'चैट, मैप और आपके आस-पास के व्यवसाय।';
@@ -236,7 +236,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get unknownApps =>
-      'Byderr के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल दोबारा दबाएँ।';
+      'ByDerr के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल दोबारा दबाएँ।';
 
   @override
   String get notificationFeed => 'सूचना फ़ीड';

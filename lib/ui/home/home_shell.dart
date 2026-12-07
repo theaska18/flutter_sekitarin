@@ -861,7 +861,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           content: Text(
             UiText.t(
               context,
-              'Izinkan “Instal aplikasi tidak dikenal” untuk Byderr, lalu tekan Pasang lagi.',
+              'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr, lalu tekan Pasang lagi.',
             ),
           ),
         ),

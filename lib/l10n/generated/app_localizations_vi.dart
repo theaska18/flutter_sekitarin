@@ -9,7 +9,7 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
-  String get appName => 'Byderr';
+  String get appName => 'ByDerr';
 
   @override
   String get tagline => 'Trò chuyện, bản đồ và doanh nghiệp quanh bạn.';
@@ -236,7 +236,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get unknownApps =>
-      'Izinkan “Pasang aplikasi tak dikenal” untuk Byderr, lalu tekan Pasang lagi.';
+      'Izinkan “Pasang aplikasi tak dikenal” untuk ByDerr, lalu tekan Pasang lagi.';
 
   @override
   String get notificationFeed => 'Feed notifikasi';

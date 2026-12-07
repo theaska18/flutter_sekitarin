@@ -9,7 +9,7 @@ class AppLocalizationsMs extends AppLocalizations {
   AppLocalizationsMs([String locale = 'ms']) : super(locale);
 
   @override
-  String get appName => 'Byderr';
+  String get appName => 'ByDerr';
 
   @override
   String get tagline => 'Sembang, peta dan perniagaan di sekitar anda.';
@@ -236,7 +236,7 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get unknownApps =>
-      'Benarkan “Pasang aplikasi tidak diketahui” untuk Byderr, kemudian tekan Pasang semula.';
+      'Benarkan “Pasang aplikasi tidak diketahui” untuk ByDerr, kemudian tekan Pasang semula.';
 
   @override
   String get notificationFeed => 'Suapan notifikasi';

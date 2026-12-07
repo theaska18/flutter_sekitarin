@@ -1,6 +1,8 @@
+import 'dart:ui' show FontVariation;
+
 import 'package:flutter/material.dart';
 
-/// Byderr wordmark: the blue app icon next to the app name.
+/// ByDerr wordmark: the blue app icon next to the app name.
 /// Uses the launcher icon asset so the in-app logo matches the home-screen icon.
 class ByderrLogo extends StatelessWidget {
   const ByderrLogo({
@@ -48,11 +50,13 @@ class ByderrLogo extends StatelessWidget {
         mark,
         SizedBox(width: height * 0.3),
         Text(
-          'Byderr',
+          'ByDerr',
           style: theme.textTheme.titleLarge?.copyWith(
             fontSize: height * 0.72,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
+            fontFamily: 'ByDerrBrand',
+            fontVariations: const [FontVariation('wght', 800)],
+            letterSpacing: -0.6,
             color: theme.colorScheme.onSurface,
           ),
         ),

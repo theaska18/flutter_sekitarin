@@ -9,7 +9,7 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appName => 'Byderr';
+  String get appName => 'ByDerr';
 
   @override
   String get tagline => '聊天、地图和身边商家。';
@@ -234,7 +234,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateBackground => '正在后台下载更新（仅 Wi-Fi）。';
 
   @override
-  String get unknownApps => '允许 Byderr 安装未知应用，然后再次点击安装。';
+  String get unknownApps => '允许 ByDerr 安装未知应用，然后再次点击安装。';
 
   @override
   String get notificationFeed => '通知动态';

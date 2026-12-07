@@ -59,11 +59,12 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.315+331 | **ByDerr + wordmark khusus**: penulisan brand diseragamkan menjadi **ByDerr**, dan logo teks memakai font **Plus Jakarta Sans ExtraBold** (`assets/fonts/PlusJakartaSans-var.ttf`, family `ByDerrBrand`) di header/login aplikasi serta header/footer landing page. |
 | 2026-12-07 | 0.12.314+330 | **Lupa password & ganti password**: halaman login punya tombol **Lupa password?** yang mengirim tautan reset ke email (halaman `/reset-password` sudah ada), dan Setelan → Akun mendapat menu **Ganti password** (password saat ini → password baru → ulangi). Semua teks tersedia di 16 bahasa. |
 | 2026-12-07 | 0.12.313+329 | **Email verifikasi mengikuti bahasa aplikasi**: `ApiClient` mengirim `Accept-Language`, `Sek_mailer` memilih email Indonesia atau Inggris, dan tautan email membawa `&lang=` sehingga halaman `/verify-email` dan `/reset-password` ikut bahasa yang sama (bahasa lain jatuh ke Inggris). |
 | 2026-12-07 | 0.12.312+328 | **Verifikasi email wajib**: tautan verifikasi dikirim lewat Brevo (`Sek_mailer` memakai Brevo API, cadangan SMTP) ke halaman `https://byderr.com/verify-email?token=…`; aplikasi menampilkan `VerifyEmailScreen` yang memblokir pemakaian sampai `email_verified`, lengkap dengan **Saya sudah verifikasi**, **Kirim ulang email**, dan **Keluar**. Halaman `/reset-password` juga ditambahkan, `ENVIRONMENT` kini dibaca dari env container di produksi, dan akun lama ditandai terverifikasi agar tidak terkunci. |
-| 2026-12-07 | 0.12.311+327 | **Base URL pindah ke domain Byderr**: API memakai `https://byderr.com/api/v1`, WebSocket memakai `wss://ws.byderr.com`; build dirilis ulang dengan nama dan ikon Byderr (manifest build 2327). |
-| 2026-12-07 | 0.12.310+326 | **Nama baru Byderr + ikon iconic**: aplikasi berganti nama tampilan menjadi **Byderr** (label Android/iOS, header, login, onboarding, notifikasi, dan landing page), dengan ikon baru berupa pin lokasi putih yang bagian tengahnya balon chat dan titik hijau di atas squircle biru (`#1D4ED8`). Launcher Android (legacy + adaptive foreground/background), seluruh AppIcon iOS, ikon monokrom notifikasi, logo header/login, dan `brand_app_icon.png` di landing page ikut diperbarui. |
+| 2026-12-07 | 0.12.311+327 | **Base URL pindah ke domain ByDerr**: API memakai `https://byderr.com/api/v1`, WebSocket memakai `wss://ws.byderr.com`; build dirilis ulang dengan nama dan ikon ByDerr (manifest build 2327). |
+| 2026-12-07 | 0.12.310+326 | **Nama baru ByDerr + ikon iconic**: aplikasi berganti nama tampilan menjadi **ByDerr** (label Android/iOS, header, login, onboarding, notifikasi, dan landing page), dengan ikon baru berupa pin lokasi putih yang bagian tengahnya balon chat dan titik hijau di atas squircle biru (`#1D4ED8`). Launcher Android (legacy + adaptive foreground/background), seluruh AppIcon iOS, ikon monokrom notifikasi, logo header/login, dan `brand_app_icon.png` di landing page ikut diperbarui. |
 | 2026-12-07 | 0.12.309+325 | **Pencarian peta digabung**: toggle Bisnis/Alamat dihapus; satu kolom mencari **bisnis dan alamat sekaligus**, hasil dikelompokkan **Bisnis** lalu **Alamat** (masing-masing urut terdekat, dengan highlight), dan filter tipe bisnis tetap di bawah kolom pencarian. |
 | 2026-12-07 | 0.12.308+324 | **Titik awal rute bergaya pin biru**: sebelum navigasi aktif, titik awal memakai ikon pin lokasi biru yang bentuknya sama dengan titik tujuan; setelah **Mulai**, ikon berubah menjadi panah navigasi. |
 | 2026-12-07 | 0.12.307+323 | **Peta tidak bergeser saat mengetik**: tab Peta memakai `resizeToAvoidBottomInset: false` dan fokus kolom pencarian tidak lagi menyembunyikan header, sehingga keyboard muncul/hilang tanpa mengubah ukuran peta maupun memindahkan tombol di kanan. |
@@ -442,14 +443,16 @@ the manifest and downloads/installs the APK.
   needed by the API.
 - **Group photo** can be changed by any member; only the group name stays
   owner-only. Backend mirrors this rule.
-- **Branding:** the Byderr logo (`lib/ui/widgets/byderr_logo.dart`) sits at
+- **Branding:** the ByDerr logo (`lib/ui/widgets/byderr_logo.dart`) sits at
   the top-left of the home header and on the login screen. It uses the iconic
   pin + chat-bubble app icon at `assets/brand/app_icon.png` (1024 px,
   transparent, blue `#1D4ED8` squircle with a green accent). Launcher icons live
   in `android/app/src/main/res/mipmap-*/` (legacy PNG plus
   `ic_launcher_foreground.png` for the adaptive icon on `#1D4ED8`) and
   `ios/Runner/Assets.xcassets/AppIcon.appiconset/` (opaque blue background).
-  The notification icon is `android/app/src/main/res/drawable/ic_stat_byderr.png`.
+  The wordmark uses Plus Jakarta Sans ExtraBold (`ByDerrBrand`, OFL) and is
+  spelled **ByDerr**. The notification icon is
+  `android/app/src/main/res/drawable/ic_stat_byderr.png`.
   Replace all of them together when the brand icon changes.
 - Chat list timestamps use time-ago; never show absolute dates there.
 - **Connection retry:** when a stored session cannot reach the server (e.g. right

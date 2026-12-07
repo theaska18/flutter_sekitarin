@@ -48,7 +48,7 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
   final params = CallKitParams(
     id: 'call-$callId',
     nameCaller: '${data['caller_name'] ?? 'Panggilan'}',
-    appName: 'Byderr',
+    appName: 'ByDerr',
     avatar: avatarId != null && avatarId > 0
         ? '${AppConfig.absoluteUrl('/api/v1/media/$avatarId')}?v='
             '${DateTime.now().millisecondsSinceEpoch}'
@@ -104,7 +104,7 @@ Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
   final params = CallKitParams(
     id: 'order-$orderId',
     nameCaller: 'Order baru',
-    appName: 'Byderr',
+    appName: 'ByDerr',
     handle: '${data['order_label'] ?? 'Pesanan masuk'}',
     type: 0,
     duration: 60000,

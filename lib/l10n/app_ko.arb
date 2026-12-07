@@ -1,6 +1,6 @@
 {
   "@@locale": "ko",
-  "appName": "Byderr",
+  "appName": "ByDerr",
   "tagline": "채팅, 지도, 주변 비즈니스.",
   "navChat": "채팅",
   "navMap": "지도",
@@ -75,7 +75,7 @@
   "installHint": "최신 APK 다운로드 및 설치",
   "install": "설치",
   "updateBackground": "백그라운드에서 업데이트 다운로드 중(Wi-Fi 전용).",
-  "unknownApps": "Byderr의 알 수 없는 앱 설치를 허용한 후 설치를 다시 누르세요.",
+  "unknownApps": "ByDerr의 알 수 없는 앱 설치를 허용한 후 설치를 다시 누르세요.",
   "notificationFeed": "알림 피드",
   "notificationFeedBody": "메시지, 좋아요, 댓글 및 주문 업데이트.",
   "shareLocation": "위치 공유",

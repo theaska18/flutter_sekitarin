@@ -690,9 +690,9 @@ class AuthStore extends ChangeNotifier {
             intervalDuration: const Duration(minutes: 5),
             distanceFilter: 0,
             foregroundNotificationConfig: const ForegroundNotificationConfig(
-              notificationTitle: 'Byderr',
+              notificationTitle: 'ByDerr',
               notificationText: 'Memperbarui lokasi tiap 5 menit',
-              notificationChannelName: 'Lokasi Byderr',
+              notificationChannelName: 'Lokasi ByDerr',
               enableWakeLock: true,
               setOngoing: true,
             ),

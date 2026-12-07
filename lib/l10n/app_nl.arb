@@ -1,6 +1,6 @@
 {
   "@@locale": "nl",
-  "appName": "Byderr",
+  "appName": "ByDerr",
   "tagline": "Chat, kaart en bedrijven bij jou in de buurt.",
   "navChat": "Chat",
   "navMap": "Kaart",
@@ -75,7 +75,7 @@
   "installHint": "Download en installeer de nieuwste APK",
   "install": "Installeren",
   "updateBackground": "Update wordt op de achtergrond gedownload (alleen wifi).",
-  "unknownApps": "Sta “Onbekende apps installeren” toe voor Byderr en tik opnieuw op Installeren.",
+  "unknownApps": "Sta “Onbekende apps installeren” toe voor ByDerr en tik opnieuw op Installeren.",
   "notificationFeed": "Meldingenfeed",
   "notificationFeedBody": "Berichten, likes, reacties en bestelupdates.",
   "shareLocation": "Locatie delen",

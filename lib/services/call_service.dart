@@ -466,7 +466,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     final params = CallKitParams(
       id: 'call-$callId',
       nameCaller: '${caller['display_name'] ?? 'Panggilan'}',
-      appName: 'Byderr',
+      appName: 'ByDerr',
       avatar: avatarUrl,
       headers: _avatarHeaders(),
       handle: caller['handle'] != null ? '@${caller['handle']}' : null,
@@ -709,7 +709,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         _outgoingParams = CallKitParams(
           id: 'call-$callId',
           nameCaller: '${peer['display_name'] ?? 'Panggilan'}',
-          appName: 'Byderr',
+          appName: 'ByDerr',
           avatar: peerAvatarId != null && peerAvatarId > 0
               ? '${AppConfig.absoluteUrl('/api/v1/media/$peerAvatarId')}?v='
                   '${DateTime.now().millisecondsSinceEpoch}'
@@ -1019,7 +1019,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _foreground = _appResumed;
     final auth = _auth;
     final displayName =
-        '${auth?.user?['display_name'] ?? auth?.user?['username'] ?? 'Byderr'}';
+        '${auth?.user?['display_name'] ?? auth?.user?['username'] ?? 'ByDerr'}';
     final peerName = _peerDisplayName(callId);
     final peer = _peerAccount(callId);
     unawaited(() async {
