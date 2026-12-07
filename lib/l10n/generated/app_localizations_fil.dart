@@ -505,6 +505,21 @@ class AppLocalizationsFil extends AppLocalizations {
       'Ang mga produkto at serbisyo ay para lamang sa negosyong hindi driver. Gamitin ang mga setting para pamahalaan ang profile at lokasyon.';
 
   @override
+  String get enableStock => 'I-enable ang stock';
+
+  @override
+  String get stockQuantity => 'Dami ng stock';
+
+  @override
+  String get serviceImage => 'Larawan (opsyonal)';
+
+  @override
+  String get chooseImage => 'Pumili ng larawan';
+
+  @override
+  String get removeImage => 'Alisin ang larawan';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

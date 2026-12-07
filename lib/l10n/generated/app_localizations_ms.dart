@@ -504,6 +504,21 @@ class AppLocalizationsMs extends AppLocalizations {
       'Produk dan perkhidmatan hanya untuk perniagaan bukan pemandu. Gunakan tetapan untuk mengurus profil dan lokasi.';
 
   @override
+  String get enableStock => 'Aktifkan stok';
+
+  @override
+  String get stockQuantity => 'Kuantiti stok';
+
+  @override
+  String get serviceImage => 'Gambar (pilihan)';
+
+  @override
+  String get chooseImage => 'Pilih gambar';
+
+  @override
+  String get removeImage => 'Buang gambar';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

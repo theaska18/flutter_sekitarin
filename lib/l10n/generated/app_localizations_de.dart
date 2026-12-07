@@ -505,6 +505,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Produkte und Dienstleistungen sind nur für Nicht-Fahrer-Geschäfte. Verwalte Profil und Standort über die Einstellungen.';
 
   @override
+  String get enableStock => 'Bestand aktivieren';
+
+  @override
+  String get stockQuantity => 'Bestandsmenge';
+
+  @override
+  String get serviceImage => 'Bild (optional)';
+
+  @override
+  String get chooseImage => 'Bild auswählen';
+
+  @override
+  String get removeImage => 'Bild entfernen';
+
+  @override
   String get stopSharing => 'Teilen beenden';
 
   @override

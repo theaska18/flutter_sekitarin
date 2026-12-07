@@ -501,6 +501,21 @@ class AppLocalizationsVi extends AppLocalizations {
       'Sản phẩm và dịch vụ chỉ dành cho doanh nghiệp không phải tài xế. Dùng cài đặt để quản lý hồ sơ và vị trí.';
 
   @override
+  String get enableStock => 'Bật tồn kho';
+
+  @override
+  String get stockQuantity => 'Số lượng tồn';
+
+  @override
+  String get serviceImage => 'Hình ảnh (tùy chọn)';
+
+  @override
+  String get chooseImage => 'Chọn ảnh';
+
+  @override
+  String get removeImage => 'Xóa ảnh';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override

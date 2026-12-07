@@ -501,6 +501,21 @@ class AppLocalizationsId extends AppLocalizations {
       'Barang & jasa hanya untuk usaha non-driver. Gunakan tombol setelan untuk mengatur profil dan lokasi.';
 
   @override
+  String get enableStock => 'Aktifkan stok';
+
+  @override
+  String get stockQuantity => 'Jumlah stok';
+
+  @override
+  String get serviceImage => 'Gambar (opsional)';
+
+  @override
+  String get chooseImage => 'Pilih gambar';
+
+  @override
+  String get removeImage => 'Hapus gambar';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override

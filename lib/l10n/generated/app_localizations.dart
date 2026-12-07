@@ -1062,6 +1062,36 @@ abstract class AppLocalizations {
   /// **'Products and services are only for non-driver businesses. Use the settings button to manage your profile and location.'**
   String get driverNoCatalog;
 
+  /// No description provided for @enableStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable stock'**
+  String get enableStock;
+
+  /// No description provided for @stockQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock quantity'**
+  String get stockQuantity;
+
+  /// No description provided for @serviceImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image (optional)'**
+  String get serviceImage;
+
+  /// No description provided for @chooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose image'**
+  String get chooseImage;
+
+  /// No description provided for @removeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove image'**
+  String get removeImage;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:

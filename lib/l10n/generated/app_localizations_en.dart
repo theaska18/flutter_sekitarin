@@ -502,6 +502,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Products and services are only for non-driver businesses. Use the settings button to manage your profile and location.';
 
   @override
+  String get enableStock => 'Enable stock';
+
+  @override
+  String get stockQuantity => 'Stock quantity';
+
+  @override
+  String get serviceImage => 'Image (optional)';
+
+  @override
+  String get chooseImage => 'Choose image';
+
+  @override
+  String get removeImage => 'Remove image';
+
+  @override
   String get stopSharing => 'Stop sharing';
 
   @override

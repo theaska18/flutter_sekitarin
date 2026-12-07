@@ -505,6 +505,21 @@ class AppLocalizationsPt extends AppLocalizations {
       'Produtos e serviços são apenas para negócios que não são motoristas. Use as configurações para gerenciar perfil e localização.';
 
   @override
+  String get enableStock => 'Ativar estoque';
+
+  @override
+  String get stockQuantity => 'Quantidade em estoque';
+
+  @override
+  String get serviceImage => 'Imagem (opcional)';
+
+  @override
+  String get chooseImage => 'Escolher imagem';
+
+  @override
+  String get removeImage => 'Remover imagem';
+
+  @override
   String get stopSharing => 'Parar de compartilhar';
 
   @override

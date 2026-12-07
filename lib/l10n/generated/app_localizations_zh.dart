@@ -484,6 +484,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get driverNoCatalog => '商品与服务仅适用于非司机商家。请使用设置管理资料和位置。';
 
   @override
+  String get enableStock => '启用库存';
+
+  @override
+  String get stockQuantity => '库存数量';
+
+  @override
+  String get serviceImage => '图片（可选）';
+
+  @override
+  String get chooseImage => '选择图片';
+
+  @override
+  String get removeImage => '移除图片';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override

@@ -506,6 +506,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los productos y servicios son solo para negocios que no son conductores. Usa el engranaje para gestionar tu perfil y ubicación.';
 
   @override
+  String get enableStock => 'Activar stock';
+
+  @override
+  String get stockQuantity => 'Cantidad en stock';
+
+  @override
+  String get serviceImage => 'Imagen (opcional)';
+
+  @override
+  String get chooseImage => 'Elegir imagen';
+
+  @override
+  String get removeImage => 'Quitar imagen';
+
+  @override
   String get stopSharing => 'Dejar de compartir';
 
   @override

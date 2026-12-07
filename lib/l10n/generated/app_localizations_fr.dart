@@ -507,6 +507,21 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les produits et services sont réservés aux entreprises non-chauffeurs. Utilisez les réglages pour gérer votre profil et votre position.';
 
   @override
+  String get enableStock => 'Activer le stock';
+
+  @override
+  String get stockQuantity => 'Quantité en stock';
+
+  @override
+  String get serviceImage => 'Image (facultatif)';
+
+  @override
+  String get chooseImage => 'Choisir une image';
+
+  @override
+  String get removeImage => 'Supprimer l\'image';
+
+  @override
   String get stopSharing => 'Arrêter le partage';
 
   @override

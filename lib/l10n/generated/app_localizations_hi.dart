@@ -502,6 +502,21 @@ class AppLocalizationsHi extends AppLocalizations {
       'उत्पाद और सेवाएँ केवल गैर-ड्राइवर व्यवसायों के लिए हैं। प्रोफ़ाइल और स्थान प्रबंधित करने के लिए सेटिंग्स का उपयोग करें।';
 
   @override
+  String get enableStock => 'स्टॉक सक्षम करें';
+
+  @override
+  String get stockQuantity => 'स्टॉक मात्रा';
+
+  @override
+  String get serviceImage => 'छवि (वैकल्पिक)';
+
+  @override
+  String get chooseImage => 'छवि चुनें';
+
+  @override
+  String get removeImage => 'छवि हटाएँ';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

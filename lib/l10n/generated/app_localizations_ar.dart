@@ -500,6 +500,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'المنتجات والخدمات مخصصة للأنشطة غير السائقين فقط. استخدم الإعدادات لإدارة الملف والموقع.';
 
   @override
+  String get enableStock => 'تفعيل المخزون';
+
+  @override
+  String get stockQuantity => 'كمية المخزون';
+
+  @override
+  String get serviceImage => 'الصورة (اختياري)';
+
+  @override
+  String get chooseImage => 'اختيار صورة';
+
+  @override
+  String get removeImage => 'إزالة الصورة';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

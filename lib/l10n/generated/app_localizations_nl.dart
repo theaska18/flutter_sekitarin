@@ -504,6 +504,21 @@ class AppLocalizationsNl extends AppLocalizations {
       'Producten en diensten zijn alleen voor niet-chauffeursbedrijven. Gebruik de instellingen voor profiel en locatie.';
 
   @override
+  String get enableStock => 'Voorraad inschakelen';
+
+  @override
+  String get stockQuantity => 'Voorraadhoeveelheid';
+
+  @override
+  String get serviceImage => 'Afbeelding (optioneel)';
+
+  @override
+  String get chooseImage => 'Afbeelding kiezen';
+
+  @override
+  String get removeImage => 'Afbeelding verwijderen';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

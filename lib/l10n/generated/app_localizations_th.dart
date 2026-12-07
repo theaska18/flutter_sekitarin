@@ -501,6 +501,21 @@ class AppLocalizationsTh extends AppLocalizations {
       'สินค้าและบริการมีไว้สำหรับธุรกิจที่ไม่ใช่คนขับเท่านั้น ใช้การตั้งค่าเพื่อจัดการโปรไฟล์และตำแหน่ง';
 
   @override
+  String get enableStock => 'เปิดใช้งานสต็อก';
+
+  @override
+  String get stockQuantity => 'จำนวนสต็อก';
+
+  @override
+  String get serviceImage => 'รูปภาพ (ไม่บังคับ)';
+
+  @override
+  String get chooseImage => 'เลือกรูปภาพ';
+
+  @override
+  String get removeImage => 'ลบรูปภาพ';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

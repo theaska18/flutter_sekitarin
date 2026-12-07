@@ -489,6 +489,21 @@ class AppLocalizationsKo extends AppLocalizations {
       '상품 및 서비스는 드라이버가 아닌 비즈니스 전용입니다. 설정에서 프로필과 위치를 관리하세요.';
 
   @override
+  String get enableStock => '재고 사용';
+
+  @override
+  String get stockQuantity => '재고 수량';
+
+  @override
+  String get serviceImage => '이미지(선택)';
+
+  @override
+  String get chooseImage => '이미지 선택';
+
+  @override
+  String get removeImage => '이미지 제거';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

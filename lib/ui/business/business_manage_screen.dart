@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../config.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../profile/business_location_screen.dart';
+import '../widgets/app_network_image.dart';
 
 /// Business workspace opened from the Akun tab. Non-driver businesses manage
 /// their products/services here; the gear in the app bar opens the full
@@ -72,9 +75,13 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   }
 
   Future<void> _editService([Map<String, dynamic>? service]) async {
+    final wide = MediaQuery.sizeOf(context).width >= 700;
     final payload = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _ServiceDialog(service: service),
+      builder: (_) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: wide ? 560 : double.infinity),
+        child: _ServiceDialog(service: service),
+      ),
     );
     if (payload == null || !mounted) return;
     final api = context.read<AuthStore>().api;
@@ -213,6 +220,30 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
+                        leading: service['image_media_id'] is int
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: AppNetworkImage(
+                                  url: AppConfig.absoluteUrl(
+                                    '/api/v1/media/${service['image_media_id']}',
+                                  ),
+                                  headers: {
+                                    'Authorization':
+                                        'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                                  },
+                                  width: 46,
+                                  height: 46,
+                                  fit: BoxFit.cover,
+                                  lowQuality: true,
+                                  thumbnailWidth: 120,
+                                ),
+                              )
+                            : Icon(
+                                '${service['kind']}' == 'product'
+                                    ? Icons.inventory_2_outlined
+                                    : Icons.handyman_outlined,
+                                color: scheme.primary,
+                              ),
                         title: Text(
                           '${service['name'] ?? ''}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -221,6 +252,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                           '${_kindLabel(l10n, '${service['kind'] ?? 'service'}')}'
                           ' · ${rupiah(service['price'] as num? ?? 0)}'
                           '${service['unit'] == null || '${service['unit']}'.isEmpty ? '' : ' / ${service['unit']}'}'
+                          '${service['track_stock'] == true ? ' · ${l10n.stockQuantity}: ${service['stock_quantity'] ?? 0}' : ''}'
                           '${service['is_active'] == false ? ' · ${l10n.inactive}' : ''}',
                           style: TextStyle(
                             fontSize: 11.5,
@@ -279,6 +311,14 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   late final TextEditingController _unit =
       TextEditingController(text: '${widget.service?['unit'] ?? ''}');
   late String _kind = '${widget.service?['kind'] ?? 'service'}';
+  late bool _trackStock = widget.service?['track_stock'] == true;
+  late final TextEditingController _stock = TextEditingController(
+    text: widget.service?['stock_quantity'] == null
+        ? ''
+        : '${widget.service?['stock_quantity']}',
+  );
+  late int? _imageMediaId = widget.service?['image_media_id'] as int?;
+  bool _imageBusy = false;
   String? _error;
 
   @override
@@ -287,7 +327,34 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _price.dispose();
     _description.dispose();
     _unit.dispose();
+    _stock.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    if (_imageBusy) return;
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 1200,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _imageBusy = true);
+    try {
+      final media = await context.read<AuthStore>().api.uploadFile(
+            'media',
+            filePath: picked.path,
+            purpose: 'service',
+          );
+      final payload = media['media'];
+      if (payload is Map && payload['media_id'] is int) {
+        setState(() => _imageMediaId = payload['media_id'] as int);
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _imageBusy = false);
+    }
   }
 
   void _save() {
@@ -307,13 +374,21 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       'kind': _kind,
       'description': _description.text.trim(),
       'unit': _unit.text.trim(),
+      'track_stock': _trackStock,
+      'stock_quantity': _trackStock ? (int.tryParse(_stock.text) ?? 0) : null,
+      'image_media_id': _imageMediaId,
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 700;
     return AlertDialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: wide ? 80 : 8,
+        vertical: 24,
+      ),
       title: Text(
         widget.service == null ? l10n.addService : l10n.editService,
       ),
@@ -355,7 +430,72 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               controller: _unit,
               decoration: InputDecoration(labelText: l10n.serviceUnit),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: _trackStock,
+              onChanged: (value) => setState(() => _trackStock = value),
+              title: Text(
+                l10n.enableStock,
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+            if (_trackStock)
+              TextField(
+                controller: _stock,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.stockQuantity),
+              ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text(
+                  l10n.serviceImage,
+                  style: const TextStyle(fontSize: 13),
+                ),
+                const Spacer(),
+                if (_imageMediaId != null)
+                  IconButton(
+                    tooltip: l10n.removeImage,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() => _imageMediaId = null),
+                    icon: const Icon(Icons.delete_outline, size: 19),
+                  ),
+                TextButton.icon(
+                  onPressed: _imageBusy ? null : _pickImage,
+                  icon: _imageBusy
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.image_outlined, size: 18),
+                  label: Text(l10n.chooseImage),
+                ),
+              ],
+            ),
+            if (_imageMediaId != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AppNetworkImage(
+                    url: AppConfig.absoluteUrl(
+                      '/api/v1/media/$_imageMediaId',
+                    ),
+                    headers: {
+                      'Authorization':
+                          'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                    },
+                    width: double.infinity,
+                    height: 160,
+                    fit: BoxFit.cover,
+                    lowQuality: true,
+                    thumbnailWidth: 480,
+                  ),
+                ),
+              ),
             TextField(
               controller: _description,
               maxLines: 3,

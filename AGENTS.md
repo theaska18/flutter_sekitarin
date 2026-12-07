@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.343+359 | **Form katalog responsif**: dialog barang/jasa memakai lebar penuh di HP (`insetPadding` 8) dan maksimum 560 dp di tablet landscape. Ditambah **Aktifkan stok** + jumlah stok dan **gambar opsional** (unggah media purpose `service`, tampil di daftar). Backend `sek_service` mendapat `track_stock`, `stock_quantity`, `image_media_id`. |
 | 2026-12-07 | 0.12.342+358 | **Katalog hanya untuk non-driver**: di halaman kelola bisnis, akun `driver_*`/`courier` tidak menampilkan FAB tambah atau daftar barang/jasa; hanya info dan tombol setelan. Form produk/jasa untuk usaha lain hanya menawarkan jenis **Produk** dan **Jasa** (Perjalanan dihapus). |
 | 2026-12-07 | 0.12.341+357 | **Halaman kelola bisnis**: tombol setelan dihapus dari daftar Akun; mengetuk bisnis membuka `BusinessManageScreen` berisi daftar barang/jasa (tambah/ubah/hapus via `accounts/{id}/services` dan `services/{id}`), dengan tombol konfigurasi di header menuju pengaturan profil/lokasi bisnis. |
 | 2026-12-07 | 0.12.340+356 | **Jarak tab Akun dirapatkan**: daftar akun bisnis dimulai 66 dp dari atas (bukan 102 dp seperti daftar pesanan), sehingga jarak ke bar tab lebih tipis. |

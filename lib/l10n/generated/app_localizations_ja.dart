@@ -491,6 +491,21 @@ class AppLocalizationsJa extends AppLocalizations {
       '商品とサービスはドライバー以外のビジネス専用です。設定からプロフィールと位置情報を管理してください。';
 
   @override
+  String get enableStock => '在庫を有効にする';
+
+  @override
+  String get stockQuantity => '在庫数';
+
+  @override
+  String get serviceImage => '画像（任意）';
+
+  @override
+  String get chooseImage => '画像を選択';
+
+  @override
+  String get removeImage => '画像を削除';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override
