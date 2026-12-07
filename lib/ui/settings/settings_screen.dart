@@ -545,20 +545,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   }
                 },
               ),
-              const Divider(height: 1),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
-                leading: const Icon(Icons.password_outlined, size: 20),
-                title: Text(l10n.changePassword,
-                    style: const TextStyle(fontSize: 13)),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ChangePasswordScreen(),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -617,14 +603,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        _SectionTitle(l10n.sectionOther),
-        Card(
-          child: Column(
-            children: [
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.password_outlined, size: 20),
+                title: Text(l10n.changePassword,
+                    style: const TextStyle(fontSize: 13)),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ChangePasswordScreen(),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
@@ -651,6 +644,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   mode: LaunchMode.externalApplication,
                 ),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _SectionTitle(l10n.sectionOther),
+        Card(
+          child: Column(
+            children: [
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
