@@ -329,14 +329,16 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: Text(timeAgo(item['updated_at'])),
-                          trailing: IconButton(
-                            tooltip: l10n.groupMapDirections,
-                            icon: const Icon(Icons.directions_outlined),
-                            onPressed: () {
-                              Navigator.of(sheetContext).pop();
-                              _directionsTo(item);
-                            },
-                          ),
+                          trailing: isMe
+                              ? null
+                              : IconButton(
+                                  tooltip: l10n.groupMapDirections,
+                                  icon: const Icon(Icons.directions_outlined),
+                                  onPressed: () {
+                                    Navigator.of(sheetContext).pop();
+                                    _directionsTo(item);
+                                  },
+                                ),
                           onTap: () {
                             Navigator.of(sheetContext).pop();
                             _focusMember(item);
