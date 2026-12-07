@@ -458,6 +458,48 @@ class AppLocalizationsNl extends AppLocalizations {
   String get realtimeLocation => 'Realtime-GPS';
 
   @override
+  String get businessServices => 'Producten & diensten';
+
+  @override
+  String get addService => 'Product/dienst toevoegen';
+
+  @override
+  String get serviceName => 'Naam';
+
+  @override
+  String get servicePrice => 'Prijs';
+
+  @override
+  String get serviceKind => 'Soort';
+
+  @override
+  String get serviceDescription => 'Beschrijving';
+
+  @override
+  String get serviceUnit => 'Eenheid';
+
+  @override
+  String get serviceProduct => 'Product';
+
+  @override
+  String get serviceService => 'Dienst';
+
+  @override
+  String get serviceRide => 'Rit';
+
+  @override
+  String get emptyServices => 'Nog geen producten of diensten.';
+
+  @override
+  String get editService => 'Bewerken';
+
+  @override
+  String get serviceSaved => 'Product/dienst opgeslagen.';
+
+  @override
+  String get serviceDeleted => 'Product/dienst verwijderd.';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

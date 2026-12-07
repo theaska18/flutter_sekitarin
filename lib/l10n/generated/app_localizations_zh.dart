@@ -439,6 +439,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get realtimeLocation => '实时 GPS';
 
   @override
+  String get businessServices => '商品与服务';
+
+  @override
+  String get addService => '添加商品/服务';
+
+  @override
+  String get serviceName => '名称';
+
+  @override
+  String get servicePrice => '价格';
+
+  @override
+  String get serviceKind => '类型';
+
+  @override
+  String get serviceDescription => '描述';
+
+  @override
+  String get serviceUnit => '单位';
+
+  @override
+  String get serviceProduct => '商品';
+
+  @override
+  String get serviceService => '服务';
+
+  @override
+  String get serviceRide => '出行';
+
+  @override
+  String get emptyServices => '还没有商品或服务。';
+
+  @override
+  String get editService => '编辑';
+
+  @override
+  String get serviceSaved => '商品/服务已保存。';
+
+  @override
+  String get serviceDeleted => '商品/服务已删除。';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override

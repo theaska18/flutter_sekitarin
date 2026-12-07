@@ -459,6 +459,48 @@ class AppLocalizationsFil extends AppLocalizations {
   String get realtimeLocation => 'Realtime GPS';
 
   @override
+  String get businessServices => 'Mga produkto at serbisyo';
+
+  @override
+  String get addService => 'Magdagdag ng produkto/serbisyo';
+
+  @override
+  String get serviceName => 'Pangalan';
+
+  @override
+  String get servicePrice => 'Presyo';
+
+  @override
+  String get serviceKind => 'Uri';
+
+  @override
+  String get serviceDescription => 'Paglalarawan';
+
+  @override
+  String get serviceUnit => 'Yunit';
+
+  @override
+  String get serviceProduct => 'Produkto';
+
+  @override
+  String get serviceService => 'Serbisyo';
+
+  @override
+  String get serviceRide => 'Biyahe';
+
+  @override
+  String get emptyServices => 'Wala pang produkto o serbisyo.';
+
+  @override
+  String get editService => 'I-edit';
+
+  @override
+  String get serviceSaved => 'Na-save ang produkto/serbisyo.';
+
+  @override
+  String get serviceDeleted => 'Na-delete ang produkto/serbisyo.';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

@@ -454,6 +454,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get realtimeLocation => 'GPS مباشر';
 
   @override
+  String get businessServices => 'المنتجات والخدمات';
+
+  @override
+  String get addService => 'إضافة منتج/خدمة';
+
+  @override
+  String get serviceName => 'الاسم';
+
+  @override
+  String get servicePrice => 'السعر';
+
+  @override
+  String get serviceKind => 'النوع';
+
+  @override
+  String get serviceDescription => 'الوصف';
+
+  @override
+  String get serviceUnit => 'الوحدة';
+
+  @override
+  String get serviceProduct => 'منتج';
+
+  @override
+  String get serviceService => 'خدمة';
+
+  @override
+  String get serviceRide => 'رحلة';
+
+  @override
+  String get emptyServices => 'لا توجد منتجات أو خدمات بعد.';
+
+  @override
+  String get editService => 'تعديل';
+
+  @override
+  String get serviceSaved => 'تم حفظ المنتج/الخدمة.';
+
+  @override
+  String get serviceDeleted => 'تم حذف المنتج/الخدمة.';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

@@ -443,6 +443,48 @@ class AppLocalizationsKo extends AppLocalizations {
   String get realtimeLocation => '실시간 GPS';
 
   @override
+  String get businessServices => '상품 및 서비스';
+
+  @override
+  String get addService => '상품/서비스 추가';
+
+  @override
+  String get serviceName => '이름';
+
+  @override
+  String get servicePrice => '가격';
+
+  @override
+  String get serviceKind => '종류';
+
+  @override
+  String get serviceDescription => '설명';
+
+  @override
+  String get serviceUnit => '단위';
+
+  @override
+  String get serviceProduct => '상품';
+
+  @override
+  String get serviceService => '서비스';
+
+  @override
+  String get serviceRide => '이동';
+
+  @override
+  String get emptyServices => '아직 상품이나 서비스가 없습니다.';
+
+  @override
+  String get editService => '수정';
+
+  @override
+  String get serviceSaved => '상품/서비스가 저장되었습니다.';
+
+  @override
+  String get serviceDeleted => '상품/서비스가 삭제되었습니다.';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

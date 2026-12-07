@@ -455,6 +455,48 @@ class AppLocalizationsVi extends AppLocalizations {
   String get realtimeLocation => 'GPS thời gian thực';
 
   @override
+  String get businessServices => 'Sản phẩm & dịch vụ';
+
+  @override
+  String get addService => 'Thêm sản phẩm/dịch vụ';
+
+  @override
+  String get serviceName => 'Tên';
+
+  @override
+  String get servicePrice => 'Giá';
+
+  @override
+  String get serviceKind => 'Loại';
+
+  @override
+  String get serviceDescription => 'Mô tả';
+
+  @override
+  String get serviceUnit => 'Đơn vị';
+
+  @override
+  String get serviceProduct => 'Sản phẩm';
+
+  @override
+  String get serviceService => 'Dịch vụ';
+
+  @override
+  String get serviceRide => 'Chuyến đi';
+
+  @override
+  String get emptyServices => 'Chưa có sản phẩm hoặc dịch vụ.';
+
+  @override
+  String get editService => 'Sửa';
+
+  @override
+  String get serviceSaved => 'Đã lưu sản phẩm/dịch vụ.';
+
+  @override
+  String get serviceDeleted => 'Đã xóa sản phẩm/dịch vụ.';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override

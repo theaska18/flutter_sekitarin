@@ -456,6 +456,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get realtimeLocation => 'Realtime GPS';
 
   @override
+  String get businessServices => 'Products & services';
+
+  @override
+  String get addService => 'Add product/service';
+
+  @override
+  String get serviceName => 'Name';
+
+  @override
+  String get servicePrice => 'Price';
+
+  @override
+  String get serviceKind => 'Kind';
+
+  @override
+  String get serviceDescription => 'Description';
+
+  @override
+  String get serviceUnit => 'Unit';
+
+  @override
+  String get serviceProduct => 'Product';
+
+  @override
+  String get serviceService => 'Service';
+
+  @override
+  String get serviceRide => 'Ride';
+
+  @override
+  String get emptyServices => 'No products or services yet.';
+
+  @override
+  String get editService => 'Edit';
+
+  @override
+  String get serviceSaved => 'Product/service saved.';
+
+  @override
+  String get serviceDeleted => 'Product/service deleted.';
+
+  @override
   String get stopSharing => 'Stop sharing';
 
   @override

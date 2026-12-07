@@ -456,6 +456,48 @@ class AppLocalizationsHi extends AppLocalizations {
   String get realtimeLocation => 'रीयलटाइम GPS';
 
   @override
+  String get businessServices => 'उत्पाद और सेवाएँ';
+
+  @override
+  String get addService => 'उत्पाद/सेवा जोड़ें';
+
+  @override
+  String get serviceName => 'नाम';
+
+  @override
+  String get servicePrice => 'मूल्य';
+
+  @override
+  String get serviceKind => 'प्रकार';
+
+  @override
+  String get serviceDescription => 'विवरण';
+
+  @override
+  String get serviceUnit => 'इकाई';
+
+  @override
+  String get serviceProduct => 'उत्पाद';
+
+  @override
+  String get serviceService => 'सेवा';
+
+  @override
+  String get serviceRide => 'यात्रा';
+
+  @override
+  String get emptyServices => 'अभी कोई उत्पाद या सेवा नहीं है।';
+
+  @override
+  String get editService => 'संपादित करें';
+
+  @override
+  String get serviceSaved => 'उत्पाद/सेवा सहेजा गया।';
+
+  @override
+  String get serviceDeleted => 'उत्पाद/सेवा हटाया गया।';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

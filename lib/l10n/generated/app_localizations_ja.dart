@@ -445,6 +445,48 @@ class AppLocalizationsJa extends AppLocalizations {
   String get realtimeLocation => 'リアルタイム GPS';
 
   @override
+  String get businessServices => '商品とサービス';
+
+  @override
+  String get addService => '商品/サービスを追加';
+
+  @override
+  String get serviceName => '名前';
+
+  @override
+  String get servicePrice => '価格';
+
+  @override
+  String get serviceKind => '種類';
+
+  @override
+  String get serviceDescription => '説明';
+
+  @override
+  String get serviceUnit => '単位';
+
+  @override
+  String get serviceProduct => '商品';
+
+  @override
+  String get serviceService => 'サービス';
+
+  @override
+  String get serviceRide => '移動';
+
+  @override
+  String get emptyServices => '商品やサービスはまだありません。';
+
+  @override
+  String get editService => '編集';
+
+  @override
+  String get serviceSaved => '商品/サービスを保存しました。';
+
+  @override
+  String get serviceDeleted => '商品/サービスを削除しました。';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override

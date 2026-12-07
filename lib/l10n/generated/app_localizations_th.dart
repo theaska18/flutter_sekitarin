@@ -455,6 +455,48 @@ class AppLocalizationsTh extends AppLocalizations {
   String get realtimeLocation => 'GPS แบบเรียลไทม์';
 
   @override
+  String get businessServices => 'สินค้าและบริการ';
+
+  @override
+  String get addService => 'เพิ่มสินค้า/บริการ';
+
+  @override
+  String get serviceName => 'ชื่อ';
+
+  @override
+  String get servicePrice => 'ราคา';
+
+  @override
+  String get serviceKind => 'ประเภท';
+
+  @override
+  String get serviceDescription => 'คำอธิบาย';
+
+  @override
+  String get serviceUnit => 'หน่วย';
+
+  @override
+  String get serviceProduct => 'สินค้า';
+
+  @override
+  String get serviceService => 'บริการ';
+
+  @override
+  String get serviceRide => 'การเดินทาง';
+
+  @override
+  String get emptyServices => 'ยังไม่มีสินค้าหรือบริการ';
+
+  @override
+  String get editService => 'แก้ไข';
+
+  @override
+  String get serviceSaved => 'บันทึกสินค้า/บริการแล้ว';
+
+  @override
+  String get serviceDeleted => 'ลบสินค้า/บริการแล้ว';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

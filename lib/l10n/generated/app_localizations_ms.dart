@@ -458,6 +458,48 @@ class AppLocalizationsMs extends AppLocalizations {
   String get realtimeLocation => 'GPS masa nyata';
 
   @override
+  String get businessServices => 'Produk & perkhidmatan';
+
+  @override
+  String get addService => 'Tambah produk/perkhidmatan';
+
+  @override
+  String get serviceName => 'Nama';
+
+  @override
+  String get servicePrice => 'Harga';
+
+  @override
+  String get serviceKind => 'Jenis';
+
+  @override
+  String get serviceDescription => 'Penerangan';
+
+  @override
+  String get serviceUnit => 'Unit';
+
+  @override
+  String get serviceProduct => 'Produk';
+
+  @override
+  String get serviceService => 'Perkhidmatan';
+
+  @override
+  String get serviceRide => 'Perjalanan';
+
+  @override
+  String get emptyServices => 'Belum ada produk atau perkhidmatan.';
+
+  @override
+  String get editService => 'Ubah';
+
+  @override
+  String get serviceSaved => 'Produk/perkhidmatan disimpan.';
+
+  @override
+  String get serviceDeleted => 'Produk/perkhidmatan dihapuskan.';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

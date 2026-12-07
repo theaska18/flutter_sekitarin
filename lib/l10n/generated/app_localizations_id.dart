@@ -455,6 +455,48 @@ class AppLocalizationsId extends AppLocalizations {
   String get realtimeLocation => 'Realtime GPS';
 
   @override
+  String get businessServices => 'Barang & jasa';
+
+  @override
+  String get addService => 'Tambah barang/jasa';
+
+  @override
+  String get serviceName => 'Nama';
+
+  @override
+  String get servicePrice => 'Harga';
+
+  @override
+  String get serviceKind => 'Jenis';
+
+  @override
+  String get serviceDescription => 'Deskripsi';
+
+  @override
+  String get serviceUnit => 'Satuan';
+
+  @override
+  String get serviceProduct => 'Produk';
+
+  @override
+  String get serviceService => 'Jasa';
+
+  @override
+  String get serviceRide => 'Perjalanan';
+
+  @override
+  String get emptyServices => 'Belum ada barang atau jasa.';
+
+  @override
+  String get editService => 'Ubah';
+
+  @override
+  String get serviceSaved => 'Barang/jasa disimpan.';
+
+  @override
+  String get serviceDeleted => 'Barang/jasa dihapus.';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override

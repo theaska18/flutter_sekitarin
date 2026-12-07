@@ -27,7 +27,7 @@ import '../widgets/countdown_text.dart';
 import '../widgets/floating_filter_bar.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/pulse_price.dart';
-import '../profile/business_location_screen.dart';
+import 'business_manage_screen.dart';
 import '../../l10n/business_types.dart';
 import '../settings/settings_screen.dart';
 
@@ -432,10 +432,10 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     }
   }
 
-  Future<void> _openSettings(int accountId) async {
+  Future<void> _openManage(int accountId) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BusinessLocationScreen(accountId: accountId),
+        builder: (_) => BusinessManageScreen(accountId: accountId),
       ),
     );
     if (mounted) await context.read<AuthStore>().refresh();
@@ -471,7 +471,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: account['account_id'] is int
-                    ? () => _openSettings(account['account_id'] as int)
+                    ? () => _openManage(account['account_id'] as int)
                     : null,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -589,15 +589,6 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            tooltip: l10n.businessSettings,
-                            icon: const Icon(Icons.settings_outlined, size: 19),
-                            onPressed: account['account_id'] is int
-                                ? () => _openSettings(
-                                    account['account_id'] as int)
-                                : null,
-                          ),
                           if (account['is_active'] == false &&
                               account['account_id'] is int)
                             FilledButton(

@@ -972,6 +972,90 @@ abstract class AppLocalizations {
   /// **'Realtime GPS'**
   String get realtimeLocation;
 
+  /// No description provided for @businessServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Products & services'**
+  String get businessServices;
+
+  /// No description provided for @addService.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product/service'**
+  String get addService;
+
+  /// No description provided for @serviceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get serviceName;
+
+  /// No description provided for @servicePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get servicePrice;
+
+  /// No description provided for @serviceKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get serviceKind;
+
+  /// No description provided for @serviceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get serviceDescription;
+
+  /// No description provided for @serviceUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get serviceUnit;
+
+  /// No description provided for @serviceProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get serviceProduct;
+
+  /// No description provided for @serviceService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get serviceService;
+
+  /// No description provided for @serviceRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride'**
+  String get serviceRide;
+
+  /// No description provided for @emptyServices.
+  ///
+  /// In en, this message translates to:
+  /// **'No products or services yet.'**
+  String get emptyServices;
+
+  /// No description provided for @editService.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editService;
+
+  /// No description provided for @serviceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Product/service saved.'**
+  String get serviceSaved;
+
+  /// No description provided for @serviceDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Product/service deleted.'**
+  String get serviceDeleted;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:
