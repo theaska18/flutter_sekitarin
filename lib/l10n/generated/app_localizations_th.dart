@@ -430,6 +430,25 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tapToViewMap => 'แตะเพื่อดูแผนที่';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name ไม่เปิดใช้งาน';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'ระยะเวลาใช้งาน 24 ชั่วโมงสิ้นสุดแล้ว เปิดใช้งานอีกครั้งเพื่อให้ธุรกิจแสดงและรับออเดอร์ได้';
+
+  @override
+  String get activateBusiness => 'เปิดใช้งาน';
+
+  @override
+  String get businessNeedsRealtime =>
+      'ธุรกิจนี้ใช้ตำแหน่งแบบเรียลไทม์ เปิดการแชร์ตำแหน่งในพื้นหลังในการตั้งค่า';
+
+  @override
+  String get businessActivated => 'เปิดใช้งานธุรกิจแล้ว';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

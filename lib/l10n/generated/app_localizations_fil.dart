@@ -434,6 +434,25 @@ class AppLocalizationsFil extends AppLocalizations {
   String get tapToViewMap => 'I-tap para makita ang mapa';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name ay hindi aktibo';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'Tapos na ang 24-oras na aktibong panahon. I-activate muli para lumitaw ang negosyo at makatanggap ng order.';
+
+  @override
+  String get activateBusiness => 'I-activate';
+
+  @override
+  String get businessNeedsRealtime =>
+      'Gumagamit ang negosyong ito ng realtime na lokasyon. I-on ang Ibahagi ang lokasyon sa background sa Mga Setting.';
+
+  @override
+  String get businessActivated => 'Na-activate ang negosyo.';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

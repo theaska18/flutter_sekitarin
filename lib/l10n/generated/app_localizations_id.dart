@@ -430,6 +430,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get tapToViewMap => 'Ketuk untuk lihat peta';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name sedang nonaktif';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'Masa aktif 24 jam sudah habis. Aktifkan lagi agar bisnis tampil dan bisa menerima order.';
+
+  @override
+  String get activateBusiness => 'Aktifkan';
+
+  @override
+  String get businessNeedsRealtime =>
+      'Bisnis ini memakai lokasi realtime. Aktifkan Bagikan lokasi realtime di Setelan.';
+
+  @override
+  String get businessActivated => 'Bisnis diaktifkan.';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override

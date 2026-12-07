@@ -429,6 +429,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tapToViewMap => 'اضغط لعرض الخريطة';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name غير نشط';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'انتهت فترة النشاط لمدة 24 ساعة. أعد تفعيله ليظهر النشاط ويستقبل الطلبات.';
+
+  @override
+  String get activateBusiness => 'تفعيل';
+
+  @override
+  String get businessNeedsRealtime =>
+      'هذا النشاط يستخدم الموقع المباشر. فعّل مشاركة الموقع في الخلفية من الإعدادات.';
+
+  @override
+  String get businessActivated => 'تم تفعيل النشاط.';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

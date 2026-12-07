@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
@@ -26,6 +27,7 @@ import '../widgets/countdown_text.dart';
 import '../widgets/floating_filter_bar.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/pulse_price.dart';
+import '../settings/settings_screen.dart';
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
 class BusinessScreen extends StatefulWidget {
@@ -147,6 +149,132 @@ class _BusinessScreenState extends State<BusinessScreen> {
     } catch (_) {}
   }
 
+  Future<void> _activateBusiness(int accountId) async {
+    final auth = context.read<AuthStore>();
+    try {
+      await auth.api.patch('accounts/$accountId', {'is_active': true});
+      await auth.refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content:
+                Text(AppLocalizations.of(context).businessActivated),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _openRealtimeSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context).settingsTitle),
+          ),
+          body: const SettingsScreen(highlightRealtimeLocation: true),
+        ),
+      ),
+    );
+  }
+
+  Widget _businessAlertPanel({
+    required String title,
+    required String body,
+    required String action,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3CD),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF0C36D)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded,
+              size: 20, color: Color(0xFF8A5A00)),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF5C4200),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    height: 1.35,
+                    color: Color(0xFF6B5200),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          TextButton(
+            onPressed: onPressed,
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF8A5A00),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _businessAlerts(AuthStore auth) {
+    final l10n = AppLocalizations.of(context);
+    final realtimeOn = auth.backgroundLocation && auth.locationConsent;
+    final panels = <Widget>[];
+    for (final account in auth.accounts) {
+      if ('${account['type_code']}' == 'personal') continue;
+      final name = '${account['display_name'] ?? ''}';
+      final active = account['is_active'] != false;
+      final until = DateTime.tryParse('${account['active_until'] ?? ''}')
+          ?.toLocal();
+      final expired = until != null && !until.isAfter(DateTime.now());
+      final accountId = account['account_id'];
+      if (accountId is! int) continue;
+      if (!active || expired) {
+        panels.add(_businessAlertPanel(
+          title: l10n.businessInactiveTitle(name),
+          body: l10n.businessInactiveBody,
+          action: l10n.activateBusiness,
+          onPressed: () => _activateBusiness(accountId),
+        ));
+      } else if ('${account['location_mode']}' != 'fixed' && !realtimeOn) {
+        panels.add(_businessAlertPanel(
+          title: l10n.businessNeedsRealtime,
+          body: l10n.backgroundLocationBody,
+          action: l10n.openSettings,
+          onPressed: _openRealtimeSettings,
+        ));
+      }
+    }
+    if (panels.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(children: panels),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
@@ -186,7 +314,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
           child: IndexedStack(
             index: _tab,
             children: [
-              const _BusinessChatOrders(),
+              _BusinessChatOrders(header: _businessAlerts(auth)),
               _BusinessReport(
                 summary: _summary,
                 orders: _orders,
@@ -870,7 +998,9 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _BusinessChatOrders extends StatefulWidget {
-  const _BusinessChatOrders();
+  const _BusinessChatOrders({this.header});
+
+  final Widget? header;
 
   @override
   State<_BusinessChatOrders> createState() => _BusinessChatOrdersState();
@@ -1432,6 +1562,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             child: ListView(
               padding: const EdgeInsets.only(top: 102, bottom: 150),
               children: [
+                if (widget.header != null) widget.header!,
                 const SizedBox(height: 40),
                 Center(child: Text(UiText.t(context, 'Belum ada pesanan'))),
               ],
@@ -1478,10 +1609,17 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             child: ListView.separated(
               controller: _scroll,
               padding: const EdgeInsets.only(top: 102, bottom: 150),
-              itemCount: items.length + (showFooter ? 1 : 0),
+              itemCount: items.length +
+                  (widget.header != null ? 1 : 0) +
+                  (showFooter ? 1 : 0),
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, index) {
-                if (index == items.length) {
+                if (widget.header != null && index == 0) {
+                  return widget.header!;
+                }
+                final itemIndex =
+                    index - (widget.header != null ? 1 : 0);
+                if (itemIndex == items.length) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Center(
@@ -1498,7 +1636,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     ),
                   );
                 }
-                return items[index];
+                return items[itemIndex];
               },
             ),
           ),

@@ -670,6 +670,22 @@ class AuthStore extends ChangeNotifier {
         } catch (_) {
           // Best effort: the server also expires stale shares.
         }
+        // Realtime-GPS businesses go offline with the switch; frozen pins stay.
+        for (final account in List<Map<String, dynamic>>.from(accounts)) {
+          if ('${account['type_code']}' == 'personal' ||
+              '${account['location_mode']}' == 'fixed' ||
+              account['is_active'] == false) {
+            continue;
+          }
+          final id = account['account_id'];
+          if (id is! int) continue;
+          try {
+            await api.patch('accounts/$id', {'is_active': false});
+          } catch (_) {
+            // Best effort; the account list refreshes below.
+          }
+        }
+        await refresh();
       }
     }
     notifyListeners();

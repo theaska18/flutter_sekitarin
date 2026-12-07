@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.338+354 | **Panel bisnis nonaktif & realtime**: halaman Bisnis menampilkan satu panel kuning per akun bisnis yang nonaktif/kedaluwarsa 24 jam dengan tombol **Aktifkan** (PATCH `is_active`), dan panel untuk bisnis lokasi realtime saat realtime GPS mati. Mematikan realtime GPS juga otomatis menonaktifkan semua bisnis ber-`location_mode` selain `fixed`. |
 | 2026-12-07 | 0.12.337+353 | **Ikon lokasi langsung berdenyut**: satu `AnimationController` bersama membuat ikon lokasi hijau di daftar chat membesar/mengecil halus (1.0–1.22×) agar mudah terlihat; animasi hanya berjalan saat ada share aktif, tab Chat aktif, dan aplikasi di depan. |
 | 2026-12-07 | 0.12.336+352 | **Tanda lokasi langsung di daftar chat**: payload conversation membawa `live_location_count` dan `live_location_mine_expires_at`; baris chat menampilkan ikon lokasi hijau saat ada share aktif (1 jam/8 jam), dan daftar menyegarkan diri lewat event WS `live_location.updated`/`stopped`. |
 | 2026-12-07 | 0.12.335+351 | **Ikon area jelas**: marker area memakai badge putih bersudut dengan bingkai warna area, ikon bangunan berwarna di tengah, badge jumlah usaha, dan label nama berwarna putih dengan bayangan gelap pada mode gelap. Tile peta kembali memakai Google + filter tema seperti sebelumnya. |

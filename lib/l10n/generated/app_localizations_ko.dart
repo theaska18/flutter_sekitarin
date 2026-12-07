@@ -418,6 +418,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tapToViewMap => '탭하여 지도 보기';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name이(가) 비활성 상태입니다';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      '24시간 활성 기간이 끝났습니다. 다시 활성화하면 비즈니스가 표시되고 주문을 받을 수 있습니다.';
+
+  @override
+  String get activateBusiness => '활성화';
+
+  @override
+  String get businessNeedsRealtime =>
+      '이 비즈니스는 실시간 위치를 사용합니다. 설정에서 백그라운드 위치 공유를 켜세요.';
+
+  @override
+  String get businessActivated => '비즈니스가 활성화되었습니다.';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

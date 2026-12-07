@@ -416,6 +416,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tapToViewMap => '点击查看地图';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name 已停用';
+  }
+
+  @override
+  String get businessInactiveBody => '24 小时有效期已结束。请重新启用，让商家显示并可接收订单。';
+
+  @override
+  String get activateBusiness => '启用';
+
+  @override
+  String get businessNeedsRealtime => '此商家使用实时位置。请在设置中开启“在后台共享位置”。';
+
+  @override
+  String get businessActivated => '商家已启用。';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override

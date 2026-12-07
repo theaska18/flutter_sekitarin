@@ -930,6 +930,36 @@ abstract class AppLocalizations {
   /// **'Tap to view map'**
   String get tapToViewMap;
 
+  /// No description provided for @businessInactiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is inactive'**
+  String businessInactiveTitle(String name);
+
+  /// No description provided for @businessInactiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The 24-hour active period has ended. Activate it again so the business appears and can receive orders.'**
+  String get businessInactiveBody;
+
+  /// No description provided for @activateBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get activateBusiness;
+
+  /// No description provided for @businessNeedsRealtime.
+  ///
+  /// In en, this message translates to:
+  /// **'This business uses realtime location. Turn on Share location in background in Settings.'**
+  String get businessNeedsRealtime;
+
+  /// No description provided for @businessActivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Business activated.'**
+  String get businessActivated;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:

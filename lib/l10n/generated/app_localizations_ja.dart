@@ -420,6 +420,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tapToViewMap => 'タップして地図を表示';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name は停止中です';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      '24時間の有効期間が終了しました。再び有効にすると、ビジネスが表示され注文を受けられます。';
+
+  @override
+  String get activateBusiness => '有効にする';
+
+  @override
+  String get businessNeedsRealtime =>
+      'このビジネスはリアルタイム位置情報を使用します。設定でバックグラウンド位置情報共有をオンにしてください。';
+
+  @override
+  String get businessActivated => 'ビジネスを有効にしました。';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override

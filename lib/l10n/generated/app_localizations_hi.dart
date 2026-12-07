@@ -431,6 +431,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get tapToViewMap => 'मानचित्र देखने के लिए टैप करें';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name निष्क्रिय है';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      '24 घंटे की सक्रिय अवधि समाप्त हो गई है। इसे फिर सक्रिय करें ताकि व्यवसाय दिखे और ऑर्डर ले सके।';
+
+  @override
+  String get activateBusiness => 'सक्रिय करें';
+
+  @override
+  String get businessNeedsRealtime =>
+      'यह व्यवसाय रीयलटाइम स्थान का उपयोग करता है। सेटिंग्स में पृष्ठभूमि में स्थान साझा करना चालू करें।';
+
+  @override
+  String get businessActivated => 'व्यवसाय सक्रिय हो गया।';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

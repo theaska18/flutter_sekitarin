@@ -431,6 +431,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tapToViewMap => 'Tap to view map';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name is inactive';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'The 24-hour active period has ended. Activate it again so the business appears and can receive orders.';
+
+  @override
+  String get activateBusiness => 'Activate';
+
+  @override
+  String get businessNeedsRealtime =>
+      'This business uses realtime location. Turn on Share location in background in Settings.';
+
+  @override
+  String get businessActivated => 'Business activated.';
+
+  @override
   String get stopSharing => 'Stop sharing';
 
   @override

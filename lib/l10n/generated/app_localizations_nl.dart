@@ -433,6 +433,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tapToViewMap => 'Tik om de kaart te bekijken';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name is inactief';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'De actieve periode van 24 uur is voorbij. Activeer opnieuw zodat het bedrijf verschijnt en bestellingen kan ontvangen.';
+
+  @override
+  String get activateBusiness => 'Activeren';
+
+  @override
+  String get businessNeedsRealtime =>
+      'Dit bedrijf gebruikt realtime locatie. Schakel Locatie delen op de achtergrond in bij Instellingen.';
+
+  @override
+  String get businessActivated => 'Bedrijf geactiveerd.';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

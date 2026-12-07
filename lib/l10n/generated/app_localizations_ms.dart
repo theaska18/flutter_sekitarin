@@ -433,6 +433,25 @@ class AppLocalizationsMs extends AppLocalizations {
   String get tapToViewMap => 'Ketik untuk lihat peta';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name tidak aktif';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'Tempoh aktif 24 jam telah tamat. Aktifkan semula supaya bisnes muncul dan boleh menerima pesanan.';
+
+  @override
+  String get activateBusiness => 'Aktifkan';
+
+  @override
+  String get businessNeedsRealtime =>
+      'Bisnes ini menggunakan lokasi masa nyata. Hidupkan Kongsi lokasi di latar belakang dalam Tetapan.';
+
+  @override
+  String get businessActivated => 'Bisnes diaktifkan.';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

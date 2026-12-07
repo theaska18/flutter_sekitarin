@@ -148,6 +148,18 @@
   "liveOnlyGroups": "Live location is only available in group chats.",
   "locationShared": "Location shared.",
   "tapToViewMap": "Tap to view map",
+  "businessInactiveTitle": "{name} is inactive",
+  "@businessInactiveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessInactiveBody": "The 24-hour active period has ended. Activate it again so the business appears and can receive orders.",
+  "activateBusiness": "Activate",
+  "businessNeedsRealtime": "This business uses realtime location. Turn on Share location in background in Settings.",
+  "businessActivated": "Business activated.",
   "stopSharing": "Stop sharing",
   "locationUpdate": "Location updates",
   "locationUpdateForeground": "Only while the app is open",

@@ -430,6 +430,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tapToViewMap => 'Chạm để xem bản đồ';
 
   @override
+  String businessInactiveTitle(String name) {
+    return '$name đang tắt';
+  }
+
+  @override
+  String get businessInactiveBody =>
+      'Thời gian hoạt động 24 giờ đã hết. Kích hoạt lại để doanh nghiệp hiển thị và nhận đơn.';
+
+  @override
+  String get activateBusiness => 'Kích hoạt';
+
+  @override
+  String get businessNeedsRealtime =>
+      'Doanh nghiệp này dùng vị trí thời gian thực. Bật Chia sẻ vị trí trong nền trong Cài đặt.';
+
+  @override
+  String get businessActivated => 'Đã kích hoạt doanh nghiệp.';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override
