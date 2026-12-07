@@ -223,14 +223,32 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       );
     }
     if (payload == null || !mounted) return;
+    final saved = payload;
     final api = context.read<AuthStore>().api;
     try {
       if (service == null) {
-        await api.post('accounts/${widget.accountId}/services', payload);
+        await api.post('accounts/${widget.accountId}/services', saved);
+        await _load();
       } else {
-        await api.patch('services/${service['service_id']}', payload);
+        await api.patch('services/${service['service_id']}', saved);
+        // Apply the saved values locally so the list and the next edit dialog
+        // never show stale data, even if a cached list response arrives later.
+        if (mounted) {
+          setState(() {
+            final index = _services.indexWhere(
+              (item) => item['service_id'] == service['service_id'],
+            );
+            if (index >= 0) {
+              _services[index] = {
+                ..._services[index],
+                ...saved,
+              };
+              _stockController(_services[index]).text =
+                  '${saved['stock_quantity'] ?? 0}';
+            }
+          });
+        }
       }
-      await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).serviceSaved)),
