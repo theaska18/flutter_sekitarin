@@ -163,6 +163,7 @@
   "removeImage": "Alisin ang larawan",
   "itemActive": "Aktibo ang item",
   "stockMinimum": "Minimum na stock",
+  "stockLabel": "Stock",
   "minOrder": "Minimum na order",
   "serviceDuration": "Tagal ng serbisyo (minuto)",
   "stopSharing": "Itigil ang pagbabahagi",

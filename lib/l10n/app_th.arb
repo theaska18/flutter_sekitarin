@@ -163,6 +163,7 @@
   "removeImage": "ลบรูปภาพ",
   "itemActive": "เปิดใช้งานรายการ",
   "stockMinimum": "สต็อกขั้นต่ำ",
+  "stockLabel": "สต็อก",
   "minOrder": "จำนวนสั่งขั้นต่ำ",
   "serviceDuration": "ระยะเวลาบริการ (นาที)",
   "stopSharing": "หยุดแชร์",

@@ -505,6 +505,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stockMinimum => '最低库存';
 
   @override
+  String get stockLabel => '库存';
+
+  @override
   String get minOrder => '最低订购量';
 
   @override

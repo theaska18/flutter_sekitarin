@@ -522,6 +522,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get stockMinimum => 'Stok minimum';
 
   @override
+  String get stockLabel => 'Stok';
+
+  @override
   String get minOrder => 'Minimal order';
 
   @override

@@ -521,6 +521,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stockMinimum => 'الحد الأدنى للمخزون';
 
   @override
+  String get stockLabel => 'المخزون';
+
+  @override
   String get minOrder => 'الحد الأدنى للطلب';
 
   @override

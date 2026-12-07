@@ -163,6 +163,7 @@
   "removeImage": "إزالة الصورة",
   "itemActive": "العنصر نشط",
   "stockMinimum": "الحد الأدنى للمخزون",
+  "stockLabel": "المخزون",
   "minOrder": "الحد الأدنى للطلب",
   "serviceDuration": "مدة الخدمة (دقائق)",
   "stopSharing": "إيقاف المشاركة",

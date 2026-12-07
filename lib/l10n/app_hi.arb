@@ -163,6 +163,7 @@
   "removeImage": "छवि हटाएँ",
   "itemActive": "आइटम सक्रिय",
   "stockMinimum": "न्यूनतम स्टॉक",
+  "stockLabel": "स्टॉक",
   "minOrder": "न्यूनतम ऑर्डर",
   "serviceDuration": "सेवा अवधि (मिनट)",
   "stopSharing": "साझा करना बंद करें",

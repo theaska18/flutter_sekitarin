@@ -523,6 +523,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get stockMinimum => 'न्यूनतम स्टॉक';
 
   @override
+  String get stockLabel => 'स्टॉक';
+
+  @override
   String get minOrder => 'न्यूनतम ऑर्डर';
 
   @override

@@ -163,6 +163,7 @@
   "removeImage": "移除图片",
   "itemActive": "商品启用",
   "stockMinimum": "最低库存",
+  "stockLabel": "库存",
   "minOrder": "最低订购量",
   "serviceDuration": "服务时长（分钟）",
   "stopSharing": "停止共享",

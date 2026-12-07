@@ -526,6 +526,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get stockMinimum => 'Estoque mínimo';
 
   @override
+  String get stockLabel => 'Estoque';
+
+  @override
   String get minOrder => 'Pedido mínimo';
 
   @override

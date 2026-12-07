@@ -163,6 +163,7 @@
   "removeImage": "이미지 제거",
   "itemActive": "항목 활성",
   "stockMinimum": "최소 재고",
+  "stockLabel": "재고",
   "minOrder": "최소 주문 수량",
   "serviceDuration": "서비스 시간(분)",
   "stopSharing": "공유 중지",

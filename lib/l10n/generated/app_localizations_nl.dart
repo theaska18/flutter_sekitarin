@@ -525,6 +525,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get stockMinimum => 'Minimale voorraad';
 
   @override
+  String get stockLabel => 'Voorraad';
+
+  @override
   String get minOrder => 'Minimale bestelling';
 
   @override

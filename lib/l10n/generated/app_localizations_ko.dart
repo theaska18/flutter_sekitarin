@@ -510,6 +510,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stockMinimum => '최소 재고';
 
   @override
+  String get stockLabel => '재고';
+
+  @override
   String get minOrder => '최소 주문 수량';
 
   @override

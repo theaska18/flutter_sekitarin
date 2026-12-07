@@ -184,6 +184,7 @@
   "removeImage": "Remove image",
   "itemActive": "Item active",
   "stockMinimum": "Minimum stock",
+  "stockLabel": "Stock",
   "minOrder": "Minimum order",
   "serviceDuration": "Service duration (minutes)",
   "stopSharing": "Stop sharing",

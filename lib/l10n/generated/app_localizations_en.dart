@@ -523,6 +523,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockMinimum => 'Minimum stock';
 
   @override
+  String get stockLabel => 'Stock';
+
+  @override
   String get minOrder => 'Minimum order';
 
   @override

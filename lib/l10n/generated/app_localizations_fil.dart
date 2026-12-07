@@ -526,6 +526,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get stockMinimum => 'Minimum na stock';
 
   @override
+  String get stockLabel => 'Stock';
+
+  @override
   String get minOrder => 'Minimum na order';
 
   @override

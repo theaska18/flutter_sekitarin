@@ -24,7 +24,63 @@ class BusinessManageScreen extends StatefulWidget {
 class _BusinessManageScreenState extends State<BusinessManageScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _services = [];
+  final Map<int, TextEditingController> _stockControllers = {};
   bool _loading = true;
+
+  @override
+  void dispose() {
+    for (final controller in _stockControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  TextEditingController _stockController(Map<String, dynamic> service) {
+    final id = (service['service_id'] as num).toInt();
+    return _stockControllers.putIfAbsent(
+      id,
+      () => TextEditingController(
+        text: '${service['stock_quantity'] ?? 0}',
+      ),
+    );
+  }
+
+  Future<void> _updateStock(
+    Map<String, dynamic> service,
+    String value,
+  ) async {
+    final quantity = int.tryParse(value);
+    if (quantity == null || quantity < 0) {
+      _stockController(service).text = '${service['stock_quantity'] ?? 0}';
+      return;
+    }
+    try {
+      await context.read<AuthStore>().api.patch(
+        'services/${service['service_id']}',
+        {'track_stock': true, 'stock_quantity': quantity},
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        showErrorSnack(context, error);
+        _stockController(service).text = '${service['stock_quantity'] ?? 0}';
+      }
+    }
+  }
+
+  String _serviceSubtitle(
+    AppLocalizations l10n,
+    Map<String, dynamic> service,
+  ) {
+    final kind = '${service['kind'] ?? 'service'}';
+    final unit = '${service['unit'] ?? ''}';
+    final unitSuffix =
+        kind != 'service' && unit.isNotEmpty ? ' / $unit' : '';
+    return '${_kindLabel(l10n, kind)}'
+        ' · ${rupiah(service['price'] as num? ?? 0)}$unitSuffix'
+        '${(service['min_order'] as num? ?? 1) > 1 ? ' · ${l10n.minOrder}: ${service['min_order']}' : ''}'
+        '${service['is_active'] == false ? ' · ${l10n.inactive}' : ''}';
+  }
 
   @override
   void initState() {
@@ -50,6 +106,9 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
           : <Map<String, dynamic>>[];
+      for (final service in services) {
+        _stockController(service).text = '${service['stock_quantity'] ?? 0}';
+      }
       setState(() {
         _account = account is Map
             ? Map<String, dynamic>.from(account)
@@ -263,33 +322,55 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          '${_kindLabel(l10n, '${service['kind'] ?? 'service'}')}'
-                          ' · ${rupiah(service['price'] as num? ?? 0)}'
-                          '${service['unit'] == null || '${service['unit']}'.isEmpty ? '' : ' / ${service['unit']}'}'
-                          '${service['track_stock'] == true ? ' · ${l10n.stockQuantity}: ${service['stock_quantity'] ?? 0}' : ''}'
-                          '${(service['min_order'] as num? ?? 1) > 1 ? ' · ${l10n.minOrder}: ${service['min_order']}' : ''}'
-                          '${service['is_active'] == false ? ' · ${l10n.inactive}' : ''}',
+                          _serviceSubtitle(l10n, service),
                           style: TextStyle(
                             fontSize: 11.5,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (value) {
-                            if (value == 'edit') {
-                              _editService(service);
-                            } else if (value == 'delete') {
-                              _deleteService(service);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Text(l10n.editService),
-                            ),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text(l10n.delete),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (service['track_stock'] == true)
+                              SizedBox(
+                                width: 76,
+                                child: TextField(
+                                  controller: _stockController(service),
+                                  keyboardType: TextInputType.number,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 12),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    labelText: l10n.stockLabel,
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 8,
+                                    ),
+                                    border: const OutlineInputBorder(),
+                                  ),
+                                  onSubmitted: (value) =>
+                                      _updateStock(service, value),
+                                ),
+                              ),
+                            PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  _editService(service);
+                                } else if (value == 'delete') {
+                                  _deleteService(service);
+                                }
+                              },
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text(l10n.editService),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(l10n.delete),
+                                ),
+                              ],
                             ),
                           ],
                         ),

@@ -163,6 +163,7 @@
   "removeImage": "画像を削除",
   "itemActive": "アイテム有効",
   "stockMinimum": "最小在庫",
+  "stockLabel": "在庫",
   "minOrder": "最小注文数",
   "serviceDuration": "サービス時間（分）",
   "stopSharing": "共有を停止",

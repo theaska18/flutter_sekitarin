@@ -163,6 +163,7 @@
   "removeImage": "Hapus gambar",
   "itemActive": "Status aktif",
   "stockMinimum": "Stok minimum",
+  "stockLabel": "Stok",
   "minOrder": "Minimal order",
   "serviceDuration": "Durasi layanan (menit)",
   "stopSharing": "Hentikan berbagi",

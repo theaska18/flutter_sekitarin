@@ -163,6 +163,7 @@
   "removeImage": "Afbeelding verwijderen",
   "itemActive": "Artikel actief",
   "stockMinimum": "Minimale voorraad",
+  "stockLabel": "Voorraad",
   "minOrder": "Minimale bestelling",
   "serviceDuration": "Duur van de dienst (minuten)",
   "stopSharing": "Delen stoppen",

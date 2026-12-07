@@ -526,6 +526,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stockMinimum => 'Mindestbestand';
 
   @override
+  String get stockLabel => 'Bestand';
+
+  @override
   String get minOrder => 'Mindestbestellung';
 
   @override

@@ -163,6 +163,7 @@
   "removeImage": "Supprimer l'image",
   "itemActive": "Article actif",
   "stockMinimum": "Stock minimum",
+  "stockLabel": "Stock",
   "minOrder": "Commande minimum",
   "serviceDuration": "Durée du service (minutes)",
   "stopSharing": "Arrêter le partage",

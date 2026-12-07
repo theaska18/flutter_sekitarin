@@ -522,6 +522,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stockMinimum => 'Tồn kho tối thiểu';
 
   @override
+  String get stockLabel => 'Tồn kho';
+
+  @override
   String get minOrder => 'Đơn hàng tối thiểu';
 
   @override

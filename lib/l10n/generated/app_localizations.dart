@@ -1104,6 +1104,12 @@ abstract class AppLocalizations {
   /// **'Minimum stock'**
   String get stockMinimum;
 
+  /// No description provided for @stockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get stockLabel;
+
   /// No description provided for @minOrder.
   ///
   /// In en, this message translates to:

@@ -163,6 +163,7 @@
   "removeImage": "Xóa ảnh",
   "itemActive": "Mục đang bật",
   "stockMinimum": "Tồn kho tối thiểu",
+  "stockLabel": "Tồn kho",
   "minOrder": "Đơn hàng tối thiểu",
   "serviceDuration": "Thời lượng dịch vụ (menit)",
   "stopSharing": "Dừng chia sẻ",

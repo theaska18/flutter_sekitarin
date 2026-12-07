@@ -512,6 +512,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stockMinimum => '最小在庫';
 
   @override
+  String get stockLabel => '在庫';
+
+  @override
   String get minOrder => '最小注文数';
 
   @override

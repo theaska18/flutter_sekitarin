@@ -522,6 +522,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get stockMinimum => 'สต็อกขั้นต่ำ';
 
   @override
+  String get stockLabel => 'สต็อก';
+
+  @override
   String get minOrder => 'จำนวนสั่งขั้นต่ำ';
 
   @override
