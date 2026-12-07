@@ -275,6 +275,31 @@ class AppLocalizationsNl extends AppLocalizations {
   String get inactive => 'Inactief';
 
   @override
+  String get verifyEmailTitle => 'E-mail verifiëren';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'We hebben een verificatielink naar $email gestuurd. Open hem om je account te activeren.';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'Verificatie-e-mail verzonden. Controleer je inbox en spamfolder.';
+
+  @override
+  String get verifyEmailCheck => 'Ik heb geverifieerd';
+
+  @override
+  String get verifyEmailResend => 'E-mail opnieuw sturen';
+
+  @override
+  String get verifyEmailLogout => 'Uitloggen';
+
+  @override
+  String get verifyEmailHint =>
+      'De link is 24 uur geldig. Keer na verificatie terug naar deze app.';
+
+  @override
   String get notVerified => 'Niet geverifieerd';
 
   @override

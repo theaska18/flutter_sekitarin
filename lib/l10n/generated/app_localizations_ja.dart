@@ -270,6 +270,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get inactive => '無効';
 
   @override
+  String get verifyEmailTitle => 'メールを確認';
+
+  @override
+  String verifyEmailBody(String email) {
+    return '$email に確認リンクを送信しました。リンクを開いてアカウントを有効にしてください。';
+  }
+
+  @override
+  String get verifyEmailSent => '確認メールを送信しました。受信トレイと迷惑メールフォルダーを確認してください。';
+
+  @override
+  String get verifyEmailCheck => '確認しました';
+
+  @override
+  String get verifyEmailResend => 'メールを再送';
+
+  @override
+  String get verifyEmailLogout => 'ログアウト';
+
+  @override
+  String get verifyEmailHint => 'リンクの有効期限は24時間です。確認後、このアプリに戻ってください。';
+
+  @override
   String get notVerified => '未確認';
 
   @override

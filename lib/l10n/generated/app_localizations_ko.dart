@@ -270,6 +270,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get inactive => '비활성';
 
   @override
+  String get verifyEmailTitle => '이메일 인증';
+
+  @override
+  String verifyEmailBody(String email) {
+    return '$email로 인증 링크를 보냈습니다. 링크를 열어 계정을 활성화하세요.';
+  }
+
+  @override
+  String get verifyEmailSent => '인증 이메일을 보냈습니다. 받은편지함과 스팸 폴더를 확인하세요.';
+
+  @override
+  String get verifyEmailCheck => '인증했습니다';
+
+  @override
+  String get verifyEmailResend => '이메일 다시 보내기';
+
+  @override
+  String get verifyEmailLogout => '로그아웃';
+
+  @override
+  String get verifyEmailHint => '링크는 24시간 동안 유효합니다. 인증 후 이 앱으로 돌아오세요.';
+
+  @override
   String get notVerified => '미인증';
 
   @override

@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.312+328 | **Verifikasi email wajib**: tautan verifikasi dikirim lewat Brevo (`Sek_mailer` memakai Brevo API, cadangan SMTP) ke halaman `https://byderr.com/verify-email?token=…`; aplikasi menampilkan `VerifyEmailScreen` yang memblokir pemakaian sampai `email_verified`, lengkap dengan **Saya sudah verifikasi**, **Kirim ulang email**, dan **Keluar**. Halaman `/reset-password` juga ditambahkan, `ENVIRONMENT` kini dibaca dari env container di produksi, dan akun lama ditandai terverifikasi agar tidak terkunci. |
 | 2026-12-07 | 0.12.311+327 | **Base URL pindah ke domain Byderr**: API memakai `https://byderr.com/api/v1`, WebSocket memakai `wss://ws.byderr.com`; build dirilis ulang dengan nama dan ikon Byderr (manifest build 2327). |
 | 2026-12-07 | 0.12.310+326 | **Nama baru Byderr + ikon iconic**: aplikasi berganti nama tampilan menjadi **Byderr** (label Android/iOS, header, login, onboarding, notifikasi, dan landing page), dengan ikon baru berupa pin lokasi putih yang bagian tengahnya balon chat dan titik hijau di atas squircle biru (`#1D4ED8`). Launcher Android (legacy + adaptive foreground/background), seluruh AppIcon iOS, ikon monokrom notifikasi, logo header/login, dan `brand_app_icon.png` di landing page ikut diperbarui. |
 | 2026-12-07 | 0.12.309+325 | **Pencarian peta digabung**: toggle Bisnis/Alamat dihapus; satu kolom mencari **bisnis dan alamat sekaligus**, hasil dikelompokkan **Bisnis** lalu **Alamat** (masing-masing urut terdekat, dengan highlight), dan filter tipe bisnis tetap di bawah kolom pencarian. |
@@ -570,6 +571,15 @@ the manifest and downloads/installs the APK.
 - **Updater:** keep update progress inline on the Settings row, never in a
   dialog; cache the APK per version so installing can be retried without a new
   download.
+- **Email verification:** new accounts stay locked in `VerifyEmailScreen`
+  until `email_verified` is true. `POST /auth/register` creates a
+  `verify_email` token and `Sek_mailer` sends it through the Brevo API
+  (`BREVO_API_KEY`) or SMTP (`SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`), falling back
+  to `application/logs/sekitar-mail.log` only when neither is configured. The
+  link points to `/verify-email?token=…`, which consumes the token and marks
+  the user verified; the app refreshes on resume. Configure `MAIL_FROM` with a
+  Brevo-verified sender and force IPv4 egress because only the IPv4 address is
+  allowlisted. Do not re-expose `dev_verification_token` in production.
 - **Push:** Android package is `com.kamal.sekitarin` with display name
   **Sekitarin**. Firebase config comes from `android/app/google-services.json`
   (Git-ignored) or `--dart-define`; never hardcode credentials. Push must stay

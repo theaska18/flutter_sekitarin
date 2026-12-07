@@ -275,6 +275,31 @@ class AppLocalizationsFil extends AppLocalizations {
   String get inactive => 'Hindi aktibo';
 
   @override
+  String get verifyEmailTitle => 'I-verify ang email';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'Nagpadala kami ng verification link sa $email. Buksan ito para i-activate ang account.';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'Naipadala ang verification email. Tingnan ang inbox at spam folder.';
+
+  @override
+  String get verifyEmailCheck => 'Na-verify ko na';
+
+  @override
+  String get verifyEmailResend => 'Ipadala muli ang email';
+
+  @override
+  String get verifyEmailLogout => 'Mag-sign out';
+
+  @override
+  String get verifyEmailHint =>
+      'Valid ang link sa loob ng 24 oras. Pagkatapos mag-verify, bumalik sa app na ito.';
+
+  @override
   String get notVerified => 'Hindi verified';
 
   @override

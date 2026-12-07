@@ -275,6 +275,31 @@ class AppLocalizationsPt extends AppLocalizations {
   String get inactive => 'Inativo';
 
   @override
+  String get verifyEmailTitle => 'Verifique seu e-mail';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'Enviamos um link de verificação para $email. Abra-o para ativar sua conta.';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'E-mail de verificação enviado. Verifique a caixa de entrada e o spam.';
+
+  @override
+  String get verifyEmailCheck => 'Já verifiquei';
+
+  @override
+  String get verifyEmailResend => 'Reenviar e-mail';
+
+  @override
+  String get verifyEmailLogout => 'Sair';
+
+  @override
+  String get verifyEmailHint =>
+      'O link é válido por 24 horas. Após verificar, volte a este aplicativo.';
+
+  @override
   String get notVerified => 'Não verificado';
 
   @override

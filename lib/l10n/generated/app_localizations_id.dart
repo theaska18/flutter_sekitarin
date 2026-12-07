@@ -273,6 +273,31 @@ class AppLocalizationsId extends AppLocalizations {
   String get inactive => 'Nonaktif';
 
   @override
+  String get verifyEmailTitle => 'Verifikasi email';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'Kami mengirim tautan verifikasi ke $email. Buka tautan itu untuk mengaktifkan akun.';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'Email verifikasi terkirim. Periksa kotak masuk dan folder spam.';
+
+  @override
+  String get verifyEmailCheck => 'Saya sudah verifikasi';
+
+  @override
+  String get verifyEmailResend => 'Kirim ulang email';
+
+  @override
+  String get verifyEmailLogout => 'Keluar';
+
+  @override
+  String get verifyEmailHint =>
+      'Tautan berlaku 24 jam. Setelah verifikasi, kembali ke aplikasi ini.';
+
+  @override
   String get notVerified => 'Belum verifikasi';
 
   @override

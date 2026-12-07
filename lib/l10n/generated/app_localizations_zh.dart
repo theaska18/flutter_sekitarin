@@ -270,6 +270,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get inactive => '未启用';
 
   @override
+  String get verifyEmailTitle => '验证邮箱';
+
+  @override
+  String verifyEmailBody(String email) {
+    return '我们已向 $email 发送验证链接。打开链接以激活账户。';
+  }
+
+  @override
+  String get verifyEmailSent => '验证邮件已发送。请检查收件箱和垃圾邮件文件夹。';
+
+  @override
+  String get verifyEmailCheck => '我已完成验证';
+
+  @override
+  String get verifyEmailResend => '重新发送邮件';
+
+  @override
+  String get verifyEmailLogout => '退出登录';
+
+  @override
+  String get verifyEmailHint => '链接有效期为 24 小时。验证后请返回此应用。';
+
+  @override
   String get notVerified => '未验证';
 
   @override

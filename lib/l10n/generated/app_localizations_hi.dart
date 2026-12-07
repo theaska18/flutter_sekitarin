@@ -273,6 +273,31 @@ class AppLocalizationsHi extends AppLocalizations {
   String get inactive => 'निष्क्रिय';
 
   @override
+  String get verifyEmailTitle => 'ईमेल सत्यापित करें';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'हमने $email पर सत्यापन लिंक भेजा है। अपना खाता सक्रिय करने के लिए उसे खोलें।';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'सत्यापन ईमेल भेज दिया गया है। इनबॉक्स और स्पैम फ़ोल्डर जाँचें।';
+
+  @override
+  String get verifyEmailCheck => 'मैंने सत्यापित कर लिया';
+
+  @override
+  String get verifyEmailResend => 'ईमेल फिर भेजें';
+
+  @override
+  String get verifyEmailLogout => 'साइन आउट';
+
+  @override
+  String get verifyEmailHint =>
+      'लिंक 24 घंटे के लिए मान्य है। सत्यापन के बाद इस ऐप पर वापस आएँ।';
+
+  @override
   String get notVerified => 'सत्यापित नहीं';
 
   @override

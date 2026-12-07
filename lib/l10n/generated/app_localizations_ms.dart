@@ -275,6 +275,31 @@ class AppLocalizationsMs extends AppLocalizations {
   String get inactive => 'Tidak aktif';
 
   @override
+  String get verifyEmailTitle => 'Pengesahan e-mel';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'Kami menghantar pautan pengesahan ke $email. Buka pautan itu untuk mengaktifkan akaun anda.';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'E-mel pengesahan dihantar. Semak peti masuk dan folder spam.';
+
+  @override
+  String get verifyEmailCheck => 'Saya sudah sahkan';
+
+  @override
+  String get verifyEmailResend => 'Hantar semula e-mel';
+
+  @override
+  String get verifyEmailLogout => 'Log keluar';
+
+  @override
+  String get verifyEmailHint =>
+      'Pautan sah selama 24 jam. Selepas pengesahan, kembali ke aplikasi ini.';
+
+  @override
   String get notVerified => 'Belum disahkan';
 
   @override

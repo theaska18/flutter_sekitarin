@@ -274,6 +274,31 @@ class AppLocalizationsTh extends AppLocalizations {
   String get inactive => 'ไม่ใช้งาน';
 
   @override
+  String get verifyEmailTitle => 'ยืนยันอีเมล';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'เราได้ส่งลิงก์ยืนยันไปที่ $email เปิดลิงก์เพื่อเปิดใช้งานบัญชี';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'ส่งอีเมลยืนยันแล้ว ตรวจสอบกล่องจดหมายและโฟลเดอร์สแปม';
+
+  @override
+  String get verifyEmailCheck => 'ฉันยืนยันแล้ว';
+
+  @override
+  String get verifyEmailResend => 'ส่งอีเมลอีกครั้ง';
+
+  @override
+  String get verifyEmailLogout => 'ออกจากระบบ';
+
+  @override
+  String get verifyEmailHint =>
+      'ลิงก์ใช้ได้ 24 ชั่วโมง หลังยืนยันแล้วให้กลับมาที่แอปนี้';
+
+  @override
   String get notVerified => 'ยังไม่ยืนยัน';
 
   @override

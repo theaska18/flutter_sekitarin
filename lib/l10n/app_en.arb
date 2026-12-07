@@ -87,6 +87,20 @@
   "logoutBody": "The account stays saved on this device, so you can sign in again without a password.",
   "active": "Active",
   "inactive": "Inactive",
+  "verifyEmailTitle": "Verify your email",
+  "verifyEmailBody": "We sent a verification link to {email}. Open it to activate your account.",
+  "@verifyEmailBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyEmailSent": "Verification email sent. Check your inbox and spam folder.",
+  "verifyEmailCheck": "I've verified",
+  "verifyEmailResend": "Resend email",
+  "verifyEmailLogout": "Sign out",
+  "verifyEmailHint": "The link is valid for 24 hours. After verifying, return to this app.",
   "notVerified": "Not verified",
   "noInternetTitle": "No internet connection",
   "noInternetBody": "Check your Wi-Fi or mobile data, then try again.",

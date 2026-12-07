@@ -273,6 +273,31 @@ class AppLocalizationsVi extends AppLocalizations {
   String get inactive => 'Tidak aktif';
 
   @override
+  String get verifyEmailTitle => 'Xác minh email';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'Chúng tôi đã gửi liên kết xác minh đến $email. Mở liên kết để kích hoạt tài khoản.';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'Đã gửi email xác minh. Kiểm tra hộp thư đến và thư mục spam.';
+
+  @override
+  String get verifyEmailCheck => 'Tôi đã xác minh';
+
+  @override
+  String get verifyEmailResend => 'Gửi lại email';
+
+  @override
+  String get verifyEmailLogout => 'Đăng xuất';
+
+  @override
+  String get verifyEmailHint =>
+      'Liên kết có hiệu lực 24 giờ. Sau khi xác minh, hãy quay lại ứng dụng này.';
+
+  @override
   String get notVerified => 'Belum verifikasi';
 
   @override

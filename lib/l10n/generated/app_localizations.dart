@@ -648,6 +648,48 @@ abstract class AppLocalizations {
   /// **'Inactive'**
   String get inactive;
 
+  /// No description provided for @verifyEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email'**
+  String get verifyEmailTitle;
+
+  /// No description provided for @verifyEmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a verification link to {email}. Open it to activate your account.'**
+  String verifyEmailBody(String email);
+
+  /// No description provided for @verifyEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent. Check your inbox and spam folder.'**
+  String get verifyEmailSent;
+
+  /// No description provided for @verifyEmailCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve verified'**
+  String get verifyEmailCheck;
+
+  /// No description provided for @verifyEmailResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend email'**
+  String get verifyEmailResend;
+
+  /// No description provided for @verifyEmailLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get verifyEmailLogout;
+
+  /// No description provided for @verifyEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The link is valid for 24 hours. After verifying, return to this app.'**
+  String get verifyEmailHint;
+
   /// No description provided for @notVerified.
   ///
   /// In en, this message translates to:

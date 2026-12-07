@@ -273,6 +273,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get inactive => 'غير نشط';
 
   @override
+  String get verifyEmailTitle => 'تأكيد البريد الإلكتروني';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'أرسلنا رابط تأكيد إلى $email. افتح الرابط لتفعيل حسابك.';
+  }
+
+  @override
+  String get verifyEmailSent =>
+      'تم إرسال بريد التأكيد. تحقق من صندوق الوارد ومجلد البريد العشوائي.';
+
+  @override
+  String get verifyEmailCheck => 'لقد أكدت';
+
+  @override
+  String get verifyEmailResend => 'إعادة إرسال البريد';
+
+  @override
+  String get verifyEmailLogout => 'تسجيل الخروج';
+
+  @override
+  String get verifyEmailHint =>
+      'الرابط صالح لمدة 24 ساعة. بعد التأكيد، عد إلى هذا التطبيق.';
+
+  @override
   String get notVerified => 'غير موثّق';
 
   @override

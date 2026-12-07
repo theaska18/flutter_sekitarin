@@ -289,6 +289,11 @@ class AuthStore extends ChangeNotifier {
     }
   }
 
+  /// Sends a fresh verification link to the signed-in user's email.
+  Future<void> resendVerification() async {
+    await api.post('auth/email/resend', {});
+  }
+
   Future<void> refresh() async {
     if (!signedIn) return;
     try {
