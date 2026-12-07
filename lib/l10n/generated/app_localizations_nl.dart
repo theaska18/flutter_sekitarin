@@ -470,6 +470,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get servicePrice => 'Prijs';
 
   @override
+  String get discountPrice => 'Kortingsprijs (optioneel)';
+
+  @override
   String get serviceKind => 'Soort';
 
   @override

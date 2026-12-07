@@ -145,6 +145,7 @@
   "addService": "إضافة منتج/خدمة",
   "serviceName": "الاسم",
   "servicePrice": "السعر",
+  "discountPrice": "سعر الخصم (اختياري)",
   "serviceKind": "النوع",
   "serviceDescription": "الوصف",
   "serviceUnit": "الوحدة",

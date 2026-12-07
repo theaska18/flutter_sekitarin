@@ -166,6 +166,7 @@
   "addService": "Add product/service",
   "serviceName": "Name",
   "servicePrice": "Price",
+  "discountPrice": "Discount price (optional)",
   "serviceKind": "Kind",
   "serviceDescription": "Description",
   "serviceUnit": "Unit",

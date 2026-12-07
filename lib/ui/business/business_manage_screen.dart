@@ -68,18 +68,84 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }
   }
 
-  String _serviceSubtitle(
+  Widget _serviceSubtitle(
     AppLocalizations l10n,
     Map<String, dynamic> service,
+    ColorScheme scheme,
   ) {
     final kind = '${service['kind'] ?? 'service'}';
     final unit = '${service['unit'] ?? ''}';
+    final price = service['price'] as num? ?? 0;
+    final discount = service['discount_price'] as num?;
     final unitSuffix =
         kind != 'service' && unit.isNotEmpty ? ' / $unit' : '';
-    return '${_kindLabel(l10n, kind)}'
-        ' · ${rupiah(service['price'] as num? ?? 0)}$unitSuffix'
-        '${(service['min_order'] as num? ?? 1) > 1 ? ' · ${l10n.minOrder}: ${service['min_order']}' : ''}'
-        '${service['is_active'] == false ? ' · ${l10n.inactive}' : ''}';
+    final extra = [
+      if ((service['min_order'] as num? ?? 1) > 1)
+        '${l10n.minOrder}: ${service['min_order']}',
+      if (service['is_active'] == false) l10n.inactive,
+    ].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                _kindLabel(l10n, kind),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Text(
+              ' · ',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            if (discount != null) ...[
+              Text(
+                '${rupiah(price)}$unitSuffix',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: scheme.onSurfaceVariant,
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                rupiah(discount),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
+                ),
+              ),
+            ] else
+              Text(
+                '${rupiah(price)}$unitSuffix',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+        if (extra.isNotEmpty)
+          Text(
+            extra,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -227,6 +293,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final isDriver =
         typeCode.startsWith('driver_') || typeCode == 'courier';
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: Text(name.isEmpty ? l10n.sectionAccount : name),
         actions: [
@@ -321,13 +388,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                           '${service['name'] ?? ''}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        subtitle: Text(
-                          _serviceSubtitle(l10n, service),
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
+                        subtitle: _serviceSubtitle(l10n, service, scheme),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -364,17 +425,30 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                               itemBuilder: (_) => [
                                 PopupMenuItem(
                                   value: 'edit',
-                                  child: Text(l10n.editService),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.edit_outlined,
+                                          size: 18),
+                                      const SizedBox(width: 8),
+                                      Text(l10n.editService),
+                                    ],
+                                  ),
                                 ),
                                 PopupMenuItem(
                                   value: 'delete',
-                                  child: Text(l10n.delete),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.delete_outline,
+                                          size: 18),
+                                      const SizedBox(width: 8),
+                                      Text(l10n.delete),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
                           ],
                         ),
-                        onTap: () => _editService(service),
                       ),
                     ),
                 ],
@@ -423,6 +497,11 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   late final TextEditingController _minOrder = TextEditingController(
     text: '${widget.service?['min_order'] ?? 1}',
   );
+  late final TextEditingController _discount = TextEditingController(
+    text: widget.service?['discount_price'] == null
+        ? ''
+        : '${(widget.service?['discount_price'] as num? ?? 0).toStringAsFixed(0)}',
+  );
   late final TextEditingController _duration = TextEditingController(
     text: widget.service?['duration_minutes'] == null
         ? ''
@@ -442,6 +521,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _stockMin.dispose();
     _minOrder.dispose();
     _duration.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -485,6 +565,13 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     Navigator.of(context).pop({
       'name': name,
       'price': price,
+      'discount_price': (double.tryParse(
+                _discount.text.replaceAll('.', ''),
+              ) ??
+              0) >
+          0
+          ? double.parse(_discount.text.replaceAll('.', ''))
+          : null,
       'kind': _kind,
       'description': _description.text.trim(),
       'unit': _kind == 'service' ? '' : _unit.text.trim(),
@@ -522,6 +609,13 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                       keyboardType: TextInputType.number,
                       decoration:
                           InputDecoration(labelText: l10n.servicePrice),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _discount,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          InputDecoration(labelText: l10n.discountPrice),
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(

@@ -467,6 +467,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get servicePrice => 'Giá';
 
   @override
+  String get discountPrice => 'Giá giảm (tùy chọn)';
+
+  @override
   String get serviceKind => 'Loại';
 
   @override

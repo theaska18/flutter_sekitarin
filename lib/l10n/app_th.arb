@@ -145,6 +145,7 @@
   "addService": "เพิ่มสินค้า/บริการ",
   "serviceName": "ชื่อ",
   "servicePrice": "ราคา",
+  "discountPrice": "ราคาส่วนลด (ไม่บังคับ)",
   "serviceKind": "ประเภท",
   "serviceDescription": "คำอธิบาย",
   "serviceUnit": "หน่วย",

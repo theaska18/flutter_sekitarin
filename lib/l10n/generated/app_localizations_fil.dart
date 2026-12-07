@@ -471,6 +471,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get servicePrice => 'Presyo';
 
   @override
+  String get discountPrice => 'Presyong may diskwento (opsyonal)';
+
+  @override
   String get serviceKind => 'Uri';
 
   @override

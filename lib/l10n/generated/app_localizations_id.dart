@@ -467,6 +467,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get servicePrice => 'Harga';
 
   @override
+  String get discountPrice => 'Harga diskon (opsional)';
+
+  @override
   String get serviceKind => 'Jenis';
 
   @override

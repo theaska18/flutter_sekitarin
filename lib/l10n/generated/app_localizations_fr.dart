@@ -473,6 +473,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get servicePrice => 'Prix';
 
   @override
+  String get discountPrice => 'Prix remisé (facultatif)';
+
+  @override
   String get serviceKind => 'Type';
 
   @override

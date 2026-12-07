@@ -145,6 +145,7 @@
   "addService": "商品/サービスを追加",
   "serviceName": "名前",
   "servicePrice": "価格",
+  "discountPrice": "割引価格（任意）",
   "serviceKind": "種類",
   "serviceDescription": "説明",
   "serviceUnit": "単位",

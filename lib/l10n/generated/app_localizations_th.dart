@@ -467,6 +467,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get servicePrice => 'ราคา';
 
   @override
+  String get discountPrice => 'ราคาส่วนลด (ไม่บังคับ)';
+
+  @override
   String get serviceKind => 'ประเภท';
 
   @override

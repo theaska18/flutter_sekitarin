@@ -457,6 +457,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get servicePrice => '価格';
 
   @override
+  String get discountPrice => '割引価格（任意）';
+
+  @override
   String get serviceKind => '種類';
 
   @override

@@ -145,6 +145,7 @@
   "addService": "Product/dienst toevoegen",
   "serviceName": "Naam",
   "servicePrice": "Prijs",
+  "discountPrice": "Kortingsprijs (optioneel)",
   "serviceKind": "Soort",
   "serviceDescription": "Beschrijving",
   "serviceUnit": "Eenheid",

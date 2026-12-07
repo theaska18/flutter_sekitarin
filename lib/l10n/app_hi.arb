@@ -145,6 +145,7 @@
   "addService": "उत्पाद/सेवा जोड़ें",
   "serviceName": "नाम",
   "servicePrice": "मूल्य",
+  "discountPrice": "छूट मूल्य (वैकल्पिक)",
   "serviceKind": "प्रकार",
   "serviceDescription": "विवरण",
   "serviceUnit": "इकाई",

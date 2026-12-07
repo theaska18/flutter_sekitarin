@@ -145,6 +145,7 @@
   "addService": "Thêm sản phẩm/dịch vụ",
   "serviceName": "Tên",
   "servicePrice": "Giá",
+  "discountPrice": "Giá giảm (tùy chọn)",
   "serviceKind": "Loại",
   "serviceDescription": "Mô tả",
   "serviceUnit": "Đơn vị",

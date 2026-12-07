@@ -466,6 +466,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get servicePrice => 'السعر';
 
   @override
+  String get discountPrice => 'سعر الخصم (اختياري)';
+
+  @override
   String get serviceKind => 'النوع';
 
   @override

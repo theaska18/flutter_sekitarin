@@ -455,6 +455,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get servicePrice => '가격';
 
   @override
+  String get discountPrice => '할인 가격(선택)';
+
+  @override
   String get serviceKind => '종류';
 
   @override

@@ -145,6 +145,7 @@
   "addService": "Adicionar produto/serviço",
   "serviceName": "Nome",
   "servicePrice": "Preço",
+  "discountPrice": "Preço com desconto (opcional)",
   "serviceKind": "Tipo",
   "serviceDescription": "Descrição",
   "serviceUnit": "Unidade",

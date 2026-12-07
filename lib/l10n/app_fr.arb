@@ -145,6 +145,7 @@
   "addService": "Ajouter un produit/service",
   "serviceName": "Nom",
   "servicePrice": "Prix",
+  "discountPrice": "Prix remisé (facultatif)",
   "serviceKind": "Type",
   "serviceDescription": "Description",
   "serviceUnit": "Unité",

@@ -145,6 +145,7 @@
   "addService": "상품/서비스 추가",
   "serviceName": "이름",
   "servicePrice": "가격",
+  "discountPrice": "할인 가격(선택)",
   "serviceKind": "종류",
   "serviceDescription": "설명",
   "serviceUnit": "단위",

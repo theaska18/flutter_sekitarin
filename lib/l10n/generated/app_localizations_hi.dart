@@ -468,6 +468,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get servicePrice => 'मूल्य';
 
   @override
+  String get discountPrice => 'छूट मूल्य (वैकल्पिक)';
+
+  @override
   String get serviceKind => 'प्रकार';
 
   @override

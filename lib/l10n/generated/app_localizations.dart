@@ -996,6 +996,12 @@ abstract class AppLocalizations {
   /// **'Price'**
   String get servicePrice;
 
+  /// No description provided for @discountPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount price (optional)'**
+  String get discountPrice;
+
   /// No description provided for @serviceKind.
   ///
   /// In en, this message translates to:

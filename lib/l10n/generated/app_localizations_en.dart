@@ -468,6 +468,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get servicePrice => 'Price';
 
   @override
+  String get discountPrice => 'Discount price (optional)';
+
+  @override
   String get serviceKind => 'Kind';
 
   @override

@@ -145,6 +145,7 @@
   "addService": "Magdagdag ng produkto/serbisyo",
   "serviceName": "Pangalan",
   "servicePrice": "Presyo",
+  "discountPrice": "Presyong may diskwento (opsyonal)",
   "serviceKind": "Uri",
   "serviceDescription": "Paglalarawan",
   "serviceUnit": "Yunit",
