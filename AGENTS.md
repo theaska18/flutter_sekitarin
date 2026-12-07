@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.352+368 | **Footer form tidak terbawa keyboard**: halaman form memakai `resizeToAvoidBottomInset: false`; tombol Batal/Simpan tetap di bawah halaman, sementara isi form mendapat padding bawah sebesar keyboard agar tetap bisa digulir. |
 | 2026-12-07 | 0.12.351+367 | **Form katalog final**: di HP form menjadi halaman penuh (bukan dialog yang mengecil); keyboard hanya mengurangi area scroll, tombol **Batal/Simpan** tetap di atas keyboard. Jenis default **Produk**; untuk **Jasa** kolom satuan/stok/stok minimum/minimal order diganti **Durasi layanan (menit)**. |
 | 2026-12-07 | 0.12.350+366 | **Field khusus jasa**: Jasa menyembunyikan satuan, aktifkan stok, stok minimum, dan minimal order, lalu menampilkan durasi layanan; Produk tetap memakai field stok/order. |
 | 2026-12-07 | 0.12.346+362 | **Terapis / Pijat & Jasa Panggilan**: tipe `terapis` diganti label menjadi **Terapis / Pijat** dengan ikon `self_improvement`; tipe baru `jasa_panggilan` (**Jasa Panggilan** / On-call service) memakai ikon `home_repair_service`, tersedia di layar tambah bisnis dan dinamai di 16 bahasa. |

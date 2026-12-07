@@ -630,8 +630,11 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     final title =
         widget.service == null ? l10n.addService : l10n.editService;
     if (widget.fullScreen) {
+      final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
       return Scaffold(
-        resizeToAvoidBottomInset: true,
+        // Keep the page and footer fixed when the keyboard opens; only the
+        // scrollable content gets extra bottom room so inputs stay reachable.
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
           title: Text(title),
           leading: const CloseButton(),
@@ -640,7 +643,12 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  24 + keyboardInset,
+                ),
                 child: _formFields(l10n),
               ),
             ),
