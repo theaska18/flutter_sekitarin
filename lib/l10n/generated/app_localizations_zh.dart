@@ -499,6 +499,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeImage => '移除图片';
 
   @override
+  String get itemActive => '商品启用';
+
+  @override
+  String get stockMinimum => '最低库存';
+
+  @override
+  String get minOrder => '最低订购量';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override

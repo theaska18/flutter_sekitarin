@@ -516,6 +516,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get removeImage => 'Xóa ảnh';
 
   @override
+  String get itemActive => 'Mục đang bật';
+
+  @override
+  String get stockMinimum => 'Tồn kho tối thiểu';
+
+  @override
+  String get minOrder => 'Đơn hàng tối thiểu';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override

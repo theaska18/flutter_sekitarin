@@ -516,6 +516,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get removeImage => 'ลบรูปภาพ';
 
   @override
+  String get itemActive => 'เปิดใช้งานรายการ';
+
+  @override
+  String get stockMinimum => 'สต็อกขั้นต่ำ';
+
+  @override
+  String get minOrder => 'จำนวนสั่งขั้นต่ำ';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

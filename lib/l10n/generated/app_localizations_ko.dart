@@ -504,6 +504,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get removeImage => '이미지 제거';
 
   @override
+  String get itemActive => '항목 활성';
+
+  @override
+  String get stockMinimum => '최소 재고';
+
+  @override
+  String get minOrder => '최소 주문 수량';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

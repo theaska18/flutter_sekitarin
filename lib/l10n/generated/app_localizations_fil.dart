@@ -520,6 +520,15 @@ class AppLocalizationsFil extends AppLocalizations {
   String get removeImage => 'Alisin ang larawan';
 
   @override
+  String get itemActive => 'Aktibo ang item';
+
+  @override
+  String get stockMinimum => 'Minimum na stock';
+
+  @override
+  String get minOrder => 'Minimum na order';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

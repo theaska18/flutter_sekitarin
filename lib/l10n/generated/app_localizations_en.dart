@@ -517,6 +517,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeImage => 'Remove image';
 
   @override
+  String get itemActive => 'Item active';
+
+  @override
+  String get stockMinimum => 'Minimum stock';
+
+  @override
+  String get minOrder => 'Minimum order';
+
+  @override
   String get stopSharing => 'Stop sharing';
 
   @override

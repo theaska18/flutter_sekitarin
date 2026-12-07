@@ -1092,6 +1092,24 @@ abstract class AppLocalizations {
   /// **'Remove image'**
   String get removeImage;
 
+  /// No description provided for @itemActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Item active'**
+  String get itemActive;
+
+  /// No description provided for @stockMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum stock'**
+  String get stockMinimum;
+
+  /// No description provided for @minOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum order'**
+  String get minOrder;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:

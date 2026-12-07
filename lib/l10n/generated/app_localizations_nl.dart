@@ -519,6 +519,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get removeImage => 'Afbeelding verwijderen';
 
   @override
+  String get itemActive => 'Artikel actief';
+
+  @override
+  String get stockMinimum => 'Minimale voorraad';
+
+  @override
+  String get minOrder => 'Minimale bestelling';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

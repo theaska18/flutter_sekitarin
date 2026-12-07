@@ -519,6 +519,15 @@ class AppLocalizationsMs extends AppLocalizations {
   String get removeImage => 'Buang gambar';
 
   @override
+  String get itemActive => 'Status aktif';
+
+  @override
+  String get stockMinimum => 'Stok minimum';
+
+  @override
+  String get minOrder => 'Pesanan minimum';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

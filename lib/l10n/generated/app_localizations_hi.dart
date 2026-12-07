@@ -517,6 +517,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get removeImage => 'छवि हटाएँ';
 
   @override
+  String get itemActive => 'आइटम सक्रिय';
+
+  @override
+  String get stockMinimum => 'न्यूनतम स्टॉक';
+
+  @override
+  String get minOrder => 'न्यूनतम ऑर्डर';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

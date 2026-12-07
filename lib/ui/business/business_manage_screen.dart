@@ -253,6 +253,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                           ' · ${rupiah(service['price'] as num? ?? 0)}'
                           '${service['unit'] == null || '${service['unit']}'.isEmpty ? '' : ' / ${service['unit']}'}'
                           '${service['track_stock'] == true ? ' · ${l10n.stockQuantity}: ${service['stock_quantity'] ?? 0}' : ''}'
+                          '${(service['min_order'] as num? ?? 1) > 1 ? ' · ${l10n.minOrder}: ${service['min_order']}' : ''}'
                           '${service['is_active'] == false ? ' · ${l10n.inactive}' : ''}',
                           style: TextStyle(
                             fontSize: 11.5,
@@ -312,10 +313,19 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       TextEditingController(text: '${widget.service?['unit'] ?? ''}');
   late String _kind = '${widget.service?['kind'] ?? 'service'}';
   late bool _trackStock = widget.service?['track_stock'] == true;
+  late bool _active = widget.service?['is_active'] != false;
   late final TextEditingController _stock = TextEditingController(
     text: widget.service?['stock_quantity'] == null
         ? ''
         : '${widget.service?['stock_quantity']}',
+  );
+  late final TextEditingController _stockMin = TextEditingController(
+    text: widget.service?['stock_min'] == null
+        ? ''
+        : '${widget.service?['stock_min']}',
+  );
+  late final TextEditingController _minOrder = TextEditingController(
+    text: '${widget.service?['min_order'] ?? 1}',
   );
   late int? _imageMediaId = widget.service?['image_media_id'] as int?;
   bool _imageBusy = false;
@@ -328,6 +338,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _description.dispose();
     _unit.dispose();
     _stock.dispose();
+    _stockMin.dispose();
+    _minOrder.dispose();
     super.dispose();
   }
 
@@ -376,6 +388,9 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       'unit': _unit.text.trim(),
       'track_stock': _trackStock,
       'stock_quantity': _trackStock ? (int.tryParse(_stock.text) ?? 0) : null,
+      'stock_min': _trackStock ? (int.tryParse(_stockMin.text) ?? 0) : null,
+      'min_order': int.tryParse(_minOrder.text) ?? 1,
+      'is_active': _active,
       'image_media_id': _imageMediaId,
     });
   }
@@ -434,6 +449,16 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
+              value: _active,
+              onChanged: (value) => setState(() => _active = value),
+              title: Text(
+                l10n.itemActive,
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
               value: _trackStock,
               onChanged: (value) => setState(() => _trackStock = value),
               title: Text(
@@ -442,11 +467,33 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               ),
             ),
             if (_trackStock)
-              TextField(
-                controller: _stock,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l10n.stockQuantity),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _stock,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          InputDecoration(labelText: l10n.stockQuantity),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _stockMin,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          InputDecoration(labelText: l10n.stockMinimum),
+                    ),
+                  ),
+                ],
               ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _minOrder,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: l10n.minOrder),
+            ),
             const SizedBox(height: 10),
             Row(
               children: [

@@ -516,6 +516,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get removeImage => 'Hapus gambar';
 
   @override
+  String get itemActive => 'Status aktif';
+
+  @override
+  String get stockMinimum => 'Stok minimum';
+
+  @override
+  String get minOrder => 'Minimal order';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override

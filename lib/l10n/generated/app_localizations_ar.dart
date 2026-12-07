@@ -515,6 +515,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get removeImage => 'إزالة الصورة';
 
   @override
+  String get itemActive => 'العنصر نشط';
+
+  @override
+  String get stockMinimum => 'الحد الأدنى للمخزون';
+
+  @override
+  String get minOrder => 'الحد الأدنى للطلب';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

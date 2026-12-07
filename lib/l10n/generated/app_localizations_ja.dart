@@ -506,6 +506,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get removeImage => '画像を削除';
 
   @override
+  String get itemActive => 'アイテム有効';
+
+  @override
+  String get stockMinimum => '最小在庫';
+
+  @override
+  String get minOrder => '最小注文数';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override

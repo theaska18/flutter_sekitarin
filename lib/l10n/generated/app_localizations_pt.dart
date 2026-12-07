@@ -520,6 +520,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get removeImage => 'Remover imagem';
 
   @override
+  String get itemActive => 'Item ativo';
+
+  @override
+  String get stockMinimum => 'Estoque mínimo';
+
+  @override
+  String get minOrder => 'Pedido mínimo';
+
+  @override
   String get stopSharing => 'Parar de compartilhar';
 
   @override
