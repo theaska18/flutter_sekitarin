@@ -399,175 +399,227 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    return AlertDialog(
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: wide ? 80 : 8,
-        vertical: 24,
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final screen = MediaQuery.sizeOf(context);
+    return Dialog(
+      insetPadding: EdgeInsets.fromLTRB(
+        wide ? 64 : 6,
+        20,
+        wide ? 64 : 6,
+        20 + keyboard,
       ),
-      title: Text(
-        widget.service == null ? l10n.addService : l10n.editService,
-      ),
-      content: SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: wide ? 640 : double.infinity,
+          maxHeight: screen.height - keyboard - 48,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.serviceName),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _price,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.servicePrice),
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _kind,
-              decoration: InputDecoration(labelText: l10n.serviceKind),
-              items: [
-                DropdownMenuItem(
-                  value: 'product',
-                  child: Text(l10n.serviceProduct),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  widget.service == null ? l10n.addService : l10n.editService,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                DropdownMenuItem(
-                  value: 'service',
-                  child: Text(l10n.serviceService),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _kind = value);
-              },
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _unit,
-              decoration: InputDecoration(labelText: l10n.serviceUnit),
-            ),
-            const SizedBox(height: 4),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              value: _active,
-              onChanged: (value) => setState(() => _active = value),
-              title: Text(
-                l10n.itemActive,
-                style: const TextStyle(fontSize: 13),
               ),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              value: _trackStock,
-              onChanged: (value) => setState(() => _trackStock = value),
-              title: Text(
-                l10n.enableStock,
-                style: const TextStyle(fontSize: 13),
-              ),
-            ),
-            if (_trackStock)
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _stock,
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: _name,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration:
+                          InputDecoration(labelText: l10n.serviceName),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _price,
                       keyboardType: TextInputType.number,
                       decoration:
-                          InputDecoration(labelText: l10n.stockQuantity),
+                          InputDecoration(labelText: l10n.servicePrice),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      initialValue: _kind,
+                      decoration:
+                          InputDecoration(labelText: l10n.serviceKind),
+                      items: [
+                        DropdownMenuItem(
+                          value: 'product',
+                          child: Text(l10n.serviceProduct),
+                        ),
+                        DropdownMenuItem(
+                          value: 'service',
+                          child: Text(l10n.serviceService),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) setState(() => _kind = value);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _unit,
+                      decoration:
+                          InputDecoration(labelText: l10n.serviceUnit),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: _active,
+                      onChanged: (value) =>
+                          setState(() => _active = value),
+                      title: Text(
+                        l10n.itemActive,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: _trackStock,
+                      onChanged: (value) =>
+                          setState(() => _trackStock = value),
+                      title: Text(
+                        l10n.enableStock,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    if (_trackStock)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _stock,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                  labelText: l10n.stockQuantity),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _stockMin,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                  labelText: l10n.stockMinimum),
+                            ),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _minOrder,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          InputDecoration(labelText: l10n.minOrder),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Text(
+                          l10n.serviceImage,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        const Spacer(),
+                        if (_imageMediaId != null)
+                          IconButton(
+                            tooltip: l10n.removeImage,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                setState(() => _imageMediaId = null),
+                            icon:
+                                const Icon(Icons.delete_outline, size: 19),
+                          ),
+                        TextButton.icon(
+                          onPressed: _imageBusy ? null : _pickImage,
+                          icon: _imageBusy
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                )
+                              : const Icon(Icons.image_outlined, size: 18),
+                          label: Text(l10n.chooseImage),
+                        ),
+                      ],
+                    ),
+                    if (_imageMediaId != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: AppNetworkImage(
+                            url: AppConfig.absoluteUrl(
+                              '/api/v1/media/$_imageMediaId',
+                            ),
+                            headers: {
+                              'Authorization':
+                                  'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                            },
+                            width: double.infinity,
+                            height: 160,
+                            fit: BoxFit.cover,
+                            lowQuality: true,
+                            thumbnailWidth: 480,
+                          ),
+                        ),
+                      ),
+                    TextField(
+                      controller: _description,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                          labelText: l10n.serviceDescription),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(l10n.cancel),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: TextField(
-                      controller: _stockMin,
-                      keyboardType: TextInputType.number,
-                      decoration:
-                          InputDecoration(labelText: l10n.stockMinimum),
+                    child: FilledButton(
+                      onPressed: _save,
+                      child: Text(l10n.save),
                     ),
                   ),
                 ],
               ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _minOrder,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.minOrder),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text(
-                  l10n.serviceImage,
-                  style: const TextStyle(fontSize: 13),
-                ),
-                const Spacer(),
-                if (_imageMediaId != null)
-                  IconButton(
-                    tooltip: l10n.removeImage,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => setState(() => _imageMediaId = null),
-                    icon: const Icon(Icons.delete_outline, size: 19),
-                  ),
-                TextButton.icon(
-                  onPressed: _imageBusy ? null : _pickImage,
-                  icon: _imageBusy
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.image_outlined, size: 18),
-                  label: Text(l10n.chooseImage),
-                ),
-              ],
-            ),
-            if (_imageMediaId != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: AppNetworkImage(
-                    url: AppConfig.absoluteUrl(
-                      '/api/v1/media/$_imageMediaId',
-                    ),
-                    headers: {
-                      'Authorization':
-                          'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                    },
-                    width: double.infinity,
-                    height: 160,
-                    fit: BoxFit.cover,
-                    lowQuality: true,
-                    thumbnailWidth: 480,
-                  ),
-                ),
-              ),
-            TextField(
-              controller: _description,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: l10n.serviceDescription),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.error,
-                  fontSize: 12,
-                ),
-              ),
-            ],
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(onPressed: _save, child: Text(l10n.save)),
-      ],
     );
   }
 }

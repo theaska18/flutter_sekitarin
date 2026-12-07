@@ -36,7 +36,9 @@ IconData typeIcon(String? type) {
     case 'kurir_makanan':
       return Icons.delivery_dining;
     case 'terapis':
-      return Icons.spa;
+      return Icons.self_improvement;
+    case 'jasa_panggilan':
+      return Icons.home_repair_service;
     case 'jasa_umum':
       return Icons.handyman;
     default:
@@ -57,6 +59,8 @@ Color typeColor(String? type) {
       return const Color(0xFF7C3AED);
     case 'terapis':
       return const Color(0xFFBE185D);
+    case 'jasa_panggilan':
+      return const Color(0xFF0F766E);
     case 'kurir_makanan':
       return const Color(0xFF047857);
     default:
