@@ -50,7 +50,7 @@ class ChatListScreen extends StatefulWidget {
 }
 
 class _ChatListScreenState extends State<ChatListScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final GlobalKey _filterKey = GlobalKey();
   double _filterHeight = 92;
   List<Map<String, dynamic>> _items = [];
@@ -69,7 +69,9 @@ class _ChatListScreenState extends State<ChatListScreen>
   Timer? _deliveredTimer;
   final Map<int, Set<int>> _pendingDelivered = {};
   bool _paused = false;
+  bool _hasLiveLocation = false;
   late final WsClient _ws;
+  late final AnimationController _livePulse;
 
   @override
   void initState() {
@@ -78,6 +80,10 @@ class _ChatListScreenState extends State<ChatListScreen>
     chatListRefreshTick.addListener(_load);
     ChatDrafts.revision.addListener(_onDraftsChanged);
     _ws = context.read<AuthStore>().ws;
+    _livePulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
     _wsSub = _ws.events.listen(_onWsEvent);
     CallService.instance.addListener(_onCallStateChanged);
     if (widget.active) _startPresencePoll();
@@ -92,6 +98,7 @@ class _ChatListScreenState extends State<ChatListScreen>
   void didUpdateWidget(covariant ChatListScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) return;
+    _syncLivePulse();
     if (widget.active) {
       _load();
       _startPresencePoll();
@@ -110,14 +117,28 @@ class _ChatListScreenState extends State<ChatListScreen>
     );
   }
 
+  void _syncLivePulse() {
+    final shouldPulse = _hasLiveLocation && widget.active && !_paused;
+    if (shouldPulse) {
+      if (!_livePulse.isAnimating) {
+        _livePulse.repeat(reverse: true);
+      }
+    } else {
+      _livePulse.stop();
+      _livePulse.value = 0;
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       _paused = true;
       _presencePoll?.cancel();
       _presencePoll = null;
+      _syncLivePulse();
     } else if (state == AppLifecycleState.resumed) {
       _paused = false;
+      _syncLivePulse();
       if (widget.active) {
         _load();
         _startPresencePoll();
@@ -133,6 +154,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     chatListRefreshTick.removeListener(_load);
     ChatDrafts.revision.removeListener(_onDraftsChanged);
     CallService.instance.removeListener(_onCallStateChanged);
+    _livePulse.dispose();
     _wsSub?.cancel();
     _reloadDebounce?.cancel();
     _presencePoll?.cancel();
@@ -378,7 +400,11 @@ class _ChatListScreenState extends State<ChatListScreen>
                 .map((item) => Map<String, dynamic>.from(item))
                 .toList()
             : [];
+        _hasLiveLocation = _items.any(
+          (item) => ((item['live_location_count'] as int?) ?? 0) > 0,
+        );
       });
+      _syncLivePulse();
       final selectedId = widget.selectedConversationId;
       if (selectedId != null &&
           !_items.any((item) => item['conversation_id'] == selectedId)) {
@@ -984,11 +1010,29 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         padding:
                                                             const EdgeInsets.only(
                                                                 right: 4),
-                                                        child: Icon(
-                                                          Icons.share_location,
-                                                          size: 14,
-                                                          color: const Color(
-                                                              0xFF16A34A),
+                                                        child: AnimatedBuilder(
+                                                          animation: _livePulse,
+                                                          builder:
+                                                              (context, child) {
+                                                            final t =
+                                                                _livePulse.value;
+                                                            return Transform.scale(
+                                                              scale: 1 +
+                                                                  (t * 0.22),
+                                                              child: Opacity(
+                                                                opacity: 0.7 +
+                                                                    (t * 0.3),
+                                                                child: child,
+                                                              ),
+                                                            );
+                                                          },
+                                                          child: const Icon(
+                                                            Icons
+                                                                .share_location,
+                                                            size: 14,
+                                                            color: Color(
+                                                                0xFF16A34A),
+                                                          ),
                                                         ),
                                                       ),
                                                     ),
