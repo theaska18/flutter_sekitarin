@@ -255,9 +255,14 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         await api.post('accounts/${widget.accountId}/services', saved);
         await _load();
       } else {
-        await api.patch('services/${service['service_id']}', saved);
-        // Apply the saved values locally so the list and the next edit dialog
-        // never show stale data, even if a cached list response arrives later.
+        final response =
+            await api.patch('services/${service['service_id']}', saved);
+        // Trust the server's fresh record when it is returned: the list and
+        // the next edit dialog then always show what was really persisted.
+        final stored = response['service'];
+        final merged = stored is Map
+            ? {...saved, ...Map<String, dynamic>.from(stored)}
+            : saved;
         if (mounted) {
           setState(() {
             final index = _services.indexWhere(
@@ -266,10 +271,10 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             if (index >= 0) {
               _services[index] = {
                 ..._services[index],
-                ...saved,
+                ...merged,
               };
               _stockController(_services[index]).text =
-                  '${saved['stock_quantity'] ?? 0}';
+                  '${merged['stock_quantity'] ?? 0}';
             }
           });
         }
