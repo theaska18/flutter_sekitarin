@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.354+370 | **Dialog katalog tidak mudah tertutup**: `barrierDismissible: false` pada dialog tablet; klik di luar window tidak menutup form, hanya tombol Batal/X. |
 | 2026-12-07 | 0.12.353+369 | **Dialog tablet tidak ikut keyboard**: cabang dialog tablet dibungkus `MediaQuery.removeViewInsets(removeBottom: true)` sehingga posisi/ukuran dialog dan tombol Batal/Simpan tetap saat keyboard muncul. |
 | 2026-12-07 | 0.12.352+368 | **Footer form tidak terbawa keyboard**: halaman form memakai `resizeToAvoidBottomInset: false`; tombol Batal/Simpan tetap di bawah halaman, sementara isi form mendapat padding bawah sebesar keyboard agar tetap bisa digulir. |
 | 2026-12-07 | 0.12.351+367 | **Form katalog final**: di HP form menjadi halaman penuh (bukan dialog yang mengecil); keyboard hanya mengurangi area scroll, tombol **Batal/Simpan** tetap di atas keyboard. Jenis default **Produk**; untuk **Jasa** kolom satuan/stok/stok minimum/minimal order diganti **Durasi layanan (menit)**. |

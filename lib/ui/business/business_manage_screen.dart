@@ -80,6 +80,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     if (wide) {
       payload = await showDialog<Map<String, dynamic>>(
         context: context,
+        barrierDismissible: false,
         builder: (_) => ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: _ServiceDialog(service: service),
