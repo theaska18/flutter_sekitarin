@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.365+381 | **Highlight hasil filter katalog**: kata yang dicari ditebalkan dan diberi warna utama pada nama; bila cocok pada deskripsi, potongan deskripsi (dengan konteks di sekitar kata) ikut ditampilkan dan kata yang cocok di-highlight, maksimal dua baris. |
 | 2026-12-07 | 0.12.364+380 | **Perbaikan update jasa**: `PATCH services/{id}` sebelumnya gagal diam-diam bila payload mengirim `unit` kosong (kolom `unit` NOT NULL), sehingga harga/diskon jasa kembali setelah refresh. Backend kini menyimpan `item` untuk unit kosong dan mengembalikan error bila update gagal; aplikasi memakai record `service` dari respons server untuk memperbarui daftar. |
 | 2026-12-07 | 0.12.363+379 | **Harga diskon di daftar dirapikan**: hanya harga asli yang dicoret; satuan (`/ item`) tampil normal di belakang harga diskon sehingga baris tidak terbaca sebagai “harga satuan dicoret”. |
 | 2026-12-07 | 0.12.362+378 | **Filter katalog aman di status bar**: saat kolom filter difokuskan, field turun di bawah status bar sehingga tidak menempel/tertutup pada perangkat bertakik. |

@@ -53,6 +53,55 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }).toList();
   }
 
+  /// Splits [text] into spans, highlighting every match of [query].
+  static List<InlineSpan> _markSpans(
+    String text,
+    String query,
+    TextStyle highlight,
+  ) {
+    final needle = query.trim();
+    if (needle.isEmpty) return [TextSpan(text: text)];
+    final lowerText = text.toLowerCase();
+    final lowerNeedle = needle.toLowerCase();
+    final spans = <InlineSpan>[];
+    var index = 0;
+    while (index < text.length) {
+      final found = lowerText.indexOf(lowerNeedle, index);
+      if (found < 0) {
+        spans.add(TextSpan(text: text.substring(index)));
+        break;
+      }
+      if (found > index) {
+        spans.add(TextSpan(text: text.substring(index, found)));
+      }
+      spans.add(
+        TextSpan(
+          text: text.substring(found, found + needle.length),
+          style: highlight,
+        ),
+      );
+      index = found + needle.length;
+    }
+    return spans.isEmpty ? [TextSpan(text: text)] : spans;
+  }
+
+  /// A short window around the first match so it is visible in the list.
+  static String _markSnippet(
+    String text,
+    String query, {
+    int before = 32,
+    int after = 60,
+  }) {
+    final needle = query.trim();
+    if (needle.isEmpty) return text;
+    final at = text.toLowerCase().indexOf(needle.toLowerCase());
+    if (at < 0) return text;
+    final start = at - before < 0 ? 0 : at - before;
+    final end = at + needle.length + after;
+    final cut = text.substring(start, end > text.length ? text.length : end);
+    return '${start > 0 ? '…' : ''}$cut${end < text.length ? '…' : ''}';
+  }
+
   TextEditingController _stockController(Map<String, dynamic> service) {
     final id = (service['service_id'] as num).toInt();
     return _stockControllers.putIfAbsent(
@@ -90,6 +139,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     AppLocalizations l10n,
     Map<String, dynamic> service,
     ColorScheme scheme,
+    String query,
   ) {
     final kind = '${service['kind'] ?? 'service'}';
     final unit = '${service['unit'] ?? ''}';
@@ -169,8 +219,38 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               color: scheme.onSurfaceVariant,
             ),
           ),
+        if (_descriptionMatches(service, query))
+          Text.rich(
+            TextSpan(
+              children: _markSpans(
+                _markSnippet('${service['description'] ?? ''}', query),
+                query,
+                TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
+                ),
+              ),
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.35,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
       ],
     );
+  }
+
+  static bool _descriptionMatches(
+    Map<String, dynamic> service,
+    String query,
+  ) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return false;
+    final description = '${service['description'] ?? ''}'.trim();
+    return description.toLowerCase().contains(needle);
   }
 
   @override
@@ -458,14 +538,27 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                                               : Icons.handyman_outlined,
                                           color: scheme.primary,
                                         ),
-                                  title: Text(
-                                    '${service['name'] ?? ''}',
+                                  title: Text.rich(
+                                    TextSpan(
+                                      children: _markSpans(
+                                        '${service['name'] ?? ''}',
+                                        _query,
+                                        TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: scheme.primary,
+                                        ),
+                                      ),
+                                    ),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  subtitle:
-                                      _serviceSubtitle(l10n, service, scheme),
+                                  subtitle: _serviceSubtitle(
+                                    l10n,
+                                    service,
+                                    scheme,
+                                    _query,
+                                  ),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
