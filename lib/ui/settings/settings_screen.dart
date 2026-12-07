@@ -567,10 +567,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   secondary: const Icon(Icons.my_location_outlined, size: 20),
                   title: Text(l10n.backgroundLocation,
                       style: const TextStyle(fontSize: 13)),
-                  subtitle: Text(
-                    l10n.backgroundLocationBody,
-                    style: const TextStyle(fontSize: 11),
-                  ),
                 ),
               ),
               SwitchListTile(
@@ -582,10 +578,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: Text(
                   UiText.t(context, 'Notifikasi'),
                   style: const TextStyle(fontSize: 13),
-                ),
-                subtitle: Text(
-                  l10n.notificationFeedBody,
-                  style: const TextStyle(fontSize: 11),
                 ),
               ),
               if (auth.pinSet)
@@ -603,7 +595,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-              const Divider(height: 1),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
@@ -617,7 +608,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              const Divider(height: 1),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,

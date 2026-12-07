@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.331+347 | **Setelan dirapikan**: baris **Ganti password** tidak lagi memakai divider atas/bawah; subtitle di bawah **Bagikan lokasi realtime** dan **Notifikasi** dihapus agar daftar lebih ringkas. |
 | 2026-12-07 | 0.12.330+346 | **Pratinjau lokasi milik sendiri**: callback pratinjau menerima status `mine`, sehingga tombol **Rute** hanya tampil untuk lokasi yang dikirim orang lain; pratinjau lokasi sendiri cukup peta + label + koordinat. |
 | 2026-12-07 | 0.12.329+345 | **Pratinjau peta lokasi rapi**: bottom sheet memakai `isScrollControlled`, peta 260 dp dengan sudut membulat, dan label/koordinat/tombol **Rute** disusun vertikal (bukan `ListTile.trailing`) sehingga tidak ada ruang kosong atau teks yang terhimpit. |
 | 2026-12-07 | 0.12.328+344 | **Perbaikan awal pratinjau lokasi**: sheet dibuat mengikuti konten dan peta diberi sudut membulat. |
