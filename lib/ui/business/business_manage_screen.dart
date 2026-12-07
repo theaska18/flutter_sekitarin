@@ -8,6 +8,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../profile/business_location_screen.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/app_search_field.dart';
 
 /// Business workspace opened from the Akun tab. Non-driver businesses manage
 /// their products/services here; the gear in the app bar opens the full
@@ -25,6 +26,10 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _services = [];
   final Map<int, TextEditingController> _stockControllers = {};
+  final TextEditingController _filterController = TextEditingController();
+  final FocusNode _filterFocus = FocusNode();
+  String _query = '';
+  bool _searching = false;
   bool _loading = true;
 
   @override
@@ -32,7 +37,20 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     for (final controller in _stockControllers.values) {
       controller.dispose();
     }
+    _filterController.dispose();
+    _filterFocus.dispose();
     super.dispose();
+  }
+
+  List<Map<String, dynamic>> get _filteredServices {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return _services;
+    return _services.where((service) {
+      final kind = '${service['kind'] ?? ''}';
+      return '${service['name'] ?? ''}'.toLowerCase().contains(query) ||
+          '${service['description'] ?? ''}'.toLowerCase().contains(query) ||
+          kind.contains(query);
+    }).toList();
   }
 
   TextEditingController _stockController(Map<String, dynamic> service) {
@@ -310,18 +328,21 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final typeCode = '${_account?['type_code'] ?? ''}';
     final isDriver =
         typeCode.startsWith('driver_') || typeCode == 'courier';
+    final services = _filteredServices;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      appBar: AppBar(
-        title: Text(name.isEmpty ? l10n.sectionAccount : name),
-        actions: [
-          IconButton(
-            tooltip: l10n.businessSettings,
-            onPressed: _openSettings,
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
+      appBar: _searching
+          ? null
+          : AppBar(
+              title: Text(name.isEmpty ? l10n.sectionAccount : name),
+              actions: [
+                IconButton(
+                  tooltip: l10n.businessSettings,
+                  onPressed: _openSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ],
+            ),
       floatingActionButton: (_loading || isDriver)
           ? null
           : FloatingActionButton.extended(
@@ -329,151 +350,192 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               icon: const Icon(Icons.add),
               label: Text(l10n.addService),
             ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : isDriver
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.info_outline,
-                            size: 42, color: scheme.primary),
-                        const SizedBox(height: 14),
-                        Text(
-                          l10n.driverNoCatalog,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            height: 1.5,
-                            color: scheme.onSurfaceVariant,
+      body: isDriver
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.info_outline, size: 42, color: scheme.primary),
+                    const SizedBox(height: 14),
+                    Text(
+                      l10n.driverNoCatalog,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    _searching
+                        ? MediaQuery.paddingOf(context).top + 8
+                        : 6,
+                    12,
+                    8,
+                  ),
+                  child: AppSearchField(
+                    controller: _filterController,
+                    focusNode: _filterFocus,
+                    hint: '${l10n.businessServices}…',
+                    onChanged: (value) => setState(() => _query = value),
+                    onFocusChange: (focused) =>
+                        setState(() => _searching = focused),
+                    showClear: _query.isNotEmpty,
+                    onClear: () {
+                      _filterController.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : RefreshIndicator(
+                          onRefresh: _load,
+                          child: ListView(
+                            padding: const EdgeInsets.only(bottom: 110),
+                            children: [
+                              if (services.isEmpty)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 40),
+                                  child: Center(
+                                    child: Text(l10n.emptyServices),
+                                  ),
+                                ),
+                              for (final service in services) ...[
+                                ListTile(
+                                  contentPadding:
+                                      const EdgeInsetsDirectional.only(
+                                    start: 14,
+                                    end: 0,
+                                  ),
+                                  tileColor: scheme.surface,
+                                  leading: service['image_media_id'] is int
+                                      ? ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: AppNetworkImage(
+                                            url: AppConfig.absoluteUrl(
+                                              '/api/v1/media/${service['image_media_id']}',
+                                            ),
+                                            headers: {
+                                              'Authorization':
+                                                  'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                                            },
+                                            width: 46,
+                                            height: 46,
+                                            fit: BoxFit.cover,
+                                            lowQuality: true,
+                                            thumbnailWidth: 120,
+                                          ),
+                                        )
+                                      : Icon(
+                                          '${service['kind']}' == 'product'
+                                              ? Icons.inventory_2_outlined
+                                              : Icons.handyman_outlined,
+                                          color: scheme.primary,
+                                        ),
+                                  title: Text(
+                                    '${service['name'] ?? ''}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle:
+                                      _serviceSubtitle(l10n, service, scheme),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (service['track_stock'] == true)
+                                        SizedBox(
+                                          width: 76,
+                                          child: TextField(
+                                            controller:
+                                                _stockController(service),
+                                            keyboardType:
+                                                TextInputType.number,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                            decoration: InputDecoration(
+                                              isDense: true,
+                                              labelText: l10n.stockLabel,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 8,
+                                              ),
+                                              border:
+                                                  const OutlineInputBorder(),
+                                            ),
+                                            onSubmitted: (value) =>
+                                                _updateStock(service, value),
+                                          ),
+                                        ),
+                                      PopupMenuButton<String>(
+                                        padding: EdgeInsets.zero,
+                                        onSelected: (value) {
+                                          if (value == 'edit') {
+                                            _editService(service);
+                                          } else if (value == 'delete') {
+                                            _deleteService(service);
+                                          }
+                                        },
+                                        itemBuilder: (_) => [
+                                          PopupMenuItem(
+                                            value: 'edit',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.edit_outlined,
+                                                  size: 18,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(l10n.editService),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'delete',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.delete_outline,
+                                                  size: 18,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(l10n.delete),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Divider(height: 1),
+                              ],
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 110),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                    child: Text(
-                      l10n.businessServices,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  if (_services.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: Center(child: Text(l10n.emptyServices)),
-                    ),
-                  for (final service in _services)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: service['image_media_id'] is int
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: AppNetworkImage(
-                                  url: AppConfig.absoluteUrl(
-                                    '/api/v1/media/${service['image_media_id']}',
-                                  ),
-                                  headers: {
-                                    'Authorization':
-                                        'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                                  },
-                                  width: 46,
-                                  height: 46,
-                                  fit: BoxFit.cover,
-                                  lowQuality: true,
-                                  thumbnailWidth: 120,
-                                ),
-                              )
-                            : Icon(
-                                '${service['kind']}' == 'product'
-                                    ? Icons.inventory_2_outlined
-                                    : Icons.handyman_outlined,
-                                color: scheme.primary,
-                              ),
-                        title: Text(
-                          '${service['name'] ?? ''}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: _serviceSubtitle(l10n, service, scheme),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (service['track_stock'] == true)
-                              SizedBox(
-                                width: 76,
-                                child: TextField(
-                                  controller: _stockController(service),
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 12),
-                                  decoration: InputDecoration(
-                                    isDense: true,
-                                    labelText: l10n.stockLabel,
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 8,
-                                    ),
-                                    border: const OutlineInputBorder(),
-                                  ),
-                                  onSubmitted: (value) =>
-                                      _updateStock(service, value),
-                                ),
-                              ),
-                            PopupMenuButton<String>(
-                              onSelected: (value) {
-                                if (value == 'edit') {
-                                  _editService(service);
-                                } else if (value == 'delete') {
-                                  _deleteService(service);
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: 'edit',
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.edit_outlined,
-                                          size: 18),
-                                      const SizedBox(width: 8),
-                                      Text(l10n.editService),
-                                    ],
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.delete_outline,
-                                          size: 18),
-                                      const SizedBox(width: 8),
-                                      Text(l10n.delete),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                ),
+              ],
             ),
     );
   }
+
 }
 
 class _ServiceDialog extends StatefulWidget {

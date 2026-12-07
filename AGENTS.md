@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.362+378 | **Filter katalog aman di status bar**: saat kolom filter difokuskan, field turun di bawah status bar sehingga tidak menempel/tertutup pada perangkat bertakik. |
+| 2026-12-07 | 0.12.361+377 | **Filter & daftar katalog**: kolom filter teks di atas daftar barang/jasa dengan perilaku sama seperti daftar chat (header hilang saat fokus, kembali saat unfokus), daftar menjadi **full width tanpa margin/radius** dengan divider, dan tombol menu titik tiga didorong ke tepi kanan. |
 | 2026-12-07 | 0.12.360+376 | **Update katalog langsung diterapkan**: setelah `PATCH services/{id}` sukses, nilai baru (`discount_price`, harga, dll.) langsung menggantikan item di `_services` tanpa menunggu refetch, sehingga snackbar “tersimpan” selalu diikuti daftar/form yang benar. |
 | 2026-12-07 | 0.12.359+375 | **Simpan katalog berfungsi saat keyboard disembunyikan**: footer halaman/dialog diberi jarak bawah setinggi keyboard sehingga tombol Batal/Simpan tetap dapat ditekan tanpa mengubah ukuran jendela; tombol Simpan di header dihapus. Update diskon telah diuji (9000 → 8500 tersimpan). |
 | 2026-12-07 | 0.12.358+374 | **Simpan header di tablet**: dialog tablet landscape menampilkan ikon **✓ Simpan** di header, sehingga update harga diskon/field lain bisa disimpan meski keyboard menutupi footer. |
