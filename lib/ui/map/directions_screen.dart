@@ -116,6 +116,17 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   bool _pip = false;
   bool _refreshing = false;
   late final AnimationController _cameraAnim;
+  late final AnimationController _motionAnim;
+  final ValueNotifier<LatLng?> _markerPos = ValueNotifier<LatLng?>(null);
+  StreamSubscription<LocationSample>? _navSub;
+  LatLng? _displayUser;
+  LatLng? _navTarget;
+  double? _sensorHeading;
+  double _speedMps = 0;
+  DateTime _lastRouteAttempt = DateTime.fromMillisecondsSinceEpoch(0);
+  double _smoothedRotation = 0;
+  bool _rotationReady = false;
+  DateTime _lastMotionAt = DateTime.now();
   LatLng? _animFromCenter;
   LatLng? _animToCenter;
   double _animFromZoom = 18;
@@ -154,6 +165,14 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     )..addListener(_onCameraTick);
+    _motionAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..addListener(_onMotionTick);
+    if (_lastUserPosition != null) {
+      _displayUser = _lastUserPosition;
+      _markerPos.value = _lastUserPosition;
+    }
     _configureTts();
     DirectionService.instance.directionsOpen = true;
     // Keep the display awake while the route screen is open, even before the
@@ -172,14 +191,129 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       }
     });
     _startPolling();
+    if (_navigating) {
+      _startNavigationStream();
+      _motionAnim.repeat();
+    }
   }
 
   void _startPolling() {
     _poll?.cancel();
+    if (_navigating) return; // the live position stream drives navigation
     _poll = Timer.periodic(
-      Duration(seconds: _navigating ? 3 : 6),
+      const Duration(seconds: 6),
       (_) => _refreshPosition(),
     );
+  }
+
+  void _startNavigationStream() {
+    _navSub?.cancel();
+    _navSub = LocationService.navigationStream().listen(
+      _handleNavigationSample,
+      onError: (_) {},
+      onDone: () {
+        if (mounted && _navigating) _startNavigationPolling();
+      },
+    );
+  }
+
+  void _startNavigationPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => _refreshPosition(),
+    );
+  }
+
+  void _stopNavigationUpdates() {
+    _navSub?.cancel();
+    _navSub = null;
+    _poll?.cancel();
+    _poll = null;
+    _motionAnim.stop();
+  }
+
+  void _handleNavigationSample(LocationSample sample) {
+    if (!mounted) return;
+    final accuracy = sample.accuracyM;
+    if (accuracy != null && accuracy > 60 && _navTarget != null) return;
+    final position = sample.point;
+    _lastUserPosition = position;
+    _navTarget = position;
+    _displayUser ??= position;
+    _speedMps = sample.speedMps ?? _speedMps;
+    _sensorHeading = sample.heading?.toDouble() ?? _sensorHeading;
+    _markerPos.value = _displayUser;
+    setState(() {
+      _user = position;
+      _loading = false;
+    });
+    if (_streetAt == null ||
+        _distance.as(LengthUnit.Meter, _streetAt!, position) > 80) {
+      _streetAt = position;
+      _resolveStreet(position);
+    }
+    _maybeSpeak();
+    final origin = _routeOrigin;
+    final routeStale = origin != null &&
+        _distance.as(LengthUnit.Meter, origin, position) > 120;
+    final canRetry = DateTime.now().difference(_lastRouteAttempt) >
+        const Duration(seconds: 8);
+    if ((_route.isEmpty || routeStale) && canRetry) {
+      _lastRouteAttempt = DateTime.now();
+      _fetchRoute(position);
+    }
+    if (!_motionAnim.isAnimating) _motionAnim.repeat();
+  }
+
+  LatLng _lerpLatLng(LatLng from, LatLng to, double t) {
+    return LatLng(
+      from.latitude + (to.latitude - from.latitude) * t,
+      from.longitude + (to.longitude - from.longitude) * t,
+    );
+  }
+
+  void _onMotionTick() {
+    if (!_navigating || !_follow || !_mapReady) return;
+    final target = _navTarget;
+    if (target == null) return;
+    final now = DateTime.now();
+    var dt = now.difference(_lastMotionAt).inMilliseconds / 1000.0;
+    _lastMotionAt = now;
+    if (dt <= 0 || dt > 0.5) dt = 1 / 60;
+
+    var display = _displayUser ?? target;
+    final gap = _distance.as(LengthUnit.Meter, display, target);
+    if (gap > 45) {
+      display = target;
+    } else {
+      final f = (1 - math.exp(-dt / 0.35)).clamp(0.0, 1.0);
+      display = _lerpLatLng(display, target, f);
+    }
+    _displayUser = display;
+    _markerPos.value = display;
+
+    final ahead = _lookAhead(display);
+    final usingHeading = _speedMps >= 2.5 && _sensorHeading != null;
+    final bearingRad = usingHeading
+        ? (_sensorHeading! * math.pi / 180)
+        : (ahead != null ? _bearing(display, ahead) : 0.0);
+    final targetRotation = _normalizeRotation(-bearingRad * 180 / math.pi);
+    if (!_rotationReady) {
+      _smoothedRotation = targetRotation;
+      _rotationReady = true;
+    } else {
+      final delta = _shortestRotation(_smoothedRotation, targetRotation) -
+          _smoothedRotation;
+      final f = (1 - math.exp(-dt / 0.45)).clamp(0.0, 1.0);
+      _smoothedRotation += delta * f;
+    }
+    final zoom = 18.0 - math.min(1.0, _speedMps / 22) * 1.4;
+    final center = _userBelowCenterFor(display, ahead, _smoothedRotation);
+    try {
+      _map.move(center, zoom);
+      _map.rotate(_smoothedRotation);
+    } catch (_) {}
   }
 
   void _onCameraTick() {
@@ -299,7 +433,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     ProximityService.setScreenOn(false);
     PipService.inPip.removeListener(_onPipChanged);
     _tts.stop();
+    _navSub?.cancel();
     _poll?.cancel();
+    _motionAnim.dispose();
+    _markerPos.dispose();
     _cameraAnim.dispose();
     if (!DirectionService.instance.navigating) {
       PipService.setAutoEnter(false);
@@ -315,6 +452,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     if (_navigating) {
       final sample = await LocationService.navigation();
       position = sample?.point;
+      if (sample != null) {
+        _speedMps = sample.speedMps ?? _speedMps;
+        _sensorHeading = sample.heading?.toDouble() ?? _sensorHeading;
+      }
     } else {
       position = await LocationService.current();
     }
@@ -330,6 +471,13 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       return;
     }
     _lastUserPosition = position;
+    if (_navigating) {
+      _navTarget = position;
+    } else {
+      _displayUser = position;
+    }
+    _displayUser ??= position;
+    _markerPos.value = _displayUser;
     setState(() {
       _user = position;
       _loading = false;
@@ -340,13 +488,15 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       _resolveStreet(position);
     }
     if (_navigating) {
-      _followUser();
       _maybeSpeak();
     }
     final origin = _routeOrigin;
     final routeStale = origin != null &&
-        _distance.as(LengthUnit.Meter, origin, position) > 50;
-    if (_route.isEmpty || (_navigating && routeStale)) {
+        _distance.as(LengthUnit.Meter, origin, position) > 120;
+    final canRetry = DateTime.now().difference(_lastRouteAttempt) >
+        const Duration(seconds: 8);
+    if (_route.isEmpty || (_navigating && routeStale && canRetry)) {
+      _lastRouteAttempt = DateTime.now();
       await _fetchRoute(position);
     }
     } finally {
@@ -796,6 +946,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     });
     DirectionService.instance.start(_currentTarget);
     DirectionService.instance.setNavigating(true);
+    _startNavigationStream();
+    _displayUser = _user;
+    _markerPos.value = _displayUser;
+    _lastMotionAt = DateTime.now();
+    _rotationReady = false;
+    _motionAnim.repeat();
     _startPolling();
     if (!_switchedToNext) {
       unawaited(widget.onPickupStarted?.call() ?? Future<void>.value());
@@ -823,12 +979,14 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   /// Keeps the route ahead on top: centers on the user, zooms in and rotates
   /// the map so the travel direction points up.
   void _followUser() {
-    final user = _user;
+    final user = _displayUser ?? _user;
     if (!_mapReady || user == null || !_follow) return;
+    // The per-frame motion loop owns the camera while navigation is running.
+    if (_navigating && _motionAnim.isAnimating) return;
     final ahead = _lookAhead(user);
     final rotation = ahead != null ? -_bearing(user, ahead) : 0.0;
     _animateCamera(
-      _userBelowCenter(ahead, rotation),
+      _userBelowCenterFor(user, ahead, rotation),
       18,
       _normalizeRotation(rotation),
     );
@@ -836,8 +994,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   /// Keeps the user marker slightly below the centre (a little more room to
   /// see the road ahead) while the map stays centred on the user.
-  LatLng _userBelowCenter(LatLng? ahead, double rotation) {
-    final user = _user!;
+  LatLng _userBelowCenterFor(LatLng user, LatLng? ahead, double rotation) {
     double viewportMeters = 500;
     try {
       final zoom = _map.camera.zoom;
@@ -913,6 +1070,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   void _recenter() {
     if (_navigating && _user != null) {
       setState(() => _follow = true);
+      if (!_motionAnim.isAnimating) _motionAnim.repeat();
       _followUser();
       return;
     }
@@ -957,6 +1115,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     );
     if (confirmed != true || !mounted) return;
     DirectionService.instance.stop();
+    _stopNavigationUpdates();
     await _tts.stop();
     await PipService.setAutoEnter(false);
     if (mounted) Navigator.of(context).pop();
@@ -1000,45 +1159,51 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   ],
                 ),
               // Keep the destination/user labels upright while the map is
-              // rotated for heading-up navigation.
-              MarkerLayer(
-                rotate: true,
-                markers: [
-                  if (_user != null)
-                    Marker(
-                      point: _user!,
-                      width: _navigating ? 38 : 44,
-                      height: _navigating ? 38 : 44,
-                      // Before navigation the start uses the same pin shape as
-                      // the destination (blue), so both ends read as places.
-                      alignment:
-                          _navigating ? Alignment.center : Alignment.topCenter,
-                      child: Icon(
-                        _navigating ? Icons.navigation : Icons.location_on,
-                        size: _navigating ? 30 : 44,
-                        color: const Color(0xFF1D4ED8),
-                        shadows: const [
-                          Shadow(color: Colors.white, blurRadius: 3),
-                          Shadow(color: Colors.black38, blurRadius: 6),
-                        ],
+              // rotated for heading-up navigation. The user marker is driven
+              // by the smoothed position so it glides between GPS fixes.
+              ValueListenableBuilder<LatLng?>(
+                valueListenable: _markerPos,
+                builder: (context, marker, _) {
+                  final user = marker ?? _user;
+                  return MarkerLayer(
+                    rotate: true,
+                    markers: [
+                      if (user != null)
+                        Marker(
+                          point: user,
+                          width: _navigating ? 38 : 44,
+                          height: _navigating ? 38 : 44,
+                          alignment: _navigating
+                              ? Alignment.center
+                              : Alignment.topCenter,
+                          child: Icon(
+                            _navigating ? Icons.navigation : Icons.location_on,
+                            size: _navigating ? 30 : 44,
+                            color: const Color(0xFF1D4ED8),
+                            shadows: const [
+                              Shadow(color: Colors.white, blurRadius: 3),
+                              Shadow(color: Colors.black38, blurRadius: 6),
+                            ],
+                          ),
+                        ),
+                      Marker(
+                        point: _target,
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(
+                          Icons.location_on,
+                          size: 46,
+                          color: Color(0xFFE11D48),
+                          shadows: [
+                            Shadow(color: Colors.white, blurRadius: 3),
+                            Shadow(color: Colors.black38, blurRadius: 6),
+                          ],
+                        ),
                       ),
-                    ),
-                  Marker(
-                    point: _target,
-                    width: 46,
-                    height: 46,
-                    alignment: Alignment.topCenter,
-                    child: const Icon(
-                      Icons.location_on,
-                      size: 46,
-                      color: Color(0xFFE11D48),
-                      shadows: [
-                        Shadow(color: Colors.white, blurRadius: 3),
-                        Shadow(color: Colors.black38, blurRadius: 6),
-                      ],
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ],
           ),

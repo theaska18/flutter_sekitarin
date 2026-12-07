@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.321+337 | **Navigasi lebih halus**: saat Mulai, posisi memakai `navigationStream` (bestForNavigation, 1 m / 1 detik) bukan polling 3 detik; marker diinterpolasi per frame lewat `ValueNotifier`, kamera mengikuti posisi halus dengan rotasi low-pass (sensor heading saat bergerak, bearing rute saat pelan), zoom menyesuaikan kecepatan, dan reroute dibatasi (120 m, jeda 8 detik). |
 | 2026-12-07 | 0.12.320+336 | **Daftar anggota peta grup**: tombol rute disembunyikan untuk baris **“Kamu”**; fokus ke marker sendiri tetap bisa lewat tap baris. |
 | 2026-12-07 | 0.12.319+335 | **Peta grup & share lokasi**: membuka peta grup memeriksa realtime GPS dan share grup dulu; jika belum, langsung membuka Info Grup dengan sorotan pada saklar share. Peta memuat semua anggota yang berbagi, punya tombol daftar anggota aktif di header (tap = fokus ke marker, tombol rute), dan otomatis menghentikan semua share grup lewat `DELETE /me/live-locations` ketika realtime GPS dimatikan. |
 | 2026-12-07 | 0.12.318+334 | **Setelan dirapikan**: menu **Ganti password**, **Kebijakan privasi**, dan **Syarat & Ketentuan** dipindah dari bagian Akun/Lainnya ke bagian **Privasi & izin**, di bawah Ubah PIN. |

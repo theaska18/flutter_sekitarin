@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -36,6 +38,41 @@ class LocationService {
         accuracy: LocationAccuracy.bestForNavigation,
         timeLimit: const Duration(seconds: 5),
       );
+
+  /// Continuous high-accuracy updates used while turn-by-turn navigation is
+  /// active. Falls back to an empty stream when permission or GPS is missing.
+  static Stream<LocationSample> navigationStream() async* {
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) return;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return;
+      }
+      final settings = Platform.isAndroid
+          ? AndroidSettings(
+              accuracy: LocationAccuracy.bestForNavigation,
+              distanceFilter: 1,
+              intervalDuration: const Duration(seconds: 1),
+              forceLocationManager: false,
+            )
+          : AppleSettings(
+              accuracy: LocationAccuracy.bestForNavigation,
+              distanceFilter: 1,
+              activityType: ActivityType.otherNavigation,
+              pauseLocationUpdatesAutomatically: false,
+              showBackgroundLocationIndicator: false,
+            );
+      yield* Geolocator.getPositionStream(locationSettings: settings)
+          .map(_fromPosition);
+    } catch (_) {
+      // The caller falls back to periodic fixes.
+    }
+  }
 
   /// Fast, lower-accuracy fix for centring the map or the order start point.
   static Future<LocationSample?> quick() => _read(
