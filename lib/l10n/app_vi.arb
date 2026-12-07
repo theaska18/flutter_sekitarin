@@ -1,6 +1,6 @@
 {
   "@@locale": "vi",
-  "appName": "Sekitarin",
+  "appName": "Byderr",
   "tagline": "Trò chuyện, bản đồ và doanh nghiệp quanh bạn.",
   "navChat": "Trò chuyện",
   "navMap": "Bản đồ",
@@ -75,7 +75,7 @@
   "installHint": "Unduh dan pasang APK terbaru",
   "install": "Pasang",
   "updateBackground": "Update diunduh di latar belakang (hanya Wi-Fi).",
-  "unknownApps": "Izinkan “Pasang aplikasi tak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.",
+  "unknownApps": "Izinkan “Pasang aplikasi tak dikenal” untuk Byderr, lalu tekan Pasang lagi.",
   "notificationFeed": "Feed notifikasi",
   "notificationFeedBody": "Pesan, like, komentar, dan update order.",
   "shareLocation": "Bagikan lokasi",

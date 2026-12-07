@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "Sekitarin",
+  "appName": "Byderr",
   "tagline": "Chat, map, and business around you.",
   "navChat": "Chat",
   "navMap": "Map",
@@ -75,7 +75,7 @@
   "installHint": "Download and install the latest APK",
   "install": "Install",
   "updateBackground": "Update downloading in the background (Wi-Fi only).",
-  "unknownApps": "Allow “Install unknown apps” for Sekitarin, then tap Install again.",
+  "unknownApps": "Allow “Install unknown apps” for Byderr, then tap Install again.",
   "notificationFeed": "Notification feed",
   "notificationFeedBody": "Messages, likes, comments, and order updates.",
   "shareLocation": "Share location",

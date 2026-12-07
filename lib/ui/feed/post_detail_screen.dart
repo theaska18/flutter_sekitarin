@@ -258,7 +258,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final parts = <String>[
       if (caption.isNotEmpty) caption,
       if (handle.isNotEmpty) '@$handle',
-      'Sekitarin',
+      'Byderr',
     ];
     await Share.share(parts.join('\n'));
   }

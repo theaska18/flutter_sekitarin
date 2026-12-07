@@ -129,7 +129,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'Sekitarin'**
+  /// **'Byderr'**
   String get appName;
 
   /// No description provided for @tagline.
@@ -579,7 +579,7 @@ abstract class AppLocalizations {
   /// No description provided for @unknownApps.
   ///
   /// In en, this message translates to:
-  /// **'Allow “Install unknown apps” for Sekitarin, then tap Install again.'**
+  /// **'Allow “Install unknown apps” for Byderr, then tap Install again.'**
   String get unknownApps;
 
   /// No description provided for @notificationFeed.

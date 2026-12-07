@@ -1,4 +1,4 @@
-# Sekitar — Flutter app
+# Byderr — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
 
@@ -16,7 +16,7 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   video**.
 - **Panggilan suara/video**: panggilan 1:1 berdering lewat notifikasi CallKit
   dan bisa dijawab dari layar kunci. Media memakai `flutter_webrtc` dengan
-  signaling XMPP/Jingle ke Jitsi; UI panggilan Sekitarin menyediakan mute,
+  signaling XMPP/Jingle ke Jitsi; UI panggilan Byderr menyediakan mute,
   kamera, speaker, dan durasi. Panggilan grup tidak berdering, hanya
   menampilkan banner “Panggilan grup berlangsung” di dalam grup untuk gabung.
   Riwayat panggilan ada di tab **Log Telepon**.
@@ -35,7 +35,7 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
   ditolak. Foto grup dapat diganti oleh anggota mana pun; nama grup tetap
   khusus owner. Peta grup terbuka di posisi Anda sendiri dan punya tombol
   kembali ke lokasi saya.
-- Logo Sekitarin tampil di header beranda (kiri atas) dan layar login.
+- Logo Byderr tampil di header beranda (kiri atas) dan layar login.
 - **Harga awal order oleh AI**: saat pemesan memilih titik awal/tujuan lalu
   menekan **Berikutnya**, aplikasi meminta perkiraan harga ke AI (jarak,
   durasi, medan, kota, negara) dan mengisi kolom harga awal otomatis. Harga

@@ -9,7 +9,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get appName => 'Sekitarin';
+  String get appName => 'Byderr';
 
   @override
   String get tagline => 'Chat, carte et commerces autour de vous.';
@@ -236,7 +236,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get unknownApps =>
-      'Autorisez « Installer des applis inconnues » pour Sekitarin, puis appuyez de nouveau sur Installer.';
+      'Autorisez « Installer des applis inconnues » pour Byderr, puis appuyez de nouveau sur Installer.';
 
   @override
   String get notificationFeed => 'Fil de notifications';

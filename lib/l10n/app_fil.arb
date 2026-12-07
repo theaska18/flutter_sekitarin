@@ -1,6 +1,6 @@
 {
   "@@locale": "fil",
-  "appName": "Sekitarin",
+  "appName": "Byderr",
   "tagline": "Chat, mapa, at mga negosyo sa paligid mo.",
   "navChat": "Chat",
   "navMap": "Mapa",
@@ -75,7 +75,7 @@
   "installHint": "I-download at i-install ang pinakabagong APK",
   "install": "I-install",
   "updateBackground": "Dina-download ang update sa background (Wi-Fi lang).",
-  "unknownApps": "Payagan ang “I-install ang hindi kilalang app” para sa Sekitarin, pagkatapos pindutin muli ang I-install.",
+  "unknownApps": "Payagan ang “I-install ang hindi kilalang app” para sa Byderr, pagkatapos pindutin muli ang I-install.",
   "notificationFeed": "Feed ng abiso",
   "notificationFeedBody": "Mga mensahe, like, komento, at update ng order.",
   "shareLocation": "Ibahagi ang lokasyon",

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Sekitarin wordmark: the blue app icon next to the app name.
+/// Byderr wordmark: the blue app icon next to the app name.
 /// Uses the launcher icon asset so the in-app logo matches the home-screen icon.
-class SekitarinLogo extends StatelessWidget {
-  const SekitarinLogo({
+class ByderrLogo extends StatelessWidget {
+  const ByderrLogo({
     super.key,
     this.height = 26,
     this.showWordmark = true,
@@ -48,7 +48,7 @@ class SekitarinLogo extends StatelessWidget {
         mark,
         SizedBox(width: height * 0.3),
         Text(
-          'Sekitarin',
+          'Byderr',
           style: theme.textTheme.titleLarge?.copyWith(
             fontSize: height * 0.72,
             fontWeight: FontWeight.w800,

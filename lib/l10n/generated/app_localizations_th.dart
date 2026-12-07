@@ -9,7 +9,7 @@ class AppLocalizationsTh extends AppLocalizations {
   AppLocalizationsTh([String locale = 'th']) : super(locale);
 
   @override
-  String get appName => 'Sekitarin';
+  String get appName => 'Byderr';
 
   @override
   String get tagline => 'แชท แผนที่ และธุรกิจรอบตัวคุณ';
@@ -236,7 +236,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get unknownApps =>
-      'อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ Sekitarin แล้วกดติดตั้งอีกครั้ง';
+      'อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ Byderr แล้วกดติดตั้งอีกครั้ง';
 
   @override
   String get notificationFeed => 'ฟีดการแจ้งเตือน';

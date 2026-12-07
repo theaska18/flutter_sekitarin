@@ -130,36 +130,36 @@ const Map<String, Map<String, String>> homeStrings = {
     'nl': 'Installeren',
     'fil': 'I-install',
   },
-  'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.':
+  'Izinkan “Instal aplikasi tidak dikenal” untuk Byderr, lalu tekan Pasang lagi.':
       {
     'id':
-        'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.',
-    'en': 'Allow “Install unknown apps” for Sekitarin, then tap Install again.',
+        'Izinkan “Instal aplikasi tidak dikenal” untuk Byderr, lalu tekan Pasang lagi.',
+    'en': 'Allow “Install unknown apps” for Byderr, then tap Install again.',
     'ms':
-        'Benarkan “Pasang aplikasi tidak diketahui” untuk Sekitarin, kemudian tekan Pasang sekali lagi.',
+        'Benarkan “Pasang aplikasi tidak diketahui” untuk Byderr, kemudian tekan Pasang sekali lagi.',
     'th':
-        'อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ Sekitarin แล้วแตะติดตั้งอีกครั้ง',
+        'อนุญาต “ติดตั้งแอปที่ไม่รู้จัก” สำหรับ Byderr แล้วแตะติดตั้งอีกครั้ง',
     'es':
-        'Permite «Instalar apps desconocidas» para Sekitarin y vuelve a pulsar Instalar.',
-    'zh': '为 Sekitarin 允许“安装未知应用”，然后再次点击安装。',
+        'Permite «Instalar apps desconocidas» para Byderr y vuelve a pulsar Instalar.',
+    'zh': '为 Byderr 允许“安装未知应用”，然后再次点击安装。',
     'ar':
-        'اسمح بـ«تثبيت تطبيقات غير معروفة» لتطبيق Sekitarin ثم اضغط تثبيت مرة أخرى.',
-    'ja': 'Sekitarin に「不明なアプリのインストール」を許可してから、もう一度インストールを押してください。',
-    'ko': 'Sekitarin에 \'알 수 없는 앱 설치\'를 허용한 후 설치를 다시 누르세요.',
+        'اسمح بـ«تثبيت تطبيقات غير معروفة» لتطبيق Byderr ثم اضغط تثبيت مرة أخرى.',
+    'ja': 'Byderr に「不明なアプリのインストール」を許可してから、もう一度インストールを押してください。',
+    'ko': 'Byderr에 \'알 수 없는 앱 설치\'를 허용한 후 설치를 다시 누르세요.',
     'hi':
-        'Sekitarin के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल फिर से दबाएँ।',
+        'Byderr के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल फिर से दबाएँ।',
     'vi':
-        'Cho phép “Cài đặt ứng dụng không rõ nguồn gốc” cho Sekitarin, rồi nhấn Cài đặt lại.',
+        'Cho phép “Cài đặt ứng dụng không rõ nguồn gốc” cho Byderr, rồi nhấn Cài đặt lại.',
     'de':
-        'Erlaube „Unbekannte Apps installieren“ für Sekitarin und tippe erneut auf Installieren.',
+        'Erlaube „Unbekannte Apps installieren“ für Byderr und tippe erneut auf Installieren.',
     'fr':
-        'Autorisez « Installer des applis inconnues » pour Sekitarin, puis appuyez à nouveau sur Installer.',
+        'Autorisez « Installer des applis inconnues » pour Byderr, puis appuyez à nouveau sur Installer.',
     'pt':
-        'Permita “Instalar apps desconhecidos” para o Sekitarin e toque em Instalar novamente.',
+        'Permita “Instalar apps desconhecidos” para o Byderr e toque em Instalar novamente.',
     'nl':
-        'Sta ‘Onbekende apps installeren’ toe voor Sekitarin en tik opnieuw op Installeren.',
+        'Sta ‘Onbekende apps installeren’ toe voor Byderr en tik opnieuw op Installeren.',
     'fil':
-        'Payagan ang “I-install ang hindi kilalang app” para sa Sekitarin, pagkatapos pindutin muli ang I-install.',
+        'Payagan ang “I-install ang hindi kilalang app” para sa Byderr, pagkatapos pindutin muli ang I-install.',
   },
   'Update siap dipasang': {
     'id': 'Update siap dipasang',

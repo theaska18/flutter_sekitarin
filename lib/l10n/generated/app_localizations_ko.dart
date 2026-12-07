@@ -9,7 +9,7 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get appName => 'Sekitarin';
+  String get appName => 'Byderr';
 
   @override
   String get tagline => '채팅, 지도, 주변 비즈니스.';
@@ -234,7 +234,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get updateBackground => '백그라운드에서 업데이트 다운로드 중(Wi-Fi 전용).';
 
   @override
-  String get unknownApps => 'Sekitarin의 알 수 없는 앱 설치를 허용한 후 설치를 다시 누르세요.';
+  String get unknownApps => 'Byderr의 알 수 없는 앱 설치를 허용한 후 설치를 다시 누르세요.';
 
   @override
   String get notificationFeed => '알림 피드';

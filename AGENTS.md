@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.310+326 | **Nama baru Byderr + ikon iconic**: aplikasi berganti nama tampilan menjadi **Byderr** (label Android/iOS, header, login, onboarding, notifikasi, dan landing page), dengan ikon baru berupa pin lokasi putih yang bagian tengahnya balon chat dan titik hijau di atas squircle biru (`#1D4ED8`). Launcher Android (legacy + adaptive foreground/background), seluruh AppIcon iOS, ikon monokrom notifikasi, logo header/login, dan `brand_app_icon.png` di landing page ikut diperbarui. |
 | 2026-12-07 | 0.12.309+325 | **Pencarian peta digabung**: toggle Bisnis/Alamat dihapus; satu kolom mencari **bisnis dan alamat sekaligus**, hasil dikelompokkan **Bisnis** lalu **Alamat** (masing-masing urut terdekat, dengan highlight), dan filter tipe bisnis tetap di bawah kolom pencarian. |
 | 2026-12-07 | 0.12.308+324 | **Titik awal rute bergaya pin biru**: sebelum navigasi aktif, titik awal memakai ikon pin lokasi biru yang bentuknya sama dengan titik tujuan; setelah **Mulai**, ikon berubah menjadi panah navigasi. |
 | 2026-12-07 | 0.12.307+323 | **Peta tidak bergeser saat mengetik**: tab Peta memakai `resizeToAvoidBottomInset: false` dan fokus kolom pencarian tidak lagi menyembunyikan header, sehingga keyboard muncul/hilang tanpa mengubah ukuran peta maupun memindahkan tombol di kanan. |
@@ -437,12 +438,14 @@ the manifest and downloads/installs the APK.
   needed by the API.
 - **Group photo** can be changed by any member; only the group name stays
   owner-only. Backend mirrors this rule.
-- **Branding:** the Sekitarin logo (`lib/ui/widgets/sekitarin_logo.dart`) sits at
-  the top-left of the home header and on the login screen. It uses the glossy
-  pin/map/chat app icon at `assets/brand/app_icon.png` (1024 px, transparent).
-  Launcher icons live in `android/app/src/main/res/mipmap-*/` (legacy PNG plus
-  `ic_launcher_foreground.png` for the white adaptive icon) and
-  `ios/Runner/Assets.xcassets/AppIcon.appiconset/` (opaque white background).
+- **Branding:** the Byderr logo (`lib/ui/widgets/byderr_logo.dart`) sits at
+  the top-left of the home header and on the login screen. It uses the iconic
+  pin + chat-bubble app icon at `assets/brand/app_icon.png` (1024 px,
+  transparent, blue `#1D4ED8` squircle with a green accent). Launcher icons live
+  in `android/app/src/main/res/mipmap-*/` (legacy PNG plus
+  `ic_launcher_foreground.png` for the adaptive icon on `#1D4ED8`) and
+  `ios/Runner/Assets.xcassets/AppIcon.appiconset/` (opaque blue background).
+  The notification icon is `android/app/src/main/res/drawable/ic_stat_byderr.png`.
   Replace all of them together when the brand icon changes.
 - Chat list timestamps use time-ago; never show absolute dates there.
 - **Connection retry:** when a stored session cannot reach the server (e.g. right

@@ -28,7 +28,7 @@ import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/rate_order_dialog.dart';
-import '../widgets/sekitarin_logo.dart';
+import '../widgets/byderr_logo.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -861,7 +861,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           content: Text(
             UiText.t(
               context,
-              'Izinkan “Instal aplikasi tidak dikenal” untuk Sekitarin, lalu tekan Pasang lagi.',
+              'Izinkan “Instal aplikasi tidak dikenal” untuk Byderr, lalu tekan Pasang lagi.',
             ),
           ),
         ),
@@ -899,7 +899,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               title: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SekitarinLogo(height: 24, showWordmark: false),
+                  const ByderrLogo(height: 24, showWordmark: false),
                   const SizedBox(width: 10),
                   Container(
                     width: 1,

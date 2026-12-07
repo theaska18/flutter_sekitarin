@@ -1,6 +1,6 @@
 {
   "@@locale": "hi",
-  "appName": "Sekitarin",
+  "appName": "Byderr",
   "tagline": "चैट, मैप और आपके आस-पास के व्यवसाय।",
   "navChat": "चैट",
   "navMap": "मैप",
@@ -75,7 +75,7 @@
   "installHint": "नवीनतम APK डाउनलोड और इंस्टॉल करें",
   "install": "इंस्टॉल करें",
   "updateBackground": "अपडेट बैकग्राउंड में डाउनलोड हो रहा है (केवल Wi-Fi)।",
-  "unknownApps": "Sekitarin के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल दोबारा दबाएँ।",
+  "unknownApps": "Byderr के लिए “अज्ञात ऐप इंस्टॉल करें” की अनुमति दें, फिर इंस्टॉल दोबारा दबाएँ।",
   "notificationFeed": "सूचना फ़ीड",
   "notificationFeedBody": "संदेश, लाइक, टिप्पणियाँ और ऑर्डर अपडेट।",
   "shareLocation": "लोकेशन साझा करें",

@@ -7,7 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_avatar.dart';
-import '../widgets/sekitarin_logo.dart';
+import '../widgets/byderr_logo.dart';
 import 'pin_pad.dart';
 import 'register_screen.dart';
 
@@ -134,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Center(
-                      child: SekitarinLogo(height: 54),
+                      child: ByderrLogo(height: 54),
                     ),
                     const SizedBox(height: 18),
                     Text(
