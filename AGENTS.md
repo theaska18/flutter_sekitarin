@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.336+352 | **Tanda lokasi langsung di daftar chat**: payload conversation membawa `live_location_count` dan `live_location_mine_expires_at`; baris chat menampilkan ikon lokasi hijau saat ada share aktif (1 jam/8 jam), dan daftar menyegarkan diri lewat event WS `live_location.updated`/`stopped`. |
 | 2026-12-07 | 0.12.335+351 | **Ikon area jelas**: marker area memakai badge putih bersudut dengan bingkai warna area, ikon bangunan berwarna di tengah, badge jumlah usaha, dan label nama berwarna putih dengan bayangan gelap pada mode gelap. Tile peta kembali memakai Google + filter tema seperti sebelumnya. |
 | 2026-12-07 | 0.12.331+347 | **Setelan dirapikan**: baris **Ganti password** tidak lagi memakai divider atas/bawah; subtitle di bawah **Bagikan lokasi realtime** dan **Notifikasi** dihapus agar daftar lebih ringkas. |
 | 2026-12-07 | 0.12.330+346 | **Pratinjau lokasi milik sendiri**: callback pratinjau menerima status `mine`, sehingga tombol **Rute** hanya tampil untuk lokasi yang dikirim orang lain; pratinjau lokasi sendiri cukup peta + label + koordinat. |

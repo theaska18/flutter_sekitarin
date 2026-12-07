@@ -9,6 +9,7 @@ import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../../state/search_focus.dart';
@@ -314,7 +315,9 @@ class _ChatListScreenState extends State<ChatListScreen>
       }
       return;
     }
-    if (name == 'conversation.updated') {
+    if (name == 'conversation.updated' ||
+        name == 'live_location.updated' ||
+        name == 'live_location.stopped') {
       if (!_paused) _load();
       return;
     }
@@ -798,6 +801,10 @@ class _ChatListScreenState extends State<ChatListScreen>
                               final typing = conversationId == null
                                   ? null
                                   : _typingUsers[conversationId];
+                              final liveLocationCount =
+                                  (item['live_location_count'] as int?) ?? 0;
+                              final liveLocationMine =
+                                  item['live_location_mine_expires_at'];
                               final typingLabel = typing == null ||
                                       typing.isEmpty
                                   ? null
@@ -961,6 +968,28 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         Icons.call,
                                                         size: 13,
                                                         color: scheme.primary,
+                                                      ),
+                                                    ),
+                                                  if (liveLocationCount > 0)
+                                                    Tooltip(
+                                                      message: liveLocationMine !=
+                                                              null
+                                                          ? AppLocalizations.of(
+                                                                  context)
+                                                              .liveYouSharing
+                                                          : AppLocalizations.of(
+                                                                  context)
+                                                              .liveLocation,
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                                right: 4),
+                                                        child: Icon(
+                                                          Icons.share_location,
+                                                          size: 14,
+                                                          color: const Color(
+                                                              0xFF16A34A),
+                                                        ),
                                                       ),
                                                     ),
                                                   Expanded(child: titleWidget),
