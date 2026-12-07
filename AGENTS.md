@@ -16,8 +16,8 @@ flutter build apk --debug --split-per-abi
 
 - SDK: Flutter 3.50+/Dart 3.14 at `/home/theaska/flutter-sdk/flutter/bin/flutter`.
 - APK builds need `JAVA_HOME=/home/theaska/jdk17`.
-- Defaults: `API_BASE_URL=https://sekitarin.ckamal.com/api/v1`,
-  `WS_URL=wss://sekitarinws.ckamal.com`; override with `--dart-define` for local
+- Defaults: `API_BASE_URL=https://byderr.com/api/v1`,
+  `WS_URL=wss://ws.byderr.com`; override with `--dart-define` for local
   development.
 
 ## Release checklist (mandatory)
@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.311+327 | **Base URL pindah ke domain Byderr**: API memakai `https://byderr.com/api/v1`, WebSocket memakai `wss://ws.byderr.com`; build dirilis ulang dengan nama dan ikon Byderr (manifest build 2327). |
 | 2026-12-07 | 0.12.310+326 | **Nama baru Byderr + ikon iconic**: aplikasi berganti nama tampilan menjadi **Byderr** (label Android/iOS, header, login, onboarding, notifikasi, dan landing page), dengan ikon baru berupa pin lokasi putih yang bagian tengahnya balon chat dan titik hijau di atas squircle biru (`#1D4ED8`). Launcher Android (legacy + adaptive foreground/background), seluruh AppIcon iOS, ikon monokrom notifikasi, logo header/login, dan `brand_app_icon.png` di landing page ikut diperbarui. |
 | 2026-12-07 | 0.12.309+325 | **Pencarian peta digabung**: toggle Bisnis/Alamat dihapus; satu kolom mencari **bisnis dan alamat sekaligus**, hasil dikelompokkan **Bisnis** lalu **Alamat** (masing-masing urut terdekat, dengan highlight), dan filter tipe bisnis tetap di bawah kolom pencarian. |
 | 2026-12-07 | 0.12.308+324 | **Titik awal rute bergaya pin biru**: sebelum navigasi aktif, titik awal memakai ikon pin lokasi biru yang bentuknya sama dengan titik tujuan; setelah **Mulai**, ikon berubah menjadi panah navigasi. |

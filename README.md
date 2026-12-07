@@ -120,8 +120,8 @@ flutter run
 
 Default production:
 
-- `API_BASE_URL` = `https://sekitarin.ckamal.com/api/v1`
-- `WS_URL` = `wss://sekitarinws.ckamal.com`
+- `API_BASE_URL` = `https://byderr.com/api/v1`
+- `WS_URL` = `wss://ws.byderr.com`
 
 Untuk development lokal, override lewat `--dart-define`:
 
@@ -150,8 +150,8 @@ pasang (izinkan “Install unknown apps”), atau lewat USB:
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-Debug APK memakai default production (`https://sekitarin.ckamal.com/api/v1`,
-`wss://sekitarinws.ckamal.com`). Untuk mengarahkan ke server lokal saat build:
+Debug APK memakai default production (`https://byderr.com/api/v1`,
+`wss://ws.byderr.com`). Untuk mengarahkan ke server lokal saat build:
 
 ```bash
 flutter build apk --debug \

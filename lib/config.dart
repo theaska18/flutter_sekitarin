@@ -1,12 +1,12 @@
 class AppConfig {
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://sekitarin.ckamal.com/api/v1',
+    defaultValue: 'https://byderr.com/api/v1',
   );
 
   static const String wsUrlOverride = String.fromEnvironment(
     'WS_URL',
-    defaultValue: 'wss://sekitarinws.ckamal.com',
+    defaultValue: 'wss://ws.byderr.com',
   );
 
   /// Public privacy policy page (served by the same host as the API).
