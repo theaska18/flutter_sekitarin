@@ -1550,48 +1550,88 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(sheetContext).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              height: 300,
-              child: FlutterMap(
-                options: MapOptions(
-                  initialCenter: point,
-                  initialZoom: 16,
-                ),
-                children: [
-                  const ThemeMapTileLayer(),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: point,
-                        width: 46,
-                        height: 46,
-                        alignment: Alignment.topCenter,
-                        child: const Icon(
-                          Icons.location_on,
-                          size: 46,
-                          color: Color(0xFFE11D48),
-                        ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  height: 260,
+                  child: FlutterMap(
+                    options: MapOptions(
+                      initialCenter: point,
+                      initialZoom: 16,
+                    ),
+                    children: [
+                      const ThemeMapTileLayer(),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: point,
+                            width: 46,
+                            height: 46,
+                            alignment: Alignment.topCenter,
+                            child: const Icon(
+                              Icons.location_on,
+                              size: 46,
+                              color: Color(0xFFE11D48),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$lat, $lng',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(sheetContext)
+                          .colorScheme
+                          .onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        _directionsToLocation(label, lat, lng);
+                      },
+                      icon: const Icon(Icons.directions),
+                      label: Text(AppLocalizations.of(context).directions),
+                    ),
                   ),
                 ],
               ),
             ),
-            ListTile(
-              title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text('$lat, $lng'),
-              trailing: FilledButton(
-                onPressed: () {
-                  Navigator.of(sheetContext).pop();
-                  _directionsToLocation(label, lat, lng);
-                },
-                child: Text(AppLocalizations.of(context).directions),
-              ),
-            ),
+            const SizedBox(height: 6),
           ],
         ),
       ),

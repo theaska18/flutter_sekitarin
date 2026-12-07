@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.329+345 | **Pratinjau peta lokasi rapi**: bottom sheet memakai `isScrollControlled`, peta 260 dp dengan sudut membulat, dan label/koordinat/tombol **Rute** disusun vertikal (bukan `ListTile.trailing`) sehingga tidak ada ruang kosong atau teks yang terhimpit. |
+| 2026-12-07 | 0.12.328+344 | **Perbaikan awal pratinjau lokasi**: sheet dibuat mengikuti konten dan peta diberi sudut membulat. |
 | 2026-12-07 | 0.12.327+343 | **Peta ikut tema aplikasi**: `ThemeMapTileLayer` memakai tile terang di mode terang dan inversi + hue-rotate di mode gelap, sehingga semua layar peta (utama, rute, peta grup, pratinjau lokasi) berubah bersama tema. |
 | 2026-12-07 | 0.12.326+342 | **Tombol rute pesan lokasi**: tombol **Rute** hanya tampil pada pesan lokasi yang diterima; pengirim tidak lagi melihat tombol arah di bubble-nya. |
 | 2026-12-07 | 0.12.325+341 | **Desain chat & reaksi**: bubble kirim/terima dibedakan dengan warna, border, bayangan, sudut 18/6 dan teks 14,5 pt; pesan lokasi menjadi kartu dengan tombol **Rute** langsung di bubble; banner lokasi langsung milik orang lain punya tombol arah bila hanya satu anggota; chip reaksi kini punya latar, border, bayangan, dan jumlah terpisah (tidak lagi teks telanjang). |
