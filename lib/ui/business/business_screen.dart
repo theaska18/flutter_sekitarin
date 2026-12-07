@@ -411,17 +411,20 @@ class _BusinessAccounts extends StatefulWidget {
 class _BusinessAccountsState extends State<_BusinessAccounts> {
   final Set<int> _busy = {};
 
-  Future<void> _activate(int accountId) async {
+  Future<void> _setActive(int accountId, bool active) async {
     if (_busy.contains(accountId)) return;
     setState(() => _busy.add(accountId));
     final auth = context.read<AuthStore>();
+    final l10n = AppLocalizations.of(context);
     try {
-      await auth.api.patch('accounts/$accountId', {'is_active': true});
+      await auth.api.patch('accounts/$accountId', {'is_active': active});
       await auth.refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context).businessActivated),
+            content: Text(
+              active ? l10n.businessActivated : l10n.businessDeactivated,
+            ),
           ),
         );
       }
@@ -430,6 +433,210 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     } finally {
       if (mounted) setState(() => _busy.remove(accountId));
     }
+  }
+
+  Future<void> _confirmToggle(
+    Map<String, dynamic> account,
+    bool active,
+  ) async {
+    final accountId = account['account_id'];
+    if (accountId is! int || _busy.contains(accountId)) return;
+    final l10n = AppLocalizations.of(context);
+    final name = '${account['display_name'] ?? ''}';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          active ? l10n.businessToggleOnTitle : l10n.businessToggleOffTitle,
+        ),
+        content: Text(
+          active
+              ? l10n.businessToggleOnBody(name)
+              : l10n.businessToggleOffBody(name),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+            ),
+            child: Text(active ? l10n.activateBusiness : l10n.deactivate),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _setActive(accountId, active);
+  }
+
+  Widget _accountRow(
+    BuildContext context,
+    Map<String, dynamic> account,
+    String? token,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final active = account['is_active'] != false;
+    final accountId = account['account_id'];
+    final busy = accountId is int && _busy.contains(accountId);
+    final activeUntil = account['active_until'];
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 8, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AccountTypeAvatar(
+                account: account,
+                radius: 22,
+                token: token,
+                showBadge: true,
+                showStatusDot: true,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${account['display_name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '@${account['handle'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      businessTypeName(
+                        context,
+                        account['type_code'] as String?,
+                        '${account['type_label'] ?? ''}',
+                      ),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: (active
+                                    ? const Color(0xFF16A34A)
+                                    : const Color(0xFFDC2626))
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            active ? l10n.active : l10n.inactive,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: active
+                                  ? const Color(0xFF16A34A)
+                                  : const Color(0xFFDC2626),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${account['location_mode']}' == 'fixed'
+                                ? l10n.fixedLocation
+                                : l10n.realtimeLocation,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (active && activeUntil != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: LiveTimeRemaining(
+                          expiresAt: activeUntil,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                          onExpired: () =>
+                              context.read<AuthStore>().refresh(),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: l10n.manageCatalog,
+                    onPressed: accountId is int
+                        ? () => _openManage(accountId)
+                        : null,
+                    icon: const Icon(Icons.inventory_2_outlined, size: 21),
+                  ),
+                  if (busy)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  else
+                    Switch(
+                      value: active,
+                      onChanged: accountId is int
+                          ? (value) => _confirmToggle(account, value)
+                          : null,
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+      ],
+    );
   }
 
   Future<void> _openManage(int accountId) async {
@@ -444,8 +651,6 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final token = auth.api.accessToken;
     final businesses = auth.accounts
         .where((account) => '${account['type_code']}' != 'personal')
@@ -463,163 +668,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
             ),
           ),
         for (final account in businesses)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Material(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: account['account_id'] is int
-                    ? () => _openManage(account['account_id'] as int)
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AccountTypeAvatar(
-                        account: account,
-                        radius: 22,
-                        token: token,
-                        showBadge: true,
-                        showStatusDot: true,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${account['display_name'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              '@${account['handle'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              businessTypeName(
-                                context,
-                                account['type_code'] as String?,
-                                '${account['type_label'] ?? ''}',
-                              ),
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: (account['is_active'] != false
-                                            ? const Color(0xFF16A34A)
-                                            : const Color(0xFFDC2626))
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    account['is_active'] != false
-                                        ? l10n.active
-                                        : l10n.inactive,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: account['is_active'] != false
-                                          ? const Color(0xFF16A34A)
-                                          : const Color(0xFFDC2626),
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        scheme.surfaceContainerHighest,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${account['location_mode']}' == 'fixed'
-                                        ? l10n.fixedLocation
-                                        : l10n.realtimeLocation,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (account['is_active'] != false &&
-                                account['active_until'] != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  timeRemaining(account['active_until']),
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.primary,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (account['is_active'] == false &&
-                              account['account_id'] is int)
-                            FilledButton(
-                              onPressed: _busy.contains(account['account_id'])
-                                  ? null
-                                  : () => _activate(
-                                      account['account_id'] as int),
-                              style: FilledButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10),
-                                minimumSize: const Size(0, 32),
-                              ),
-                              child: _busy.contains(account['account_id'])
-                                  ? const SizedBox(
-                                      width: 14,
-                                      height: 14,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    )
-                                  : Text(l10n.activateBusiness,
-                                      style: const TextStyle(fontSize: 11)),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          _accountRow(context, account, token),
       ],
     );
   }

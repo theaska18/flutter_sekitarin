@@ -160,6 +160,13 @@
   "activateBusiness": "Activate",
   "businessNeedsRealtime": "This business uses realtime location. Turn on Share location in background in Settings.",
   "businessActivated": "Business activated.",
+  "manageCatalog": "Manage items/services",
+  "deactivate": "Turn off",
+  "businessDeactivated": "Business turned off.",
+  "businessToggleOnTitle": "Activate business?",
+  "businessToggleOnBody": "{name} will appear on the map and can receive orders for 24 hours.",
+  "businessToggleOffTitle": "Turn off business?",
+  "businessToggleOffBody": "{name} will be hidden from the map and stop receiving orders.",
   "fixedLocation": "Fixed location",
   "realtimeLocation": "Realtime GPS",
   "businessServices": "Products & services",
@@ -209,5 +216,19 @@
   "pinTooMany": "Too many attempts. Please sign in with your password.",
   "changePin": "Change PIN",
   "pinChanged": "PIN updated.",
-  "pinCurrent": "Current PIN"
+  "pinCurrent": "Current PIN",
+  "@businessToggleOnBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@businessToggleOffBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

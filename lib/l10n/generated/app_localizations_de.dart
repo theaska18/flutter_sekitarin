@@ -453,6 +453,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get businessActivated => 'Geschäft aktiviert.';
 
   @override
+  String get manageCatalog => 'Artikel/Dienste verwalten';
+
+  @override
+  String get deactivate => 'Deaktivieren';
+
+  @override
+  String get businessDeactivated => 'Geschäft deaktiviert.';
+
+  @override
+  String get businessToggleOnTitle => 'Geschäft aktivieren?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name wird 24 Stunden lang auf der Karte angezeigt und kann Bestellungen erhalten.';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'Geschäft deaktivieren?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name wird von der Karte ausgeblendet und erhält keine Bestellungen mehr.';
+  }
+
+  @override
   String get fixedLocation => 'Fester Standort';
 
   @override

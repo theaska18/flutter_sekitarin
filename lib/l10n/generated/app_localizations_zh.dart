@@ -433,6 +433,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get businessActivated => '商家已启用。';
 
   @override
+  String get manageCatalog => '管理商品/服务';
+
+  @override
+  String get deactivate => '关闭';
+
+  @override
+  String get businessDeactivated => '商家已关闭。';
+
+  @override
+  String get businessToggleOnTitle => '启用商家？';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name 将出现在地图上并可接单 24 小时。';
+  }
+
+  @override
+  String get businessToggleOffTitle => '关闭商家？';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name 将从地图上隐藏并停止接单。';
+  }
+
+  @override
   String get fixedLocation => '固定位置';
 
   @override

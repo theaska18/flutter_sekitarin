@@ -171,3 +171,79 @@ class _CountdownTextState extends State<CountdownText>
     return chip;
   }
 }
+
+/// Live "Sisa hh:mm:ss" label driven by the shared 1-second ticker. Used where
+/// a long-lived deadline (business activation window) must keep counting down
+/// without waking one timer per row.
+class LiveTimeRemaining extends StatefulWidget {
+  const LiveTimeRemaining({
+    super.key,
+    required this.expiresAt,
+    this.style,
+    this.onExpired,
+  });
+
+  final dynamic expiresAt;
+  final TextStyle? style;
+  final VoidCallback? onExpired;
+
+  @override
+  State<LiveTimeRemaining> createState() => _LiveTimeRemainingState();
+}
+
+class _LiveTimeRemainingState extends State<LiveTimeRemaining> {
+  bool _notified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _CountdownClock.attach();
+  }
+
+  @override
+  void didUpdateWidget(covariant LiveTimeRemaining oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ('${oldWidget.expiresAt}' != '${widget.expiresAt}') {
+      _notified = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _CountdownClock.detach();
+    super.dispose();
+  }
+
+  bool get _expired {
+    final end = DateTime.tryParse('${widget.expiresAt ?? ''}')?.toLocal();
+    if (end == null) return false;
+    return end.difference(DateTime.now()).isNegative;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<int>(
+      valueListenable: _CountdownClock.tick,
+      builder: (context, _, __) {
+        final label = timeRemaining(widget.expiresAt);
+        if (label.isEmpty) return const SizedBox.shrink();
+        if (_expired && !_notified) {
+          _notified = true;
+          final callback = widget.onExpired;
+          if (callback != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) callback();
+            });
+          }
+        }
+        return Text(
+          label,
+          style: (widget.style ?? const TextStyle()).copyWith(
+            color: _expired ? scheme.error : widget.style?.color,
+          ),
+        );
+      },
+    );
+  }
+}

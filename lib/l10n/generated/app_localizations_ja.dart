@@ -439,6 +439,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String get businessActivated => 'ビジネスを有効にしました。';
 
   @override
+  String get manageCatalog => '商品/サービスを管理';
+
+  @override
+  String get deactivate => '停止';
+
+  @override
+  String get businessDeactivated => 'ビジネスを停止しました。';
+
+  @override
+  String get businessToggleOnTitle => 'ビジネスを有効にしますか？';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name は地図に表示され、24 時間注文を受け付けます。';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'ビジネスを停止しますか？';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name は地図から非表示になり、注文の受付を停止します。';
+  }
+
+  @override
   String get fixedLocation => '固定位置';
 
   @override

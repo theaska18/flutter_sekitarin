@@ -449,6 +449,31 @@ class AppLocalizationsVi extends AppLocalizations {
   String get businessActivated => 'Đã kích hoạt doanh nghiệp.';
 
   @override
+  String get manageCatalog => 'Quản lý hàng hóa/dịch vụ';
+
+  @override
+  String get deactivate => 'Tắt';
+
+  @override
+  String get businessDeactivated => 'Cửa hàng đã tắt.';
+
+  @override
+  String get businessToggleOnTitle => 'Bật cửa hàng?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name sẽ hiển thị trên bản đồ và nhận đơn trong 24 giờ.';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'Tắt cửa hàng?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name sẽ bị ẩn khỏi bản đồ và ngừng nhận đơn.';
+  }
+
+  @override
   String get fixedLocation => 'Vị trí cố định';
 
   @override

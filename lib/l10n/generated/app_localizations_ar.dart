@@ -448,6 +448,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get businessActivated => 'تم تفعيل النشاط.';
 
   @override
+  String get manageCatalog => 'إدارة المنتجات/الخدمات';
+
+  @override
+  String get deactivate => 'إيقاف';
+
+  @override
+  String get businessDeactivated => 'تم إيقاف النشاط.';
+
+  @override
+  String get businessToggleOnTitle => 'تفعيل النشاط؟';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return 'سيظهر $name على الخريطة ويمكنه استقبال الطلبات لمدة 24 ساعة.';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'إيقاف النشاط؟';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return 'سيتم إخفاء $name من الخريطة وسيتوقف عن استقبال الطلبات.';
+  }
+
+  @override
   String get fixedLocation => 'موقع ثابت';
 
   @override

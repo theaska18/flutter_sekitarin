@@ -449,6 +449,31 @@ class AppLocalizationsId extends AppLocalizations {
   String get businessActivated => 'Bisnis diaktifkan.';
 
   @override
+  String get manageCatalog => 'Kelola barang/jasa';
+
+  @override
+  String get deactivate => 'Matikan';
+
+  @override
+  String get businessDeactivated => 'Bisnis dimatikan.';
+
+  @override
+  String get businessToggleOnTitle => 'Aktifkan bisnis?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name akan tampil di peta dan bisa menerima pesanan selama 24 jam.';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'Matikan bisnis?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name akan disembunyikan dari peta dan berhenti menerima pesanan.';
+  }
+
+  @override
   String get fixedLocation => 'Lokasi tetap';
 
   @override

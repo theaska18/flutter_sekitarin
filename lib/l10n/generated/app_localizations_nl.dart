@@ -452,6 +452,31 @@ class AppLocalizationsNl extends AppLocalizations {
   String get businessActivated => 'Bedrijf geactiveerd.';
 
   @override
+  String get manageCatalog => 'Artikelen/diensten beheren';
+
+  @override
+  String get deactivate => 'Uitschakelen';
+
+  @override
+  String get businessDeactivated => 'Bedrijf uitgeschakeld.';
+
+  @override
+  String get businessToggleOnTitle => 'Bedrijf inschakelen?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name verschijnt 24 uur op de kaart en kan bestellingen ontvangen.';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'Bedrijf uitschakelen?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name wordt verborgen op de kaart en ontvangt geen bestellingen meer.';
+  }
+
+  @override
   String get fixedLocation => 'Vaste locatie';
 
   @override

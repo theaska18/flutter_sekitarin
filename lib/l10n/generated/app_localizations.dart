@@ -960,6 +960,48 @@ abstract class AppLocalizations {
   /// **'Business activated.'**
   String get businessActivated;
 
+  /// No description provided for @manageCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage items/services'**
+  String get manageCatalog;
+
+  /// No description provided for @deactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get deactivate;
+
+  /// No description provided for @businessDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Business turned off.'**
+  String get businessDeactivated;
+
+  /// No description provided for @businessToggleOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate business?'**
+  String get businessToggleOnTitle;
+
+  /// No description provided for @businessToggleOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will appear on the map and can receive orders for 24 hours.'**
+  String businessToggleOnBody(String name);
+
+  /// No description provided for @businessToggleOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off business?'**
+  String get businessToggleOffTitle;
+
+  /// No description provided for @businessToggleOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be hidden from the map and stop receiving orders.'**
+  String businessToggleOffBody(String name);
+
   /// No description provided for @fixedLocation.
   ///
   /// In en, this message translates to:

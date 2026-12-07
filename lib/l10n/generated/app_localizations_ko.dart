@@ -437,6 +437,31 @@ class AppLocalizationsKo extends AppLocalizations {
   String get businessActivated => '비즈니스가 활성화되었습니다.';
 
   @override
+  String get manageCatalog => '상품/서비스 관리';
+
+  @override
+  String get deactivate => '중지';
+
+  @override
+  String get businessDeactivated => '비즈니스가 중지되었습니다.';
+
+  @override
+  String get businessToggleOnTitle => '비즈니스를 활성화할까요?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name이(가) 지도에 표시되고 24시간 동안 주문을 받을 수 있습니다.';
+  }
+
+  @override
+  String get businessToggleOffTitle => '비즈니스를 중지할까요?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name이(가) 지도에서 숨겨지고 주문을 받지 않습니다.';
+  }
+
+  @override
   String get fixedLocation => '고정 위치';
 
   @override

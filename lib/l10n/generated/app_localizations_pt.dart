@@ -453,6 +453,31 @@ class AppLocalizationsPt extends AppLocalizations {
   String get businessActivated => 'Negócio ativado.';
 
   @override
+  String get manageCatalog => 'Gerenciar itens/serviços';
+
+  @override
+  String get deactivate => 'Desativar';
+
+  @override
+  String get businessDeactivated => 'Negócio desativado.';
+
+  @override
+  String get businessToggleOnTitle => 'Ativar negócio?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name aparecerá no mapa e poderá receber pedidos por 24 horas.';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'Desativar negócio?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name será ocultado do mapa e deixará de receber pedidos.';
+  }
+
+  @override
   String get fixedLocation => 'Localização fixa';
 
   @override

@@ -453,6 +453,31 @@ class AppLocalizationsFil extends AppLocalizations {
   String get businessActivated => 'Na-activate ang negosyo.';
 
   @override
+  String get manageCatalog => 'Pamahalaan ang mga item/serbisyo';
+
+  @override
+  String get deactivate => 'I-off';
+
+  @override
+  String get businessDeactivated => 'Na-off ang negosyo.';
+
+  @override
+  String get businessToggleOnTitle => 'I-on ang negosyo?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name ay lalabas sa mapa at makakatanggap ng mga order sa loob ng 24 oras.';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'I-off ang negosyo?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name ay itatago sa mapa at titigil sa pagtanggap ng mga order.';
+  }
+
+  @override
   String get fixedLocation => 'Fixed na lokasyon';
 
   @override

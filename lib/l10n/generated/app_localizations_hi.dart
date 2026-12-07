@@ -450,6 +450,31 @@ class AppLocalizationsHi extends AppLocalizations {
   String get businessActivated => 'व्यवसाय सक्रिय हो गया।';
 
   @override
+  String get manageCatalog => 'आइटम/सेवाएँ प्रबंधित करें';
+
+  @override
+  String get deactivate => 'बंद करें';
+
+  @override
+  String get businessDeactivated => 'व्यवसाय बंद कर दिया गया।';
+
+  @override
+  String get businessToggleOnTitle => 'व्यवसाय सक्रिय करें?';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name मानचित्र पर दिखेगा और 24 घंटे तक ऑर्डर ले सकेगा।';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'व्यवसाय बंद करें?';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name मानचित्र से छिप जाएगा और ऑर्डर लेना बंद कर देगा।';
+  }
+
+  @override
   String get fixedLocation => 'स्थिर स्थान';
 
   @override

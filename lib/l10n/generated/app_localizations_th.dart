@@ -449,6 +449,31 @@ class AppLocalizationsTh extends AppLocalizations {
   String get businessActivated => 'เปิดใช้งานธุรกิจแล้ว';
 
   @override
+  String get manageCatalog => 'จัดการสินค้า/บริการ';
+
+  @override
+  String get deactivate => 'ปิด';
+
+  @override
+  String get businessDeactivated => 'ปิดธุรกิจแล้ว';
+
+  @override
+  String get businessToggleOnTitle => 'เปิดใช้งานธุรกิจหรือไม่';
+
+  @override
+  String businessToggleOnBody(String name) {
+    return '$name จะแสดงบนแผนที่และรับคำสั่งซื้อได้ 24 ชั่วโมง';
+  }
+
+  @override
+  String get businessToggleOffTitle => 'ปิดธุรกิจหรือไม่';
+
+  @override
+  String businessToggleOffBody(String name) {
+    return '$name จะถูกซ่อนจากแผนที่และหยุดรับคำสั่งซื้อ';
+  }
+
+  @override
   String get fixedLocation => 'ตำแหน่งคงที่';
 
   @override

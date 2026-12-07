@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.367+383 | **Dialog konfirmasi bisnis ringkas**: tombol Batal/Matikan/Aktifkan memakai ukuran minimum sendiri sehingga tidak melebar penuh di dialog. |
+| 2026-12-07 | 0.12.366+382 | **Daftar akun bisnis dirapikan**: baris **full width tanpa radius** dengan divider, tap baris tidak lagi membuka apa pun, ikon **kelola barang/jasa** di kanan atas tiap akun, **saklar aktif/nonaktif** dengan dialog konfirmasi (teks menyesuaikan kondisi), dan hitung mundur masa aktif kini **berjalan realtime** memakai ticker bersama (`LiveTimeRemaining`). |
 | 2026-12-07 | 0.12.365+381 | **Highlight hasil filter katalog**: kata yang dicari ditebalkan dan diberi warna utama pada nama; bila cocok pada deskripsi, potongan deskripsi (dengan konteks di sekitar kata) ikut ditampilkan dan kata yang cocok di-highlight, maksimal dua baris. |
 | 2026-12-07 | 0.12.364+380 | **Perbaikan update jasa**: `PATCH services/{id}` sebelumnya gagal diam-diam bila payload mengirim `unit` kosong (kolom `unit` NOT NULL), sehingga harga/diskon jasa kembali setelah refresh. Backend kini menyimpan `item` untuk unit kosong dan mengembalikan error bila update gagal; aplikasi memakai record `service` dari respons server untuk memperbarui daftar. |
 | 2026-12-07 | 0.12.363+379 | **Harga diskon di daftar dirapikan**: hanya harga asli yang dicoret; satuan (`/ item`) tampil normal di belakang harga diskon sehingga baris tidak terbaca sebagai “harga satuan dicoret”. |
