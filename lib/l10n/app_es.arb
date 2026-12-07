@@ -115,6 +115,8 @@
   "backgroundLocation": "Compartir ubicación en segundo plano",
   "backgroundLocationBody": "Comparte tu ubicación y actualízala cada 5 minutos en segundo plano (±1% de batería por hora). Desactiva para dejar de compartir.",
   "backgroundLocationDenied": "Se requiere el permiso de ubicación 'Todo el tiempo' para actualizar en segundo plano.",
+  "groupLocationNeedsRealtime": "Activa primero Compartir ubicación en segundo plano en Ajustes para habilitar la ubicación del grupo.",
+  "openSettings": "Abrir Ajustes",
   "locationUpdate": "Actualización de ubicación",
   "locationUpdateForeground": "Solo con la aplicación abierta",
   "locationUpdateAlways": "Siempre (cada 3 minutos)",

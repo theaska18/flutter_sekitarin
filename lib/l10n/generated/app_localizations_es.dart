@@ -370,6 +370,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se requiere el permiso de ubicación \'Todo el tiempo\' para actualizar en segundo plano.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Activa primero Compartir ubicación en segundo plano en Ajustes para habilitar la ubicación del grupo.';
+
+  @override
+  String get openSettings => 'Abrir Ajustes';
+
+  @override
   String get locationUpdate => 'Actualización de ubicación';
 
   @override

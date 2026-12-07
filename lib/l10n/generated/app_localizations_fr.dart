@@ -371,6 +371,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'autorisation de localisation « Toujours » est requise pour les mises à jour en arrière-plan.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Activez d\'abord « Partager la position en arrière-plan » dans les Réglages pour activer le partage de position du groupe.';
+
+  @override
+  String get openSettings => 'Ouvrir les réglages';
+
+  @override
   String get locationUpdate => 'Mises à jour de localisation';
 
   @override

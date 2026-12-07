@@ -367,6 +367,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'مطلوب إذن الموقع «طوال الوقت» للتحديث في الخلفية.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'فعّل مشاركة الموقع في الخلفية من الإعدادات أولًا لتمكين مشاركة موقع المجموعة.';
+
+  @override
+  String get openSettings => 'فتح الإعدادات';
+
+  @override
   String get locationUpdate => 'تحديثات الموقع';
 
   @override

@@ -115,6 +115,8 @@
   "backgroundLocation": "แชร์ตำแหน่งในเบื้องหลัง",
   "backgroundLocationBody": "แชร์ตำแหน่งของคุณและอัปเดตทุก 5 นาทีในเบื้องหลัง (±1% แบตเตอรี่ต่อชั่วโมง) ปิดเพื่อหยุดแชร์",
   "backgroundLocationDenied": "ต้องอนุญาตตำแหน่ง 'ตลอดเวลา' สำหรับการอัปเดตเบื้องหลัง",
+  "groupLocationNeedsRealtime": "เปิดใช้การแชร์ตำแหน่งในพื้นหลังในการตั้งค่าก่อน เพื่อเปิดใช้การแชร์ตำแหน่งในกลุ่ม",
+  "openSettings": "เปิดการตั้งค่า",
   "locationUpdate": "การอัปเดตตำแหน่ง",
   "locationUpdateForeground": "เฉพาะเมื่อเปิดแอป",
   "locationUpdateAlways": "ตลอดเวลา (ทุก 3 นาที)",

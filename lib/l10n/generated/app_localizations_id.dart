@@ -367,6 +367,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Izin lokasi \'Sepanjang waktu\' diperlukan untuk pembaruan di latar belakang.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Aktifkan dulu Bagikan lokasi realtime di Setelan untuk mengizinkan berbagi lokasi grup.';
+
+  @override
+  String get openSettings => 'Buka Setelan';
+
+  @override
   String get locationUpdate => 'Pembaruan lokasi';
 
   @override

@@ -115,6 +115,8 @@
   "backgroundLocation": "Kongsi lokasi di latar belakang",
   "backgroundLocationBody": "Kongsi lokasi anda dan kemas kini setiap 5 minit di latar belakang (±1% bateri sejam). Matikan untuk berhenti berkongsi.",
   "backgroundLocationDenied": "Kebenaran lokasi 'Sepanjang masa' diperlukan untuk kemas kini di latar belakang.",
+  "groupLocationNeedsRealtime": "Hidupkan Kongsi lokasi di latar belakang dalam Tetapan dahulu untuk membenarkan perkongsian lokasi kumpulan.",
+  "openSettings": "Buka Tetapan",
   "locationUpdate": "Kemas kini lokasi",
   "locationUpdateForeground": "Hanya semasa aplikasi dibuka",
   "locationUpdateAlways": "Sentiasa (setiap 3 minit)",

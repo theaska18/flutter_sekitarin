@@ -359,6 +359,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backgroundLocationDenied => 'バックグラウンド更新には「常に許可」の位置情報権限が必要です。';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'グループの位置情報共有を有効にするには、先に設定で「バックグラウンドで位置情報を共有」をオンにしてください。';
+
+  @override
+  String get openSettings => '設定を開く';
+
+  @override
   String get locationUpdate => '位置情報の更新';
 
   @override

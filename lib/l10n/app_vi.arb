@@ -115,6 +115,8 @@
   "backgroundLocation": "Chia sẻ vị trí khi chạy nền",
   "backgroundLocationBody": "Chia sẻ vị trí và cập nhật mỗi 5 phút khi chạy nền (±1% pin mỗi giờ). Tắt để ngừng chia sẻ.",
   "backgroundLocationDenied": "Cần quyền vị trí 'Luôn cho phép' để cập nhật khi chạy nền.",
+  "groupLocationNeedsRealtime": "Bật Chia sẻ vị trí trong nền trong Cài đặt trước để bật chia sẻ vị trí nhóm.",
+  "openSettings": "Mở Cài đặt",
   "locationUpdate": "Cập nhật vị trí",
   "locationUpdateForeground": "Chỉ khi ứng dụng đang mở",
   "locationUpdateAlways": "Luôn luôn (mỗi 3 phút)",

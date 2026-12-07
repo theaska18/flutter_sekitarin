@@ -370,6 +370,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Für Hintergrund-Updates ist die Standortberechtigung „Immer zulassen“ erforderlich.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Aktiviere zuerst „Standort im Hintergrund teilen“ in den Einstellungen, um die Gruppenfreigabe zu aktivieren.';
+
+  @override
+  String get openSettings => 'Einstellungen öffnen';
+
+  @override
   String get locationUpdate => 'Standortaktualisierung';
 
   @override

@@ -367,6 +367,13 @@ class AppLocalizationsVi extends AppLocalizations {
       'Cần quyền vị trí \'Luôn cho phép\' để cập nhật khi chạy nền.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Bật Chia sẻ vị trí trong nền trong Cài đặt trước để bật chia sẻ vị trí nhóm.';
+
+  @override
+  String get openSettings => 'Mở Cài đặt';
+
+  @override
   String get locationUpdate => 'Cập nhật vị trí';
 
   @override

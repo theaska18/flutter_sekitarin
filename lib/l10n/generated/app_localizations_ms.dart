@@ -370,6 +370,13 @@ class AppLocalizationsMs extends AppLocalizations {
       'Kebenaran lokasi \'Sepanjang masa\' diperlukan untuk kemas kini di latar belakang.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Hidupkan Kongsi lokasi di latar belakang dalam Tetapan dahulu untuk membenarkan perkongsian lokasi kumpulan.';
+
+  @override
+  String get openSettings => 'Buka Tetapan';
+
+  @override
   String get locationUpdate => 'Kemas kini lokasi';
 
   @override

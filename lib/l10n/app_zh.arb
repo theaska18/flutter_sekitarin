@@ -115,6 +115,8 @@
   "backgroundLocation": "后台共享位置",
   "backgroundLocationBody": "共享您的位置，并在后台每 5 分钟更新一次（每小时约耗电 1%）。关闭即停止共享。",
   "backgroundLocationDenied": "后台更新需要“始终允许”定位权限。",
+  "groupLocationNeedsRealtime": "请先在设置中开启“在后台共享位置”，才能启用群组位置共享。",
+  "openSettings": "打开设置",
   "locationUpdate": "位置更新",
   "locationUpdateForeground": "仅在应用打开时",
   "locationUpdateAlways": "始终（每 3 分钟）",

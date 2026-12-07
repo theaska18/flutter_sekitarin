@@ -115,6 +115,8 @@
   "backgroundLocation": "Standort im Hintergrund teilen",
   "backgroundLocationBody": "Teilt Ihren Standort und aktualisiert ihn alle 5 Minuten im Hintergrund (ca. 1% Akku pro Stunde). Ausschalten beendet das Teilen.",
   "backgroundLocationDenied": "Für Hintergrund-Updates ist die Standortberechtigung „Immer zulassen“ erforderlich.",
+  "groupLocationNeedsRealtime": "Aktiviere zuerst „Standort im Hintergrund teilen“ in den Einstellungen, um die Gruppenfreigabe zu aktivieren.",
+  "openSettings": "Einstellungen öffnen",
   "locationUpdate": "Standortaktualisierung",
   "locationUpdateForeground": "Nur bei geöffneter App",
   "locationUpdateAlways": "Immer (alle 3 Minuten)",

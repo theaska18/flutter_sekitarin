@@ -370,6 +370,13 @@ class AppLocalizationsFil extends AppLocalizations {
       'Kailangan ang pahintulot sa lokasyon na \'Palaging payagan\' para sa background updates.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'I-on muna ang Ibahagi ang lokasyon sa background sa Mga Setting para ma-enable ang pagbabahagi ng lokasyon sa grupo.';
+
+  @override
+  String get openSettings => 'Buksan ang Mga Setting';
+
+  @override
   String get locationUpdate => 'Mga update sa lokasyon';
 
   @override

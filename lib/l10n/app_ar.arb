@@ -115,6 +115,8 @@
   "backgroundLocation": "مشاركة الموقع في الخلفية",
   "backgroundLocationBody": "شارك موقعك وحدّثه كل 5 دقائق في الخلفية (±1% من البطارية في الساعة). أوقف المشاركة لإيقاف التحديث.",
   "backgroundLocationDenied": "مطلوب إذن الموقع «طوال الوقت» للتحديث في الخلفية.",
+  "groupLocationNeedsRealtime": "فعّل مشاركة الموقع في الخلفية من الإعدادات أولًا لتمكين مشاركة موقع المجموعة.",
+  "openSettings": "فتح الإعدادات",
   "locationUpdate": "تحديثات الموقع",
   "locationUpdateForeground": "فقط أثناء فتح التطبيق",
   "locationUpdateAlways": "دائمًا (كل 3 دقائق)",

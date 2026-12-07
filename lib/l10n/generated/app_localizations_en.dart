@@ -368,6 +368,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The \'Allow all the time\' location permission is required for background updates.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Turn on Share location in background in Settings first to enable group location sharing.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
   String get locationUpdate => 'Location updates';
 
   @override

@@ -115,6 +115,8 @@
   "backgroundLocation": "Partager la position en arrière-plan",
   "backgroundLocationBody": "Partagez votre position et actualisez-la toutes les 5 minutes en arrière-plan (±1 % de batterie par heure). Désactivez pour arrêter le partage.",
   "backgroundLocationDenied": "L'autorisation de localisation « Toujours » est requise pour les mises à jour en arrière-plan.",
+  "groupLocationNeedsRealtime": "Activez d'abord « Partager la position en arrière-plan » dans les Réglages pour activer le partage de position du groupe.",
+  "openSettings": "Ouvrir les réglages",
   "locationUpdate": "Mises à jour de localisation",
   "locationUpdateForeground": "Uniquement lorsque l'app est ouverte",
   "locationUpdateAlways": "Toujours (toutes les 3 minutes)",

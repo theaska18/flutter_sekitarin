@@ -368,6 +368,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'पृष्ठभूमि अपडेट के लिए \'हर समय\' स्थान अनुमति आवश्यक है।';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'समूह स्थान साझा करने के लिए पहले सेटिंग्स में पृष्ठभूमि में स्थान साझा करना चालू करें।';
+
+  @override
+  String get openSettings => 'सेटिंग्स खोलें';
+
+  @override
   String get locationUpdate => 'स्थान अपडेट';
 
   @override

@@ -358,6 +358,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backgroundLocationDenied => '백그라운드 업데이트에는 \'항상 허용\' 위치 권한이 필요합니다.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      '그룹 위치 공유를 사용하려면 먼저 설정에서 백그라운드 위치 공유를 켜세요.';
+
+  @override
+  String get openSettings => '설정 열기';
+
+  @override
   String get locationUpdate => '위치 업데이트';
 
   @override

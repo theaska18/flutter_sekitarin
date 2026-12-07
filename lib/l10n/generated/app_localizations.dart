@@ -816,6 +816,18 @@ abstract class AppLocalizations {
   /// **'The \'Allow all the time\' location permission is required for background updates.'**
   String get backgroundLocationDenied;
 
+  /// No description provided for @groupLocationNeedsRealtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Share location in background in Settings first to enable group location sharing.'**
+  String get groupLocationNeedsRealtime;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettings;
+
   /// No description provided for @locationUpdate.
   ///
   /// In en, this message translates to:

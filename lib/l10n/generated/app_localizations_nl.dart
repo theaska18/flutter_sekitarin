@@ -370,6 +370,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'De locatietoestemming \'Altijd\' is nodig voor updates op de achtergrond.';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'Schakel eerst Locatie delen op de achtergrond in bij Instellingen om locatie delen in de groep in te schakelen.';
+
+  @override
+  String get openSettings => 'Instellingen openen';
+
+  @override
   String get locationUpdate => 'Locatie-updates';
 
   @override

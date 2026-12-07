@@ -368,6 +368,13 @@ class AppLocalizationsTh extends AppLocalizations {
       'ต้องอนุญาตตำแหน่ง \'ตลอดเวลา\' สำหรับการอัปเดตเบื้องหลัง';
 
   @override
+  String get groupLocationNeedsRealtime =>
+      'เปิดใช้การแชร์ตำแหน่งในพื้นหลังในการตั้งค่าก่อน เพื่อเปิดใช้การแชร์ตำแหน่งในกลุ่ม';
+
+  @override
+  String get openSettings => 'เปิดการตั้งค่า';
+
+  @override
   String get locationUpdate => 'การอัปเดตตำแหน่ง';
 
   @override

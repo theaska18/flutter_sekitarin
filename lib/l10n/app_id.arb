@@ -115,6 +115,8 @@
   "backgroundLocation": "Bagikan lokasi realtime",
   "backgroundLocationBody": "Bagikan lokasi Anda dan perbarui tiap 5 menit saat aplikasi di belakang (±1% baterai/jam). Matikan untuk berhenti berbagi.",
   "backgroundLocationDenied": "Izin lokasi 'Sepanjang waktu' diperlukan untuk pembaruan di latar belakang.",
+  "groupLocationNeedsRealtime": "Aktifkan dulu Bagikan lokasi realtime di Setelan untuk mengizinkan berbagi lokasi grup.",
+  "openSettings": "Buka Setelan",
   "locationUpdate": "Pembaruan lokasi",
   "locationUpdateForeground": "Hanya saat aplikasi dibuka",
   "locationUpdateAlways": "Selalu (tiap 3 menit)",

@@ -115,6 +115,8 @@
   "backgroundLocation": "पृष्ठभूमि में स्थान साझा करें",
   "backgroundLocationBody": "अपना स्थान साझा करें और पृष्ठभूमि में हर 5 मिनट में अपडेट करें (प्रति घंटा लगभग 1% बैटरी)। साझा करना बंद करने के लिए बंद करें।",
   "backgroundLocationDenied": "पृष्ठभूमि अपडेट के लिए 'हर समय' स्थान अनुमति आवश्यक है।",
+  "groupLocationNeedsRealtime": "समूह स्थान साझा करने के लिए पहले सेटिंग्स में पृष्ठभूमि में स्थान साझा करना चालू करें।",
+  "openSettings": "सेटिंग्स खोलें",
   "locationUpdate": "स्थान अपडेट",
   "locationUpdateForeground": "केवल ऐप खुला रहने पर",
   "locationUpdateAlways": "हमेशा (हर 3 मिनट)",

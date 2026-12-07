@@ -115,6 +115,8 @@
   "backgroundLocation": "バックグラウンドで位置情報を共有",
   "backgroundLocationBody": "位置情報を共有し、バックグラウンドでは5分ごとに更新します（1時間あたり約1%のバッテリー）。オフにすると共有を停止します。",
   "backgroundLocationDenied": "バックグラウンド更新には「常に許可」の位置情報権限が必要です。",
+  "groupLocationNeedsRealtime": "グループの位置情報共有を有効にするには、先に設定で「バックグラウンドで位置情報を共有」をオンにしてください。",
+  "openSettings": "設定を開く",
   "locationUpdate": "位置情報の更新",
   "locationUpdateForeground": "アプリを開いている間のみ",
   "locationUpdateAlways": "常に（3分ごと）",

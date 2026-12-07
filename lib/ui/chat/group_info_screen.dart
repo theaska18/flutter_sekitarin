@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
+import '../settings/settings_screen.dart';
 import '../widgets/group_avatar.dart';
 import 'add_member_sheet.dart';
 
@@ -280,7 +282,10 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
   Widget build(BuildContext context) {
     final title =
         '${_conversation?['title'] ?? UiText.t(context, 'Info grup')}';
-    final myId = context.read<AuthStore>().user?['user_id'];
+    final auth = context.watch<AuthStore>();
+    final myId = auth.user?['user_id'];
+    final realtimeOn = auth.backgroundLocation && auth.locationConsent;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(UiText.t(context, 'Info grup'))),
       body: _loading
@@ -353,14 +358,16 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   child: SwitchListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    value: _sharingLocation,
-                    onChanged: _locationBusy ? null : _toggleLocation,
+                    value: _sharingLocation && realtimeOn,
+                    onChanged: (!realtimeOn || _locationBusy)
+                        ? null
+                        : _toggleLocation,
                     secondary: Icon(
-                      _sharingLocation
+                      _sharingLocation && realtimeOn
                           ? Icons.location_on
                           : Icons.location_off_outlined,
                       size: 20,
-                      color: _sharingLocation
+                      color: _sharingLocation && realtimeOn
                           ? Theme.of(context).colorScheme.primary
                           : null,
                     ),
@@ -378,6 +385,62 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     ),
                   ),
                 ),
+                if (!realtimeOn)
+                  Container(
+                    margin: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3CD),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFF0C36D)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.warning_amber_rounded,
+                                size: 20, color: Color(0xFF8A5A00)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n.groupLocationNeedsRealtime,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.45,
+                                  color: Color(0xFF5C4200),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => Scaffold(
+                                  appBar: AppBar(
+                                    title: Text(l10n.settingsTitle),
+                                  ),
+                                  body: const SettingsScreen(
+                                    highlightRealtimeLocation: true,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.settings_outlined, size: 18),
+                            label: Text(l10n.openSettings),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF8A5A00),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 Row(
                   children: [

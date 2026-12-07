@@ -122,6 +122,8 @@
   "backgroundLocation": "Share location in background",
   "backgroundLocationBody": "Share your location and update it every 5 minutes in the background (±1% battery per hour). Turn off to stop sharing.",
   "backgroundLocationDenied": "The 'Allow all the time' location permission is required for background updates.",
+  "groupLocationNeedsRealtime": "Turn on Share location in background in Settings first to enable group location sharing.",
+  "openSettings": "Open Settings",
   "locationUpdate": "Location updates",
   "locationUpdateForeground": "Only while the app is open",
   "locationUpdateAlways": "Always (every 3 minutes)",

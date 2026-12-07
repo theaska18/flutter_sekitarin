@@ -25,7 +25,11 @@ import '../../config.dart';
 import '../widgets/account_avatar.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.highlightRealtimeLocation = false});
+
+  /// Scrolls to and briefly highlights the realtime GPS switch. Used when
+  /// another screen needs the user to enable it first.
+  final bool highlightRealtimeLocation;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -38,12 +42,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   };
   bool _busy = false;
   Timer? _timer;
+  Timer? _highlightTimer;
   bool _expiryRefresh = false;
+  bool _realtimeHighlighted = false;
+  final GlobalKey _realtimeKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _loadConsents();
+    if (widget.highlightRealtimeLocation) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future<void>.delayed(const Duration(milliseconds: 350), () {
+          if (mounted) _highlightRealtime();
+        });
+      });
+    }
     UpdateService.instance.addListener(_onUpdateChanged);
     UpdateService.instance.refreshStatus();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -72,6 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _highlightTimer?.cancel();
     UpdateService.instance.removeListener(_onUpdateChanged);
     super.dispose();
   }
@@ -243,6 +258,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed == true && mounted) {
       await context.read<AuthStore>().logout();
     }
+  }
+
+  void _highlightRealtime() {
+    final target = _realtimeKey.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+        alignment: 0.25,
+      );
+    }
+    setState(() => _realtimeHighlighted = true);
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _realtimeHighlighted = false);
+    });
   }
 
   @override
@@ -534,18 +566,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Card(
           child: Column(
             children: [
-              SwitchListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                value: (_consents['location'] ?? false) &&
-                    auth.backgroundLocation,
-                onChanged: _setRealtimeLocation,
-                secondary: const Icon(Icons.my_location_outlined, size: 20),
-                title: Text(l10n.backgroundLocation,
-                    style: const TextStyle(fontSize: 13)),
-                subtitle: Text(
-                  l10n.backgroundLocationBody,
-                  style: const TextStyle(fontSize: 11),
+              AnimatedContainer(
+                key: _realtimeKey,
+                duration: const Duration(milliseconds: 300),
+                color: _realtimeHighlighted
+                    ? const Color(0xFFFFE082).withValues(alpha: 0.28)
+                    : Colors.transparent,
+                child: SwitchListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  value: (_consents['location'] ?? false) &&
+                      auth.backgroundLocation,
+                  onChanged: _setRealtimeLocation,
+                  secondary: const Icon(Icons.my_location_outlined, size: 20),
+                  title: Text(l10n.backgroundLocation,
+                      style: const TextStyle(fontSize: 13)),
+                  subtitle: Text(
+                    l10n.backgroundLocationBody,
+                    style: const TextStyle(fontSize: 11),
+                  ),
                 ),
               ),
               SwitchListTile(

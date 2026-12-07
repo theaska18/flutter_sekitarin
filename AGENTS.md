@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.316+332 | **Lokasi grup butuh realtime GPS**: di Info Grup, saklar **Bagikan lokasi ke grup ini** nonaktif dan bernilai mati selama **Bagikan lokasi realtime** (`backgroundLocation` + consent lokasi) belum aktif. Panel peringatan kuning muncul di bawahnya dengan tombol **Buka Setelan** yang membuka Setelan, menggulir ke saklar realtime, dan menyorotnya selama 3 detik; setelah realtime aktif panel hilang dan saklar grup kembali bisa dipakai. |
 | 2026-12-07 | 0.12.315+331 | **ByDerr + wordmark khusus**: penulisan brand diseragamkan menjadi **ByDerr**, dan logo teks memakai font **Plus Jakarta Sans ExtraBold** (`assets/fonts/PlusJakartaSans-var.ttf`, family `ByDerrBrand`) di header/login aplikasi serta header/footer landing page. |
 | 2026-12-07 | 0.12.314+330 | **Lupa password & ganti password**: halaman login punya tombol **Lupa password?** yang mengirim tautan reset ke email (halaman `/reset-password` sudah ada), dan Setelan → Akun mendapat menu **Ganti password** (password saat ini → password baru → ulangi). Semua teks tersedia di 16 bahasa. |
 | 2026-12-07 | 0.12.313+329 | **Email verifikasi mengikuti bahasa aplikasi**: `ApiClient` mengirim `Accept-Language`, `Sek_mailer` memilih email Indonesia atau Inggris, dan tautan email membawa `&lang=` sehingga halaman `/verify-email` dan `/reset-password` ikut bahasa yang sama (bahasa lain jatuh ke Inggris). |

@@ -357,6 +357,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backgroundLocationDenied => '后台更新需要“始终允许”定位权限。';
 
   @override
+  String get groupLocationNeedsRealtime => '请先在设置中开启“在后台共享位置”，才能启用群组位置共享。';
+
+  @override
+  String get openSettings => '打开设置';
+
+  @override
   String get locationUpdate => '位置更新';
 
   @override
