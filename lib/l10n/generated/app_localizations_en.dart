@@ -375,6 +375,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openSettings => 'Open Settings';
 
   @override
+  String get groupMapActiveMembers => 'Active members';
+
+  @override
+  String get groupMapNoActiveMembers => 'No member is sharing location yet.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'Realtime GPS is off. Group location sharing was stopped automatically.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'Turn on realtime GPS first';
+
+  @override
+  String get groupMapDirections => 'Directions to member';
+
+  @override
   String get locationUpdate => 'Location updates';
 
   @override

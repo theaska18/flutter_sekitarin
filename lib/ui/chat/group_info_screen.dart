@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -16,10 +18,14 @@ class GroupInfoScreen extends StatefulWidget {
     super.key,
     required this.conversationId,
     this.initial,
+    this.highlightLocationShare = false,
   });
 
   final int conversationId;
   final Map<String, dynamic>? initial;
+
+  /// Scrolls to and briefly highlights the group location switch.
+  final bool highlightLocationShare;
 
   @override
   State<GroupInfoScreen> createState() => _GroupInfoScreenState();
@@ -32,6 +38,10 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
   bool _avatarBusy = false;
   bool _sharingLocation = false;
   bool _locationBusy = false;
+  bool _shareHighlighted = false;
+  bool _shareHighlightScheduled = false;
+  final GlobalKey _shareKey = GlobalKey();
+  Timer? _shareHighlightTimer;
 
   @override
   void initState() {
@@ -57,7 +67,32 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
       if (mounted) showErrorSnack(context, error);
     } finally {
       if (mounted) setState(() => _loading = false);
+      if (widget.highlightLocationShare && !_shareHighlightScheduled) {
+        _shareHighlightScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Future<void>.delayed(const Duration(milliseconds: 300), () {
+            if (mounted) _highlightShare();
+          });
+        });
+      }
     }
+  }
+
+  void _highlightShare() {
+    final target = _shareKey.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+        alignment: 0.3,
+      );
+    }
+    setState(() => _shareHighlighted = true);
+    _shareHighlightTimer?.cancel();
+    _shareHighlightTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _shareHighlighted = false);
+    });
   }
 
   Future<void> _loadLiveLocation() async {
@@ -354,8 +389,17 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Card(
-                  child: SwitchListTile(
+                AnimatedContainer(
+                  key: _shareKey,
+                  duration: const Duration(milliseconds: 300),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: _shareHighlighted
+                        ? const Color(0xFFFFE082).withValues(alpha: 0.3)
+                        : Colors.transparent,
+                  ),
+                  child: Card(
+                    child: SwitchListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     value: _sharingLocation && realtimeOn,
@@ -382,6 +426,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                         'Grup lain tetap bisa Anda tolak.',
                       ),
                       style: const TextStyle(fontSize: 11),
+                    ),
                     ),
                   ),
                 ),

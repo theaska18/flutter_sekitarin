@@ -377,6 +377,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get openSettings => 'Instellingen openen';
 
   @override
+  String get groupMapActiveMembers => 'Actieve leden';
+
+  @override
+  String get groupMapNoActiveMembers => 'Nog geen lid deelt een locatie.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'Realtime-GPS staat uit. Locatie delen in de groep is automatisch gestopt.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'Schakel eerst realtime-GPS in';
+
+  @override
+  String get groupMapDirections => 'Route naar lid';
+
+  @override
   String get locationUpdate => 'Locatie-updates';
 
   @override

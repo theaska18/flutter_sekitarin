@@ -363,6 +363,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openSettings => '打开设置';
 
   @override
+  String get groupMapActiveMembers => '活跃成员';
+
+  @override
+  String get groupMapNoActiveMembers => '还没有成员共享位置。';
+
+  @override
+  String get groupMapRealtimeOff => '实时 GPS 已关闭，群组位置共享已自动停止。';
+
+  @override
+  String get groupMapEnableRealtimeFirst => '请先开启实时 GPS';
+
+  @override
+  String get groupMapDirections => '前往成员的路线';
+
+  @override
   String get locationUpdate => '位置更新';
 
   @override

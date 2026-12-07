@@ -367,6 +367,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get openSettings => '設定を開く';
 
   @override
+  String get groupMapActiveMembers => 'アクティブなメンバー';
+
+  @override
+  String get groupMapNoActiveMembers => '位置情報を共有しているメンバーはまだいません。';
+
+  @override
+  String get groupMapRealtimeOff => 'リアルタイム GPS がオフのため、グループの位置情報共有を停止しました。';
+
+  @override
+  String get groupMapEnableRealtimeFirst => '先にリアルタイム GPS をオンにしてください';
+
+  @override
+  String get groupMapDirections => 'メンバーへのルート';
+
+  @override
   String get locationUpdate => '位置情報の更新';
 
   @override

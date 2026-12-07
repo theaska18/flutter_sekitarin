@@ -374,6 +374,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get openSettings => 'فتح الإعدادات';
 
   @override
+  String get groupMapActiveMembers => 'الأعضاء النشطون';
+
+  @override
+  String get groupMapNoActiveMembers => 'لا يوجد عضو يشارك الموقع بعد.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'تم إيقاف GPS الفوري. تم إيقاف مشاركة موقع المجموعة تلقائيًا.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'فعّل GPS الفوري أولًا';
+
+  @override
+  String get groupMapDirections => 'الاتجاه إلى العضو';
+
+  @override
   String get locationUpdate => 'تحديثات الموقع';
 
   @override

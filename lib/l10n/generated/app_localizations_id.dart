@@ -374,6 +374,23 @@ class AppLocalizationsId extends AppLocalizations {
   String get openSettings => 'Buka Setelan';
 
   @override
+  String get groupMapActiveMembers => 'Anggota aktif';
+
+  @override
+  String get groupMapNoActiveMembers =>
+      'Belum ada anggota yang membagikan lokasi.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'Realtime GPS mati. Berbagi lokasi grup otomatis dihentikan.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'Aktifkan realtime GPS dulu';
+
+  @override
+  String get groupMapDirections => 'Rute ke anggota';
+
+  @override
   String get locationUpdate => 'Pembaruan lokasi';
 
   @override

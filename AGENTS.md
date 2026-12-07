@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.319+335 | **Peta grup & share lokasi**: membuka peta grup memeriksa realtime GPS dan share grup dulu; jika belum, langsung membuka Info Grup dengan sorotan pada saklar share. Peta memuat semua anggota yang berbagi, punya tombol daftar anggota aktif di header (tap = fokus ke marker, tombol rute), dan otomatis menghentikan semua share grup lewat `DELETE /me/live-locations` ketika realtime GPS dimatikan. |
 | 2026-12-07 | 0.12.318+334 | **Setelan dirapikan**: menu **Ganti password**, **Kebijakan privasi**, dan **Syarat & Ketentuan** dipindah dari bagian Akun/Lainnya ke bagian **Privasi & izin**, di bawah Ubah PIN. |
 | 2026-12-07 | 0.12.317+333 | **Nama sementara ByDerr Beta**: label Android/iOS, `appName` di 16 bahasa, onboarding, notifikasi, dan channel lokasi memakai **ByDerr Beta**; wordmark header/login tetap **ByDerr** dengan badge **BETA** berwarna amber. Domain, email, dan package ID tidak berubah. |
 | 2026-12-07 | 0.12.316+332 | **Lokasi grup butuh realtime GPS**: di Info Grup, saklar **Bagikan lokasi ke grup ini** nonaktif dan bernilai mati selama **Bagikan lokasi realtime** (`backgroundLocation` + consent lokasi) belum aktif. Panel peringatan kuning muncul di bawahnya dengan tombol **Buka Setelan** yang membuka Setelan, menggulir ke saklar realtime, dan menyorotnya selama 3 detik; setelah realtime aktif panel hilang dan saklar grup kembali bisa dipakai. |

@@ -663,6 +663,14 @@ class AuthStore extends ChangeNotifier {
       if (_appInBackground) _startBackgroundStream();
     } else {
       await _stopBackgroundStream();
+      // Realtime GPS off means no group location stays shared.
+      if (signedIn) {
+        try {
+          await api.delete('me/live-locations');
+        } catch (_) {
+          // Best effort: the server also expires stale shares.
+        }
+      }
     }
     notifyListeners();
     return true;

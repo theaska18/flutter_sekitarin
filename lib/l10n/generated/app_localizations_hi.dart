@@ -375,6 +375,23 @@ class AppLocalizationsHi extends AppLocalizations {
   String get openSettings => 'सेटिंग्स खोलें';
 
   @override
+  String get groupMapActiveMembers => 'सक्रिय सदस्य';
+
+  @override
+  String get groupMapNoActiveMembers =>
+      'अभी कोई सदस्य स्थान साझा नहीं कर रहा है।';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'रीयलटाइम GPS बंद है। समूह स्थान साझा करना अपने आप बंद हो गया।';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'पहले रीयलटाइम GPS चालू करें';
+
+  @override
+  String get groupMapDirections => 'सदस्य तक दिशा';
+
+  @override
   String get locationUpdate => 'स्थान अपडेट';
 
   @override

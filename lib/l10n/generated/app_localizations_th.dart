@@ -375,6 +375,22 @@ class AppLocalizationsTh extends AppLocalizations {
   String get openSettings => 'เปิดการตั้งค่า';
 
   @override
+  String get groupMapActiveMembers => 'สมาชิกที่ใช้งาน';
+
+  @override
+  String get groupMapNoActiveMembers => 'ยังไม่มีสมาชิกที่แชร์ตำแหน่ง';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'ปิด GPS แบบเรียลไทม์ การแชร์ตำแหน่งกลุ่มถูกหยุดอัตโนมัติ';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'เปิด GPS แบบเรียลไทม์ก่อน';
+
+  @override
+  String get groupMapDirections => 'เส้นทางไปยังสมาชิก';
+
+  @override
   String get locationUpdate => 'การอัปเดตตำแหน่ง';
 
   @override

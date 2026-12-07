@@ -1707,6 +1707,46 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _openGroupMap() async {
+    final auth = context.read<AuthStore>();
+    Future<bool> readyToOpen() async {
+      if (!auth.backgroundLocation || !auth.locationConsent) return false;
+      try {
+        final data = await auth.api.get(
+          'conversations/$_conversationId/live-location',
+        );
+        final items = data is Map && data['data'] is List
+            ? (data['data'] as List).whereType<Map>()
+            : const <Map>[];
+        final myId = auth.user?['user_id'];
+        return items.any((item) => item['user_id'] == myId);
+      } catch (_) {
+        // Let the map show its own error state if the check fails.
+        return true;
+      }
+    }
+
+    Future<void> openGroupInfo() async {
+      await Navigator.of(context).push<Object?>(
+        MaterialPageRoute<Object?>(
+          builder: (_) => GroupInfoScreen(
+            conversationId: _conversationId,
+            initial: widget.conversation,
+            highlightLocationShare: true,
+          ),
+        ),
+      );
+    }
+
+    if (!await readyToOpen()) {
+      if (!mounted) return;
+      await openGroupInfo();
+      if (!mounted) return;
+      if (!await readyToOpen()) {
+        if (mounted) _loadConversation();
+        return;
+      }
+    }
+
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => GroupMapScreen(

@@ -828,6 +828,36 @@ abstract class AppLocalizations {
   /// **'Open Settings'**
   String get openSettings;
 
+  /// No description provided for @groupMapActiveMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Active members'**
+  String get groupMapActiveMembers;
+
+  /// No description provided for @groupMapNoActiveMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No member is sharing location yet.'**
+  String get groupMapNoActiveMembers;
+
+  /// No description provided for @groupMapRealtimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Realtime GPS is off. Group location sharing was stopped automatically.'**
+  String get groupMapRealtimeOff;
+
+  /// No description provided for @groupMapEnableRealtimeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on realtime GPS first'**
+  String get groupMapEnableRealtimeFirst;
+
+  /// No description provided for @groupMapDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions to member'**
+  String get groupMapDirections;
+
   /// No description provided for @locationUpdate.
   ///
   /// In en, this message translates to:

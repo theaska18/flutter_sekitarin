@@ -377,6 +377,22 @@ class AppLocalizationsMs extends AppLocalizations {
   String get openSettings => 'Buka Tetapan';
 
   @override
+  String get groupMapActiveMembers => 'Ahli aktif';
+
+  @override
+  String get groupMapNoActiveMembers => 'Belum ada ahli yang berkongsi lokasi.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'GPS masa nyata dimatikan. Perkongsian lokasi kumpulan dihentikan automatik.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'Hidupkan GPS masa nyata dahulu';
+
+  @override
+  String get groupMapDirections => 'Arah ke ahli';
+
+  @override
   String get locationUpdate => 'Kemas kini lokasi';
 
   @override

@@ -377,6 +377,23 @@ class AppLocalizationsFil extends AppLocalizations {
   String get openSettings => 'Buksan ang Mga Setting';
 
   @override
+  String get groupMapActiveMembers => 'Mga aktibong miyembro';
+
+  @override
+  String get groupMapNoActiveMembers =>
+      'Wala pang miyembrong nagbabahagi ng lokasyon.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'Naka-off ang realtime GPS. Awtomatikong hininto ang pagbabahagi ng lokasyon sa grupo.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'I-on muna ang realtime GPS';
+
+  @override
+  String get groupMapDirections => 'Ruta papunta sa miyembro';
+
+  @override
   String get locationUpdate => 'Mga update sa lokasyon';
 
   @override

@@ -365,6 +365,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get openSettings => '설정 열기';
 
   @override
+  String get groupMapActiveMembers => '활성 멤버';
+
+  @override
+  String get groupMapNoActiveMembers => '아직 위치를 공유하는 멤버가 없습니다.';
+
+  @override
+  String get groupMapRealtimeOff => '실시간 GPS가 꺼져 있어 그룹 위치 공유가 자동으로 중지되었습니다.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => '먼저 실시간 GPS를 켜세요';
+
+  @override
+  String get groupMapDirections => '멤버까지 길찾기';
+
+  @override
   String get locationUpdate => '위치 업데이트';
 
   @override

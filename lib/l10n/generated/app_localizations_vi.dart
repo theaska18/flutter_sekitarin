@@ -374,6 +374,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get openSettings => 'Mở Cài đặt';
 
   @override
+  String get groupMapActiveMembers => 'Thành viên hoạt động';
+
+  @override
+  String get groupMapNoActiveMembers =>
+      'Chưa có thành viên nào chia sẻ vị trí.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'GPS thời gian thực đã tắt. Chia sẻ vị trí nhóm đã tự động dừng.';
+
+  @override
+  String get groupMapEnableRealtimeFirst => 'Bật GPS thời gian thực trước';
+
+  @override
+  String get groupMapDirections => 'Chỉ đường đến thành viên';
+
+  @override
   String get locationUpdate => 'Cập nhật vị trí';
 
   @override

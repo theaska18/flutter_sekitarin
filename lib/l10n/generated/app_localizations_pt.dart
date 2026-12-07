@@ -376,6 +376,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get openSettings => 'Abrir Configurações';
 
   @override
+  String get groupMapActiveMembers => 'Membros ativos';
+
+  @override
+  String get groupMapNoActiveMembers =>
+      'Nenhum membro compartilha localização ainda.';
+
+  @override
+  String get groupMapRealtimeOff =>
+      'O GPS em tempo real está desligado. O compartilhamento de localização do grupo foi interrompido.';
+
+  @override
+  String get groupMapEnableRealtimeFirst =>
+      'Ative primeiro o GPS em tempo real';
+
+  @override
+  String get groupMapDirections => 'Rota até o membro';
+
+  @override
   String get locationUpdate => 'Atualizações de localização';
 
   @override
