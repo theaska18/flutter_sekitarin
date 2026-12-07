@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.363+379 | **Harga diskon di daftar dirapikan**: hanya harga asli yang dicoret; satuan (`/ item`) tampil normal di belakang harga diskon sehingga baris tidak terbaca sebagai “harga satuan dicoret”. |
 | 2026-12-07 | 0.12.362+378 | **Filter katalog aman di status bar**: saat kolom filter difokuskan, field turun di bawah status bar sehingga tidak menempel/tertutup pada perangkat bertakik. |
 | 2026-12-07 | 0.12.361+377 | **Filter & daftar katalog**: kolom filter teks di atas daftar barang/jasa dengan perilaku sama seperti daftar chat (header hilang saat fokus, kembali saat unfokus), daftar menjadi **full width tanpa margin/radius** dengan divider, dan tombol menu titik tiga didorong ke tepi kanan. |
 | 2026-12-07 | 0.12.360+376 | **Update katalog langsung diterapkan**: setelah `PATCH services/{id}` sukses, nilai baru (`discount_price`, harga, dll.) langsung menggantikan item di `_services` tanpa menunggu refetch, sehingga snackbar “tersimpan” selalu diikuti daftar/form yang benar. |

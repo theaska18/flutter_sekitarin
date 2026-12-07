@@ -128,7 +128,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ),
             if (discount != null) ...[
               Text(
-                '${rupiah(price)}$unitSuffix',
+                rupiah(price),
                 style: TextStyle(
                   fontSize: 11,
                   color: scheme.onSurfaceVariant,
@@ -142,6 +142,13 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: scheme.primary,
+                ),
+              ),
+              Text(
+                unitSuffix,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ] else
