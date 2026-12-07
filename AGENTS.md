@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-07 | 0.12.327+343 | **Peta ikut tema aplikasi**: `ThemeMapTileLayer` memakai tile terang di mode terang dan inversi + hue-rotate di mode gelap, sehingga semua layar peta (utama, rute, peta grup, pratinjau lokasi) berubah bersama tema. |
+| 2026-12-07 | 0.12.326+342 | **Tombol rute pesan lokasi**: tombol **Rute** hanya tampil pada pesan lokasi yang diterima; pengirim tidak lagi melihat tombol arah di bubble-nya. |
 | 2026-12-07 | 0.12.325+341 | **Desain chat & reaksi**: bubble kirim/terima dibedakan dengan warna, border, bayangan, sudut 18/6 dan teks 14,5 pt; pesan lokasi menjadi kartu dengan tombol **Rute** langsung di bubble; banner lokasi langsung milik orang lain punya tombol arah bila hanya satu anggota; chip reaksi kini punya latar, border, bayangan, dan jumlah terpisah (tidak lagi teks telanjang). |
 | 2026-12-07 | 0.12.323+339 | **Lokasi langsung di semua chat**: opsi 1 jam dan 8 jam juga tersedia di chat personal (bukan hanya grup); penerima melihat banner sisa waktu dan dapat membuka peta. |
 | 2026-12-07 | 0.12.322+338 | **Bagikan lokasi di chat**: menu lampiran mendapat **Lokasi** dengan **Lokasi saat ini** (pesan peta) dan **Lokasi langsung · 1 jam / 8 jam** di grup dan chat personal (wajib realtime GPS; jika mati muncul peringatan + Buka Setelan). Banner di atas chat menampilkan sisa waktu (CountdownText), tombol berhenti, dan Lihat peta; pesan lokasi bisa dibuka sebagai pratinjau peta dengan tombol Rute. Backend `live-location` menerima `expires_in` hingga 28.800 detik. |
@@ -726,6 +728,8 @@ the manifest and downloads/installs the APK.
   sheet.
 - **Maps:** use the shared `ThemeMapTileLayer`. It uses the public Google
   road-map tiles (`mt{s}.google.com/vt?lyrs=m`, no API key) with
-  `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The map stays
-  light in dark mode; do not re-add the inversion. Keep all map screens on this
-  widget so the provider can be swapped in one place.
+  `apistyle=s.t:2|p.v:off` to hide Google's POI badge icons. The layer follows
+  the app theme: light tiles in light mode, and the same tiles run through an
+  invert + hue-rotate `ColorFilter` in dark mode so roads and labels stay
+  readable. Keep all map screens on this widget so the style can change in one
+  place.

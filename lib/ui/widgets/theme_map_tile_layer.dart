@@ -3,9 +3,10 @@ import 'package:flutter_map/flutter_map.dart';
 
 /// Shared Google Maps tile layer for all maps.
 ///
-/// Uses the public Google road-map tile endpoint (no API key). The map is kept
-/// light in both light and dark app themes; Google's POI badge icons are hidden
-/// with `apistyle` while roads and street labels remain.
+/// Uses the public Google road-map tile endpoint (no API key). In the dark app
+/// theme the tiles are inverted and hue-rotated so roads and labels stay
+/// readable without loading a different provider. Google's POI badges are
+/// hidden with `apistyle`.
 class ThemeMapTileLayer extends StatelessWidget {
   const ThemeMapTileLayer({super.key});
 
@@ -14,9 +15,26 @@ class ThemeMapTileLayer extends StatelessWidget {
       '&apistyle=s.t%3A2%7Cp.v%3Aoff';
   static const _subdomains = ['0', '1', '2', '3'];
 
+  /// Classic dark-map filter: invert the light tiles, then rotate the hue back
+  /// so greens/blues do not turn into oranges/reds.
+  static const ColorFilter _invert = ColorFilter.matrix(<double>[
+    -1, 0, 0, 0, 255,
+    0, -1, 0, 0, 255,
+    0, 0, -1, 0, 255,
+    0, 0, 0, 1, 0,
+  ]);
+
+  static const ColorFilter _hueRotate180 = ColorFilter.matrix(<double>[
+    -0.574, 1.430, 0.144, 0, 0,
+    0.426, 0.430, 0.144, 0, 0,
+    0.426, 1.430, -0.856, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
   @override
   Widget build(BuildContext context) {
-    return TileLayer(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tiles = TileLayer(
       urlTemplate: _url,
       subdomains: _subdomains,
       maxZoom: 20,
@@ -25,6 +43,11 @@ class ThemeMapTileLayer extends StatelessWidget {
       keepBuffer: 1,
       panBuffer: 0,
       userAgentPackageName: 'com.kamal.sekitarin',
+    );
+    if (!dark) return tiles;
+    return ColorFiltered(
+      colorFilter: _hueRotate180,
+      child: ColorFiltered(colorFilter: _invert, child: tiles),
     );
   }
 }

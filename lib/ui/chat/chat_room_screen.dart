@@ -3248,7 +3248,7 @@ class _MessageBubble extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onLocationDirections != null) ...[
+              if (!mine && onLocationDirections != null) ...[
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: AppLocalizations.of(context).directions,
