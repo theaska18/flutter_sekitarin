@@ -661,7 +661,12 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       );
     }
     final screen = MediaQuery.sizeOf(context);
-    return Dialog(
+    // On tablets keep the window centred and unaffected by the keyboard; the
+    // dialog must not be pushed up or resized when the keyboard appears.
+    return MediaQuery.removeViewInsets(
+      context: context,
+      removeBottom: true,
+      child: Dialog(
       insetPadding: EdgeInsets.fromLTRB(wide ? 64 : 6, 20, wide ? 64 : 6, 20),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -694,6 +699,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             _actions(l10n),
           ],
         ),
+      ),
       ),
     );
   }
