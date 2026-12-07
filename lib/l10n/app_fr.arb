@@ -133,6 +133,7 @@
   "liveYouSharing": "Vous partagez votre position en direct.",
   "liveOnlyGroups": "La position en direct n'est disponible que dans les chats de groupe.",
   "locationShared": "Position partagée.",
+  "tapToViewMap": "Touchez pour voir la carte",
   "stopSharing": "Arrêter le partage",
   "locationUpdate": "Mises à jour de localisation",
   "locationUpdateForeground": "Uniquement lorsque l'app est ouverte",

@@ -133,6 +133,7 @@
   "liveYouSharing": "Du teilst deinen Live-Standort.",
   "liveOnlyGroups": "Live-Standort ist nur in Gruppenchats verfügbar.",
   "locationShared": "Standort geteilt.",
+  "tapToViewMap": "Tippen, um die Karte zu sehen",
   "stopSharing": "Teilen beenden",
   "locationUpdate": "Standortaktualisierung",
   "locationUpdateForeground": "Nur bei geöffneter App",

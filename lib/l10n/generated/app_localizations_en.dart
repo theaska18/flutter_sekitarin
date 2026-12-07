@@ -428,6 +428,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locationShared => 'Location shared.';
 
   @override
+  String get tapToViewMap => 'Tap to view map';
+
+  @override
   String get stopSharing => 'Stop sharing';
 
   @override

@@ -415,6 +415,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get locationShared => '위치를 공유했습니다.';
 
   @override
+  String get tapToViewMap => '탭하여 지도 보기';
+
+  @override
   String get stopSharing => '공유 중지';
 
   @override

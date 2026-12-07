@@ -427,6 +427,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get locationShared => 'Đã chia sẻ vị trí.';
 
   @override
+  String get tapToViewMap => 'Chạm để xem bản đồ';
+
+  @override
   String get stopSharing => 'Dừng chia sẻ';
 
   @override

@@ -430,6 +430,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get locationShared => 'Locatie gedeeld.';
 
   @override
+  String get tapToViewMap => 'Tik om de kaart te bekijken';
+
+  @override
   String get stopSharing => 'Delen stoppen';
 
   @override

@@ -430,6 +430,9 @@ class AppLocalizationsMs extends AppLocalizations {
   String get locationShared => 'Lokasi berjaya dikongsi.';
 
   @override
+  String get tapToViewMap => 'Ketik untuk lihat peta';
+
+  @override
   String get stopSharing => 'Hentikan perkongsian';
 
   @override

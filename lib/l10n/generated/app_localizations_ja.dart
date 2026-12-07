@@ -417,6 +417,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get locationShared => '位置情報を共有しました。';
 
   @override
+  String get tapToViewMap => 'タップして地図を表示';
+
+  @override
   String get stopSharing => '共有を停止';
 
   @override

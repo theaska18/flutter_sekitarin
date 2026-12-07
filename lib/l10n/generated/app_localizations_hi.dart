@@ -428,6 +428,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get locationShared => 'स्थान साझा किया गया।';
 
   @override
+  String get tapToViewMap => 'मानचित्र देखने के लिए टैप करें';
+
+  @override
   String get stopSharing => 'साझा करना बंद करें';
 
   @override

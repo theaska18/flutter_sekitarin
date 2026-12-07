@@ -104,6 +104,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _autoStickBottom = true;
   String? _liveMineExpiresAt;
   int _liveOthers = 0;
+  double? _liveOtherLat;
+  double? _liveOtherLng;
+  String? _liveOtherName;
   bool _liveBusy = false;
   Timer? _livePoll;
 
@@ -1258,17 +1261,24 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           : const <Map>[];
       final myId = context.read<AuthStore>().user?['user_id'];
       Map? mine;
+      Map? firstOther;
       var others = 0;
       for (final item in items) {
         if (item['user_id'] == myId) {
           mine = item;
         } else {
+          firstOther ??= item;
           others++;
         }
       }
       setState(() {
         _liveMineExpiresAt = mine?['expires_at']?.toString();
         _liveOthers = others;
+        _liveOtherLat = (firstOther?['lat'] as num?)?.toDouble();
+        _liveOtherLng = (firstOther?['lng'] as num?)?.toDouble();
+        _liveOtherName = firstOther == null
+            ? null
+            : '${firstOther['display_name'] ?? ''}';
       });
     } catch (_) {
       // Live location state is best effort.
@@ -1579,13 +1589,21 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   Navigator.of(sheetContext).pop();
                   _directionsToLocation(label, lat, lng);
                 },
-                child: Text(UiText.t(context, 'Rute')),
+                child: Text(AppLocalizations.of(context).directions),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  void _directionsFromLocation(Map location) {
+    final lat = (location['lat'] as num?)?.toDouble();
+    final lng = (location['lng'] as num?)?.toDouble();
+    if (lat == null || lng == null) return;
+    final label = '${location['label'] ?? AppLocalizations.of(context).location}';
+    _directionsToLocation(label, lat, lng);
   }
 
   Future<void> _directionsToLocation(
@@ -2243,6 +2261,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       ? (emoji) => _reactMessage(message, emoji)
                       : null,
                   onLocationTap: _showLocationPreview,
+                  onLocationDirections: _directionsFromLocation,
                   senderName: mine
                       ? null
                       : _memberNames[message['sender_user_id'] as int?],
@@ -2703,6 +2722,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   visualDensity: VisualDensity.compact,
                 ),
               ),
+            if (mine == null &&
+                _liveOthers == 1 &&
+                _liveOtherLat != null &&
+                _liveOtherLng != null)
+              IconButton(
+                tooltip: AppLocalizations.of(context).directions,
+                onPressed: () => _directionsToLocation(
+                  (_liveOtherName?.isNotEmpty ?? false)
+                      ? _liveOtherName!
+                      : AppLocalizations.of(context).location,
+                  _liveOtherLat!,
+                  _liveOtherLng!,
+                ),
+                icon: Icon(Icons.directions,
+                    color: scheme.onPrimaryContainer),
+              ),
             IconButton(
               tooltip: UiText.t(context, 'Lihat peta'),
               onPressed: _openLiveMap,
@@ -3064,6 +3099,7 @@ class _MessageBubble extends StatelessWidget {
     this.onLongPress,
     this.onReact,
     this.onLocationTap,
+    this.onLocationDirections,
   });
 
   final Map<String, dynamic> message;
@@ -3074,6 +3110,7 @@ class _MessageBubble extends StatelessWidget {
   final VoidCallback? onLongPress;
   final ValueChanged<String>? onReact;
   final ValueChanged<Map>? onLocationTap;
+  final ValueChanged<Map>? onLocationDirections;
 
   @override
   Widget build(BuildContext context) {
@@ -3081,7 +3118,7 @@ class _MessageBubble extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bubbleColor = mine
         ? (dark ? scheme.primaryContainer : scheme.primary)
-        : scheme.surfaceContainerHighest;
+        : (dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerHigh);
     final bubbleTextColor = mine
         ? (dark ? scheme.onPrimaryContainer : Colors.white)
         : scheme.onSurface;
@@ -3161,30 +3198,81 @@ class _MessageBubble extends StatelessWidget {
         ),
       );
     } else if (type == 'location' && location is Map) {
+      final label =
+          '${location['label'] ?? '${location['lat']}, ${location['lng']}'}';
       content = InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTap: onLocationTap == null ? null : () => onLocationTap!(location),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.location_on, size: 16),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                '${location['label'] ?? '${location['lat']}, ${location['lng']}'}',
-                style: const TextStyle(
-                  decoration: TextDecoration.underline,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 7, 4, 7),
+          decoration: BoxDecoration(
+            color: bubbleTextColor.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: bubbleTextColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.location_on,
+                    size: 18, color: bubbleTextColor),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: bubbleTextColor,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      AppLocalizations.of(context).tapToViewMap,
+                      style: TextStyle(
+                        color: bubbleTextColor.withValues(alpha: 0.7),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: 4),
-            const Icon(Icons.map_outlined, size: 14),
-          ],
+              if (onLocationDirections != null) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: AppLocalizations.of(context).directions,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onLocationDirections!(location),
+                  style: IconButton.styleFrom(
+                    backgroundColor: bubbleTextColor.withValues(alpha: 0.12),
+                    foregroundColor: bubbleTextColor,
+                  ),
+                  icon: const Icon(Icons.directions, size: 18),
+                ),
+              ],
+            ],
+          ),
         ),
       );
     } else {
       content = Text(
         '${message['body'] ?? ''}',
-        style: TextStyle(color: bubbleTextColor),
+        style: TextStyle(
+          color: bubbleTextColor,
+          fontSize: 14.5,
+          height: 1.35,
+        ),
       );
     }
 
@@ -3197,15 +3285,30 @@ class _MessageBubble extends StatelessWidget {
               (MediaQuery.sizeOf(context).width * 0.76).clamp(240.0, 560.0),
         ),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
+        padding: const EdgeInsets.fromLTRB(13, 10, 13, 7),
         decoration: BoxDecoration(
           color: bubbleColor,
+          border: mine
+              ? null
+              : Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                  width: 0.8,
+                ),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(mine ? 18 : 6),
+            bottomRight: Radius.circular(mine ? 6 : 18),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: mine
+                  ? scheme.primary.withValues(alpha: dark ? 0.28 : 0.18)
+                  : Colors.black.withValues(alpha: dark ? 0.18 : 0.05),
+              blurRadius: mine ? 12 : 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment:
@@ -3280,21 +3383,50 @@ class _MessageBubble extends StatelessWidget {
                 for (final entry in reactions.entries)
                   if ((entry.value as num? ?? 0) > 0)
                     InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(14),
                       onTap: onReact == null ? null : () => onReact!(entry.key),
                       child: Container(
                         margin: const EdgeInsets.symmetric(horizontal: 2),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
+                          horizontal: 7,
+                          vertical: 3,
                         ),
-                        decoration: const BoxDecoration(),
-                        child: Text(
-                          '${entry.key} ${entry.value}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: scheme.onSurface,
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? scheme.surfaceContainerHigh
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: scheme.outlineVariant
+                                .withValues(alpha: dark ? 0.55 : 0.7),
+                            width: 0.8,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black
+                                  .withValues(alpha: dark ? 0.28 : 0.1),
+                              blurRadius: 5,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${entry.key}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              '${entry.value}',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

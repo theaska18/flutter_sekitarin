@@ -133,6 +133,7 @@
   "liveYouSharing": "你正在共享实时位置。",
   "liveOnlyGroups": "实时位置仅适用于群聊。",
   "locationShared": "位置已共享。",
+  "tapToViewMap": "点击查看地图",
   "stopSharing": "停止共享",
   "locationUpdate": "位置更新",
   "locationUpdateForeground": "仅在应用打开时",

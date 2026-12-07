@@ -426,6 +426,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get locationShared => 'تمت مشاركة الموقع.';
 
   @override
+  String get tapToViewMap => 'اضغط لعرض الخريطة';
+
+  @override
   String get stopSharing => 'إيقاف المشاركة';
 
   @override

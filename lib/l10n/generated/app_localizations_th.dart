@@ -427,6 +427,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get locationShared => 'แชร์ตำแหน่งแล้ว';
 
   @override
+  String get tapToViewMap => 'แตะเพื่อดูแผนที่';
+
+  @override
   String get stopSharing => 'หยุดแชร์';
 
   @override

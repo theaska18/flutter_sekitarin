@@ -431,6 +431,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get locationShared => 'Standort geteilt.';
 
   @override
+  String get tapToViewMap => 'Tippen, um die Karte zu sehen';
+
+  @override
   String get stopSharing => 'Teilen beenden';
 
   @override

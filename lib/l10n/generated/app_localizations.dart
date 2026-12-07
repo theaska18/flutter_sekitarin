@@ -924,6 +924,12 @@ abstract class AppLocalizations {
   /// **'Location shared.'**
   String get locationShared;
 
+  /// No description provided for @tapToViewMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to view map'**
+  String get tapToViewMap;
+
   /// No description provided for @stopSharing.
   ///
   /// In en, this message translates to:

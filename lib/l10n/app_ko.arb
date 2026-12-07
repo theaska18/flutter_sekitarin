@@ -133,6 +133,7 @@
   "liveYouSharing": "실시간 위치를 공유 중입니다.",
   "liveOnlyGroups": "실시간 위치는 그룹 채팅에서만 사용할 수 있습니다.",
   "locationShared": "위치를 공유했습니다.",
+  "tapToViewMap": "탭하여 지도 보기",
   "stopSharing": "공유 중지",
   "locationUpdate": "위치 업데이트",
   "locationUpdateForeground": "앱을 열어 둔 동안만",

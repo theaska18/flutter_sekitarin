@@ -431,6 +431,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get locationShared => 'Naibahagi ang lokasyon.';
 
   @override
+  String get tapToViewMap => 'I-tap para makita ang mapa';
+
+  @override
   String get stopSharing => 'Itigil ang pagbabahagi';
 
   @override

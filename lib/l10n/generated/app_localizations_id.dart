@@ -427,6 +427,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get locationShared => 'Lokasi berhasil dibagikan.';
 
   @override
+  String get tapToViewMap => 'Ketuk untuk lihat peta';
+
+  @override
   String get stopSharing => 'Hentikan berbagi';
 
   @override

@@ -413,6 +413,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get locationShared => '位置已共享。';
 
   @override
+  String get tapToViewMap => '点击查看地图';
+
+  @override
   String get stopSharing => '停止共享';
 
   @override
