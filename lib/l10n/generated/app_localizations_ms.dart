@@ -630,4 +630,43 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN semasa';
+
+  @override
+  String get apiErrorGeneric => 'Ralat berlaku. Cuba lagi.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Tidak dapat menyambung ke pelayan. Semak sambungan internet.';
+
+  @override
+  String get apiErrorTimeout => 'Pelayan tidak memberi respons. Cuba lagi.';
+
+  @override
+  String get apiErrorTls =>
+      'Sambungan selamat gagal. Semak tarikh & masa peranti.';
+
+  @override
+  String get apiErrorUnauthorized => 'Sesi anda tamat. Sila masuk semula.';
+
+  @override
+  String get apiErrorForbidden => 'Anda tiada kebenaran untuk tindakan ini.';
+
+  @override
+  String get apiErrorNotFound => 'Data tidak ditemui.';
+
+  @override
+  String get apiErrorConflict => 'Data sudah wujud atau bercanggah.';
+
+  @override
+  String get apiErrorValidation => 'Data yang dihantar tidak sah.';
+
+  @override
+  String get apiErrorRateLimited =>
+      'Terlalu banyak percubaan. Tunggu sebentar.';
+
+  @override
+  String get apiErrorServer => 'Pelayan menghadapi masalah. Cuba lagi nanti.';
+
+  @override
+  String get apiErrorUpload => 'Muat naik gagal. Cuba lagi.';
 }

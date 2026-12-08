@@ -627,4 +627,43 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN hiện tại';
+
+  @override
+  String get apiErrorGeneric => 'Đã xảy ra lỗi. Thử lại.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Không thể kết nối máy chủ. Kiểm tra kết nối internet.';
+
+  @override
+  String get apiErrorTimeout => 'Máy chủ không phản hồi. Thử lại.';
+
+  @override
+  String get apiErrorTls =>
+      'Kết nối bảo mật thất bại. Kiểm tra ngày giờ thiết bị.';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'Phiên của bạn đã kết thúc. Vui lòng đăng nhập lại.';
+
+  @override
+  String get apiErrorForbidden => 'Bạn không có quyền thực hiện việc này.';
+
+  @override
+  String get apiErrorNotFound => 'Không tìm thấy dữ liệu.';
+
+  @override
+  String get apiErrorConflict => 'Dữ liệu đã tồn tại hoặc xung đột.';
+
+  @override
+  String get apiErrorValidation => 'Dữ liệu gửi không hợp lệ.';
+
+  @override
+  String get apiErrorRateLimited => 'Quá nhiều lần thử. Chờ một lát.';
+
+  @override
+  String get apiErrorServer => 'Máy chủ đang gặp sự cố. Thử lại sau.';
+
+  @override
+  String get apiErrorUpload => 'Tải lên thất bại. Thử lại.';
 }

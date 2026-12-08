@@ -195,5 +195,17 @@
   "pinTooMany": "Terlalu banyak percobaan. Silakan masuk dengan password.",
   "changePin": "Ubah PIN",
   "pinChanged": "PIN berhasil diperbarui.",
-  "pinCurrent": "PIN saat ini"
+  "pinCurrent": "PIN saat ini",
+  "apiErrorGeneric": "Terjadi kesalahan. Coba lagi.",
+  "apiErrorNetwork": "Tidak dapat terhubung ke server. Periksa koneksi internet.",
+  "apiErrorTimeout": "Server tidak merespons. Coba lagi.",
+  "apiErrorTls": "Koneksi aman gagal. Periksa tanggal & jam perangkat.",
+  "apiErrorUnauthorized": "Sesi Anda berakhir. Silakan masuk lagi.",
+  "apiErrorForbidden": "Anda tidak punya izin untuk tindakan ini.",
+  "apiErrorNotFound": "Data tidak ditemukan.",
+  "apiErrorConflict": "Data sudah ada atau bentrok.",
+  "apiErrorValidation": "Data yang dikirim tidak valid.",
+  "apiErrorRateLimited": "Terlalu banyak percobaan. Tunggu sebentar.",
+  "apiErrorServer": "Server sedang bermasalah. Coba lagi nanti.",
+  "apiErrorUpload": "Unggahan gagal. Coba lagi."
 }

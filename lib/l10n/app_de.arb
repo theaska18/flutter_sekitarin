@@ -195,5 +195,17 @@
   "pinTooMany": "Zu viele Versuche. Bitte mit Passwort anmelden.",
   "changePin": "PIN ändern",
   "pinChanged": "PIN aktualisiert.",
-  "pinCurrent": "Aktuelle PIN"
+  "pinCurrent": "Aktuelle PIN",
+  "apiErrorGeneric": "Etwas ist schiefgelaufen. Erneut versuchen.",
+  "apiErrorNetwork": "Server nicht erreichbar. Internetverbindung prüfen.",
+  "apiErrorTimeout": "Der Server antwortet nicht. Erneut versuchen.",
+  "apiErrorTls": "Sichere Verbindung fehlgeschlagen. Datum und Uhrzeit prüfen.",
+  "apiErrorUnauthorized": "Deine Sitzung ist abgelaufen. Bitte erneut anmelden.",
+  "apiErrorForbidden": "Du hast keine Berechtigung dafür.",
+  "apiErrorNotFound": "Daten nicht gefunden.",
+  "apiErrorConflict": "Die Daten existieren bereits oder stehen im Konflikt.",
+  "apiErrorValidation": "Die übermittelten Daten sind ungültig.",
+  "apiErrorRateLimited": "Zu viele Versuche. Warte kurz.",
+  "apiErrorServer": "Der Server hat Probleme. Später erneut versuchen.",
+  "apiErrorUpload": "Upload fehlgeschlagen. Erneut versuchen."
 }

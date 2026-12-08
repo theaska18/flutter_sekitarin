@@ -195,5 +195,17 @@
   "pinTooMany": "Quá nhiều lần thử. Vui lòng đăng nhập bằng mật khẩu.",
   "changePin": "Đổi PIN",
   "pinChanged": "Đã cập nhật PIN.",
-  "pinCurrent": "PIN hiện tại"
+  "pinCurrent": "PIN hiện tại",
+  "apiErrorGeneric": "Đã xảy ra lỗi. Thử lại.",
+  "apiErrorNetwork": "Không thể kết nối máy chủ. Kiểm tra kết nối internet.",
+  "apiErrorTimeout": "Máy chủ không phản hồi. Thử lại.",
+  "apiErrorTls": "Kết nối bảo mật thất bại. Kiểm tra ngày giờ thiết bị.",
+  "apiErrorUnauthorized": "Phiên của bạn đã kết thúc. Vui lòng đăng nhập lại.",
+  "apiErrorForbidden": "Bạn không có quyền thực hiện việc này.",
+  "apiErrorNotFound": "Không tìm thấy dữ liệu.",
+  "apiErrorConflict": "Dữ liệu đã tồn tại hoặc xung đột.",
+  "apiErrorValidation": "Dữ liệu gửi không hợp lệ.",
+  "apiErrorRateLimited": "Quá nhiều lần thử. Chờ một lát.",
+  "apiErrorServer": "Máy chủ đang gặp sự cố. Thử lại sau.",
+  "apiErrorUpload": "Tải lên thất bại. Thử lại."
 }

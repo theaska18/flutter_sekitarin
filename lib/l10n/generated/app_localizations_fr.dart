@@ -635,4 +635,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN actuel';
+
+  @override
+  String get apiErrorGeneric => 'Une erreur est survenue. Réessayez.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Impossible de joindre le serveur. Vérifiez votre connexion internet.';
+
+  @override
+  String get apiErrorTimeout => 'Le serveur ne répond pas. Réessayez.';
+
+  @override
+  String get apiErrorTls =>
+      'Échec de la connexion sécurisée. Vérifiez la date et l’heure.';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'Votre session a expiré. Veuillez vous reconnecter.';
+
+  @override
+  String get apiErrorForbidden => 'Vous n’êtes pas autorisé à faire cela.';
+
+  @override
+  String get apiErrorNotFound => 'Données introuvables.';
+
+  @override
+  String get apiErrorConflict =>
+      'Les données existent déjà ou sont en conflit.';
+
+  @override
+  String get apiErrorValidation => 'Les données envoyées sont invalides.';
+
+  @override
+  String get apiErrorRateLimited => 'Trop de tentatives. Patientez un instant.';
+
+  @override
+  String get apiErrorServer =>
+      'Le serveur rencontre des problèmes. Réessayez plus tard.';
+
+  @override
+  String get apiErrorUpload => 'Échec du téléversement. Réessayez.';
 }

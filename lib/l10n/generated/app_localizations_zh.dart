@@ -606,4 +606,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pinCurrent => '当前 PIN';
+
+  @override
+  String get apiErrorGeneric => '出现错误，请重试。';
+
+  @override
+  String get apiErrorNetwork => '无法连接服务器。请检查网络连接。';
+
+  @override
+  String get apiErrorTimeout => '服务器无响应。请重试。';
+
+  @override
+  String get apiErrorTls => '安全连接失败。请检查设备日期和时间。';
+
+  @override
+  String get apiErrorUnauthorized => '会话已结束。请重新登录。';
+
+  @override
+  String get apiErrorForbidden => '你没有执行此操作的权限。';
+
+  @override
+  String get apiErrorNotFound => '未找到数据。';
+
+  @override
+  String get apiErrorConflict => '数据已存在或冲突。';
+
+  @override
+  String get apiErrorValidation => '提交的数据无效。';
+
+  @override
+  String get apiErrorRateLimited => '尝试次数过多。请稍等。';
+
+  @override
+  String get apiErrorServer => '服务器出现问题。请稍后重试。';
+
+  @override
+  String get apiErrorUpload => '上传失败。请重试。';
 }

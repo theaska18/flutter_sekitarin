@@ -195,5 +195,17 @@
   "pinTooMany": "Terlalu banyak percubaan. Sila masuk dengan kata laluan.",
   "changePin": "Tukar PIN",
   "pinChanged": "PIN berjaya dikemas kini.",
-  "pinCurrent": "PIN semasa"
+  "pinCurrent": "PIN semasa",
+  "apiErrorGeneric": "Ralat berlaku. Cuba lagi.",
+  "apiErrorNetwork": "Tidak dapat menyambung ke pelayan. Semak sambungan internet.",
+  "apiErrorTimeout": "Pelayan tidak memberi respons. Cuba lagi.",
+  "apiErrorTls": "Sambungan selamat gagal. Semak tarikh & masa peranti.",
+  "apiErrorUnauthorized": "Sesi anda tamat. Sila masuk semula.",
+  "apiErrorForbidden": "Anda tiada kebenaran untuk tindakan ini.",
+  "apiErrorNotFound": "Data tidak ditemui.",
+  "apiErrorConflict": "Data sudah wujud atau bercanggah.",
+  "apiErrorValidation": "Data yang dihantar tidak sah.",
+  "apiErrorRateLimited": "Terlalu banyak percubaan. Tunggu sebentar.",
+  "apiErrorServer": "Pelayan menghadapi masalah. Cuba lagi nanti.",
+  "apiErrorUpload": "Muat naik gagal. Cuba lagi."
 }

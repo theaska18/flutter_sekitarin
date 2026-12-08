@@ -626,4 +626,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pinCurrent => 'الرمز الحالي';
+
+  @override
+  String get apiErrorGeneric => 'حدث خطأ. حاول مرة أخرى.';
+
+  @override
+  String get apiErrorNetwork => 'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.';
+
+  @override
+  String get apiErrorTimeout => 'الخادم لا يستجيب. حاول مرة أخرى.';
+
+  @override
+  String get apiErrorTls => 'فشل الاتصال الآمن. تحقق من تاريخ ووقت الجهاز.';
+
+  @override
+  String get apiErrorUnauthorized => 'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get apiErrorForbidden => 'ليس لديك إذن للقيام بذلك.';
+
+  @override
+  String get apiErrorNotFound => 'لم يتم العثور على البيانات.';
+
+  @override
+  String get apiErrorConflict => 'البيانات موجودة بالفعل أو متعارضة.';
+
+  @override
+  String get apiErrorValidation => 'البيانات المرسلة غير صالحة.';
+
+  @override
+  String get apiErrorRateLimited => 'محاولات كثيرة جدًا. انتظر قليلًا.';
+
+  @override
+  String get apiErrorServer => 'يواجه الخادم مشكلة. حاول لاحقًا.';
+
+  @override
+  String get apiErrorUpload => 'فشل الرفع. حاول مرة أخرى.';
 }

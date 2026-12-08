@@ -57,7 +57,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
             : [];
       });
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

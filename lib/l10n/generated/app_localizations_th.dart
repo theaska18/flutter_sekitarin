@@ -625,4 +625,43 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN ปัจจุบัน';
+
+  @override
+  String get apiErrorGeneric => 'เกิดข้อผิดพลาด ลองอีกครั้ง';
+
+  @override
+  String get apiErrorNetwork =>
+      'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต';
+
+  @override
+  String get apiErrorTimeout => 'เซิร์ฟเวอร์ไม่ตอบสนอง ลองอีกครั้ง';
+
+  @override
+  String get apiErrorTls =>
+      'การเชื่อมต่อที่ปลอดภัยล้มเหลว ตรวจสอบวันที่และเวลาของอุปกรณ์';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'เซสชันสิ้นสุดแล้ว โปรดเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get apiErrorForbidden => 'คุณไม่มีสิทธิ์ดำเนินการนี้';
+
+  @override
+  String get apiErrorNotFound => 'ไม่พบข้อมูล';
+
+  @override
+  String get apiErrorConflict => 'ข้อมูลมีอยู่แล้วหรือขัดแย้ง';
+
+  @override
+  String get apiErrorValidation => 'ข้อมูลที่ส่งไม่ถูกต้อง';
+
+  @override
+  String get apiErrorRateLimited => 'พยายามมากเกินไป โปรดรอสักครู่';
+
+  @override
+  String get apiErrorServer => 'เซิร์ฟเวอร์มีปัญหา ลองใหม่ภายหลัง';
+
+  @override
+  String get apiErrorUpload => 'อัปโหลดล้มเหลว ลองอีกครั้ง';
 }

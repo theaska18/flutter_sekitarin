@@ -195,5 +195,17 @@
   "pinTooMany": "Demasiados intentos. Inicia sesión con tu contraseña.",
   "changePin": "Cambiar PIN",
   "pinChanged": "PIN actualizado.",
-  "pinCurrent": "PIN actual"
+  "pinCurrent": "PIN actual",
+  "apiErrorGeneric": "Algo salió mal. Inténtalo de nuevo.",
+  "apiErrorNetwork": "No se puede conectar al servidor. Revisa tu conexión a internet.",
+  "apiErrorTimeout": "El servidor no responde. Inténtalo de nuevo.",
+  "apiErrorTls": "La conexión segura falló. Revisa la fecha y hora del dispositivo.",
+  "apiErrorUnauthorized": "Tu sesión terminó. Inicia sesión de nuevo.",
+  "apiErrorForbidden": "No tienes permiso para hacer esto.",
+  "apiErrorNotFound": "Datos no encontrados.",
+  "apiErrorConflict": "Los datos ya existen o entran en conflicto.",
+  "apiErrorValidation": "Los datos enviados no son válidos.",
+  "apiErrorRateLimited": "Demasiados intentos. Espera un momento.",
+  "apiErrorServer": "El servidor tiene problemas. Inténtalo más tarde.",
+  "apiErrorUpload": "Error al subir. Inténtalo de nuevo."
 }

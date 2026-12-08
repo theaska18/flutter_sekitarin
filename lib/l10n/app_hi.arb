@@ -195,5 +195,17 @@
   "pinTooMany": "बहुत अधिक प्रयास। कृपया पासवर्ड से साइन इन करें।",
   "changePin": "PIN बदलें",
   "pinChanged": "PIN अपडेट हो गया।",
-  "pinCurrent": "वर्तमान PIN"
+  "pinCurrent": "वर्तमान PIN",
+  "apiErrorGeneric": "कुछ गलत हुआ। फिर कोशिश करें।",
+  "apiErrorNetwork": "सर्वर से कनेक्ट नहीं हो सका। इंटरनेट कनेक्शन जाँचें।",
+  "apiErrorTimeout": "सर्वर जवाब नहीं दे रहा। फिर कोशिश करें।",
+  "apiErrorTls": "सुरक्षित कनेक्शन विफल। डिवाइस की तारीख और समय जाँचें।",
+  "apiErrorUnauthorized": "आपका सत्र समाप्त हो गया। फिर से साइन इन करें।",
+  "apiErrorForbidden": "आपके पास इसकी अनुमति नहीं है।",
+  "apiErrorNotFound": "डेटा नहीं मिला।",
+  "apiErrorConflict": "डेटा पहले से है या टकराव है।",
+  "apiErrorValidation": "भेजा गया डेटा अमान्य है।",
+  "apiErrorRateLimited": "बहुत अधिक प्रयास। थोड़ा रुकें।",
+  "apiErrorServer": "सर्वर में समस्या है। बाद में कोशिश करें।",
+  "apiErrorUpload": "अपलोड विफल। फिर कोशिश करें।"
 }

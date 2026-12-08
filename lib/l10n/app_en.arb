@@ -230,5 +230,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "apiErrorGeneric": "Something went wrong. Try again.",
+  "apiErrorNetwork": "Cannot reach the server. Check your internet connection.",
+  "apiErrorTimeout": "The server is not responding. Try again.",
+  "apiErrorTls": "Secure connection failed. Check the device date & time.",
+  "apiErrorUnauthorized": "Your session has ended. Please sign in again.",
+  "apiErrorForbidden": "You do not have permission to do this.",
+  "apiErrorNotFound": "Data not found.",
+  "apiErrorConflict": "The data already exists or conflicts.",
+  "apiErrorValidation": "The submitted data is invalid.",
+  "apiErrorRateLimited": "Too many attempts. Wait a moment.",
+  "apiErrorServer": "The server is having problems. Try again later.",
+  "apiErrorUpload": "Upload failed. Try again."
 }

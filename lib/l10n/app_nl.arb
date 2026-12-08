@@ -195,5 +195,17 @@
   "pinTooMany": "Te veel pogingen. Log in met je wachtwoord.",
   "changePin": "PIN wijzigen",
   "pinChanged": "PIN bijgewerkt.",
-  "pinCurrent": "Huidige PIN"
+  "pinCurrent": "Huidige PIN",
+  "apiErrorGeneric": "Er ging iets mis. Probeer opnieuw.",
+  "apiErrorNetwork": "Kan geen verbinding maken met de server. Controleer je internetverbinding.",
+  "apiErrorTimeout": "De server reageert niet. Probeer opnieuw.",
+  "apiErrorTls": "Beveiligde verbinding mislukt. Controleer datum en tijd.",
+  "apiErrorUnauthorized": "Je sessie is verlopen. Log opnieuw in.",
+  "apiErrorForbidden": "Je hebt hier geen toestemming voor.",
+  "apiErrorNotFound": "Gegevens niet gevonden.",
+  "apiErrorConflict": "De gegevens bestaan al of conflicteren.",
+  "apiErrorValidation": "De verzonden gegevens zijn ongeldig.",
+  "apiErrorRateLimited": "Te veel pogingen. Wacht even.",
+  "apiErrorServer": "De server heeft problemen. Probeer later opnieuw.",
+  "apiErrorUpload": "Upload mislukt. Probeer opnieuw."
 }

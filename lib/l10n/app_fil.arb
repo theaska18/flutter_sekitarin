@@ -195,5 +195,17 @@
   "pinTooMany": "Sobrang dami ng pagtatangka. Mag-sign in gamit ang password.",
   "changePin": "Palitan ang PIN",
   "pinChanged": "Na-update ang PIN.",
-  "pinCurrent": "Kasalukuyang PIN"
+  "pinCurrent": "Kasalukuyang PIN",
+  "apiErrorGeneric": "May naganap na error. Subukang muli.",
+  "apiErrorNetwork": "Hindi maabot ang server. Suriin ang koneksyon sa internet.",
+  "apiErrorTimeout": "Hindi tumutugon ang server. Subukang muli.",
+  "apiErrorTls": "Nabigo ang secure na koneksyon. Suriin ang petsa at oras ng device.",
+  "apiErrorUnauthorized": "Nagwakas ang session mo. Mag-sign in muli.",
+  "apiErrorForbidden": "Wala kang pahintulot na gawin ito.",
+  "apiErrorNotFound": "Hindi natagpuan ang data.",
+  "apiErrorConflict": "Umiiral na ang data o may conflict.",
+  "apiErrorValidation": "Walang bisa ang ipinadalang data.",
+  "apiErrorRateLimited": "Masyadong maraming pagtatangka. Maghintay lang.",
+  "apiErrorServer": "May problema ang server. Subukan mamaya.",
+  "apiErrorUpload": "Nabigo ang pag-upload. Subukang muli."
 }

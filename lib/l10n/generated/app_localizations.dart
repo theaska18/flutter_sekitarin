@@ -1301,6 +1301,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current PIN'**
   String get pinCurrent;
+
+  /// No description provided for @apiErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get apiErrorGeneric;
+
+  /// No description provided for @apiErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check your internet connection.'**
+  String get apiErrorNetwork;
+
+  /// No description provided for @apiErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not responding. Try again.'**
+  String get apiErrorTimeout;
+
+  /// No description provided for @apiErrorTls.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure connection failed. Check the device date & time.'**
+  String get apiErrorTls;
+
+  /// No description provided for @apiErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Please sign in again.'**
+  String get apiErrorUnauthorized;
+
+  /// No description provided for @apiErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to do this.'**
+  String get apiErrorForbidden;
+
+  /// No description provided for @apiErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Data not found.'**
+  String get apiErrorNotFound;
+
+  /// No description provided for @apiErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The data already exists or conflicts.'**
+  String get apiErrorConflict;
+
+  /// No description provided for @apiErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'The submitted data is invalid.'**
+  String get apiErrorValidation;
+
+  /// No description provided for @apiErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a moment.'**
+  String get apiErrorRateLimited;
+
+  /// No description provided for @apiErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is having problems. Try again later.'**
+  String get apiErrorServer;
+
+  /// No description provided for @apiErrorUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. Try again.'**
+  String get apiErrorUpload;
 }
 
 class _AppLocalizationsDelegate

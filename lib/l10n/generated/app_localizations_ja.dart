@@ -613,4 +613,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pinCurrent => '現在のPIN';
+
+  @override
+  String get apiErrorGeneric => 'エラーが発生しました。もう一度お試しください。';
+
+  @override
+  String get apiErrorNetwork => 'サーバーに接続できません。インターネット接続を確認してください。';
+
+  @override
+  String get apiErrorTimeout => 'サーバーが応答しません。もう一度お試しください。';
+
+  @override
+  String get apiErrorTls => '安全な接続に失敗しました。端末の日付と時刻を確認してください。';
+
+  @override
+  String get apiErrorUnauthorized => 'セッションが終了しました。もう一度サインインしてください。';
+
+  @override
+  String get apiErrorForbidden => 'この操作を行う権限がありません。';
+
+  @override
+  String get apiErrorNotFound => 'データが見つかりません。';
+
+  @override
+  String get apiErrorConflict => 'データが既に存在するか競合しています。';
+
+  @override
+  String get apiErrorValidation => '送信されたデータが無効です。';
+
+  @override
+  String get apiErrorRateLimited => '試行回数が多すぎます。少し待ってください。';
+
+  @override
+  String get apiErrorServer => 'サーバーに問題が発生しています。後でもう一度お試しください。';
+
+  @override
+  String get apiErrorUpload => 'アップロードに失敗しました。もう一度お試しください。';
 }

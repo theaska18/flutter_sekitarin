@@ -195,5 +195,17 @@
   "pinTooMany": "Trop de tentatives. Connectez-vous avec votre mot de passe.",
   "changePin": "Modifier le PIN",
   "pinChanged": "PIN mis à jour.",
-  "pinCurrent": "PIN actuel"
+  "pinCurrent": "PIN actuel",
+  "apiErrorGeneric": "Une erreur est survenue. Réessayez.",
+  "apiErrorNetwork": "Impossible de joindre le serveur. Vérifiez votre connexion internet.",
+  "apiErrorTimeout": "Le serveur ne répond pas. Réessayez.",
+  "apiErrorTls": "Échec de la connexion sécurisée. Vérifiez la date et l’heure.",
+  "apiErrorUnauthorized": "Votre session a expiré. Veuillez vous reconnecter.",
+  "apiErrorForbidden": "Vous n’êtes pas autorisé à faire cela.",
+  "apiErrorNotFound": "Données introuvables.",
+  "apiErrorConflict": "Les données existent déjà ou sont en conflit.",
+  "apiErrorValidation": "Les données envoyées sont invalides.",
+  "apiErrorRateLimited": "Trop de tentatives. Patientez un instant.",
+  "apiErrorServer": "Le serveur rencontre des problèmes. Réessayez plus tard.",
+  "apiErrorUpload": "Échec du téléversement. Réessayez."
 }

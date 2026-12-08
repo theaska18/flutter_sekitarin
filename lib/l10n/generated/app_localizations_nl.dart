@@ -630,4 +630,43 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinCurrent => 'Huidige PIN';
+
+  @override
+  String get apiErrorGeneric => 'Er ging iets mis. Probeer opnieuw.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Kan geen verbinding maken met de server. Controleer je internetverbinding.';
+
+  @override
+  String get apiErrorTimeout => 'De server reageert niet. Probeer opnieuw.';
+
+  @override
+  String get apiErrorTls =>
+      'Beveiligde verbinding mislukt. Controleer datum en tijd.';
+
+  @override
+  String get apiErrorUnauthorized => 'Je sessie is verlopen. Log opnieuw in.';
+
+  @override
+  String get apiErrorForbidden => 'Je hebt hier geen toestemming voor.';
+
+  @override
+  String get apiErrorNotFound => 'Gegevens niet gevonden.';
+
+  @override
+  String get apiErrorConflict => 'De gegevens bestaan al of conflicteren.';
+
+  @override
+  String get apiErrorValidation => 'De verzonden gegevens zijn ongeldig.';
+
+  @override
+  String get apiErrorRateLimited => 'Te veel pogingen. Wacht even.';
+
+  @override
+  String get apiErrorServer =>
+      'De server heeft problemen. Probeer later opnieuw.';
+
+  @override
+  String get apiErrorUpload => 'Upload mislukt. Probeer opnieuw.';
 }

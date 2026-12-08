@@ -413,7 +413,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       _syncSubscriptions();
       CallService.instance.syncConversations(_items);
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

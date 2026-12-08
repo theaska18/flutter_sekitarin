@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../core/api_exception.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../l10n/ui_text.dart';
 
 String accountName(Map<String, dynamic>? account) {
@@ -292,9 +294,50 @@ String orderTypeForAccount(String? typeCode) {
   }
 }
 
+/// Turns an API/network error into a message in the app language. Server
+/// messages are Indonesian today, so known error codes map to localized text
+/// and unknown codes fall back to the server message.
+String apiErrorMessage(BuildContext context, Object error) {
+  final l10n = AppLocalizations.of(context);
+  if (error is ApiException) {
+    switch (error.code) {
+      case 'network_error':
+        return l10n.apiErrorNetwork;
+      case 'timeout':
+        return l10n.apiErrorTimeout;
+      case 'tls_error':
+        return l10n.apiErrorTls;
+      case 'unauthorized':
+        return l10n.apiErrorUnauthorized;
+      case 'forbidden':
+        return l10n.apiErrorForbidden;
+      case 'not_found':
+        return l10n.apiErrorNotFound;
+      case 'conflict':
+        return l10n.apiErrorConflict;
+      case 'validation_error':
+      case 'unprocessable':
+        return l10n.apiErrorValidation;
+      case 'rate_limited':
+      case 'too_many_requests':
+        return l10n.apiErrorRateLimited;
+      case 'server_error':
+      case 'internal_error':
+        return l10n.apiErrorServer;
+      case 'upload_failed':
+        return l10n.apiErrorUpload;
+    }
+    if (error.code.startsWith('http_5')) return l10n.apiErrorServer;
+    final message = error.message.trim();
+    return message.isEmpty ? l10n.apiErrorGeneric : message;
+  }
+  final text = '$error'.trim();
+  return text.isEmpty ? l10n.apiErrorGeneric : text;
+}
+
 void showErrorSnack(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('$error')),
+    SnackBar(content: Text(apiErrorMessage(context, error))),
   );
 }
 

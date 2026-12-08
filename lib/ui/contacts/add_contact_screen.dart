@@ -115,7 +115,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _searching = false);
     }

@@ -631,4 +631,45 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pinCurrent => 'Aktuelle PIN';
+
+  @override
+  String get apiErrorGeneric => 'Etwas ist schiefgelaufen. Erneut versuchen.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Server nicht erreichbar. Internetverbindung prüfen.';
+
+  @override
+  String get apiErrorTimeout => 'Der Server antwortet nicht. Erneut versuchen.';
+
+  @override
+  String get apiErrorTls =>
+      'Sichere Verbindung fehlgeschlagen. Datum und Uhrzeit prüfen.';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'Deine Sitzung ist abgelaufen. Bitte erneut anmelden.';
+
+  @override
+  String get apiErrorForbidden => 'Du hast keine Berechtigung dafür.';
+
+  @override
+  String get apiErrorNotFound => 'Daten nicht gefunden.';
+
+  @override
+  String get apiErrorConflict =>
+      'Die Daten existieren bereits oder stehen im Konflikt.';
+
+  @override
+  String get apiErrorValidation => 'Die übermittelten Daten sind ungültig.';
+
+  @override
+  String get apiErrorRateLimited => 'Zu viele Versuche. Warte kurz.';
+
+  @override
+  String get apiErrorServer =>
+      'Der Server hat Probleme. Später erneut versuchen.';
+
+  @override
+  String get apiErrorUpload => 'Upload fehlgeschlagen. Erneut versuchen.';
 }

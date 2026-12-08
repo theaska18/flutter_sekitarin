@@ -64,7 +64,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             : [];
       });
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

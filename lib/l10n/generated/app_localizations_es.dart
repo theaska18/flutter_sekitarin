@@ -633,4 +633,44 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN actual';
+
+  @override
+  String get apiErrorGeneric => 'Algo salió mal. Inténtalo de nuevo.';
+
+  @override
+  String get apiErrorNetwork =>
+      'No se puede conectar al servidor. Revisa tu conexión a internet.';
+
+  @override
+  String get apiErrorTimeout => 'El servidor no responde. Inténtalo de nuevo.';
+
+  @override
+  String get apiErrorTls =>
+      'La conexión segura falló. Revisa la fecha y hora del dispositivo.';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'Tu sesión terminó. Inicia sesión de nuevo.';
+
+  @override
+  String get apiErrorForbidden => 'No tienes permiso para hacer esto.';
+
+  @override
+  String get apiErrorNotFound => 'Datos no encontrados.';
+
+  @override
+  String get apiErrorConflict => 'Los datos ya existen o entran en conflicto.';
+
+  @override
+  String get apiErrorValidation => 'Los datos enviados no son válidos.';
+
+  @override
+  String get apiErrorRateLimited => 'Demasiados intentos. Espera un momento.';
+
+  @override
+  String get apiErrorServer =>
+      'El servidor tiene problemas. Inténtalo más tarde.';
+
+  @override
+  String get apiErrorUpload => 'Error al subir. Inténtalo de nuevo.';
 }

@@ -612,4 +612,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pinCurrent => '현재 PIN';
+
+  @override
+  String get apiErrorGeneric => '문제가 발생했습니다. 다시 시도하세요.';
+
+  @override
+  String get apiErrorNetwork => '서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.';
+
+  @override
+  String get apiErrorTimeout => '서버가 응답하지 않습니다. 다시 시도하세요.';
+
+  @override
+  String get apiErrorTls => '보안 연결에 실패했습니다. 기기 날짜와 시간을 확인하세요.';
+
+  @override
+  String get apiErrorUnauthorized => '세션이 종료되었습니다. 다시 로그인하세요.';
+
+  @override
+  String get apiErrorForbidden => '이 작업을 수행할 권한이 없습니다.';
+
+  @override
+  String get apiErrorNotFound => '데이터를 찾을 수 없습니다.';
+
+  @override
+  String get apiErrorConflict => '데이터가 이미 있거나 충돌합니다.';
+
+  @override
+  String get apiErrorValidation => '보낸 데이터가 올바르지 않습니다.';
+
+  @override
+  String get apiErrorRateLimited => '시도가 너무 많습니다. 잠시 기다리세요.';
+
+  @override
+  String get apiErrorServer => '서버에 문제가 있습니다. 나중에 다시 시도하세요.';
+
+  @override
+  String get apiErrorUpload => '업로드에 실패했습니다. 다시 시도하세요.';
 }

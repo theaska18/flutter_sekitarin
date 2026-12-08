@@ -627,4 +627,43 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pinCurrent => 'वर्तमान PIN';
+
+  @override
+  String get apiErrorGeneric => 'कुछ गलत हुआ। फिर कोशिश करें।';
+
+  @override
+  String get apiErrorNetwork =>
+      'सर्वर से कनेक्ट नहीं हो सका। इंटरनेट कनेक्शन जाँचें।';
+
+  @override
+  String get apiErrorTimeout => 'सर्वर जवाब नहीं दे रहा। फिर कोशिश करें।';
+
+  @override
+  String get apiErrorTls =>
+      'सुरक्षित कनेक्शन विफल। डिवाइस की तारीख और समय जाँचें।';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'आपका सत्र समाप्त हो गया। फिर से साइन इन करें।';
+
+  @override
+  String get apiErrorForbidden => 'आपके पास इसकी अनुमति नहीं है।';
+
+  @override
+  String get apiErrorNotFound => 'डेटा नहीं मिला।';
+
+  @override
+  String get apiErrorConflict => 'डेटा पहले से है या टकराव है।';
+
+  @override
+  String get apiErrorValidation => 'भेजा गया डेटा अमान्य है।';
+
+  @override
+  String get apiErrorRateLimited => 'बहुत अधिक प्रयास। थोड़ा रुकें।';
+
+  @override
+  String get apiErrorServer => 'सर्वर में समस्या है। बाद में कोशिश करें।';
+
+  @override
+  String get apiErrorUpload => 'अपलोड विफल। फिर कोशिश करें।';
 }

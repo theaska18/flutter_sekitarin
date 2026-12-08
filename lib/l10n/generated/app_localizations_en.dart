@@ -629,4 +629,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinCurrent => 'Current PIN';
+
+  @override
+  String get apiErrorGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Cannot reach the server. Check your internet connection.';
+
+  @override
+  String get apiErrorTimeout => 'The server is not responding. Try again.';
+
+  @override
+  String get apiErrorTls =>
+      'Secure connection failed. Check the device date & time.';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'Your session has ended. Please sign in again.';
+
+  @override
+  String get apiErrorForbidden => 'You do not have permission to do this.';
+
+  @override
+  String get apiErrorNotFound => 'Data not found.';
+
+  @override
+  String get apiErrorConflict => 'The data already exists or conflicts.';
+
+  @override
+  String get apiErrorValidation => 'The submitted data is invalid.';
+
+  @override
+  String get apiErrorRateLimited => 'Too many attempts. Wait a moment.';
+
+  @override
+  String get apiErrorServer =>
+      'The server is having problems. Try again later.';
+
+  @override
+  String get apiErrorUpload => 'Upload failed. Try again.';
 }

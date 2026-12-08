@@ -98,7 +98,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
             : _rows.length;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) {
         setState(() {

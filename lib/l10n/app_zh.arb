@@ -195,5 +195,17 @@
   "pinTooMany": "尝试次数过多。请使用密码登录。",
   "changePin": "更改 PIN",
   "pinChanged": "PIN 已更新。",
-  "pinCurrent": "当前 PIN"
+  "pinCurrent": "当前 PIN",
+  "apiErrorGeneric": "出现错误，请重试。",
+  "apiErrorNetwork": "无法连接服务器。请检查网络连接。",
+  "apiErrorTimeout": "服务器无响应。请重试。",
+  "apiErrorTls": "安全连接失败。请检查设备日期和时间。",
+  "apiErrorUnauthorized": "会话已结束。请重新登录。",
+  "apiErrorForbidden": "你没有执行此操作的权限。",
+  "apiErrorNotFound": "未找到数据。",
+  "apiErrorConflict": "数据已存在或冲突。",
+  "apiErrorValidation": "提交的数据无效。",
+  "apiErrorRateLimited": "尝试次数过多。请稍等。",
+  "apiErrorServer": "服务器出现问题。请稍后重试。",
+  "apiErrorUpload": "上传失败。请重试。"
 }

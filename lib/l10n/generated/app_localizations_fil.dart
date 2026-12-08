@@ -632,4 +632,44 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get pinCurrent => 'Kasalukuyang PIN';
+
+  @override
+  String get apiErrorGeneric => 'May naganap na error. Subukang muli.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Hindi maabot ang server. Suriin ang koneksyon sa internet.';
+
+  @override
+  String get apiErrorTimeout => 'Hindi tumutugon ang server. Subukang muli.';
+
+  @override
+  String get apiErrorTls =>
+      'Nabigo ang secure na koneksyon. Suriin ang petsa at oras ng device.';
+
+  @override
+  String get apiErrorUnauthorized =>
+      'Nagwakas ang session mo. Mag-sign in muli.';
+
+  @override
+  String get apiErrorForbidden => 'Wala kang pahintulot na gawin ito.';
+
+  @override
+  String get apiErrorNotFound => 'Hindi natagpuan ang data.';
+
+  @override
+  String get apiErrorConflict => 'Umiiral na ang data o may conflict.';
+
+  @override
+  String get apiErrorValidation => 'Walang bisa ang ipinadalang data.';
+
+  @override
+  String get apiErrorRateLimited =>
+      'Masyadong maraming pagtatangka. Maghintay lang.';
+
+  @override
+  String get apiErrorServer => 'May problema ang server. Subukan mamaya.';
+
+  @override
+  String get apiErrorUpload => 'Nabigo ang pag-upload. Subukang muli.';
 }

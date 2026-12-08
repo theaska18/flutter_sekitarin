@@ -627,4 +627,43 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pinCurrent => 'PIN saat ini';
+
+  @override
+  String get apiErrorGeneric => 'Terjadi kesalahan. Coba lagi.';
+
+  @override
+  String get apiErrorNetwork =>
+      'Tidak dapat terhubung ke server. Periksa koneksi internet.';
+
+  @override
+  String get apiErrorTimeout => 'Server tidak merespons. Coba lagi.';
+
+  @override
+  String get apiErrorTls =>
+      'Koneksi aman gagal. Periksa tanggal & jam perangkat.';
+
+  @override
+  String get apiErrorUnauthorized => 'Sesi Anda berakhir. Silakan masuk lagi.';
+
+  @override
+  String get apiErrorForbidden => 'Anda tidak punya izin untuk tindakan ini.';
+
+  @override
+  String get apiErrorNotFound => 'Data tidak ditemukan.';
+
+  @override
+  String get apiErrorConflict => 'Data sudah ada atau bentrok.';
+
+  @override
+  String get apiErrorValidation => 'Data yang dikirim tidak valid.';
+
+  @override
+  String get apiErrorRateLimited =>
+      'Terlalu banyak percobaan. Tunggu sebentar.';
+
+  @override
+  String get apiErrorServer => 'Server sedang bermasalah. Coba lagi nanti.';
+
+  @override
+  String get apiErrorUpload => 'Unggahan gagal. Coba lagi.';
 }

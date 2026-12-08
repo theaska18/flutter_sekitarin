@@ -195,5 +195,17 @@
   "pinTooMany": "試行回数が多すぎます。パスワードでログインしてください。",
   "changePin": "PINを変更",
   "pinChanged": "PINを更新しました。",
-  "pinCurrent": "現在のPIN"
+  "pinCurrent": "現在のPIN",
+  "apiErrorGeneric": "エラーが発生しました。もう一度お試しください。",
+  "apiErrorNetwork": "サーバーに接続できません。インターネット接続を確認してください。",
+  "apiErrorTimeout": "サーバーが応答しません。もう一度お試しください。",
+  "apiErrorTls": "安全な接続に失敗しました。端末の日付と時刻を確認してください。",
+  "apiErrorUnauthorized": "セッションが終了しました。もう一度サインインしてください。",
+  "apiErrorForbidden": "この操作を行う権限がありません。",
+  "apiErrorNotFound": "データが見つかりません。",
+  "apiErrorConflict": "データが既に存在するか競合しています。",
+  "apiErrorValidation": "送信されたデータが無効です。",
+  "apiErrorRateLimited": "試行回数が多すぎます。少し待ってください。",
+  "apiErrorServer": "サーバーに問題が発生しています。後でもう一度お試しください。",
+  "apiErrorUpload": "アップロードに失敗しました。もう一度お試しください。"
 }

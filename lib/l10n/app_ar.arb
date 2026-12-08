@@ -195,5 +195,17 @@
   "pinTooMany": "محاولات كثيرة جدًا. يرجى تسجيل الدخول بكلمة المرور.",
   "changePin": "تغيير الرمز",
   "pinChanged": "تم تحديث الرمز.",
-  "pinCurrent": "الرمز الحالي"
+  "pinCurrent": "الرمز الحالي",
+  "apiErrorGeneric": "حدث خطأ. حاول مرة أخرى.",
+  "apiErrorNetwork": "تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.",
+  "apiErrorTimeout": "الخادم لا يستجيب. حاول مرة أخرى.",
+  "apiErrorTls": "فشل الاتصال الآمن. تحقق من تاريخ ووقت الجهاز.",
+  "apiErrorUnauthorized": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+  "apiErrorForbidden": "ليس لديك إذن للقيام بذلك.",
+  "apiErrorNotFound": "لم يتم العثور على البيانات.",
+  "apiErrorConflict": "البيانات موجودة بالفعل أو متعارضة.",
+  "apiErrorValidation": "البيانات المرسلة غير صالحة.",
+  "apiErrorRateLimited": "محاولات كثيرة جدًا. انتظر قليلًا.",
+  "apiErrorServer": "يواجه الخادم مشكلة. حاول لاحقًا.",
+  "apiErrorUpload": "فشل الرفع. حاول مرة أخرى."
 }

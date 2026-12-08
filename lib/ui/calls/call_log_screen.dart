@@ -113,7 +113,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
         _items = _groupMissed(raw);
       });
     } catch (error) {
-      if (mounted && !silent) setState(() => _error = '$error');
+      if (mounted && !silent) setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
