@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.394+410 | **Tombol Tambah tetap + badge**: setelah item masuk keranjang, tombol **Tambah** tidak berubah menjadi +/−; ikon keranjang pada tombol menampilkan badge jumlah item tersebut. Pengurangan qty dilakukan di halaman keranjang/order. |
 | 2026-12-08 | 0.12.393+409 | **Tambah ke keranjang & gambar asli**: item tanpa qty memakai tombol **Tambah** (ikon keranjang) alih-alih ikon +; thumbnail `image_media_id` ditampilkan di daftar katalog dan baris item checkout (fallback ikon jenis bila tidak ada gambar). |
 | 2026-12-08 | 0.12.392+408 | **Katalog & keranjang**: pencarian memakai `searchFocusMode` (header hilang saat fokus, kembali saat unfokus); keranjang disimpan per akun bisnis (`BusinessCart`) sehingga tidak hilang saat back/masuk lagi dan baru dikosongkan setelah order berhasil; halaman checkout `showOnlySelected` hanya menampilkan item yang dipilih. |
 | 2026-12-08 | 0.12.391+407 | **Lihat & pesan → katalog + keranjang**: untuk bisnis non-driver, sheet peta membuka `BusinessCatalogScreen` (bukan profil) berisi pencarian barang/jasa, tombol +/−, ikon **keranjang** di header dengan badge, dan bar keranjang di bawah; menekan keranjang membuka `CreateOrderScreen` dengan item terpilih (`initialItems`). Driver tetap membuka profil layanan. |

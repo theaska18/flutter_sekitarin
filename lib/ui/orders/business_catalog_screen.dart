@@ -286,49 +286,24 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           ],
         ],
       ),
-      trailing: qty == 0
-          ? OutlinedButton.icon(
-              onPressed: canAdd
-                  ? () {
-                      setState(() => _qty[id] = 1);
-                      _persistCart();
-                    }
-                  : null,
-              icon: const Icon(Icons.add_shopping_cart, size: 16),
-              label: Text(UiText.t(context, 'Tambah')),
-              style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-              ),
-            )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () {
-                    setState(() {
-                      if (qty <= 1) {
-                        _qty.remove(id);
-                      } else {
-                        _qty[id] = qty - 1;
-                      }
-                    });
-                    _persistCart();
-                  },
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-                Text('$qty'),
-                IconButton(
-                  onPressed: canAdd
-                      ? () {
-                      setState(() => _qty[id] = qty + 1);
-                      _persistCart();
-                    }
-                      : null,
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
-            ),
+      trailing: OutlinedButton.icon(
+        onPressed: canAdd
+            ? () {
+                setState(() => _qty[id] = qty + 1);
+                _persistCart();
+              }
+            : null,
+        icon: Badge(
+          isLabelVisible: qty > 0,
+          label: Text('$qty'),
+          child: const Icon(Icons.add_shopping_cart, size: 16),
+        ),
+        label: Text(UiText.t(context, 'Tambah')),
+        style: OutlinedButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
+      ),
     );
   }
 }
