@@ -111,6 +111,8 @@ class _BroadcastTabState extends State<BroadcastTab> {
       if (mounted) showErrorSnack(context, error);
     } finally {
       if (mounted) setState(() => _busy.remove(id));
+      // Refresh even on failure so a job already taken elsewhere disappears.
+      if (mounted) await _load();
     }
   }
 
