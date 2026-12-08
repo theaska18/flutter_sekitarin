@@ -184,10 +184,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List).whereType<Map>()
           : const Iterable<Map>.empty();
-      final active = rows
+      var active = rows
           .where(
               (row) => !['selesai', 'dibatalkan'].contains('${row['status']}'))
           .length;
+      try {
+        final market = await context.read<AuthStore>().api.get(
+          'orders',
+          query: {'role': 'provider', 'all_accounts': '1', 'limit': '50'},
+        );
+        final marketRows = market is Map && market['data'] is List
+            ? (market['data'] as List).whereType<Map>()
+            : const Iterable<Map>.empty();
+        active += marketRows
+            .where((row) => !['completed', 'cancelled']
+                .contains('${row['status']}'))
+            .length;
+      } catch (_) {}
       if (mounted) setState(() => _businessActiveOrders = active);
     } catch (_) {}
   }
@@ -425,6 +438,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _loadRequesterOrders();
       _loadBusinessOrders();
       _refreshSignals();
+      return;
+    }
+    if (eventName == 'order.updated') {
+      _loadRequesterOrders();
+      _loadBusinessOrders();
       return;
     }
     if (eventName != 'chat_order.updated') return;
