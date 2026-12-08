@@ -2057,6 +2057,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     ColorScheme scheme,
   ) {
     final status = '${job['status']}';
+    final requester = job['requester'] is Map
+        ? Map<String, dynamic>.from(job['requester'] as Map)
+        : <String, dynamic>{};
     final action = switch (status) {
       'ditugaskan' => ('to_pickup', 'Menuju lokasi'),
       'menuju_pickup' => ('picked', 'Sudah diambil'),
@@ -2064,65 +2067,138 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       'mengantar' => ('done', 'Selesai'),
       _ => (null, null),
     };
+    final statusLabel = switch (status) {
+      'mencari' => UiText.t(context, 'Mencari driver'),
+      'ditahan' => UiText.t(context, 'Ditahan'),
+      'ditugaskan' => UiText.t(context, 'Ditugaskan'),
+      'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
+      'diambil' => UiText.t(context, 'Sudah diambil'),
+      'mengantar' => UiText.t(context, 'Mengantar'),
+      'selesai' => UiText.t(context, 'Selesai'),
+      _ => UiText.t(context, 'Dibatalkan'),
+    };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.local_taxi_outlined, size: 20),
-              const SizedBox(width: 8),
+              AccountTypeAvatar(
+                account: {
+                  ...requester,
+                  'type_code': 'personal',
+                  'is_online': true,
+                },
+                radius: 21,
+                token: context.read<AuthStore>().api.accessToken,
+                showStatusDot: true,
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${requester['display_name'] ?? UiText.t(context, 'Pemesan')}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '@${requester['handle'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '${UiText.t(context, 'Order driver otomatis')} · $statusLabel',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Text(
                 rupiah((job['price'] as num?) ?? 0),
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            '${switch (job['status']) {
-              'mencari' => UiText.t(context, 'Mencari driver'),
-              'ditahan' => UiText.t(context, 'Ditahan'),
-              'ditugaskan' => UiText.t(context, 'Ditugaskan'),
-              'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
-              'diambil' => UiText.t(context, 'Sudah diambil'),
-              'mengantar' => UiText.t(context, 'Mengantar'),
-              'selesai' => UiText.t(context, 'Selesai'),
-              _ => UiText.t(context, 'Dibatalkan'),
-            }} · '
-            '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-            style: TextStyle(
-              fontSize: 11.5,
-              color: scheme.onSurfaceVariant,
-            ),
+            '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5),
           ),
-          if (action.$1 != null)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: FilledButton(
-                onPressed: () async {
-                  try {
-                    await context.read<AuthStore>().api.post(
-                          'broadcast/${job['job_id']}/status',
-                          {'action': action.$1},
-                        );
-                    chatOrdersRefreshTick.value++;
-                    _load(force: true, silent: true);
-                  } catch (error) {
-                    if (mounted) showErrorSnack(context, error);
-                  }
-                },
-                child: Text(UiText.t(context, action.$2!)),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Text(
+                '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => _openBroadcastDirections(job),
+                icon: const Icon(Icons.directions_outlined, size: 18),
+                label: Text(UiText.t(context, 'Rute')),
+              ),
+              if (action.$1 != null)
+                FilledButton(
+                  onPressed: () async {
+                    try {
+                      await context.read<AuthStore>().api.post(
+                            'broadcast/${job['job_id']}/status',
+                            {'action': action.$1},
+                          );
+                      chatOrdersRefreshTick.value++;
+                      _load(force: true, silent: true);
+                    } catch (error) {
+                      if (mounted) showErrorSnack(context, error);
+                    }
+                  },
+                  child: Text(UiText.t(context, action.$2!)),
+                ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openBroadcastDirections(Map<String, dynamic> job) async {
+    final lat = (job['pickup_lat'] as num?)?.toDouble();
+    final lng = (job['pickup_lng'] as num?)?.toDouble();
+    if (lat == null || lng == null) return;
+    final requester = job['requester'] is Map
+        ? Map<String, dynamic>.from(job['requester'] as Map)
+        : <String, dynamic>{};
+    final target = DirectionTarget(
+      name: '${requester['display_name'] ?? UiText.t(context, 'Titik jemput')}',
+      lat: lat,
+      lng: lng,
+    );
+    DirectionService.instance.start(target);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
       ),
     );
   }

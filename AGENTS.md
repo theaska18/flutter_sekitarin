@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.404+420 | **Kartu order driver otomatis seragam**: payload broadcast membawa profil pemesan (nama/handle/avatar); kartu di Pesanan memakai layout seperti order chat (avatar, nama, @handle, status, rute, jarak, harga, tombol **Rute** + aksi status). |
 | 2026-12-08 | 0.12.403+419 | **Tab Tawaran bersih**: hanya menampilkan tawaran (riwayat & pengantaran aktif dihapus, sudah ada di Pesanan); saat menahan satu tawaran, daftar tawaran lain disembunyikan dan muncul petunjuk untuk **Lepas/Lanjut ambil** terlebih dahulu. |
 | 2026-12-08 | 0.12.402+418 | **Order driver otomatis masuk Pesanan**: job broadcast milik driver digabung ke daftar **Pesanan** (`broadcast/mine`, `_kind=broadcast`) dengan kartu rute + harga + status dan tombol **Menuju lokasi → Sudah diambil → Antar → Selesai**; filter Baru/Aktif/Selesai/Batal ikut mengenali status broadcast. |
 | 2026-12-08 | 0.12.401+417 | **Status cari driver akurat**: job `mencari` yang lewat `expires_at` otomatis menjadi `kedaluwarsa` dan pemesan melihat **Tidak ada driver** (bukan terus “Mencari driver”); tombol **Batalkan pencarian** (konfirmasi) memanggil `POST /broadcast/{id}/cancel`, melepas tahanan dan memberi tahu driver. |
