@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.432+448 | **Ikon order aktif berdenyut**: penanda 🧾 di daftar chat memakai `_ActiveOrderIcon` (ScaleTransition 0.8–1.2, 900 ms) yang hanya beranimasi saat tab Chat aktif untuk menghemat baterai. |
 | 2026-12-08 | 0.12.431+447 | **Tanda order aktif di daftar chat**: `ChatListScreen` memuat `me/chat-orders` (requester + driver) dan `broadcast/requester|mine`, lalu menandai percakapan yang punya order aktif dengan ikon **🧾 Order aktif** (kuning) di depan nama; ikon ikut berubah lewat `chat_order.updated`/`broadcast.updated`/`order.updated`. |
 | 2026-12-08 | 0.12.430+446 | **Bayar order driver otomatis**: pemesan mendapat tombol **Bayar** (Duitku) seperti order chat di kartu chat dan layar status; server `POST /broadcast/{id}/pay` membuat intent, callback menandai `sek_broadcast_job.payment_status='paid'` (transfer), dan `broadcast.updated` menyegarkan kartu. `sek_payment` mendapat `job_id`. |
 | 2026-12-08 | 0.12.429+445 | **Jalur pemesan setara order chat**: tombol **Jalur** pada kartu driver otomatis membuka `DirectionsScreen` (rute jemput → tujuan, tombol lanjut) saat aktif dan `OrderTrackScreen` (posisi driver + rute) setelah selesai, sama seperti aksi peta pada order chat. |

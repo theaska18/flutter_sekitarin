@@ -1056,15 +1056,14 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                     Tooltip(
                                                       message: UiText.t(
                                                           context, 'Order aktif'),
-                                                      child: const Padding(
+                                                      child: Padding(
                                                         padding:
-                                                            EdgeInsets.only(
-                                                                right: 4),
-                                                        child: Icon(
-                                                          Icons.receipt_long,
-                                                          size: 13,
-                                                          color:
-                                                              Color(0xFFF59E0B),
+                                                            const EdgeInsets
+                                                                .only(right: 4),
+                                                        child: _ActiveOrderIcon(
+                                                          animate: widget
+                                                                  .active &&
+                                                              !_paused,
                                                         ),
                                                       ),
                                                     ),
@@ -1277,6 +1276,67 @@ class _ChatListScreenState extends State<ChatListScreen>
             Positioned(left: 0, right: 0, top: 0, child: _filterBar()),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Pulsing amber marker for conversations that hold an active order. The
+/// animation only runs while the Chat tab is visible so hidden tabs stay cheap.
+class _ActiveOrderIcon extends StatefulWidget {
+  const _ActiveOrderIcon({required this.animate});
+
+  final bool animate;
+
+  @override
+  State<_ActiveOrderIcon> createState() => _ActiveOrderIconState();
+}
+
+class _ActiveOrderIconState extends State<_ActiveOrderIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    lowerBound: 0.8,
+    upperBound: 1.2,
+    value: 1,
+  );
+  late final Animation<double> _scale =
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ActiveOrderIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate == oldWidget.animate) return;
+    if (widget.animate) {
+      _controller.repeat(reverse: true);
+    } else {
+      _controller.stop();
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: const Icon(
+        Icons.receipt_long,
+        size: 13,
+        color: Color(0xFFF59E0B),
       ),
     );
   }
