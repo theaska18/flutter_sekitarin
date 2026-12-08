@@ -67,10 +67,15 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            // The Jitsi SDK embeds React Native; R8 breaks its reflection and
-            // leaves the call screen blank. Keep the release build unminified.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 + resource shrinking to cut the APK size. Keep rules for the
+            // WebRTC / CallKit classes live in proguard-rules.pro. The old
+            // Jitsi SDK (which needed an unminified build) is no longer used.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

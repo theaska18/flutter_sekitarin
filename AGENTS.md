@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.450+466 | **APK lebih kecil**: release memakai **R8** (`isMinifyEnabled`/`isShrinkResources`) + `--obfuscate`/`--split-debug-info`; arm64 turun **46,6 MB → 39,3 MB**. Keep rules WebRTC/CallKit di `android/app/proguard-rules.pro` (Jitsi SDK sudah tidak dipakai). |
 | 2026-12-08 | 0.12.449+465 | **Optimalisasi**: payload broadcast memakai cache akun per request (kurangi N+1), tidak query `sek_payment` untuk `mencari/ditahan`, `nearby` satu respons; daftar chat men-throttle query penanda order aktif (maks tiap 15 detik, force saat event order). |
 | 2026-12-08 | 0.12.448+464 | **Preview chat kosong**: percakapan tanpa pesan menampilkan “Belum ada pesan” dengan warna pudar + font miring, dan titik tengah/waktu disembunyikan. |
 | 2026-12-08 | 0.12.447+463 | **Badge Bisnis ikut selesai**: `HomeShell` memuat ulang `_loadBusinessOrders` saat `broadcast.updated` dan pada `chatOrdersRefreshTick`, dan badge hanya menghitung status aktif (`ditugaskan/menuju_pickup/diambil/mengantar`) sehingga tawaran ditahan/selesai tidak memicu badge. |
