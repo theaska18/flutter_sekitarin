@@ -376,12 +376,18 @@ class _BusinessScreenState extends State<BusinessScreen> {
         .whereType<int>()
         .toList();
     const driverTypes = {'driver_mobil', 'driver_motor', 'kurir_makanan'};
-    final driverAccount = auth.accounts.firstWhere(
-      (a) =>
-          driverTypes.contains('${a['type_code']}') &&
-          a['account_id'] is int,
-      orElse: () => const <String, dynamic>{},
-    );
+    // Offers must use the *active* driver account, otherwise a user who owns
+    // both a car and a motorbike account would only ever see one type.
+    final activeIsDriver =
+        active != null && driverTypes.contains(activeType);
+    final driverAccount = activeIsDriver
+        ? active
+        : auth.accounts.firstWhere(
+            (a) =>
+                driverTypes.contains('${a['type_code']}') &&
+                a['account_id'] is int,
+            orElse: () => const <String, dynamic>{},
+          );
     final driverAccountId = driverAccount['account_id'] as int?;
     final hasBroadcast = driverAccountId != null;
     final accountsTab = hasBroadcast ? 2 : 1;
@@ -395,7 +401,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
             index: _tab,
             children: [
               _BusinessChatOrders(header: _businessAlerts(auth)),
-              if (hasBroadcast) BroadcastTab(accountId: driverAccountId),
+              if (hasBroadcast) const BroadcastTab(),
               const _BusinessAccounts(),
               _BusinessReport(
                 summary: _summary,

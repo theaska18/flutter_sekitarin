@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.440+456 | **Tawaran dari semua akun driver**: tab Tawaran memuat `broadcast/nearby` untuk setiap akun driver milik pengguna lalu menggabungkannya (dedup), dan hold/ambil memakai header akun yang tipe kendaraannya cocok (motor/mobil/kurir), sehingga pemilik akun motor+mobil melihat tawaran keduanya. |
 | 2026-12-08 | 0.12.439+455 | **Satu bisnis per tipe driver**: dropdown tambah bisnis menyembunyikan tipe driver yang sudah dimiliki (motor/mobil/kurir), dan `Sek_accounts::create_account` menolak tipe driver ganda untuk satu pengguna. |
 | 2026-12-08 | 0.12.438+454 | **Kartu riwayat seragam + Bayar**: kartu driver otomatis di riwayat tidak lagi menampilkan ikon/label “Cari driver otomatis” (pakai nama + @handle driver dari payload `driver`), **Jalur** memakai DirectionsScreen/OrderTrackScreen yang sama seperti order chat, dan tombol **Bayar** muncul bila belum lunas (broadcast via `ORDER kind=broadcast`, chat via `chat-orders/{id}/pay`). |
 | 2026-12-08 | 0.12.437+453 | **Riwayat order pemesan menyatu**: order chat dan driver otomatis digabung dalam satu daftar urut waktu (tanpa seksi terpisah), kartu driver otomatis memakai gaya yang sama (avatar, chip status, jarak, Chat/Jalur, Beri penilaian), dan order marketplace tetap di bawah. |

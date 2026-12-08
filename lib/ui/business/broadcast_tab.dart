@@ -14,9 +14,7 @@ import '../widgets/countdown_text.dart';
 /// Driver offer board: nearby jobs (swipe right to hold) and the held job.
 /// Accepted jobs live in the Pesanan tab, so this screen shows offers only.
 class BroadcastTab extends StatefulWidget {
-  const BroadcastTab({super.key, required this.accountId});
-
-  final int accountId;
+  const BroadcastTab({super.key});
 
   @override
   State<BroadcastTab> createState() => _BroadcastTabState();
@@ -52,44 +50,88 @@ class _BroadcastTabState extends State<BroadcastTab> {
     super.dispose();
   }
 
+  List<Map<String, dynamic>> _driverAccounts() {
+    return context
+        .read<AuthStore>()
+        .accounts
+        .where((account) {
+          final type = '${account['type_code'] ?? ''}';
+          return (type.startsWith('driver_') ||
+                  type == 'kurir_makanan' ||
+                  type == 'courier') &&
+              account['account_id'] is int;
+        })
+        .toList();
+  }
+
+  String? _accountIdFor(Map<String, dynamic> job) {
+    final accounts = _driverAccounts();
+    String? pick(String type) {
+      for (final account in accounts) {
+        if ('${account['type_code']}' == type) {
+          return '${account['account_id']}';
+        }
+      }
+      return null;
+    }
+
+    final kind = '${job['kind'] ?? 'ride'}';
+    final vehicle = '${job['vehicle'] ?? 'motor'}';
+    if (kind == 'delivery') {
+      return pick('kurir_makanan') ?? pick('driver_motor') ?? pick('driver_mobil');
+    }
+    if (vehicle == 'mobil') return pick('driver_mobil');
+    if (vehicle == 'kurir') return pick('kurir_makanan');
+    return pick('driver_motor');
+  }
+
   Future<void> _load() async {
     final api = context.read<AuthStore>().api;
-    try {
-      final nearby = await api.get(
-        'broadcast/nearby',
-        accountId: '${widget.accountId}',
-      );
-      if (!mounted) return;
-      final data = nearby is Map ? nearby['data'] : null;
-      final offers = data is List
-          ? data.whereType<Map>().map(Map<String, dynamic>.from).toList()
-          : <Map<String, dynamic>>[];
-      final held = nearby is Map ? nearby['held'] : null;
-      final heldJob = held is Map ? Map<String, dynamic>.from(held) : null;
-      final ids = <int>{
-        for (final job in offers)
-          if (job['job_id'] is int) job['job_id'] as int,
-        if (heldJob != null && heldJob['job_id'] is int)
-          heldJob['job_id'] as int,
-      };
-      // A CallKit screen may still ring for an offer that was taken elsewhere
-      // or expired; close those notifications.
-      for (final old in _seenOffers.difference(ids)) {
-        FlutterCallkitIncoming.endCall('order-$old');
-      }
-      _seenOffers
-        ..clear()
-        ..addAll(ids);
-      setState(() {
-        _offers = offers;
-        _held = heldJob;
-        _loading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-      showErrorSnack(context, error);
+    final accounts = _driverAccounts();
+    final offersById = <int, Map<String, dynamic>>{};
+    Map<String, dynamic>? heldJob;
+    for (final account in accounts) {
+      final accountId = '${account['account_id']}';
+      try {
+        final nearby = await api.get(
+          'broadcast/nearby',
+          accountId: accountId,
+        );
+        final data = nearby is Map ? nearby['data'] : null;
+        if (data is List) {
+          for (final item in data.whereType<Map>()) {
+            final job = Map<String, dynamic>.from(item);
+            final id = job['job_id'];
+            if (id is int) offersById[id] = job;
+          }
+        }
+        final held = nearby is Map ? nearby['held'] : null;
+        if (held is Map) {
+          final job = Map<String, dynamic>.from(held);
+          if ('${job['status']}' == 'ditahan') heldJob = job;
+        }
+      } catch (_) {}
     }
+    if (!mounted) return;
+    final offers = offersById.values.toList()
+      ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
+    final ids = <int>{
+      for (final job in offers)
+        if (job['job_id'] is int) job['job_id'] as int,
+      if (heldJob != null && heldJob['job_id'] is int)
+        heldJob['job_id'] as int,
+    };
+    for (final old in _seenOffers.difference(ids)) {
+      FlutterCallkitIncoming.endCall('order-$old');
+    }
+    _seenOffers
+      ..clear()
+      ..addAll(ids);
+    setState(() {
+      _offers = offers;
+      _held = heldJob;
+      _loading = false;
+    });
   }
 
   Future<void> _act(
@@ -104,7 +146,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
       await context.read<AuthStore>().api.post(
             'broadcast/$id/$path',
             body,
-            '${widget.accountId}',
+            _accountIdFor(job),
           );
       // Accepted jobs live in the Pesanan tab: make its list reload now so the
       // job is already there when the driver switches tabs.
