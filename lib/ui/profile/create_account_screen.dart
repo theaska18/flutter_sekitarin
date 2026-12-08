@@ -61,12 +61,29 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     try {
       final data = await context.read<AuthStore>().api.get('account-types');
       if (!mounted) return;
+      // A user may only hold one business per driver type, so hide the driver
+      // types already owned (motor, mobil, kurir).
+      final ownedDriverTypes = context
+          .read<AuthStore>()
+          .accounts
+          .map((account) => '${account['type_code'] ?? ''}')
+          .where((type) =>
+              type.startsWith('driver_') ||
+              type == 'kurir_makanan' ||
+              type == 'kurir' ||
+              type == 'courier')
+          .toSet();
       setState(() {
         _types = data is Map && data['data'] is List
             ? (data['data'] as List)
                 .whereType<Map>()
                 .map((item) => Map<String, dynamic>.from(item))
-                .where((item) => item['type_code'] != 'personal')
+                .where((item) {
+                  final code = '${item['type_code']}';
+                  if (code == 'personal') return false;
+                  if (ownedDriverTypes.contains(code)) return false;
+                  return true;
+                })
                 .toList()
             : [];
         _type = _types.isEmpty ? null : _types.first['type_code'] as String?;
