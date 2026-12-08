@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -26,6 +27,7 @@ import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
 import '../common.dart';
+import '../orders/broadcast_status_screen.dart';
 import '../orders/order_payment_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
@@ -3237,6 +3239,75 @@ class _MessageBubble extends StatelessWidget {
             const SizedBox(width: 4),
             Icon(Icons.download, size: 14, color: bubbleMetaColor),
           ],
+        ),
+      );
+    } else if (type == 'broadcast_order') {
+      Map<String, dynamic> job = {};
+      try {
+        final decoded = jsonDecode('${message['body'] ?? ''}');
+        if (decoded is Map) job = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+      final jobId = job['job_id'];
+      content = InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: jobId is int
+            ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => BroadcastStatusScreen(jobId: jobId),
+                  ),
+                )
+            : null,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: bubbleTextColor.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.local_taxi_outlined,
+                      size: 18, color: bubbleTextColor),
+                  const SizedBox(width: 6),
+                  Text(
+                    UiText.t(context, 'Order driver otomatis'),
+                    style: TextStyle(
+                      color: bubbleTextColor,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    rupiah((job['price'] as num?) ?? 0),
+                    style: TextStyle(
+                      color: bubbleTextColor,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${job['pickup'] ?? ''} → ${job['drop'] ?? ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: bubbleTextColor, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                UiText.t(context, 'Ketuk untuk melihat status'),
+                style: TextStyle(
+                  color: bubbleTextColor.withValues(alpha: 0.7),
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     } else if (type == 'location' && location is Map) {
