@@ -695,7 +695,10 @@ class _ChatListScreenState extends State<ChatListScreen>
           Icons.cleaning_services_outlined,
           UiText.t(context, 'Bersihkan semua pesan'),
         ),
-        if (!isGroup)
+        // Do not offer deleting a conversation that still holds an active
+        // order; the order card and chat must stay reachable.
+        if (!isGroup &&
+            !_activeOrderConversations.contains(item['conversation_id']))
           _menuItem(
             'delete',
             Icons.delete_outline,
