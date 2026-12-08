@@ -3699,6 +3699,69 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     } catch (_) {}
   }
 
+  Future<void> _rate() async {
+    var stars = 5;
+    final note = TextEditingController();
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Beri rating')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    IconButton(
+                      onPressed: () => setDialogState(() => stars = i),
+                      icon: Icon(
+                        i <= stars ? Icons.star : Icons.star_border,
+                        color: const Color(0xFFF59E0B),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: note,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  hintText: UiText.t(dialogContext, 'Catatan (opsional)'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result != true) {
+      note.dispose();
+      return;
+    }
+    try {
+      await context.read<AuthStore>().api.post(
+            'broadcast/${widget.jobId}/rate',
+            {'rating': stars, 'body': note.text.trim()},
+          );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      note.dispose();
+    }
+  }
+
   Future<bool> _confirm(String title) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -3896,8 +3959,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
         );
       }, danger: true);
     }
-    if (['selesai', 'batal', 'kedaluwarsa'].contains(rawStatus) &&
-        buttons.isEmpty) {
+    if (['selesai', 'batal', 'kedaluwarsa'].contains(rawStatus)) {
       action(Icons.route_outlined, 'Jalur', () async {
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -3905,6 +3967,17 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
           ),
         );
       });
+    }
+    if (isRequester && rawStatus == 'selesai' && rating == null) {
+      buttons.add(FilledButton.icon(
+        onPressed: _rate,
+        icon: const Icon(Icons.star_outline, size: 16),
+        label: Text(UiText.t(context, 'Beri penilaian')),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 36),
+          visualDensity: VisualDensity.compact,
+        ),
+      ));
     }
 
     return Container(

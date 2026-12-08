@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.423+439 | **Sisi pemesan setara**: kartu `broadcast_order` untuk pemesan memakai desain yang sama dan menampilkan **Jalur**, **Batal**, serta tombol **Beri penilaian** saat order selesai (rating langsung dari kartu chat, sama seperti order chat). |
 | 2026-12-08 | 0.12.422+438 | **Konsistensi kartu chat**: margin/padding kartu `broadcast_order` disamakan dengan kartu order chat (10,6,10,8 dalam bingkai 12,8,12,0) sehingga tata letak, chip status, harga, badge, dan tombol identik. |
 | 2026-12-08 | 0.12.421+437 | **Kartu chat driver benar-benar setara**: baris alamat awal → tujuan dihapus dari kartu `broadcast_order` agar sama dengan kartu order chat (chip status, jarak/waktu, harga, badge bayar, rating, tombol Jalur/Rute/Selesai/Batal). |
 | 2026-12-08 | 0.12.420+436 | **Kartu chat driver otomatis setara order chat**: kartu `broadcast_order` memakai desain kartu order chat (chip status berwarna, jarak/waktu, rute, harga, badge **Sudah dibayar**, rating) dengan tombol **Jalur/Rute**, **Selesai**, dan **Batal** bergaya sama. |
