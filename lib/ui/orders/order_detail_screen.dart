@@ -632,14 +632,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (_isProvider) {
       final prepaidPending = _order?['delivery'] is Map &&
           '${_order?['payment_status'] ?? 'unpaid'}' != 'paid';
-      if (_status == 'pending' && prepaidPending) {
-        widgets.add(OutlinedButton(
-          onPressed:
-              _busy ? null : () => _action('payment', {'status': 'paid'}),
-          child: Text(UiText.t(context, 'Tandai sudah dibayar')),
-        ));
-        widgets.add(const SizedBox(height: 8));
-      }
       if (_status == 'pending') {
         widgets.add(FilledButton(
           onPressed: _busy || prepaidPending ? null : () => _action('accept'),
@@ -689,7 +681,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: Text(UiText.t(context, 'Selesaikan order')),
         ));
       }
-      if (_status == 'completed' && _order?['payment_status'] != 'paid') {
+      if (_status != 'cancelled' &&
+          '${_order?['payment_status'] ?? 'unpaid'}' != 'paid') {
         widgets.add(const SizedBox(height: 8));
         widgets.add(OutlinedButton(
           onPressed:

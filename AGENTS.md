@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.389+405 | **Tandai dibayar lebih awal**: penyedia dapat menandai pembayaran transfer lunas pada status mana pun sebelum dibatalkan (sebelumnya hanya setelah order selesai), sehingga order transfer bisa dikonfirmasi lalu diproses. |
 | 2026-12-08 | 0.12.388+404 | **Badge & realtime order marketplace**: ikon Bisnis menghitung order jasa/warung aktif (bukan hanya chat order) sehingga berdenyut + badge saat ada order; `Sek_orders` memancarkan `order.updated` ke penyedia & pemesan pada buat/ubah status/pembayaran/batal, dan HomeShell memuat ulang jumlah order saat event itu diterima. |
 | 2026-12-08 | 0.12.387+403 | **Riwayat order pemesan mencakup marketplace**: halaman Riwayat order memuat chat order (driver) dan bagian **Order marketplace** (jasa/warung) dari `GET /orders?role=customer`, masing-masing menampilkan status, total, waktu, dan membuka detail order + timeline. |
 | 2026-12-08 | 0.12.386+402 | **Order jasa/warung**: tombol **Chat** di header order memakai **akun bisnis** (`X-Account-Id` = akun penyedia) sehingga percakapan tidak memakai akun personal; tombol **Rute ke pemesan** membuka navigasi ke titik antar atau lokasi terakhir pemesan (`customer_location`). **Laporan bisnis** kini menggabungkan chat order + order marketplace (status dinormalisasi, total termasuk ongkir) untuk ringkasan, grafik 7 hari, dan PDF. |
