@@ -30,6 +30,11 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       await _showBackgroundIncomingOrder(data);
       return;
     }
+    if ('${data['kind'] ?? ''}' == 'broadcast_offer' &&
+        data['job_id'] != null) {
+      await _showBackgroundIncomingOrder(data);
+      return;
+    }
     final callEvent = data['call_event'];
     if (callEvent == 'incoming') {
       await _showBackgroundIncomingCall(data);
@@ -106,11 +111,12 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
 }
 
 Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
-  final orderId = data['order_id'];
+  final isOffer = '${data['kind'] ?? ''}' == 'broadcast_offer';
+  final orderId = isOffer ? data['job_id'] : data['order_id'];
   if (orderId == null) return;
   final params = CallKitParams(
     id: 'order-$orderId',
-    nameCaller: 'Order baru',
+    nameCaller: isOffer ? 'Tawaran baru' : 'Order baru',
     appName: 'ByDerr Beta',
     handle: '${data['order_label'] ?? 'Pesanan masuk'}',
     type: 0,
@@ -121,6 +127,7 @@ Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
       'conversation_id': '${data['conversation_id'] ?? 0}',
       'driver_account_id': '${data['driver_account_id'] ?? 0}',
       'provider_account_id': '${data['provider_account_id'] ?? 0}',
+      'job_id': '${data['job_id'] ?? 0}',
     },
     missedCallNotification: const NotificationParams(
       showNotification: true,
@@ -234,6 +241,12 @@ class PushService {
         if (('${data['kind'] ?? ''}' == 'chat_order' ||
                 '${data['kind'] ?? ''}' == 'marketplace_order') &&
             data['order_id'] != null) {
+          unawaited(_showBackgroundIncomingOrder(
+            Map<String, dynamic>.from(data),
+          ));
+        }
+        if ('${data['kind'] ?? ''}' == 'broadcast_offer' &&
+            data['job_id'] != null) {
           unawaited(_showBackgroundIncomingOrder(
             Map<String, dynamic>.from(data),
           ));

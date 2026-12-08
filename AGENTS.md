@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.410+426 | **CallKit tawaran driver otomatis**: push tawaran memakai `kind=broadcast_offer` + `job_id`; aplikasi menampilkan layar CallKit penuh (rute, OK) di background/foreground, dan menekan OK membuka tab Bisnis/Tawaran serta memuat ulang daftar. |
 | 2026-12-08 | 0.12.409+425 | **Pembayaran driver otomatis**: `payment_method/status` pada `sek_broadcast_job`; badge **Tunai · Lunas/Belum dibayar** di kartu Pesanan dan layar status; driver menandai **Tandai sudah dibayar** lewat `POST /broadcast/{id}/payment`. |
 | 2026-12-08 | 0.12.408+424 | **Rating order driver otomatis**: setelah status `selesai`, pemesan dapat memberi **bintang 1–5 + catatan** lewat `POST /broadcast/{id}/rate`; rating disimpan di `sek_broadcast_job` dan tampil di layar status. |
 | 2026-12-08 | 0.12.407+423 | **Peta pelacakan cari driver**: layar status menampilkan peta dengan pin jemput, tujuan, dan posisi driver terakhir (`driver_lat`/`driver_lng` dari presence/lokasi akun driver), diperbarui tiap poll 5 detik. |

@@ -377,6 +377,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       for (final call in calls) {
         final extra = call.extra;
         if (extra == null) continue;
+        if ('${extra['kind']}' == 'broadcast_offer') {
+          if (mounted) {
+            setState(() => _index = 2);
+            broadcastRefreshTick.value++;
+          }
+          break;
+        }
         if ('${extra['kind']}' == 'marketplace_order') {
           final orderId = int.tryParse('${extra['order_id']}');
           if (orderId != null && orderId > 0) {
