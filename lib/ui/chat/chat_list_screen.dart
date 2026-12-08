@@ -695,6 +695,12 @@ class _ChatListScreenState extends State<ChatListScreen>
           Icons.cleaning_services_outlined,
           UiText.t(context, 'Bersihkan semua pesan'),
         ),
+        if (!isGroup)
+          _menuItem(
+            'delete',
+            Icons.delete_outline,
+            UiText.t(context, 'Hapus percakapan'),
+          ),
         if (!isGroup &&
             peer?['account_id'] is int &&
             !_contactAccountIds.contains(peer?['account_id']))

@@ -3998,6 +3998,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     }
     if (cashMarkable) {
       action(Icons.payments_outlined, 'Lunas tunai', () async {
+        if (!await _confirm('Tandai lunas tunai?')) return;
         await _act(
           'broadcast/${widget.jobId}/payment',
           const {'status': 'paid'},

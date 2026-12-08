@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.444+460 | **Hapus percakapan & konfirmasi lunas tunai**: menu daftar chat non-grup kembali punya **Hapus percakapan** (DELETE, sembunyikan untuk pengguna), dan tombol **Lunas tunai** (kartu Bisnis & chat) meminta konfirmasi sebelum menandai lunas. |
 | 2026-12-08 | 0.12.442+458 | **Peta pelacakan & Rute Bisnis**: `OrderTrackScreen` menampilkan nama **akun bisnis driver** (payload `driver`) dan ikon kendaraan sesuai order (motor/mobil/kurir); di Bisnis tombol **Rute** selalu tampil — order aktif → DirectionsScreen, selesai → OrderTrackScreen (seperti order chat). |
 | 2026-12-08 | 0.12.441+457 | **Animasi order & Jalur pemesan**: tombol **Jalur** di kartu chat pemesan membuka peta pelacakan/status (bukan DirectionsScreen); penanda order aktif di daftar chat memakai badge kuning berdenyut (`_ActiveOrderIcon`), dan ikon daftar order di header selalu berdenyut saat ada order aktif (`_PulsingIcon`). |
 | 2026-12-08 | 0.12.440+456 | **Tawaran dari semua akun driver**: tab Tawaran memuat `broadcast/nearby` untuk setiap akun driver milik pengguna lalu menggabungkannya (dedup), dan hold/ambil memakai header akun yang tipe kendaraannya cocok (motor/mobil/kurir), sehingga pemilik akun motor+mobil melihat tawaran keduanya. |

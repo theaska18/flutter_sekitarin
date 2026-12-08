@@ -2367,6 +2367,23 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   Future<void> _broadcastMarkPaid(Map<String, dynamic> job) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Tandai lunas tunai?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Tidak')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
     try {
       await context.read<AuthStore>().api.post(
             'broadcast/${job['job_id']}/payment',
