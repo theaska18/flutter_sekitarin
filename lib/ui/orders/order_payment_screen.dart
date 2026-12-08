@@ -14,9 +14,12 @@ import 'payment_webview_screen.dart';
 /// Duitku checkout for an approved chat order: pick a channel, show the VA /
 /// payment URL, then poll until the callback marks it paid.
 class OrderPaymentScreen extends StatefulWidget {
-  const OrderPaymentScreen({super.key, required this.order});
+  const OrderPaymentScreen({super.key, required this.order, this.kind = 'chat'});
 
   final Map<String, dynamic> order;
+
+  /// 'chat' for chat orders, 'broadcast' for automatic driver jobs.
+  final String kind;
 
   @override
   State<OrderPaymentScreen> createState() => _OrderPaymentScreenState();
@@ -44,8 +47,14 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     return code;
   }
 
-  int get _orderId => (widget.order['order_id'] as num?)?.toInt() ?? 0;
+  int get _orderId => widget.kind == 'broadcast'
+      ? (widget.order['job_id'] as num?)?.toInt() ?? 0
+      : (widget.order['order_id'] as num?)?.toInt() ?? 0;
   int get _amount {
+    if (widget.kind == 'broadcast') {
+      final price = widget.order['price'];
+      if (price is num && price > 0) return price.toInt();
+    }
     final driver = widget.order['driver_price'];
     final requester = widget.order['requester_price'];
     if (driver is num && driver > 0) return driver.toInt();
@@ -102,7 +111,12 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       final data = await context
           .read<AuthStore>()
           .api
-          .post('chat-orders/$_orderId/pay', {'channel': _channel});
+          .post(
+            widget.kind == 'broadcast'
+                ? 'broadcast/$_orderId/pay'
+                : 'chat-orders/$_orderId/pay',
+            {'channel': _channel},
+          );
       final payment =
           data['payment'] is Map ? Map<String, dynamic>.from(data['payment'] as Map) : null;
       if (!mounted) return;

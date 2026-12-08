@@ -4010,6 +4010,16 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
         primary: isDriver,
       );
     }
+    if (isRequester && active && !paid) {
+      action(Icons.payments_outlined, 'Bayar', () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => OrderPaymentScreen(order: _job, kind: 'broadcast'),
+          ),
+        );
+        await _load();
+      }, primary: true);
+    }
     if (active && isDriver) {
       action(Icons.flag_outlined, 'Selesai', () async {
         if (!await _confirm('Selesaikan order?')) return;

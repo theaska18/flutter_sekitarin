@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../business/order_track_screen.dart';
+import 'order_payment_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
@@ -147,6 +148,17 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _pay() async {
+    final job = _job;
+    if (job == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderPaymentScreen(order: job, kind: 'broadcast'),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _rate() async {
@@ -438,6 +450,16 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     onPressed: _rate,
                     icon: const Icon(Icons.star_outline),
                     label: Text(UiText.t(context, 'Beri rating')),
+                  ),
+                ],
+                if (['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
+                        .contains('${job['status']}') &&
+                    '${job['payment_status'] ?? 'unpaid'}' != 'paid') ...[
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _pay,
+                    icon: const Icon(Icons.payments_outlined),
+                    label: Text(UiText.t(context, 'Bayar')),
                   ),
                 ],
                 if (['mencari', 'ditahan', 'ditugaskan', 'menuju_pickup', 'diambil']
