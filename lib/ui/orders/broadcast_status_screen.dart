@@ -350,12 +350,25 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                             ],
                           ),
                         ),
-                        Text(
-                          rupiah((job['price'] as num?) ?? 0),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              rupiah((job['price'] as num?) ?? 0),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              '${UiText.t(context, 'Tunai')} · '
+                              '${'${job['payment_status']}' == 'paid' ? UiText.t(context, 'Lunas') : UiText.t(context, 'Belum dibayar')}',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -2190,6 +2190,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11.5),
           ),
+          if (_paymentBadge(context, job, scheme) != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: _paymentBadge(context, job, scheme),
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -2199,6 +2207,33 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   child: Wrap(
                     spacing: 4,
                     children: [
+                      if ('${job['payment_status'] ?? 'unpaid'}' != 'paid' &&
+                          !['batal', 'kedaluwarsa']
+                              .contains('${job['status']}'))
+                        OutlinedButton(
+                          onPressed: () async {
+                            try {
+                              await context.read<AuthStore>().api.post(
+                                    'broadcast/${job['job_id']}/payment',
+                                    {'status': 'paid'},
+                                  );
+                              chatOrdersRefreshTick.value++;
+                              _load(force: true, silent: true);
+                            } catch (error) {
+                              if (mounted) showErrorSnack(context, error);
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            minimumSize: const Size(0, 32),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          child: Text(
+                            UiText.t(context, 'Tandai sudah dibayar'),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
                       if (action.$1 != null)
                         OutlinedButton(
                           onPressed: () async {
