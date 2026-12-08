@@ -3908,7 +3908,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     }
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      margin: const EdgeInsets.fromLTRB(10, 6, 10, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(16),
