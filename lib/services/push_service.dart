@@ -30,11 +30,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       await _showBackgroundIncomingOrder(data);
       return;
     }
-    if ('${data['kind'] ?? ''}' == 'broadcast_offer' &&
-        data['job_id'] != null) {
-      await _showBackgroundIncomingOrder(data);
-      return;
-    }
     final callEvent = data['call_event'];
     if (callEvent == 'incoming') {
       await _showBackgroundIncomingCall(data);
@@ -241,12 +236,6 @@ class PushService {
         if (('${data['kind'] ?? ''}' == 'chat_order' ||
                 '${data['kind'] ?? ''}' == 'marketplace_order') &&
             data['order_id'] != null) {
-          unawaited(_showBackgroundIncomingOrder(
-            Map<String, dynamic>.from(data),
-          ));
-        }
-        if ('${data['kind'] ?? ''}' == 'broadcast_offer' &&
-            data['job_id'] != null) {
           unawaited(_showBackgroundIncomingOrder(
             Map<String, dynamic>.from(data),
           ));

@@ -3188,6 +3188,25 @@ class _MessageBubble extends StatelessWidget {
         ? Map<String, dynamic>.from(message['reactions'] as Map)
         : <String, dynamic>{};
 
+    if (!deleted && type == 'broadcast_order') {
+      Map<String, dynamic> job = {};
+      try {
+        final decoded = jsonDecode('${message['body'] ?? ''}');
+        if (decoded is Map) job = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+      final jobId = job['job_id'];
+      if (jobId is int) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: _BroadcastOrderCard(
+            jobId: jobId,
+            initial: job,
+            textColor: scheme.onSurface,
+            metaColor: scheme.onSurfaceVariant,
+          ),
+        );
+      }
+    }
     Widget content;
     if (deleted) {
       content = Text(
@@ -3716,6 +3735,73 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     }
   }
 
+  ButtonStyle _btnStyle() => TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        minimumSize: const Size(0, 30),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
+
+  Future<void> _setStatus(String action) async {
+    try {
+      await context.read<AuthStore>().api.post(
+            'broadcast/${widget.jobId}/status',
+            {'action': action},
+          );
+      await _load();
+    } catch (_) {}
+  }
+
+  Future<void> _openDirections() async {
+    final pickupLat = (_job['pickup_lat'] as num?)?.toDouble();
+    final pickupLng = (_job['pickup_lng'] as num?)?.toDouble();
+    final dropLat = (_job['drop_lat'] as num?)?.toDouble();
+    final dropLng = (_job['drop_lng'] as num?)?.toDouble();
+    if (pickupLat == null || pickupLng == null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
+        ),
+      );
+      return;
+    }
+    final pickup = DirectionTarget(
+      name: '${_job['pickup_label'] ?? UiText.t(context, 'Titik jemput')}',
+      lat: pickupLat,
+      lng: pickupLng,
+    );
+    final dropOff = dropLat != null && dropLng != null
+        ? DirectionTarget(
+            name: '${_job['drop_label'] ?? UiText.t(context, 'Tujuan')}',
+            lat: dropLat,
+            lng: dropLng,
+          )
+        : null;
+    final status = '${_job['status']}';
+    final delivering = ['diambil', 'mengantar'].contains(status);
+    final target = delivering && dropOff != null ? dropOff : pickup;
+    final next = delivering ? null : dropOff;
+    DirectionService.instance.start(target);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(
+          target: target,
+          nextTarget: next,
+          onPickupStarted: () async {
+            if (status == 'ditugaskan') await _setStatus('to_pickup');
+          },
+          onDeliveryStarted: () async {
+            if (status != 'diambil' && status != 'mengantar') {
+              await _setStatus('picked');
+            }
+            if (status != 'mengantar') await _setStatus('delivering');
+          },
+        ),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = _status();
@@ -3724,23 +3810,9 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     final accountIds = auth.accounts.map((a) => a['account_id']).toSet();
     final isDriver = accountIds.contains(_job['driver_account_id']);
     final isRequester = userId != null && _job['requester_user_id'] == userId;
-    final ride = '${_job['kind'] ?? 'ride'}' != 'delivery';
     final rawStatus = '${_job['status'] ?? ''}';
-    final statusAction = isDriver
-        ? switch (rawStatus) {
-            'ditugaskan' => ('to_pickup', 'Menuju lokasi'),
-            'menuju_pickup' => (
-                'picked',
-                ride ? 'Sudah dijemput' : 'Sudah diambil'
-              ),
-            'diambil' => (
-                'delivering',
-                ride ? 'Dalam perjalanan' : 'Mengantar'
-              ),
-            'mengantar' => ('done', 'Selesai'),
-            _ => (null, null),
-          }
-        : (null, null);
+    final active = ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
+        .contains(rawStatus);
     final canCancel = isRequester &&
         ['mencari', 'ditahan', 'ditugaskan', 'menuju_pickup', 'diambil']
             .contains(rawStatus);
@@ -3810,38 +3882,34 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
               UiText.t(context, 'Ketuk untuk melihat status'),
               style: TextStyle(color: widget.metaColor, fontSize: 10),
             ),
-            if (statusAction.$1 != null || canCancel) ...[
+            if (active || canCancel) ...[
               const SizedBox(height: 4),
               Wrap(
                 spacing: 2,
                 children: [
-                  if (statusAction.$1 != null)
+                  if (active)
                     TextButton.icon(
                       onPressed: () async {
-                        if (statusAction.$1 == 'done' &&
-                            !await _confirm('Selesaikan order?')) {
-                          return;
+                        if (isDriver) {
+                          await _openDirections();
+                        } else {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => BroadcastStatusScreen(
+                                jobId: widget.jobId,
+                              ),
+                            ),
+                          );
                         }
-                        await _act(
-                          'broadcast/${widget.jobId}/status',
-                          {'action': statusAction.$1},
-                        );
                       },
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        minimumSize: const Size(0, 30),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
+                      style: _btnStyle(),
                       icon: Icon(
-                        statusAction.$1 == 'done'
-                            ? Icons.flag_outlined
-                            : Icons.arrow_forward,
+                        isDriver ? Icons.route_outlined : Icons.map_outlined,
                         size: 15,
                         color: widget.textColor,
                       ),
                       label: Text(
-                        UiText.t(context, statusAction.$2!),
+                        UiText.t(context, isDriver ? 'Rute' : 'Peta'),
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
@@ -3849,7 +3917,28 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
                         ),
                       ),
                     ),
-                  if (canCancel)
+                  if (active && isDriver)
+                    TextButton.icon(
+                      onPressed: () async {
+                        if (!await _confirm('Selesaikan order?')) return;
+                        await _act(
+                          'broadcast/${widget.jobId}/status',
+                          const {'action': 'done'},
+                        );
+                      },
+                      style: _btnStyle(),
+                      icon: Icon(Icons.flag_outlined,
+                          size: 15, color: widget.textColor),
+                      label: Text(
+                        UiText.t(context, 'Selesai'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: widget.textColor,
+                        ),
+                      ),
+                    ),
+                  if (isDriver ? active : canCancel)
                     TextButton.icon(
                       onPressed: () async {
                         if (!await _confirm('Batalkan order?')) return;
@@ -3858,12 +3947,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
                           const <String, dynamic>{},
                         );
                       },
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        minimumSize: const Size(0, 30),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
+                      style: _btnStyle(),
                       icon: Icon(Icons.close,
                           size: 15, color: widget.textColor),
                       label: Text(

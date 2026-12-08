@@ -2089,17 +2089,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ? Map<String, dynamic>.from(job['requester'] as Map)
         : <String, dynamic>{};
     final statusLabel = broadcastStatusLabel(context, job);
-    final ride = '${job['kind'] ?? 'ride'}' != 'delivery';
-    final action = switch (status) {
-      'ditugaskan' => ('to_pickup', 'Menuju lokasi'),
-      'menuju_pickup' => ('picked', ride ? 'Sudah dijemput' : 'Sudah diambil'),
-      'diambil' => (
-          'delivering',
-          ride ? 'Dalam perjalanan' : 'Mengantar'
-        ),
-      'mengantar' => ('done', 'Selesai'),
-      _ => (null, null),
-    };
+    final active = ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
+        .contains(status);
     final distanceKm =
         ((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final time = chatMessageTime(job['created_at']);
@@ -2230,49 +2221,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   child: Wrap(
                     spacing: 4,
                     children: [
-                      if ('${job['payment_status'] ?? 'unpaid'}' != 'paid' &&
-                          !['batal', 'kedaluwarsa']
-                              .contains('${job['status']}'))
+                      if (active)
                         TextButton.icon(
-                          onPressed: () async {
-                            try {
-                              await context.read<AuthStore>().api.post(
-                                    'broadcast/${job['job_id']}/payment',
-                                    {'status': 'paid'},
-                                  );
-                              chatOrdersRefreshTick.value++;
-                              _load(force: true, silent: true);
-                            } catch (error) {
-                              if (mounted) showErrorSnack(context, error);
-                            }
-                          },
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: const Icon(Icons.payments_outlined, size: 17),
-                          label: Text(
-                            UiText.t(context, 'Dibayar'),
-                            style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      if (action.$1 != null)
-                        TextButton.icon(
-                          onPressed: () async {
-                            try {
-                              await context.read<AuthStore>().api.post(
-                                    'broadcast/${job['job_id']}/status',
-                                    {'action': action.$1},
-                                  );
-                              chatOrdersRefreshTick.value++;
-                              _load(force: true, silent: true);
-                            } catch (error) {
-                              if (mounted) showErrorSnack(context, error);
-                            }
-                          },
+                          onPressed: () => _broadcastStatus(job, 'done'),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(horizontal: 7),
@@ -2281,22 +2232,34 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                             backgroundColor:
                                 scheme.primary.withValues(alpha: 0.10),
                           ),
-                          icon: Icon(
-                            switch (action.$1) {
-                              'to_pickup' => Icons.route_outlined,
-                              'picked' => Icons.inventory_2_outlined,
-                              'delivering' => Icons.delivery_dining_outlined,
-                              _ => Icons.flag_outlined,
-                            },
-                            size: 17,
-                            color: scheme.primary,
-                          ),
+                          icon: Icon(Icons.flag_outlined,
+                              size: 17, color: scheme.primary),
                           label: Text(
-                            UiText.t(context, action.$2!),
+                            UiText.t(context, 'Selesai'),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                      if (active)
+                        TextButton.icon(
+                          onPressed: () => _broadcastCancel(job),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: Icon(Icons.close,
+                              size: 17, color: scheme.error),
+                          label: Text(
+                            UiText.t(context, 'Batal'),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.error,
                             ),
                           ),
                         ),
@@ -2320,6 +2283,70 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ],
       ),
     );
+  }
+
+  Future<void> _broadcastStatus(
+    Map<String, dynamic> job,
+    String action,
+  ) async {
+    if (action == 'done') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Selesaikan order?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Tidak')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Ya')),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    try {
+      await context.read<AuthStore>().api.post(
+            'broadcast/${job['job_id']}/status',
+            {'action': action},
+          );
+      chatOrdersRefreshTick.value++;
+      _load(force: true, silent: true);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _broadcastCancel(Map<String, dynamic> job) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Batalkan order?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Tidak')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await context.read<AuthStore>().api.post(
+            'broadcast/${job['job_id']}/cancel',
+          );
+      chatOrdersRefreshTick.value++;
+      _load(force: true, silent: true);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Future<void> _openBroadcastChat(Map<String, dynamic> job) async {

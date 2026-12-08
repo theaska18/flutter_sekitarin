@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.419+435 | **Tawaran tanpa CallKit & kartu chat setara**: tawaran baru tidak lagi memicu CallKit; kartu driver otomatis di Pesanan hanya **Selesai/Batal**; kartu `broadcast_order` di chat dirender **lebar penuh** seperti order chat (Rute/Selesai/Batal + konfirmasi), dan kolom/CHECK `sek_message.type` diperluas agar pesan kartu benar-benar tersimpan. |
 | 2026-12-08 | 0.12.418+434 | **Card chat terlihat di pemesan**: server memancarkan `conversation.revived` ke pemesan & driver saat percakapan order dibuat sehingga daftar chat memuat ulang; tombol **Lanjut antar** menyetel status `picked` lalu `delivering`; aksi **Selesai/Batal** di kartu chat memakai dialog konfirmasi seperti order chat. |
 | 2026-12-08 | 0.12.417+433 | **Lanjut ambil idempoten**: `accept` mengembalikan job yang sudah ditugaskan ke driver yang sama (tidak lagi `driver_busy` saat tombol ditekan dua kali), dan tab Tawaran selalu memuat ulang setelah aksi gagal sehingga tawaran yang sudah diambil hilang. |
 | 2026-12-08 | 0.12.416+432 | **Paritas lanjutan driver otomatis**: rating job dicerminkan ke `sek_review` (menghitung rating akun driver), tombol **Peta rute lengkap** membuka `OrderTrackScreen` (rute + posisi driver), dan kartu order di chat punya aksi **Menuju lokasi/Sudah dijemput-Diambil/Mengantar/Selesai** serta **Batal** langsung dari chat. |
