@@ -708,4 +708,7 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Menghantar';
+
+  @override
+  String get broadcastSent => 'Siaran dihantar kepada pemandu berdekatan';
 }

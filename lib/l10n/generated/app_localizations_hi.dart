@@ -705,4 +705,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get statusDelivering => 'डिलीवरी कर रहे हैं';
+
+  @override
+  String get broadcastSent => 'आसपास के ड्राइवरों को ब्रॉडकास्ट भेजा गया';
 }

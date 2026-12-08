@@ -710,4 +710,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Entregando';
+
+  @override
+  String get broadcastSent => 'Transmitido para motoristas próximos';
 }

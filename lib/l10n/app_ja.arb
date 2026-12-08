@@ -220,5 +220,6 @@
   "statusAssigned": "割り当て済み",
   "statusToPickup": "受け取りへ向かう",
   "statusPicked": "受け取り済み",
-  "statusDelivering": "配達中"
+  "statusDelivering": "配達中",
+  "broadcastSent": "近くのドライバーに配信しました"
 }

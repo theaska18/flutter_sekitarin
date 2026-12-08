@@ -220,5 +220,6 @@
   "statusAssigned": "Atribuído",
   "statusToPickup": "Indo para o local",
   "statusPicked": "Coletado",
-  "statusDelivering": "Entregando"
+  "statusDelivering": "Entregando",
+  "broadcastSent": "Transmitido para motoristas próximos"
 }

@@ -711,4 +711,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Wird geliefert';
+
+  @override
+  String get broadcastSent => 'An Fahrer in der Nähe gesendet';
 }

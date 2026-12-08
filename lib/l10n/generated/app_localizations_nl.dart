@@ -708,4 +708,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Bezorgen';
+
+  @override
+  String get broadcastSent => 'Verzonden naar chauffeurs in de buurt';
 }

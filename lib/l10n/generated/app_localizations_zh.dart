@@ -681,4 +681,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get statusDelivering => '配送中';
+
+  @override
+  String get broadcastSent => '已向附近司机广播';
 }

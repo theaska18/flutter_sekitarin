@@ -255,5 +255,6 @@
   "statusAssigned": "Assigned",
   "statusToPickup": "Heading to pickup",
   "statusPicked": "Picked up",
-  "statusDelivering": "Delivering"
+  "statusDelivering": "Delivering",
+  "broadcastSent": "Broadcast sent to nearby drivers"
 }

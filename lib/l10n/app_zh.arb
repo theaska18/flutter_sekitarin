@@ -220,5 +220,6 @@
   "statusAssigned": "已分配",
   "statusToPickup": "前往取货",
   "statusPicked": "已取货",
-  "statusDelivering": "配送中"
+  "statusDelivering": "配送中",
+  "broadcastSent": "已向附近司机广播"
 }

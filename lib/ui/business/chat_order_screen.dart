@@ -19,14 +19,19 @@ import '../widgets/theme_map_tile_layer.dart';
 class ChatOrderScreen extends StatefulWidget {
   const ChatOrderScreen({
     super.key,
-    required this.conversationId,
-    required this.driverAccountId,
-    required this.driverName,
+    this.conversationId = 0,
+    this.driverAccountId = 0,
+    this.driverName = '',
+    this.broadcast = false,
   });
 
   final int conversationId;
   final int driverAccountId;
   final String driverName;
+
+  /// Publishes a fixed-price job to nearby drivers instead of sending a chat
+  /// order to one driver.
+  final bool broadcast;
 
   @override
   State<ChatOrderScreen> createState() => _ChatOrderScreenState();
@@ -410,23 +415,43 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     setState(() => _sending = true);
     try {
       final priceText = _price.text.replaceAll(RegExp(r'[^0-9]'), '');
-      final order = await context.read<AuthStore>().api.post(
-        'conversations/${widget.conversationId}/chat-orders',
-        {
-          'driver_account_id': widget.driverAccountId,
-          'start_lat': start.latitude,
-          'start_lng': start.longitude,
-          'start_mode': 'picked',
-          'end_lat': end.latitude,
-          'end_lng': end.longitude,
-          'distance_m': _meters.round(),
-          'duration_s': _seconds.round(),
-          if (_startLabel.isNotEmpty) 'start_label': _startLabel,
-          if (_endLabel.isNotEmpty) 'end_label': _endLabel,
-          if (priceText.isNotEmpty) 'requester_price': int.parse(priceText),
-        },
-      );
-      if (mounted) Navigator.of(context).pop(order['order']);
+      final order = widget.broadcast
+          ? await context.read<AuthStore>().api.post(
+                'broadcast',
+                {
+                  'kind': 'ride',
+                  'pickup_lat': start.latitude,
+                  'pickup_lng': start.longitude,
+                  'drop_lat': end.latitude,
+                  'drop_lng': end.longitude,
+                  'distance_m': _meters.round(),
+                  'duration_s': _seconds.round(),
+                  if (_startLabel.isNotEmpty) 'pickup_label': _startLabel,
+                  if (_endLabel.isNotEmpty) 'drop_label': _endLabel,
+                  if (priceText.isNotEmpty) 'price': int.parse(priceText),
+                },
+              )
+          : await context.read<AuthStore>().api.post(
+                'conversations/${widget.conversationId}/chat-orders',
+                {
+                  'driver_account_id': widget.driverAccountId,
+                  'start_lat': start.latitude,
+                  'start_lng': start.longitude,
+                  'start_mode': 'picked',
+                  'end_lat': end.latitude,
+                  'end_lng': end.longitude,
+                  'distance_m': _meters.round(),
+                  'duration_s': _seconds.round(),
+                  if (_startLabel.isNotEmpty) 'start_label': _startLabel,
+                  if (_endLabel.isNotEmpty) 'end_label': _endLabel,
+                  if (priceText.isNotEmpty) 'requester_price': int.parse(priceText),
+                },
+              );
+      if (mounted) {
+        Navigator.of(context).pop(
+          widget.broadcast ? order['job'] : order['order'],
+        );
+      }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -923,7 +948,10 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                           )
                                         : const Icon(Icons.send, size: 18),
                                     label:
-                                        Text(UiText.t(context, 'Pesan driver')),
+                                        Text(UiText.t(context,
+                                            widget.broadcast
+                                                ? 'Broadcast'
+                                                : 'Pesan driver')),
                                   ),
                                 ],
                               ),

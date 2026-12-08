@@ -220,5 +220,6 @@
   "statusAssigned": "Đã giao",
   "statusToPickup": "Đang đến điểm lấy",
   "statusPicked": "Đã lấy",
-  "statusDelivering": "Đang giao"
+  "statusDelivering": "Đang giao",
+  "broadcastSent": "Đã phát cho tài xế gần đây"
 }

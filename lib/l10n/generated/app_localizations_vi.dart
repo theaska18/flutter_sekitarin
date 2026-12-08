@@ -705,4 +705,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Đang giao';
+
+  @override
+  String get broadcastSent => 'Đã phát cho tài xế gần đây';
 }

@@ -711,4 +711,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Nagdadala';
+
+  @override
+  String get broadcastSent => 'Naipadala sa mga driver sa malapit';
 }

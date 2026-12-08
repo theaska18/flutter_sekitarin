@@ -712,4 +712,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Entregando';
+
+  @override
+  String get broadcastSent => 'Difusión enviada a conductores cercanos';
 }

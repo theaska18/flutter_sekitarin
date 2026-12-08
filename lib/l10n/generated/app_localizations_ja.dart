@@ -688,4 +688,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get statusDelivering => '配達中';
+
+  @override
+  String get broadcastSent => '近くのドライバーに配信しました';
 }

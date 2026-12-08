@@ -220,5 +220,6 @@
   "statusAssigned": "Itinalaga",
   "statusToPickup": "Papunta sa pickup",
   "statusPicked": "Nakuha na",
-  "statusDelivering": "Nagdadala"
+  "statusDelivering": "Nagdadala",
+  "broadcastSent": "Naipadala sa mga driver sa malapit"
 }

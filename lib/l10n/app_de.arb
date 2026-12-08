@@ -220,5 +220,6 @@
   "statusAssigned": "Zugewiesen",
   "statusToPickup": "Unterwegs zum Abholort",
   "statusPicked": "Abgeholt",
-  "statusDelivering": "Wird geliefert"
+  "statusDelivering": "Wird geliefert",
+  "broadcastSent": "An Fahrer in der Nähe gesendet"
 }

@@ -220,5 +220,6 @@
   "statusAssigned": "Ditugaskan",
   "statusToPickup": "Menuju lokasi",
   "statusPicked": "Sudah diambil",
-  "statusDelivering": "Mengantar"
+  "statusDelivering": "Mengantar",
+  "broadcastSent": "Broadcast terkirim ke driver sekitar"
 }

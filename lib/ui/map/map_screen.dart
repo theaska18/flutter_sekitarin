@@ -13,6 +13,7 @@ import '../../state/auth_store.dart';
 import '../../state/search_focus.dart';
 import '../business/chat_order_screen.dart';
 import '../chat/chat_room_screen.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
 import '../../state/last_location.dart';
@@ -1389,6 +1390,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     label: Text(UiText.t(sheetContext, 'Rute ke sini')),
                   ),
                 ),
+                if (isDriver) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          Navigator.of(sheetContext).pop('broadcast'),
+                      icon: const Icon(Icons.campaign_outlined),
+                      label: Text(UiText.t(sheetContext, 'Broadcast')),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
@@ -1412,6 +1425,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
     if (result == 'order' && mounted) {
       await _openOrderFor(place);
+      return;
+    }
+    if (result == 'broadcast' && mounted) {
+      final created = await Navigator.of(context).push<Map<String, dynamic>>(
+        MaterialPageRoute(
+          builder: (_) => const ChatOrderScreen(broadcast: true),
+        ),
+      );
+      if (!mounted || created == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).broadcastSent),
+        ),
+      );
       return;
     }
     if (result == 'profile' && mounted) {

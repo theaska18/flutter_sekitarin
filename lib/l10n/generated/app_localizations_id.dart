@@ -705,4 +705,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Mengantar';
+
+  @override
+  String get broadcastSent => 'Broadcast terkirim ke driver sekitar';
 }

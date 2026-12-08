@@ -701,4 +701,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get statusDelivering => 'جارٍ التوصيل';
+
+  @override
+  String get broadcastSent => 'تم بث الطلب للسائقين القريبين';
 }

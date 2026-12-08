@@ -687,4 +687,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get statusDelivering => '배달 중';
+
+  @override
+  String get broadcastSent => '주변 기사에게 브로드캐스트했습니다';
 }

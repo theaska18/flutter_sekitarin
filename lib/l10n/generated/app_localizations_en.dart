@@ -708,4 +708,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusDelivering => 'Delivering';
+
+  @override
+  String get broadcastSent => 'Broadcast sent to nearby drivers';
 }

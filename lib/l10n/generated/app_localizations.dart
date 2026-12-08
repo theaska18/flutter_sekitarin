@@ -1451,6 +1451,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivering'**
   String get statusDelivering;
+
+  /// No description provided for @broadcastSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcast sent to nearby drivers'**
+  String get broadcastSent;
 }
 
 class _AppLocalizationsDelegate

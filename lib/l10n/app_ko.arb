@@ -220,5 +220,6 @@
   "statusAssigned": "배정됨",
   "statusToPickup": "픽업지로 이동",
   "statusPicked": "픽업 완료",
-  "statusDelivering": "배달 중"
+  "statusDelivering": "배달 중",
+  "broadcastSent": "주변 기사에게 브로드캐스트했습니다"
 }

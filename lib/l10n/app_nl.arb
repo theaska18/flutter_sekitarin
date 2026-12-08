@@ -220,5 +220,6 @@
   "statusAssigned": "Toegewezen",
   "statusToPickup": "Onderweg naar ophaal",
   "statusPicked": "Opgehaald",
-  "statusDelivering": "Bezorgen"
+  "statusDelivering": "Bezorgen",
+  "broadcastSent": "Verzonden naar chauffeurs in de buurt"
 }

@@ -703,4 +703,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get statusDelivering => 'กำลังส่ง';
+
+  @override
+  String get broadcastSent => 'ส่งกระจายงานให้คนขับใกล้เคียงแล้ว';
 }

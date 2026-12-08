@@ -715,4 +715,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get statusDelivering => 'En livraison';
+
+  @override
+  String get broadcastSent => 'Diffusé aux chauffeurs proches';
 }

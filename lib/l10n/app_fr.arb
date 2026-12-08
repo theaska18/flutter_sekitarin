@@ -220,5 +220,6 @@
   "statusAssigned": "Attribué",
   "statusToPickup": "En route vers le point",
   "statusPicked": "Récupéré",
-  "statusDelivering": "En livraison"
+  "statusDelivering": "En livraison",
+  "broadcastSent": "Diffusé aux chauffeurs proches"
 }

@@ -220,5 +220,6 @@
   "statusAssigned": "مُسند",
   "statusToPickup": "في الطريق للاستلام",
   "statusPicked": "تم الاستلام",
-  "statusDelivering": "جارٍ التوصيل"
+  "statusDelivering": "جارٍ التوصيل",
+  "broadcastSent": "تم بث الطلب للسائقين القريبين"
 }

@@ -220,5 +220,6 @@
   "statusAssigned": "มอบหมายแล้ว",
   "statusToPickup": "กำลังไปรับ",
   "statusPicked": "รับแล้ว",
-  "statusDelivering": "กำลังส่ง"
+  "statusDelivering": "กำลังส่ง",
+  "broadcastSent": "ส่งกระจายงานให้คนขับใกล้เคียงแล้ว"
 }
