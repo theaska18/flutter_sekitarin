@@ -10,8 +10,8 @@ import '../../state/order_navigation.dart';
 import '../common.dart';
 import '../widgets/countdown_text.dart';
 
-/// Driver broadcast board: nearby jobs (swipe right to hold), the held job
-/// with release/take actions, active jobs and history.
+/// Driver offer board: nearby jobs (swipe right to hold) and the held job.
+/// Accepted jobs live in the Pesanan tab, so this screen shows offers only.
 class BroadcastTab extends StatefulWidget {
   const BroadcastTab({super.key, required this.accountId});
 
@@ -24,7 +24,6 @@ class BroadcastTab extends StatefulWidget {
 class _BroadcastTabState extends State<BroadcastTab> {
   List<Map<String, dynamic>> _offers = [];
   Map<String, dynamic>? _held;
-  List<Map<String, dynamic>> _mine = [];
   bool _loading = true;
   final Set<int> _busy = {};
   StreamSubscription<Map<String, dynamic>>? _wsSub;
@@ -58,10 +57,6 @@ class _BroadcastTabState extends State<BroadcastTab> {
         'broadcast/nearby',
         accountId: '${widget.accountId}',
       );
-      final mine = await api.get(
-        'broadcast/mine',
-        accountId: '${widget.accountId}',
-      );
       if (!mounted) return;
       setState(() {
         final data = nearby is Map ? nearby['data'] : null;
@@ -70,10 +65,6 @@ class _BroadcastTabState extends State<BroadcastTab> {
             : [];
         final held = nearby is Map ? nearby['held'] : null;
         _held = held is Map ? Map<String, dynamic>.from(held) : null;
-        final rows = mine is Map ? mine['data'] : null;
-        _mine = rows is List
-            ? rows.whereType<Map>().map(Map<String, dynamic>.from).toList()
-            : [];
         _loading = false;
       });
     } catch (error) {
@@ -109,52 +100,52 @@ class _BroadcastTabState extends State<BroadcastTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final active = _mine
-        .where((job) => !['selesai', 'batal'].contains('${job['status']}'))
-        .toList();
-    final history = _mine
-        .where((job) => ['selesai', 'batal'].contains('${job['status']}'))
-        .toList();
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    final holding = _held != null && '${_held!['status']}' == 'ditahan';
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.only(top: 66, bottom: 150),
         children: [
-          if (_held != null && '${_held!['status']}' == 'ditahan')
+          if (holding) ...[
             _heldCard(_held!),
-          if (active.isNotEmpty) ...[
-            _section(l10n.activeBroadcast),
-            for (final job in active) _activeRow(job),
-          ],
-          _section(l10n.broadcastTab),
-          if (_offers.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
               child: Text(
-                l10n.noBroadcastOffers,
-                style: TextStyle(color: scheme.onSurfaceVariant),
+                UiText.t(
+                  context,
+                  'Lepas atau ambil tawaran ini sebelum melihat tawaran lain.',
+                ),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            )
-          else
-            for (final job in _offers) _offerRow(job),
-          if (history.isNotEmpty) ...[
-            _section(l10n.broadcastHistory),
-            for (final job in history) _historyRow(job),
+            ),
+          ] else ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+              child: Text(
+                l10n.broadcastTab,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (_offers.isEmpty)
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+                child: Text(
+                  l10n.noBroadcastOffers,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              )
+            else
+              for (final job in _offers) _offerRow(job),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _section(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-      child: Text(
-        title,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -286,83 +277,6 @@ class _BroadcastTabState extends State<BroadcastTab> {
     );
   }
 
-  Widget _activeRow(Map<String, dynamic> job) {
-    final id = job['job_id'];
-    final busy = id is int && _busy.contains(id);
-    final status = '${job['status']}';
-    final action = switch (status) {
-      'ditugaskan' => ('to_pickup', _labelToPickup()),
-      'menuju_pickup' => ('picked', _labelPicked()),
-      'diambil' => ('delivering', _labelDelivering()),
-      'mengantar' => ('done', _labelDone()),
-      _ => (null, null),
-    };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _title(job),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  Text(
-                    _statusLabel(status),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              _meta(job),
-              if (action.$1 != null)
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: FilledButton(
-                    onPressed: busy
-                        ? null
-                        : () => _act(job, 'status', body: {
-                              'action': action.$1,
-                            }),
-                    child: busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text('${action.$2}'),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _historyRow(Map<String, dynamic> job) {
-    return ListTile(
-      contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 16),
-      title: Text(_title(job)),
-      subtitle: _meta(job),
-      trailing: Text(
-        _statusLabel('${job['status']}'),
-        style: const TextStyle(fontSize: 11),
-      ),
-    );
-  }
-
   Future<void> _showOffer(Map<String, dynamic> job) async {
     final l10n = AppLocalizations.of(context);
     await showModalBottomSheet<void>(
@@ -424,21 +338,4 @@ class _BroadcastTabState extends State<BroadcastTab> {
     if (pickup.isNotEmpty && drop.isNotEmpty) return '$pickup → $drop';
     return pickup.isNotEmpty ? pickup : (drop.isNotEmpty ? drop : 'Order');
   }
-
-  String _statusLabel(String status) {
-    final l10n = AppLocalizations.of(context);
-    return switch (status) {
-      'ditugaskan' => l10n.statusAssigned,
-      'menuju_pickup' => l10n.statusToPickup,
-      'diambil' => l10n.statusPicked,
-      'mengantar' => l10n.statusDelivering,
-      'selesai' => UiText.t(context, 'Selesai'),
-      _ => l10n.cancel,
-    };
-  }
-
-  String _labelToPickup() => AppLocalizations.of(context).statusToPickup;
-  String _labelPicked() => AppLocalizations.of(context).statusPicked;
-  String _labelDelivering() => AppLocalizations.of(context).statusDelivering;
-  String _labelDone() => UiText.t(context, 'Selesai');
 }
