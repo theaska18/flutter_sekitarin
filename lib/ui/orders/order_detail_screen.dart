@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,15 +26,30 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Map<String, dynamic>? _order;
   bool _loading = true;
   bool _busy = false;
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _order = widget.initial;
     _load();
+    _poll = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (WidgetsBinding.instance.lifecycleState != null &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      if (['completed', 'cancelled'].contains(_status)) return;
+      _load(silent: true);
+    });
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
     try {
       final data = await context.read<AuthStore>().api.get(
             'orders/${widget.orderId}',
@@ -46,7 +63,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !silent) setState(() => _loading = false);
     }
   }
 
@@ -253,6 +270,80 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  Widget _timeline() {
+    final order = _order;
+    final isDelivery = order?['delivery'] is Map;
+    final steps = <(String, String)>[
+      ('pending', 'Menunggu konfirmasi'),
+      ('accepted', 'Diterima'),
+      ('in_progress', 'Diproses'),
+      if (isDelivery) ('delivering', 'Diantar'),
+      ('completed', 'Selesai'),
+    ];
+    final orderIndex = switch (_status) {
+      'pending' => 0,
+      'accepted' => 1,
+      'in_progress' => 2,
+      'delivering' => isDelivery ? 3 : 2,
+      'completed' => steps.length - 1,
+      _ => 0,
+    };
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: Row(
+          children: [
+            for (var i = 0; i < steps.length; i++) ...[
+              if (i > 0)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: i <= orderIndex
+                        ? scheme.primary
+                        : scheme.outlineVariant,
+                  ),
+                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    i <= orderIndex
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    size: 18,
+                    color: i <= orderIndex
+                        ? scheme.primary
+                        : scheme.outlineVariant,
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: 64,
+                    child: Text(
+                      UiText.t(context, steps[i].$2),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        height: 1.15,
+                        fontWeight: i == orderIndex
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                        color: i <= orderIndex
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final order = _order;
@@ -324,6 +415,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          if (_status != 'cancelled') _timeline(),
           const SizedBox(height: 14),
           Card(
             child: Padding(
