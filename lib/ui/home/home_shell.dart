@@ -1164,7 +1164,7 @@ class _BottomNavigation extends StatelessWidget {
       top: false,
       minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: Container(
-        height: 64,
+        height: 52,
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(32),
@@ -1213,8 +1213,9 @@ class _NavItem extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = selected ? scheme.primary : scheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-      child: Material(
+      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+      child: SizedBox.expand(
+        child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(24),
@@ -1242,6 +1243,7 @@ class _NavItem extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

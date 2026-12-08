@@ -36,6 +36,7 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   final _mapController = MapController();
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
   final List<Map<String, dynamic>> _places = [];
   final List<Map<String, dynamic>> _areas = [];
   String _query = '';
@@ -118,6 +119,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     searchFocusMode.value = false;
+    _searchFocus.dispose();
     _searchController.dispose();
     _addressDebounce?.cancel();
     _businessDebounce?.cancel();
@@ -1851,8 +1853,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(22),
                 child: AppSearchField(
                   controller: _searchController,
+                  focusNode: _searchFocus,
                   hint: UiText.t(context, 'Cari bisnis atau alamat'),
                   onChanged: _onQueryChanged,
+                  onFocusChange: (focused) =>
+                      searchFocusMode.value = focused,
                   showClear: _query.isNotEmpty,
                   onClear: () {
                     _searchController.clear();

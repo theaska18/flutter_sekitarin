@@ -59,6 +59,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.371+387 | **Menu bawah ringkas & mudah ditekan**: tinggi pill 64 → 52, highlight tab terpilih diberi jarak atas/bawah, dan seluruh tinggi tab menjadi area tekan (`SizedBox.expand`) sehingga tidak perlu tepat mengenai ikon. **Pencarian peta** memakai `searchFocusMode` seperti daftar pesan: header aplikasi hilang saat kolom fokus dan kembali setelah unfokus (tombol back/arrow). |
 | 2026-12-08 | 0.12.369+385 | **Ikon menu bawah di tengah** tanpa teks (`Semantics` tetap memberi label aksesibilitas), sehingga pill navigasi hanya berisi ikon. |
 | 2026-12-08 | 0.12.368+384 | **Peta mode gelap & warna marker**: label nama bisnis kini **putih tanpa shadow putih** (hanya halo gelap) dan ikon marker kehilangan shadow putih; ikon bisnis **default biru**, hijau hanya untuk bisnis yang lolos verifikasi bisnis, merah saat driver sedang sibuk, abu-abu hanya bila nonaktif. Akun sendiri tidak lagi abu-abu. |
 | 2026-12-07 | 0.12.367+383 | **Dialog konfirmasi bisnis ringkas**: tombol Batal/Matikan/Aktifkan memakai ukuran minimum sendiri sehingga tidak melebar penuh di dialog. |
