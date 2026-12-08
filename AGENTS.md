@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.372+388 | **Rilis bertanda tangan resmi**: APK dan AAB kini ditandatangani `sekitar-release.jks` (CN=ByDerr, SHA-256 `02:E7:…:7538`), bukan debug key. Instalasi lama harus **uninstall sekali** karena tanda tangan berubah. AAB tersedia di `build/app/outputs/bundle/release/app-release.aab` untuk Play internal testing. |
 | 2026-12-08 | 0.12.371+387 | **Menu bawah ringkas & mudah ditekan**: tinggi pill 64 → 52, highlight tab terpilih diberi jarak atas/bawah, dan seluruh tinggi tab menjadi area tekan (`SizedBox.expand`) sehingga tidak perlu tepat mengenai ikon. **Pencarian peta** memakai `searchFocusMode` seperti daftar pesan: header aplikasi hilang saat kolom fokus dan kembali setelah unfokus (tombol back/arrow). |
 | 2026-12-08 | 0.12.369+385 | **Ikon menu bawah di tengah** tanpa teks (`Semantics` tetap memberi label aksesibilitas), sehingga pill navigasi hanya berisi ikon. |
 | 2026-12-08 | 0.12.368+384 | **Peta mode gelap & warna marker**: label nama bisnis kini **putih tanpa shadow putih** (hanya halo gelap) dan ikon marker kehilangan shadow putih; ikon bisnis **default biru**, hijau hanya untuk bisnis yang lolos verifikasi bisnis, merah saat driver sedang sibuk, abu-abu hanya bila nonaktif. Akun sendiri tidak lagi abu-abu. |
