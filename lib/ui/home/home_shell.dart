@@ -1222,34 +1222,23 @@ class _NavItem extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected
                   ? scheme.primary.withValues(alpha: 0.14)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconTheme(
-                  data: IconThemeData(size: 22, color: color),
-                  child: selected
-                      ? (destination.selectedIcon ?? destination.icon)
-                      : destination.icon,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  destination.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    height: 1.1,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: color,
-                  ),
-                ),
-              ],
+            child: Semantics(
+              label: destination.label,
+              button: true,
+              selected: selected,
+              child: IconTheme(
+                data: IconThemeData(size: 24, color: color),
+                child: selected
+                    ? (destination.selectedIcon ?? destination.icon)
+                    : destination.icon,
+              ),
             ),
           ),
         ),

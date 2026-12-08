@@ -59,6 +59,8 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.369+385 | **Ikon menu bawah di tengah** tanpa teks (`Semantics` tetap memberi label aksesibilitas), sehingga pill navigasi hanya berisi ikon. |
+| 2026-12-08 | 0.12.368+384 | **Peta mode gelap & warna marker**: label nama bisnis kini **putih tanpa shadow putih** (hanya halo gelap) dan ikon marker kehilangan shadow putih; ikon bisnis **default biru**, hijau hanya untuk bisnis yang lolos verifikasi bisnis, merah saat driver sedang sibuk, abu-abu hanya bila nonaktif. Akun sendiri tidak lagi abu-abu. |
 | 2026-12-07 | 0.12.367+383 | **Dialog konfirmasi bisnis ringkas**: tombol Batal/Matikan/Aktifkan memakai ukuran minimum sendiri sehingga tidak melebar penuh di dialog. |
 | 2026-12-07 | 0.12.366+382 | **Daftar akun bisnis dirapikan**: baris **full width tanpa radius** dengan divider, tap baris tidak lagi membuka apa pun, ikon **kelola barang/jasa** di kanan atas tiap akun, **saklar aktif/nonaktif** dengan dialog konfirmasi (teks menyesuaikan kondisi), dan hitung mundur masa aktif kini **berjalan realtime** memakai ticker bersama (`LiveTimeRemaining`). |
 | 2026-12-07 | 0.12.365+381 | **Highlight hasil filter katalog**: kata yang dicari ditebalkan dan diberi warna utama pada nama; bila cocok pada deskripsi, potongan deskripsi (dengan konteks di sekitar kata) ikut ditampilkan dan kata yang cocok di-highlight, maksimal dua baris. |

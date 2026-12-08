@@ -854,16 +854,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final type = place['type_code'] as String?;
     // Blue glyph for other businesses; grey when it is your own account or the
     // business is inactive.
-    final isOwn = place['is_own'] == true;
     final verified = place['verified'] == true;
     final busy = place['order_busy'] == true;
+    // Blue is the default for every business; only a business that passed
+    // business verification turns green, and a busy driver turns red.
     final color = busy
         ? const Color(0xFFDC2626)
         : verified
             ? const Color(0xFF16A34A)
-            : (isOwn || place['is_active'] == false)
+            : place['is_active'] == false
                 ? const Color(0xFF6B7280)
                 : const Color(0xFF2563EB);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final isDriver =
         type != null && (type.startsWith('driver_') || type == 'courier');
     if (isDriver) {
@@ -894,11 +896,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       typeIcon(type),
       size: (20.4 * scale).clamp(12, 20.4),
       color: color,
-      shadows: const [
-        Shadow(color: Colors.white, blurRadius: 3),
-        Shadow(color: Colors.white, blurRadius: 1.5),
-        Shadow(color: Colors.black38, blurRadius: 4),
-      ],
+      shadows: dark
+          ? null
+          : const [
+              Shadow(color: Colors.white, blurRadius: 3),
+              Shadow(color: Colors.white, blurRadius: 1.5),
+              Shadow(color: Colors.black38, blurRadius: 4),
+            ],
     );
   }
 
@@ -1055,6 +1059,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // flutter_map places the point at 0.5*W*(1 - alignment.x) inside the
     // marker, so this keeps the icon centre exactly on the coordinate.
     final alignX = 1 - 2 * iconCenter / width;
+    final labelDark = Theme.of(context).brightness == Brightness.dark;
     final label = Text(
       name,
       maxLines: 1,
@@ -1063,13 +1068,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       style: TextStyle(
         fontSize: (10 * scale).clamp(8, 10),
         fontWeight: FontWeight.w600,
-        color: const Color(0xFF202124),
+        color: labelDark ? Colors.white : const Color(0xFF202124),
         height: 1.1,
-        shadows: const [
-          Shadow(color: Colors.white, blurRadius: 4),
-          Shadow(color: Colors.white, blurRadius: 2),
-          Shadow(color: Colors.black26, blurRadius: 5),
-        ],
+        // In dark mode a dark halo keeps white tags readable; never a white
+        // glow, which looked like a blurry outline on the dark map.
+        shadows: labelDark
+            ? const [
+                Shadow(color: Colors.black87, blurRadius: 5),
+                Shadow(color: Colors.black54, blurRadius: 2),
+              ]
+            : const [
+                Shadow(color: Colors.white, blurRadius: 4),
+                Shadow(color: Colors.white, blurRadius: 2),
+                Shadow(color: Colors.black26, blurRadius: 5),
+              ],
       ),
     );
     return Marker(
