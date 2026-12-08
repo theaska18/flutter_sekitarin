@@ -1,0 +1,158 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
+import '../common.dart';
+
+/// Requester view for an automatic driver search, refreshed while active.
+class BroadcastStatusScreen extends StatefulWidget {
+  const BroadcastStatusScreen({super.key, required this.jobId});
+
+  final int jobId;
+
+  @override
+  State<BroadcastStatusScreen> createState() => _BroadcastStatusScreenState();
+}
+
+class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
+  Map<String, dynamic>? _job;
+  Timer? _poll;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (WidgetsBinding.instance.lifecycleState != null &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      final status = '${_job?['status'] ?? ''}';
+      if (['selesai', 'batal'].contains(status)) return;
+      _load(silent: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'broadcast/${widget.jobId}',
+          );
+      if (!mounted) return;
+      if (data is Map && data['job'] is Map) {
+        setState(() {
+          _job = Map<String, dynamic>.from(data['job'] as Map);
+        });
+      }
+    } catch (error) {
+      if (!mounted) return;
+      if (!silent) showErrorSnack(context, error);
+    } finally {
+      if (mounted && !silent) setState(() => _loading = false);
+    }
+  }
+
+  String _statusLabel(String status) {
+    return switch (status) {
+      'mencari' => UiText.t(context, 'Mencari driver'),
+      'ditahan' => UiText.t(context, 'Ditahan'),
+      'ditugaskan' => UiText.t(context, 'Ditugaskan'),
+      'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
+      'diambil' => UiText.t(context, 'Sudah diambil'),
+      'mengantar' => UiText.t(context, 'Mengantar'),
+      'selesai' => UiText.t(context, 'Selesai'),
+      _ => UiText.t(context, 'Dibatalkan'),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final job = _job;
+    return Scaffold(
+      appBar: AppBar(title: Text(UiText.t(context, 'Cari driver otomatis'))),
+      body: _loading || job == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  color: scheme.primaryContainer.withValues(alpha: 0.3),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.local_taxi_outlined, size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _statusLabel('${job['status']}'),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              if ('${job['driver_name'] ?? ''}'.isNotEmpty)
+                                Text(
+                                  '${UiText.t(context, 'Driver')}: ${job['driver_name']}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          rupiah((job['price'] as num?) ?? 0),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.my_location),
+                    title: Text('${job['pickup_label'] ?? ''}'),
+                    subtitle: Text(
+                      '${UiText.t(context, 'Titik jemput')} · '
+                      '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                    ),
+                  ),
+                ),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.place_outlined),
+                    title: Text('${job['drop_label'] ?? ''}'),
+                    subtitle: Text(UiText.t(context, 'Tujuan')),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  UiText.t(context,
+                      'Driver terdekat menerima tawaran; status diperbarui otomatis.'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+    );
+  }
+}

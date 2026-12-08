@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.399+415 | **Status & dispatch cari driver**: ikon order di header memuat job broadcast milik pemesan (dari `GET /broadcast/requester`) dan membuka `BroadcastStatusScreen` yang refresh tiap 5 detik; tawaran dikirim ke driver terdekat dalam 15 km (urut jarak, fallback semua); hold/accept tetap atomik dan dilindungi unique index **satu penahan** + **satu order aktif per driver**. |
 | 2026-12-08 | 0.12.398+414 | **Ikon cari driver**: FAB di peta memakai ikon **taksi/driver** (`local_taxi_outlined`) menggantikan ikon broadcast. |
 | 2026-12-08 | 0.12.397+413 | **Cari driver: pilih kendaraan**: FAB di peta membuka sheet **Order motor / Order mobil**; kendaraan diteruskan ke layar order, dipakai AI untuk harga awal (`vehicle`), dan disimpan di `sek_broadcast_job.vehicle` beserta payload tawaran. |
 | 2026-12-08 | 0.12.396+412 | **Order marketplace berdering & harga AI broadcast**: order marketplace baru memakai CallKit seperti order driver (`kind=marketplace_order`, data `provider_account_id`/`order_label`) dan membuka detail order; estimasi harga AI kini menerima permintaan tanpa `driver_account_id` (kendaraan generik, IDR) sehingga **Cari driver otomatis** dari peta terisi harga AI. |

@@ -25,6 +25,7 @@ import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../map/map_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
@@ -48,6 +49,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _searchFocus = false;
   List<Map<String, dynamic>> _requesterOrders = [];
   List<Map<String, dynamic>> _marketOrders = [];
+  List<Map<String, dynamic>> _broadcastJobs = [];
   int _businessActiveOrders = 0;
   bool _requesterOffer = false;
   final Set<String> _offerNotified = {};
@@ -258,6 +260,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           : <Map<String, dynamic>>[];
       if (mounted) setState(() => _marketOrders = rows);
     } catch (_) {}
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'broadcast/requester',
+      );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .where((job) =>
+                  !['selesai', 'batal'].contains('${job['status']}'))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (mounted) setState(() => _broadcastJobs = rows);
+    } catch (_) {}
   }
 
   Future<void> _openOrderChat(Map<String, dynamic> order) async {
@@ -323,6 +339,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         orderId: order['order_id'] as int,
                         initial: order,
                       ),
+                    ),
+                  );
+                  if (mounted) _loadRequesterOrders();
+                },
+              ),
+            for (final job in _broadcastJobs)
+              ListTile(
+                leading: const Icon(Icons.local_taxi_outlined),
+                title: Text(
+                  '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
+                ),
+                subtitle: Text(
+                  '${UiText.t(context, 'Cari driver otomatis')} · '
+                  '${rupiah((job['price'] as num?) ?? 0)}',
+                ),
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          BroadcastStatusScreen(jobId: job['job_id'] as int),
                     ),
                   );
                   if (mounted) _loadRequesterOrders();
@@ -467,6 +504,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _loadRequesterOrders();
       _loadBusinessOrders();
       _refreshSignals();
+      return;
+    }
+    if (eventName == 'broadcast.updated' ||
+        eventName == 'broadcast.created') {
+      _loadRequesterOrders();
       return;
     }
     if (eventName == 'order.updated') {
@@ -1004,7 +1046,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ],
               ),
               actions: [
-                if (_requesterOrders.isNotEmpty || _marketOrders.isNotEmpty)
+                if (_requesterOrders.isNotEmpty ||
+                    _marketOrders.isNotEmpty ||
+                    _broadcastJobs.isNotEmpty)
                   IconButton(
                     tooltip: UiText.t(context, 'Order aktif'),
                     onPressed: () {
@@ -1014,7 +1058,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     },
                     icon: Badge(
                       label: Text(
-                        '${_requesterOrders.length + _marketOrders.length}',
+                        '${_requesterOrders.length + _marketOrders.length + _broadcastJobs.length}',
                       ),
                       child: _requesterOffer
                           ? const _PulsingIcon(
