@@ -1,13 +1,26 @@
-# ByDerr — Flutter app
+# ByDerr Beta — Flutter app
 
-Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
+Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
+**0.12.381+397** (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+AAB Play tersedia lewat `flutter build appbundle --release`).
 
-- Registrasi/login email + password, username publik (mis. `@aska.development`),
-  dan konfirmasi password saat daftar.
-- Beranda 4 tab: **Chat**, **Peta**, **Post**, **Log Telepon**. Profil dibuka
-  dari ikon profil di kanan atas header; Setelan dibuka dari ikon setelan di
-  halaman Profil. Tab **Log Telepon** berisi riwayat panggilan suara/video
-  dengan tombol hubungi lagi.
+Fitur utama:
+
+- Registrasi/login email + password, verifikasi email, lupa/ganti password,
+  username publik (mis. `@aska.development`), dan PIN 6 digit per perangkat.
+- Beranda 5 tab: **Chat**, **Peta**, **Bisnis** (bila punya akun bisnis),
+  **Post**, **Log Telepon**. Profil dibuka dari ikon profil di kanan atas
+  header; Setelan dari halaman Profil. Tab **Log Telepon** berisi riwayat
+  panggilan suara/video dengan tombol hubungi lagi.
+- **Order warung**: keranjang qty +/−, harga diskon, stok & minimal order,
+  pilih **Ambil di tempat** atau **Diantar**, ongkir otomatis
+  (Rp5.000 + Rp2.500/km), delivery **prepaid transfer** (tanpa COD), tolak
+  order dengan alasan berkode, order pending batal otomatis 3 menit, timeline
+  pelacakan, dan tombol **Cari kurir**.
+- **Broadcast driver**: tab Broadcast di halaman Bisnis untuk akun
+  driver/kurir — tawaran ride/delivery sekitar, geser kanan untuk menahan
+  60 detik, **Lanjut ambil** atau **Lepas**, pengantaran aktif + riwayat.
+  Pemesan juga bisa menyebar order dari peta (selain chat order).
 - Chat direct/grup, buat grup, kelola anggota, ganti nama/foto grup, kirim teks,
   read receipt, penanda **sedang mengetik** (direct & grup), WebSocket + polling
   fallback. Nama pengirim grup diambil dari anggota asli, bukan judul grup.
@@ -53,8 +66,9 @@ Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Fitur MVP:
 - **Kontak**: ikon kontak di topbar (khusus tab Chat) membuka daftar kontak;
   tambah kontak lewat username. Di chat personal yang belum tersimpan sebagai
   kontak, muncul ikon tambah kontak di header.
-- Peta OpenStreetMap: memuat area yang sedang dilihat (pan/zoom, debounce
-  400 ms), akun freeze selalu tampil; akun realtime/driver muncul setelah
+- Peta memakai tile Google road-map (tanpa API key) melalui
+  `ThemeMapTileLayer`, dengan filter gelap saat mode gelap; memuat area yang
+  sedang dilihat (pan/zoom, debounce 400 ms), akun freeze selalu tampil; akun realtime/driver muncul setelah
   “Bagikan lokasi” di Setelan aktif. Di bawah zoom 14.5 data tidak dimuat agar
   tidak menarik seluruh area. Update otomatis tiap 10 detik, marker “Akunmu”
   untuk akun sendiri, tap marker untuk chat/pesan. Marker pengemudi (mobil,
