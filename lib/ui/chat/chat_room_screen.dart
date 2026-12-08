@@ -3973,6 +3973,9 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     final durationMin = ((_job['duration_s'] as num? ?? 0) / 60).round();
     final time = chatMessageTime(_job['created_at']);
     final paid = '${_job['payment_status'] ?? ''}' == 'paid';
+    final pendingTransfer =
+        '${_job['payment_record_status'] ?? ''}' == 'pending';
+    final cashMarkable = isDriver && !paid && !pendingTransfer;
     final rating = _job['rating'] as int?;
 
     final buttons = <Widget>[];
@@ -4021,6 +4024,14 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
         },
         primary: isDriver,
       );
+    }
+    if (cashMarkable) {
+      action(Icons.payments_outlined, 'Lunas tunai', () async {
+        await _act(
+          'broadcast/${widget.jobId}/payment',
+          const {'status': 'paid'},
+        );
+      });
     }
     if (isRequester && active && !paid) {
       action(Icons.payments_outlined, 'Bayar', () async {

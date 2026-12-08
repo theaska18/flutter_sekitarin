@@ -174,8 +174,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
             at.day == today.day;
         if (isToday) todayCount++;
         if (status == 'selesai' && isToday) {
-          revenue +=
-              (currentOrderPrice(row) ?? 0);
+          revenue += (currentOrderPrice(row) ?? 0) -
+              ((row['platform_fee'] as num?)?.toInt() ?? 0);
         }
       }
 
@@ -2092,6 +2092,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final statusLabel = broadcastStatusLabel(context, job);
     final active = ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
         .contains(status);
+    final paid = '${job['payment_status'] ?? 'unpaid'}' == 'paid';
+    final pendingTransfer =
+        '${job['payment_record_status'] ?? ''}' == 'pending';
+    final cashMarkable = !paid && !pendingTransfer;
     final distanceKm =
         ((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final time = chatMessageTime(job['created_at']);
@@ -2143,21 +2147,22 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   ],
                 ),
               ),
-              TextButton.icon(
-                onPressed: () => _openBroadcastDirections(job),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 30),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              if (active)
+                TextButton.icon(
+                  onPressed: () => _openBroadcastDirections(job),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 30),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.route_outlined, size: 17),
+                  label: Text(
+                    UiText.t(context, 'Rute'),
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                icon: const Icon(Icons.route_outlined, size: 17),
-                label: Text(
-                  UiText.t(context, 'Rute'),
-                  style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-              ),
               TextButton.icon(
                 onPressed: () => _openBroadcastChat(job),
                 style: TextButton.styleFrom(
@@ -2197,13 +2202,6 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               style:
                   Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5),
           ),
           if (_paymentBadge(context, job, scheme) != null)
             Padding(
@@ -2264,6 +2262,26 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                             ),
                           ),
                         ),
+                      if (cashMarkable)
+                        TextButton.icon(
+                          onPressed: () => _broadcastMarkPaid(job),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.payments_outlined,
+                              size: 17, color: Color(0xFF15803D)),
+                          label: Text(
+                            UiText.t(context, 'Lunas tunai'),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF15803D),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -2284,6 +2302,19 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ],
       ),
     );
+  }
+
+  Future<void> _broadcastMarkPaid(Map<String, dynamic> job) async {
+    try {
+      await context.read<AuthStore>().api.post(
+            'broadcast/${job['job_id']}/payment',
+            {'status': 'paid'},
+          );
+      chatOrdersRefreshTick.value++;
+      _load(force: true, silent: true);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Future<void> _broadcastStatus(
