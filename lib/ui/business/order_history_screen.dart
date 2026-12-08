@@ -89,6 +89,309 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
   }
 
+  /// Chat orders and automatic driver jobs in one combined, time-sorted list.
+  List<Map<String, dynamic>> get _entries {
+    final list = <Map<String, dynamic>>[
+      for (final order in _orders) {...order, '_kind': 'chat'},
+      for (final job in _broadcastJobs) {...job, '_kind': 'broadcast'},
+    ];
+    list.sort((a, b) =>
+        '${b['created_at'] ?? ''}'.compareTo('${a['created_at'] ?? ''}'));
+    return list;
+  }
+
+  Widget _broadcastCard(Map<String, dynamic> job) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = '${job['status'] ?? ''}';
+    final statusLabel = broadcastStatusLabel(context, job);
+    final statusColor = switch (status) {
+      'selesai' => const Color(0xFF16A34A),
+      'batal' || 'kedaluwarsa' => scheme.error,
+      'mencari' || 'ditahan' => const Color(0xFFF59E0B),
+      _ => scheme.primary,
+    };
+    final driverName = '${job['driver_name'] ?? ''}'.trim();
+    final rating = job['rating'] as int?;
+    final driver = <String, dynamic>{
+      'account_id': job['driver_account_id'],
+      'display_name': driverName.isNotEmpty
+          ? driverName
+          : UiText.t(context, 'Driver'),
+      'handle': '',
+      'type_code': '${job['vehicle'] ?? 'motor'}' == 'mobil'
+          ? 'driver_mobil'
+          : 'driver_motor',
+      'is_active': true,
+      'is_online': true,
+    };
+    final price = (job['price'] as num?)?.toInt() ?? 0;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: scheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      child: InkWell(
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  BroadcastStatusScreen(jobId: job['job_id'] as int),
+            ),
+          );
+          if (mounted) _load();
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AccountTypeAvatar(
+                    account: driver,
+                    radius: 22,
+                    token: context.read<AuthStore>().api.accessToken,
+                    showStatusDot: true,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.local_taxi_outlined,
+                                size: 15, color: Color(0xFFF59E0B)),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                driverName.isNotEmpty
+                                    ? driverName
+                                    : UiText.t(context, 'Driver'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          '${UiText.t(context, 'Cari driver otomatis')} · '
+                          '${timeAgo(job['created_at'])}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Icon(Icons.route,
+                                size: 14, color: scheme.onSurfaceVariant),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      statusLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => _openBroadcastChat(job),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 17),
+                    label: Text(UiText.t(context, 'Chat')),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => BroadcastStatusScreen(
+                              jobId: job['job_id'] as int),
+                        ),
+                      );
+                      if (mounted) _load();
+                    },
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.map_outlined, size: 17),
+                    label: Text(UiText.t(context, 'Jalur')),
+                  ),
+                  const Spacer(),
+                  if (status == 'selesai')
+                    rating == null
+                        ? TextButton.icon(
+                            onPressed: () => _rateBroadcast(job),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              minimumSize: const Size(0, 32),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 6),
+                              tapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            icon: const Icon(Icons.star_outline, size: 17),
+                            label: Text(UiText.t(context, 'Beri penilaian')),
+                          )
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (var i = 1; i <= 5; i++)
+                                Icon(
+                                  i <= rating
+                                      ? Icons.star
+                                      : Icons.star_border,
+                                  size: 15,
+                                  color: const Color(0xFFF59E0B),
+                                ),
+                            ],
+                          ),
+                  const SizedBox(width: 6),
+                  Text(
+                    rupiah(price),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openBroadcastChat(Map<String, dynamic> job) async {
+    final driverId = job['driver_account_id'];
+    if (driverId is! int || driverId <= 0) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BroadcastStatusScreen(jobId: job['job_id'] as int),
+        ),
+      );
+      if (mounted) _load();
+      return;
+    }
+    try {
+      final data = await context.read<AuthStore>().api.post('conversations', {
+        'type': 'direct',
+        'account_id': driverId,
+      });
+      final raw = data['conversation'];
+      final conversation = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : null;
+      if (conversation != null && mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ChatRoomScreen(conversation: conversation),
+          ),
+        );
+        if (mounted) _load();
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _rateBroadcast(Map<String, dynamic> job) async {
+    var stars = 5;
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Beri penilaian')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    IconButton(
+                      onPressed: () => setDialogState(() => stars = i),
+                      icon: Icon(
+                        i <= stars ? Icons.star : Icons.star_border,
+                        color: const Color(0xFFF59E0B),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: controller,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: UiText.t(dialogContext, 'Tulis ulasan…'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final text = controller.text;
+    controller.dispose();
+    if (ok != true || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post(
+        'broadcast/${job['job_id']}/rate',
+        {'rating': stars, 'body': text.trim()},
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
   String _status(String status, {String? phase, String? cancelledBy}) {
     if (status == 'dibatalkan') {
       if (cancelledBy == 'driver') return UiText.t(context, 'Ditolak driver');
@@ -244,6 +547,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final entries = _entries;
     return Scaffold(
       appBar: AppBar(title: Text(UiText.t(context, 'Riwayat order'))),
       body: _loading
@@ -252,16 +556,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               onRefresh: _load,
               child: ListView.separated(
                 padding: const EdgeInsets.only(top: 4, bottom: 24),
-                itemCount: (_orders.isEmpty && _marketOrders.isEmpty && _broadcastJobs.isEmpty)
+                itemCount: (entries.isEmpty && _marketOrders.isEmpty)
                     ? 1
-                    : _orders.length +
-                        (_marketOrders.isEmpty ? 0 : _marketOrders.length + 1) +
-                        (_broadcastJobs.isEmpty ? 0 : _broadcastJobs.length + 1),
+                    : entries.length +
+                        (_marketOrders.isEmpty ? 0 : _marketOrders.length + 1),
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, index) {
-                  if (_orders.isEmpty &&
-                      _marketOrders.isEmpty &&
-                      _broadcastJobs.isEmpty) {
+                  if (entries.isEmpty && _marketOrders.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.only(top: 80),
                       child: Center(
@@ -271,52 +572,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       ),
                     );
                   }
-                  if (_broadcastJobs.isNotEmpty &&
-                      index >= _orders.length &&
-                      index < _orders.length + _broadcastJobs.length + 1) {
-                    final jobIndex = index - _orders.length;
-                    if (jobIndex == 0) {
-                      return Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 6),
-                        child: Text(
-                          UiText.t(context, 'Cari driver otomatis'),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      );
-                    }
-                    final job = _broadcastJobs[jobIndex - 1];
-                    return ListTile(
-                      leading: const Icon(Icons.local_taxi_outlined),
-                      title: Text(
-                        '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        '${UiText.t(context, 'Cari driver otomatis')} · '
-                        '${timeAgo(job['created_at'])}',
-                      ),
-                      trailing: Text(
-                        rupiah((job['price'] as num?) ?? 0),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                BroadcastStatusScreen(jobId: job['job_id'] as int),
-                          ),
-                        );
-                        if (mounted) _load();
-                      },
-                    );
-                  }
-                  final marketOffset = _orders.length +
-                      (_broadcastJobs.isEmpty ? 0 : _broadcastJobs.length + 1);
-                  if (_marketOrders.isNotEmpty && index >= marketOffset) {
-                    final marketIndex = index - marketOffset;
+                  if (index >= entries.length) {
+                    final marketIndex = index - entries.length;
                     if (marketIndex == 0) {
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(14, 16, 14, 6),
@@ -360,7 +617,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       },
                     );
                   }
-                  final order = _orders[index];
+                  final entry = entries[index];
+                  if ('${entry['_kind']}' == 'broadcast') {
+                    return _broadcastCard(entry);
+                  }
+                  final order = entry;
                   final status = '${order['status']}';
                   final price =
                       currentOrderPrice(order);

@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.437+453 | **Riwayat order pemesan menyatu**: order chat dan driver otomatis digabung dalam satu daftar urut waktu (tanpa seksi terpisah), kartu driver otomatis memakai gaya yang sama (avatar, chip status, jarak, Chat/Jalur, Beri penilaian), dan order marketplace tetap di bawah. |
 | 2026-12-08 | 0.12.436+452 | **Lunas tunai untuk order chat & dark mode**: tombol **Lunas tunai** muncul pada order chat `selesai`/`disetujui` yang belum lunas (endpoint `POST /chat-orders/{id}/payment`, driver-only, mencatat komisi); tombol memakai hijau terang + latar lembut di dark mode agar jelas. |
 | 2026-12-08 | 0.12.435+451 | **Lunas tunai & komisi**: kartu Pesanan driver otomatis punya tombol **Lunas tunai** (ikon) sejajar Selesai/Batal, hanya saat belum lunas (hilang bila sudah transfer/pending); **Rute** disembunyikan untuk order selesai; baris alamat awal→tujuan dihapus; job selesai memotong komisi (fee rule 2% maks Rp2.000) yang tampil sebagai pendapatan bersih di laporan dan masuk saldo/pencairan driver (`sek_broadcast_job.platform_fee/payout_status`). |
 | 2026-12-08 | 0.12.433+449 | **Kartu chat hilang saat selesai**: `ChatRoomScreen` menangani `broadcast.updated` di luar filter conversation (event kanal user) dan `_BroadcastOrderCard` memanggil `onChanged` setelah aksi, sehingga kartu langsung hilang dari chat pemesan begitu order selesai/batal; server juga memancarkan `broadcast.updated` ke driver. |
