@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.421+437 | **Kartu chat driver benar-benar setara**: baris alamat awal → tujuan dihapus dari kartu `broadcast_order` agar sama dengan kartu order chat (chip status, jarak/waktu, harga, badge bayar, rating, tombol Jalur/Rute/Selesai/Batal). |
 | 2026-12-08 | 0.12.420+436 | **Kartu chat driver otomatis setara order chat**: kartu `broadcast_order` memakai desain kartu order chat (chip status berwarna, jarak/waktu, rute, harga, badge **Sudah dibayar**, rating) dengan tombol **Jalur/Rute**, **Selesai**, dan **Batal** bergaya sama. |
 | 2026-12-08 | 0.12.419+435 | **Tawaran tanpa CallKit & kartu chat setara**: tawaran baru tidak lagi memicu CallKit; kartu driver otomatis di Pesanan hanya **Selesai/Batal**; kartu `broadcast_order` di chat dirender **lebar penuh** seperti order chat (Rute/Selesai/Batal + konfirmasi), dan kolom/CHECK `sek_message.type` diperluas agar pesan kartu benar-benar tersimpan. |
 | 2026-12-08 | 0.12.418+434 | **Card chat terlihat di pemesan**: server memancarkan `conversation.revived` ke pemesan & driver saat percakapan order dibuat sehingga daftar chat memuat ulang; tombol **Lanjut antar** menyetel status `picked` lalu `delivering`; aksi **Selesai/Batal** di kartu chat memakai dialog konfirmasi seperti order chat. |

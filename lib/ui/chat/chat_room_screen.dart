@@ -3826,8 +3826,6 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     final time = chatMessageTime(_job['created_at']);
     final paid = '${_job['payment_status'] ?? ''}' == 'paid';
     final rating = _job['rating'] as int?;
-    final pickup = '${_job['pickup_label'] ?? _job['pickup'] ?? ''}';
-    final drop = '${_job['drop_label'] ?? _job['drop'] ?? ''}';
 
     final buttons = <Widget>[];
     void action(
@@ -3980,28 +3978,6 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
                   ],
                 ],
               ),
-              if (pickup.isNotEmpty || drop.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.trip_origin, size: 13, color: scheme.primary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        '$pickup → $drop',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
               if (price != null) ...[
                 const SizedBox(height: 6),
                 Align(
