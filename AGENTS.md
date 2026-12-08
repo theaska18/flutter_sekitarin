@@ -20,6 +20,22 @@ flutter build apk --debug --split-per-abi
   `WS_URL=wss://ws.byderr.com`; override with `--dart-define` for local
   development.
 
+## Release signing
+
+- Release builds are signed with `android/app/sekitar-release.jks` (alias
+  `sekitar`, PKCS12, valid until 2054); credentials live in
+  `android/key.properties`. Both files are **git-ignored** and must be backed up
+  securely — losing them means future updates can never replace an installed
+  app.
+- `android/app/build.gradle.kts` loads `key.properties` when present and falls
+  back to the debug key only for fresh clones without it.
+- SHA-256 fingerprint (for Play/developer verification):
+  `02:E7:FC:BF:3F:69:FC:93:67:BD:92:3A:6F:1D:56:E4:14:90:60:45:37:37:CD:9E:0A:19:C2:79:8E:D4:75:38`.
+- Builds before this key were signed with the Android debug key, so switching
+  signatures means an existing installation must be **uninstalled once**;
+  afterwards updates work normally.
+- Play uploads need an AAB: `flutter build appbundle --release`.
+
 ## Release checklist (mandatory)
 
 Every user-visible change must ship as a documented app update:
