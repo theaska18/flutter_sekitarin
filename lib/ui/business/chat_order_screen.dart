@@ -23,6 +23,7 @@ class ChatOrderScreen extends StatefulWidget {
     this.driverAccountId = 0,
     this.driverName = '',
     this.broadcast = false,
+    this.vehicle = 'motor',
   });
 
   final int conversationId;
@@ -32,6 +33,9 @@ class ChatOrderScreen extends StatefulWidget {
   /// Publishes a fixed-price job to nearby drivers instead of sending a chat
   /// order to one driver.
   final bool broadcast;
+
+  /// 'motor' or 'mobil' for automatic driver search.
+  final String vehicle;
 
   @override
   State<ChatOrderScreen> createState() => _ChatOrderScreenState();
@@ -379,6 +383,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
         'chat-orders/estimate',
         {
           'driver_account_id': widget.driverAccountId,
+          'vehicle': widget.vehicle,
           'start_lat': start.latitude,
           'start_lng': start.longitude,
           'end_lat': end.latitude,
@@ -420,6 +425,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 'broadcast',
                 {
                   'kind': 'ride',
+                  'vehicle': widget.vehicle,
                   'pickup_lat': start.latitude,
                   'pickup_lng': start.longitude,
                   'drop_lat': end.latitude,

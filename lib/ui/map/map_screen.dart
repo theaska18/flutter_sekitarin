@@ -1455,9 +1455,53 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   /// Broadcast does not target a driver: the requester publishes a fixed-price
   /// job and any nearby driver can hold/take it.
   Future<void> _openBroadcast() async {
+    final vehicle = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                UiText.t(sheetContext, 'Cari driver otomatis'),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                UiText.t(sheetContext, 'Pilih kendaraan, harga diisi AI.'),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(sheetContext).pop('motor'),
+                icon: const Icon(Icons.two_wheeler),
+                label: Text(UiText.t(sheetContext, 'Order motor')),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(sheetContext).pop('mobil'),
+                icon: const Icon(Icons.directions_car_outlined),
+                label: Text(UiText.t(sheetContext, 'Order mobil')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (vehicle == null || !mounted) return;
     final created = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
-        builder: (_) => const ChatOrderScreen(broadcast: true),
+        builder: (_) => ChatOrderScreen(
+          broadcast: true,
+          vehicle: vehicle,
+        ),
       ),
     );
     if (!mounted || created == null) return;
