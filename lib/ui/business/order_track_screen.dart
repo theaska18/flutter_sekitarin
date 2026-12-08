@@ -161,6 +161,19 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
     });
   }
 
+  IconData get _vehicleIcon {
+    switch ('${widget.order['vehicle'] ?? ''}') {
+      case 'motor':
+        return Icons.two_wheeler;
+      case 'mobil':
+        return Icons.directions_car;
+      case 'kurir':
+        return Icons.delivery_dining;
+      default:
+        return Icons.local_taxi;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -208,8 +221,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                       point: _driver!,
                       width: 40,
                       height: 40,
-                      child: const Icon(Icons.local_taxi,
-                          color: Color(0xFF2563EB), size: 34),
+                      child: Icon(_vehicleIcon,
+                          color: const Color(0xFF2563EB), size: 34),
                     ),
                   if (_start != null)
                     Marker(
@@ -260,7 +273,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    const Icon(Icons.local_taxi, size: 20),
+                    Icon(_vehicleIcon, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(

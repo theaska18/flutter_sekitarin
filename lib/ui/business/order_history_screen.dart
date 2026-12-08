@@ -390,6 +390,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         MaterialPageRoute<void>(
           builder: (_) => OrderTrackScreen(
             order: {
+              'vehicle': job['vehicle'],
               'start': {
                 'lat': pickupLat,
                 'lng': pickupLng,
@@ -402,7 +403,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               },
             },
             driverAccountId: driverId,
-            driverName: '${job['driver_name'] ?? ''}',
+            driverName:
+                '${(job['driver'] is Map ? (job['driver'] as Map)['display_name'] : null) ?? job['driver_name'] ?? ''}',
           ),
         ),
       );

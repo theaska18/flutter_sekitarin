@@ -3832,6 +3832,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
         MaterialPageRoute<void>(
           builder: (_) => OrderTrackScreen(
             order: {
+              'vehicle': _job['vehicle'],
               'start': {
                 'lat': pickupLat,
                 'lng': pickupLng,
@@ -3844,7 +3845,8 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
               },
             },
             driverAccountId: driverId,
-            driverName: '${_job['driver_name'] ?? ''}',
+            driverName:
+                '${(_job['driver'] is Map ? (_job['driver'] as Map)['display_name'] : null) ?? _job['driver_name'] ?? ''}',
           ),
         ),
       );

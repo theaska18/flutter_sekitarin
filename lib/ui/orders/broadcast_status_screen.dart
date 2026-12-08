@@ -400,6 +400,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                         MaterialPageRoute<void>(
                           builder: (_) => OrderTrackScreen(
                             order: {
+                              'vehicle': job['vehicle'],
                               'start': {
                                 'lat': job['pickup_lat'],
                                 'lng': job['pickup_lng'],
@@ -412,7 +413,8 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                               },
                             },
                             driverAccountId: job['driver_account_id'] as int,
-                            driverName: '${job['driver_name'] ?? ''}',
+                            driverName:
+                                '${(job['driver'] is Map ? (job['driver'] as Map)['display_name'] : null) ?? job['driver_name'] ?? ''}',
                           ),
                         ),
                       ),

@@ -2206,22 +2206,24 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   ],
                 ),
               ),
-              if (active)
-                TextButton.icon(
-                  onPressed: () => _openBroadcastDirections(job),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(0, 30),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: const Icon(Icons.route_outlined, size: 17),
-                  label: Text(
-                    UiText.t(context, 'Rute'),
-                    style: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w600),
-                  ),
+              TextButton.icon(
+                onPressed: () => _openBroadcastDirections(job),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
+                icon: Icon(
+                  active ? Icons.directions_outlined : Icons.map_outlined,
+                  size: 17,
+                ),
+                label: Text(
+                  UiText.t(context, 'Rute'),
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ),
               TextButton.icon(
                 onPressed: () => _openBroadcastChat(job),
                 style: TextButton.styleFrom(
@@ -2475,6 +2477,36 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final dropLat = (job['drop_lat'] as num?)?.toDouble();
     final dropLng = (job['drop_lng'] as num?)?.toDouble();
     if (pickupLat == null || pickupLng == null) return;
+    final status0 = '${job['status']}';
+    final driverId0 = job['driver_account_id'];
+    if (['selesai', 'batal', 'kedaluwarsa'].contains(status0) &&
+        driverId0 is int) {
+      // Finished jobs open the read-only tracking map, like chat orders.
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderTrackScreen(
+            order: {
+              'vehicle': job['vehicle'],
+              'start': {
+                'lat': pickupLat,
+                'lng': pickupLng,
+                'label': job['pickup_label'],
+              },
+              'end': {
+                'lat': dropLat,
+                'lng': dropLng,
+                'label': job['drop_label'],
+              },
+            },
+            driverAccountId: driverId0,
+            driverName:
+                '${(job['driver'] is Map ? (job['driver'] as Map)['display_name'] : null) ?? job['driver_name'] ?? ''}',
+          ),
+        ),
+      );
+      if (mounted) _load(force: true, silent: true);
+      return;
+    }
     final pickup = DirectionTarget(
       name: '${job['pickup_label'] ?? UiText.t(context, 'Titik jemput')}',
       lat: pickupLat,
