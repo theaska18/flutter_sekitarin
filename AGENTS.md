@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.398+414 | **Ikon cari driver**: FAB di peta memakai ikon **taksi/driver** (`local_taxi_outlined`) menggantikan ikon broadcast. |
 | 2026-12-08 | 0.12.397+413 | **Cari driver: pilih kendaraan**: FAB di peta membuka sheet **Order motor / Order mobil**; kendaraan diteruskan ke layar order, dipakai AI untuk harga awal (`vehicle`), dan disimpan di `sek_broadcast_job.vehicle` beserta payload tawaran. |
 | 2026-12-08 | 0.12.396+412 | **Order marketplace berdering & harga AI broadcast**: order marketplace baru memakai CallKit seperti order driver (`kind=marketplace_order`, data `provider_account_id`/`order_label`) dan membuka detail order; estimasi harga AI kini menerima permintaan tanpa `driver_account_id` (kendaraan generik, IDR) sehingga **Cari driver otomatis** dari peta terisi harga AI. |
 | 2026-12-08 | 0.12.395+411 | **Badge tombol Tambah**: jumlah item dipindah ke **pojok kanan atas tombol** (badge pil kecil di luar tombol) agar ikon keranjang tidak tertutup. |

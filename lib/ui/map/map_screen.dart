@@ -2024,7 +2024,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               heroTag: 'broadcast-order',
               onPressed: _openBroadcast,
               tooltip: UiText.t(context, 'Cari driver otomatis'),
-              child: const Icon(Icons.campaign_outlined),
+              child: const Icon(Icons.local_taxi_outlined),
             ),
           ),
         if (!_pickingPoint && !_resultsVisible)
