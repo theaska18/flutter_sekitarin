@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.429+445 | **Jalur pemesan setara order chat**: tombol **Jalur** pada kartu driver otomatis membuka `DirectionsScreen` (rute jemput → tujuan, tombol lanjut) saat aktif dan `OrderTrackScreen` (posisi driver + rute) setelah selesai, sama seperti aksi peta pada order chat. |
 | 2026-12-08 | 0.12.428+444 | **Pemesan: dua kolom & status akurat**: klik order di header memakai `openConversationRequest` (dua kolom di tablet, push di HP) seperti order peta; label `ditugaskan`/`menuju_pickup` menjadi **Sedang dijemput** (ride)/**Menuju lokasi** (delivery) dan `mengantar` **Dalam perjalanan/Mengantar**; subtitle daftar order header memakai `broadcastStatusLabel` (bukan teks tetap), `BroadcastStatusScreen` mendengar `broadcast.updated`, dan transisi saat **Lanjut antar** mengisi `to_pickup → picked → delivering` agar status pemesan ikut berubah. |
 | 2026-12-08 | 0.12.427+443 | **Order langsung ada di Pesanan**: setelah **Lanjut ambil**, `chatOrdersRefreshTick` dipicu sehingga daftar Pesanan memuat `broadcast/mine`; tab **Pesanan** juga memuat ulang setiap kali dipilih sehingga job yang baru diambil langsung terlihat. |
 | 2026-12-08 | 0.12.426+442 | **Rating otomatis driver otomatis**: saat job `selesai`, pemesan mendapat dialog rating otomatis (bintang + catatan, “Nanti”, maks 2 pengingat) seperti order chat, dipicu `broadcast.updated` dan dipindai di `_loadPendingRatings` (`broadcast/requester`), lalu dikirim ke `broadcast/{id}/rate`. |

@@ -3807,6 +3807,75 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     } catch (_) {}
   }
 
+  /// Requester "Jalur": mirror the chat order map page — directions to the
+  /// pickup (then destination) while active, read-only tracking afterwards.
+  Future<void> _openRequesterMap() async {
+    final pickupLat = (_job['pickup_lat'] as num?)?.toDouble();
+    final pickupLng = (_job['pickup_lng'] as num?)?.toDouble();
+    final dropLat = (_job['drop_lat'] as num?)?.toDouble();
+    final dropLng = (_job['drop_lng'] as num?)?.toDouble();
+    final status = '${_job['status'] ?? ''}';
+    final activeStatus =
+        ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
+            .contains(status);
+    final driverId = _job['driver_account_id'];
+    if (activeStatus && pickupLat != null && pickupLng != null) {
+      final pickup = DirectionTarget(
+        name: '${_job['pickup_label'] ?? UiText.t(context, 'Titik awal')}',
+        lat: pickupLat,
+        lng: pickupLng,
+      );
+      final dropOff = dropLat != null && dropLng != null
+          ? DirectionTarget(
+              name: '${_job['drop_label'] ?? UiText.t(context, 'Tujuan')}',
+              lat: dropLat,
+              lng: dropLng,
+            )
+          : null;
+      final delivering = ['diambil', 'mengantar'].contains(status);
+      final target = delivering && dropOff != null ? dropOff : pickup;
+      final next = delivering ? null : dropOff;
+      DirectionService.instance.start(target);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DirectionsScreen(
+            target: target,
+            nextTarget: next,
+          ),
+        ),
+      );
+      return;
+    }
+    if (driverId is int && pickupLat != null && pickupLng != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderTrackScreen(
+            order: {
+              'start': {
+                'lat': pickupLat,
+                'lng': pickupLng,
+                'label': _job['pickup_label'],
+              },
+              'end': {
+                'lat': dropLat,
+                'lng': dropLng,
+                'label': _job['drop_label'],
+              },
+            },
+            driverAccountId: driverId,
+            driverName: '${_job['driver_name'] ?? ''}',
+          ),
+        ),
+      );
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
+      ),
+    );
+  }
+
   Future<void> _openDirections() async {
     final pickupLat = (_job['pickup_lat'] as num?)?.toDouble();
     final pickupLng = (_job['pickup_lng'] as num?)?.toDouble();
@@ -3935,11 +4004,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
           if (isDriver) {
             await _openDirections();
           } else {
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
-              ),
-            );
+            await _openRequesterMap();
           }
         },
         primary: isDriver,
@@ -3965,11 +4030,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     }
     if (['selesai', 'batal', 'kedaluwarsa'].contains(rawStatus)) {
       action(Icons.route_outlined, 'Jalur', () async {
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
-          ),
-        );
+        await _openRequesterMap();
       });
     }
     if (isRequester && rawStatus == 'selesai' && rating == null) {
