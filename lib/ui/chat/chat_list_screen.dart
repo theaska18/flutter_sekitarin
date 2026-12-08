@@ -926,6 +926,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                   ? Map<String, dynamic>.from(
                                       item['last_message'] as Map)
                                   : null;
+                              final noMessage = lastMessage == null;
                               final senderPrefix = isGroup &&
                                       lastMessage?['sender_name'] != null &&
                                       '${lastMessage?['sender_name']}'
@@ -1220,29 +1221,35 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                   hasUnread
                                                               ? FontWeight.w600
                                                               : FontWeight.w400,
-                                                          fontStyle:
-                                                              typingLabel !=
-                                                                      null
-                                                                  ? FontStyle
-                                                                      .italic
-                                                                  : FontStyle
-                                                                      .normal,
+                                                          fontStyle: (typingLabel !=
+                                                                      null ||
+                                                                  noMessage)
+                                                              ? FontStyle
+                                                                  .italic
+                                                              : FontStyle
+                                                                  .normal,
                                                           color: typingLabel !=
                                                                   null
                                                               ? scheme.primary
                                                               : (hasUnread
                                                                   ? scheme
                                                                       .onSurface
-                                                                  : null),
+                                                                  : (noMessage
+                                                                      ? scheme
+                                                                          .onSurfaceVariant
+                                                                          .withValues(
+                                                                              alpha: 0.6)
+                                                                      : null)),
                                                         ),
                                                       ),
                                                     ),
-                                                    Text(
-                                                      ' · ${timeAgo(item['last_message_at'])}',
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .labelSmall,
-                                                    ),
+                                                    if (!noMessage)
+                                                      Text(
+                                                        ' · ${timeAgo(item['last_message_at'])}',
+                                                        style: Theme.of(context)
+                                                            .textTheme
+                                                            .labelSmall,
+                                                      ),
                                                   ],
                                                 ],
                                               ),
