@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
+import '../map/directions_screen.dart';
+import '../../services/direction_service.dart';
 import '../common.dart';
 
 class OrderDetailScreen extends StatefulWidget {
@@ -190,6 +192,64 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (result != null) await _action('reject', result);
   }
 
+  Map<String, dynamic>? _customerPoint() {
+    final order = _order;
+    if (order == null) return null;
+    final delivery = order['delivery'];
+    if (delivery is Map && delivery['lat'] is num && delivery['lng'] is num) {
+      return Map<String, dynamic>.from(delivery);
+    }
+    final location = order['customer_location'];
+    if (location is Map && location['lat'] is num && location['lng'] is num) {
+      return Map<String, dynamic>.from(location);
+    }
+    return null;
+  }
+
+  Future<void> _navigateToCustomer() async {
+    final order = _order;
+    final point = _customerPoint();
+    if (order == null || point == null) {
+      showErrorSnack(context, UiText.t(context, 'Lokasi pemesan belum tersedia.'));
+      return;
+    }
+    final customerName =
+        '${(order['customer'] as Map?)?['display_name'] ?? UiText.t(context, 'Pemesan')}';
+    final target = DirectionTarget(
+      name: customerName,
+      lat: (point['lat'] as num).toDouble(),
+      lng: (point['lng'] as num).toDouble(),
+    );
+    final previous = DirectionService.instance.active;
+    if (previous != null && previous.accountId != target.accountId) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
+          content: Text(UiText.t(dialogContext, 'Ganti rute aktif dengan rute ke pemesan?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Matikan & ganti')),
+            ),
+          ],
+        ),
+      );
+      if (replace != true) return;
+    }
+    DirectionService.instance.start(target);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
+      ),
+    );
+  }
+
   Future<void> _requestCourier() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -254,8 +314,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               'type': 'direct',
               'user_id': (order['customer'] as Map)['user_id'],
             };
-      final data =
-          await context.read<AuthStore>().api.post('conversations', body);
+      final providerId = (order['provider'] as Map)['account_id'];
+      final data = await context.read<AuthStore>().api.post(
+            'conversations',
+            body,
+            _isProvider && providerId is int ? '$providerId' : null,
+          );
       final conversation = data['conversation'];
       if (!mounted || conversation is! Map) return;
       await Navigator.of(context).push(
@@ -368,6 +432,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       appBar: AppBar(
         title: Text('${order['code'] ?? UiText.t(context, 'Order')}'),
         actions: [
+          if (_isProvider && _customerPoint() != null)
+            IconButton(
+              onPressed: _navigateToCustomer,
+              icon: const Icon(Icons.directions_outlined),
+              tooltip: UiText.t(context, 'Rute ke pemesan'),
+            ),
           IconButton(
             onPressed: _chat,
             icon: const Icon(Icons.chat_bubble_outline),

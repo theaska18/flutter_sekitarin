@@ -91,13 +91,50 @@ class _BusinessScreenState extends State<BusinessScreen> {
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List).whereType<Map>()
           : const Iterable<Map>.empty();
+      // Marketplace orders (warung/jasa) are a separate table from chat
+      // orders; include them so payments and totals appear in the report.
+      List<Map<String, dynamic>> marketRows = [];
+      try {
+        final market = await auth.api.get(
+          'orders',
+          query: {'role': 'provider', 'all_accounts': '1', 'limit': '50'},
+        );
+        final raw = market is Map && market['data'] is List
+            ? (market['data'] as List).whereType<Map>()
+            : const Iterable<Map>.empty();
+        marketRows = raw.map((item) {
+          final order = Map<String, dynamic>.from(item);
+          final status = switch ('${order['status']}') {
+            'completed' => 'selesai',
+            'cancelled' => 'dibatalkan',
+            'pending' => 'terkirim',
+            _ => 'disetujui',
+          };
+          final provider = order['provider'] is Map
+              ? Map<String, dynamic>.from(order['provider'] as Map)
+              : <String, dynamic>{};
+          final customer = order['customer'] is Map
+              ? Map<String, dynamic>.from(order['customer'] as Map)
+              : <String, dynamic>{};
+          return <String, dynamic>{
+            ...order,
+            'status': status,
+            'driver_name': '${provider['display_name'] ?? ''}',
+            'customer_name': '${customer['display_name'] ?? ''}',
+            'driver_price': order['total'],
+            'currency_code': order['currency'] ?? 'IDR',
+            'source': 'marketplace',
+          };
+        }).toList();
+      } catch (_) {}
+      final allRows = [...rows, ...marketRows];
       final today = DateTime.now();
       var active = 0;
       var todayCount = 0;
       var revenue = 0;
       var done = 0;
       var cancel = 0;
-      for (final row in rows) {
+      for (final row in allRows) {
         final status = '${row['status']}';
         if (!['selesai', 'dibatalkan'].contains(status)) active++;
         if (status == 'selesai') done++;
@@ -140,11 +177,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
           'revenue': revenue,
           'rating': ratingTotal == 0 ? 0.0 : ratingSum / ratingTotal,
           'ratingCount': ratingTotal,
-          'total': rows.length,
+          'total': allRows.length,
           'done': done,
           'cancel': cancel,
         };
-        _orders = rows
+        _orders = allRows
             .whereType<Map>()
             .map((row) => Map<String, dynamic>.from(row))
             .toList();
