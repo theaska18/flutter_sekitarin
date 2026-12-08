@@ -127,7 +127,35 @@ class _BusinessScreenState extends State<BusinessScreen> {
           };
         }).toList();
       } catch (_) {}
-      final allRows = [...rows, ...marketRows];
+      List<Map<String, dynamic>> broadcastRows = [];
+      try {
+        final jobs = await auth.api.get('broadcast/mine');
+        final raw = jobs is Map && jobs['data'] is List
+            ? (jobs['data'] as List).whereType<Map>()
+            : const Iterable<Map>.empty();
+        broadcastRows = raw.map((item) {
+          final job = Map<String, dynamic>.from(item);
+          final status = switch ('${job['status']}') {
+            'selesai' => 'selesai',
+            'batal' || 'kedaluwarsa' => 'dibatalkan',
+            'mencari' || 'ditahan' => 'terkirim',
+            _ => 'disetujui',
+          };
+          final requester = job['requester'] is Map
+              ? Map<String, dynamic>.from(job['requester'] as Map)
+              : <String, dynamic>{};
+          return <String, dynamic>{
+            ...job,
+            'status': status,
+            'driver_name': '${requester['display_name'] ?? ''}',
+            'customer_name': '${requester['display_name'] ?? ''}',
+            'driver_price': job['price'],
+            'currency_code': job['currency'] ?? 'IDR',
+            'source': 'broadcast',
+          };
+        }).toList();
+      } catch (_) {}
+      final allRows = [...rows, ...marketRows, ...broadcastRows];
       final today = DateTime.now();
       var active = 0;
       var todayCount = 0;

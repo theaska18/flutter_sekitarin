@@ -216,6 +216,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 .contains('${row['status']}'))
             .length;
       } catch (_) {}
+      try {
+        final jobs = await context.read<AuthStore>().api.get('broadcast/mine');
+        final rows = jobs is Map && jobs['data'] is List
+            ? (jobs['data'] as List).whereType<Map>()
+            : const Iterable<Map>.empty();
+        active += rows
+            .where((row) => !['selesai', 'batal', 'kedaluwarsa']
+                .contains('${row['status']}'))
+            .length;
+      } catch (_) {}
       if (mounted) setState(() => _businessActiveOrders = active);
     } catch (_) {}
   }
