@@ -25,6 +25,7 @@ import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../map/map_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/rate_order_dialog.dart';
@@ -46,6 +47,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   bool _pipDirectionPushed = false;
   bool _searchFocus = false;
   List<Map<String, dynamic>> _requesterOrders = [];
+  List<Map<String, dynamic>> _marketOrders = [];
   int _businessActiveOrders = 0;
   bool _requesterOffer = false;
   final Set<String> _offerNotified = {};
@@ -92,6 +94,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         .addPostFrameCallback((_) => _checkPendingOrderCalls());
     WidgetsBinding.instance.addObserver(this);
     _loadRequesterOrders();
+    chatOrdersRefreshTick.addListener(_loadRequesterOrders);
     _loadBusinessOrders();
     _loadCallSeen();
     PushService.conversationToOpen.addListener(_openPushedConversation);
@@ -214,6 +217,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         });
       }
     } catch (_) {}
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'orders',
+        query: {'role': 'customer', 'limit': '20'},
+      );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .where((order) => !['completed', 'cancelled']
+                  .contains('${order['status']}'))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (mounted) setState(() => _marketOrders = rows);
+    } catch (_) {}
   }
 
   Future<void> _openOrderChat(Map<String, dynamic> order) async {
@@ -236,7 +254,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  void _showRequesterOrders() {
+  Future<void> _showRequesterOrders() async {
+    await _loadRequesterOrders();
+    if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -260,6 +280,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   _openOrderChat(order);
+                },
+              ),
+            for (final order in _marketOrders)
+              ListTile(
+                leading: const Icon(Icons.storefront_outlined),
+                title: Text('${(order['provider'] as Map?)?['display_name'] ?? ''}'),
+                subtitle: Text(
+                  '${orderStatusLabel('${order['status']}')} · ${rupiah((order['total'] as num?) ?? 0)}',
+                ),
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OrderDetailScreen(
+                        orderId: order['order_id'] as int,
+                        initial: order,
+                      ),
+                    ),
+                  );
+                  if (mounted) _loadRequesterOrders();
                 },
               ),
           ],
@@ -351,6 +391,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       _pipDirectionPushed = false;
       chatListRefreshTick.value++;
+      _loadRequesterOrders();
       _refreshSignals();
       _loadPendingRatings();
       _showNextAlert();
@@ -361,6 +402,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     searchFocusMode.removeListener(_onSearchFocus);
+    chatOrdersRefreshTick.removeListener(_loadRequesterOrders);
     orderOpenRequest.removeListener(_onOrderOpen);
     openConversationRequest.removeListener(_onConversationOpen);
     _orderEventsSub?.cancel();
@@ -915,15 +957,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ],
               ),
               actions: [
-                if (_requesterOrders.isNotEmpty)
+                if (_requesterOrders.isNotEmpty || _marketOrders.isNotEmpty)
                   IconButton(
                     tooltip: UiText.t(context, 'Order aktif'),
                     onPressed: () {
                       setState(() => _requesterOffer = false);
+                      _loadRequesterOrders();
                       _showRequesterOrders();
                     },
                     icon: Badge(
-                      label: Text('${_requesterOrders.length}'),
+                      label: Text(
+                        '${_requesterOrders.length + _marketOrders.length}',
+                      ),
                       child: _requesterOffer
                           ? const _PulsingIcon(
                               icon: Icons.list_alt_outlined,

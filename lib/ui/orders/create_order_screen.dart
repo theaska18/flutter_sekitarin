@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../state/order_navigation.dart';
 import '../common.dart';
 import 'location_picker_screen.dart';
 import 'order_detail_screen.dart';
@@ -213,6 +214,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         }
       }
       final data = await api.post('orders', body);
+      chatOrdersRefreshTick.value++;
       final order = data['order'];
       if (!mounted) return;
       if (order is Map) {
