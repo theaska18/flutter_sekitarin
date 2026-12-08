@@ -287,14 +287,19 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
         ],
       ),
       trailing: qty == 0
-          ? IconButton(
+          ? OutlinedButton.icon(
               onPressed: canAdd
                   ? () {
                       setState(() => _qty[id] = 1);
                       _persistCart();
                     }
                   : null,
-              icon: const Icon(Icons.add_circle_outline),
+              icon: const Icon(Icons.add_shopping_cart, size: 16),
+              label: Text(UiText.t(context, 'Tambah')),
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,

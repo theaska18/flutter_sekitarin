@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
+import '../../config.dart';
 import '../../state/auth_store.dart';
 import '../../state/business_cart.dart';
 import '../../state/order_navigation.dart';
 import '../common.dart';
+import '../widgets/app_network_image.dart';
 import 'location_picker_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -468,6 +470,35 @@ class _ServiceRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
       child: Row(
         children: [
+          if (service['image_media_id'] is int) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: AppNetworkImage(
+                url: AppConfig.absoluteUrl(
+                  '/api/v1/media/${service['image_media_id']}',
+                ),
+                headers: {
+                  'Authorization':
+                      'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                },
+                width: 42,
+                height: 42,
+                fit: BoxFit.cover,
+                lowQuality: true,
+                thumbnailWidth: 120,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ] else ...[
+            Icon(
+              '${service['kind']}' == 'product'
+                  ? Icons.inventory_2_outlined
+                  : Icons.handyman_outlined,
+              size: 22,
+              color: scheme.primary,
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
