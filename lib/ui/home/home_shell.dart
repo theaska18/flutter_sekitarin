@@ -268,8 +268,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ? (data['data'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
-              .where((job) =>
-                  !['selesai', 'batal'].contains('${job['status']}'))
+              .where((job) => !['selesai', 'batal', 'kedaluwarsa']
+                  .contains('${job['status']}'))
               .toList()
           : <Map<String, dynamic>>[];
       if (mounted) setState(() => _broadcastJobs = rows);

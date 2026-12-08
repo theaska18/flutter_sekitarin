@@ -32,7 +32,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
         return;
       }
       final status = '${_job?['status'] ?? ''}';
-      if (['selesai', 'batal'].contains(status)) return;
+      if (['selesai', 'batal', 'kedaluwarsa'].contains(status)) return;
       _load(silent: true);
     });
   }
@@ -62,6 +62,39 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
     }
   }
 
+  Future<void> _cancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Batalkan pencarian driver?')),
+        content: Text(
+          UiText.t(dialogContext,
+              'Pencarian akan dihentikan dan driver yang menahan tawaran akan dilepas.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Tidak')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Batalkan')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || _job == null) return;
+    try {
+      await context.read<AuthStore>().api.post(
+            'broadcast/${widget.jobId}/cancel',
+          );
+      await _load();
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
   String _statusLabel(String status) {
     return switch (status) {
       'mencari' => UiText.t(context, 'Mencari driver'),
@@ -71,6 +104,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
       'diambil' => UiText.t(context, 'Sudah diambil'),
       'mengantar' => UiText.t(context, 'Mengantar'),
       'selesai' => UiText.t(context, 'Selesai'),
+      'kedaluwarsa' => UiText.t(context, 'Tidak ada driver'),
       _ => UiText.t(context, 'Dibatalkan'),
     };
   }
@@ -151,6 +185,18 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                       'Driver terdekat menerima tawaran; status diperbarui otomatis.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (['mencari', 'ditahan', 'ditugaskan', 'menuju_pickup', 'diambil']
+                    .contains('${job['status']}')) ...[
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: _cancel,
+                    icon: const Icon(Icons.close),
+                    label: Text(UiText.t(context, 'Batalkan pencarian')),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: scheme.error,
+                    ),
+                  ),
+                ],
               ],
             ),
     );
