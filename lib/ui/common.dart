@@ -204,6 +204,8 @@ String messagePreview(Map<String, dynamic>? message) {
       return UiText.global('🎙️ Voice note');
     case 'location':
       return UiText.global('📍 Lokasi');
+    case 'broadcast_order':
+      return '🚕 ${UiText.global('Order driver otomatis')}';
     default:
       return '${message['body'] ?? ''}';
   }

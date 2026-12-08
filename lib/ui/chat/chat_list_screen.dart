@@ -580,7 +580,7 @@ class _ChatListScreenState extends State<ChatListScreen>
           '${peer['display_name'] ?? ''} ${peer['handle'] ?? ''}',
         if (mine is Map)
           '${mine['display_name'] ?? ''} ${mine['handle'] ?? ''}',
-        if (last is Map) '${last['body'] ?? ''}',
+        if (last is Map) messagePreview(Map<String, dynamic>.from(last)),
       ].join(' ').toLowerCase();
       return haystack.contains(query);
     }).toList();
