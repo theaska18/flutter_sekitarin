@@ -3699,10 +3699,6 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     } catch (_) {}
   }
 
-  String _status() {
-    return broadcastStatusLabel(context, _job);
-  }
-
   Future<bool> _confirm(String title) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -3734,13 +3730,6 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
       if (mounted) showErrorSnack(context, error);
     }
   }
-
-  ButtonStyle _btnStyle() => TextButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        minimumSize: const Size(0, 30),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      );
 
   Future<void> _setStatus(String action) async {
     try {
@@ -3804,167 +3793,289 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
 
   @override
   Widget build(BuildContext context) {
-    final status = _status();
+    final scheme = Theme.of(context).colorScheme;
     final auth = context.read<AuthStore>();
     final userId = auth.user?['user_id'];
     final accountIds = auth.accounts.map((a) => a['account_id']).toSet();
     final isDriver = accountIds.contains(_job['driver_account_id']);
-    final isRequester = userId != null && _job['requester_user_id'] == userId;
+    final isRequester =
+        userId != null && _job['requester_user_id'] == userId;
     final rawStatus = '${_job['status'] ?? ''}';
     final active = ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
         .contains(rawStatus);
     final canCancel = isRequester &&
         ['mencari', 'ditahan', 'ditugaskan', 'menuju_pickup', 'diambil']
             .contains(rawStatus);
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
+    final statusLabel = broadcastStatusLabel(context, _job);
+    final statusColor = switch (rawStatus) {
+      'selesai' => const Color(0xFF16A34A),
+      'batal' || 'kedaluwarsa' => scheme.error,
+      'mencari' || 'ditahan' => const Color(0xFFF59E0B),
+      'ditugaskan' ||
+      'menuju_pickup' ||
+      'diambil' ||
+      'mengantar' =>
+        scheme.primary,
+      _ => scheme.onSurfaceVariant,
+    };
+    final price = _job['price'] as num?;
+    final currency = '${_job['currency'] ?? 'IDR'}';
+    final distanceKm =
+        ((_job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+    final durationMin = ((_job['duration_s'] as num? ?? 0) / 60).round();
+    final time = chatMessageTime(_job['created_at']);
+    final paid = '${_job['payment_status'] ?? ''}' == 'paid';
+    final rating = _job['rating'] as int?;
+    final pickup = '${_job['pickup_label'] ?? _job['pickup'] ?? ''}';
+    final drop = '${_job['drop_label'] ?? _job['drop'] ?? ''}';
+
+    final buttons = <Widget>[];
+    void action(
+      IconData icon,
+      String label,
+      Future<void> Function() onTap, {
+      bool primary = false,
+      bool danger = false,
+    }) {
+      final color = danger
+          ? scheme.error
+          : (primary ? scheme.primary : scheme.onSurfaceVariant);
+      buttons.add(TextButton.icon(
+        onPressed: () => onTap(),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          minimumSize: const Size(0, 32),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor:
+              primary ? scheme.primary.withValues(alpha: 0.10) : null,
         ),
+        icon: Icon(icon, size: 17, color: color),
+        label: Text(
+          UiText.t(context, label),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ));
+    }
+
+    if (active) {
+      action(
+        isDriver ? Icons.directions : Icons.route_outlined,
+        isDriver ? 'Rute' : 'Jalur',
+        () async {
+          if (isDriver) {
+            await _openDirections();
+          } else {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
+              ),
+            );
+          }
+        },
+        primary: isDriver,
+      );
+    }
+    if (active && isDriver) {
+      action(Icons.flag_outlined, 'Selesai', () async {
+        if (!await _confirm('Selesaikan order?')) return;
+        await _act(
+          'broadcast/${widget.jobId}/status',
+          const {'action': 'done'},
+        );
+      });
+    }
+    if (isDriver ? active : canCancel) {
+      action(Icons.close, 'Batal', () async {
+        if (!await _confirm('Batalkan order?')) return;
+        await _act(
+          'broadcast/${widget.jobId}/cancel',
+          const <String, dynamic>{},
+        );
+      }, danger: true);
+    }
+    if (['selesai', 'batal', 'kedaluwarsa'].contains(rawStatus) &&
+        buttons.isEmpty) {
+      action(Icons.route_outlined, 'Jalur', () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
+          ),
+        );
+      });
+    }
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: widget.textColor.withValues(alpha: 0.09),
-          borderRadius: BorderRadius.circular(12),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.local_taxi_outlined,
-                    size: 18, color: widget.textColor),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    UiText.t(context, 'Order driver otomatis'),
-                    style: TextStyle(
-                      color: widget.textColor,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      statusLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
                     ),
                   ),
+                  const Spacer(),
+                  Tooltip(
+                    message: UiText.t(context, 'Jarak diverifikasi server'),
+                    child: Icon(Icons.verified_outlined,
+                        size: 14, color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '$distanceKm km',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (durationMin > 0) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      '· $durationMin ${UiText.t(context, 'mnt')}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  if (time.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      '· $time',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+              if (pickup.isNotEmpty || drop.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.trip_origin, size: 13, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '$pickup → $drop',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  rupiah((_job['price'] as num?) ?? 0),
-                  style: TextStyle(
-                    color: widget.textColor,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+              ],
+              if (price != null) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '$currency ${_groupDigits(price.round())}',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${_job['pickup_label'] ?? _job['pickup'] ?? ''} → '
-              '${_job['drop_label'] ?? _job['drop'] ?? ''}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: widget.textColor, fontSize: 12),
-            ),
-            if (status.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                status,
-                style: TextStyle(
-                  color: widget.textColor.withValues(alpha: 0.8),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
+              if (paid) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.verified_outlined,
+                        size: 15, color: Color(0xFF16A34A)),
+                    const SizedBox(width: 5),
+                    Text(
+                      UiText.t(context, 'Sudah dibayar'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF16A34A),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-            const SizedBox(height: 4),
-            Text(
-              UiText.t(context, 'Ketuk untuk melihat status'),
-              style: TextStyle(color: widget.metaColor, fontSize: 10),
-            ),
-            if (active || canCancel) ...[
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 2,
-                children: [
-                  if (active)
-                    TextButton.icon(
-                      onPressed: () async {
-                        if (isDriver) {
-                          await _openDirections();
-                        } else {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => BroadcastStatusScreen(
-                                jobId: widget.jobId,
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                      style: _btnStyle(),
-                      icon: Icon(
-                        isDriver ? Icons.route_outlined : Icons.map_outlined,
+              ],
+              if (rawStatus == 'selesai' && rating != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      Icon(
+                        i <= rating ? Icons.star : Icons.star_border,
                         size: 15,
-                        color: widget.textColor,
+                        color: const Color(0xFFF59E0B),
                       ),
-                      label: Text(
-                        UiText.t(context, isDriver ? 'Rute' : 'Peta'),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: widget.textColor,
+                    if ('${_job['rating_body'] ?? ''}'.trim().isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${_job['rating_body']}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-                    ),
-                  if (active && isDriver)
-                    TextButton.icon(
-                      onPressed: () async {
-                        if (!await _confirm('Selesaikan order?')) return;
-                        await _act(
-                          'broadcast/${widget.jobId}/status',
-                          const {'action': 'done'},
-                        );
-                      },
-                      style: _btnStyle(),
-                      icon: Icon(Icons.flag_outlined,
-                          size: 15, color: widget.textColor),
-                      label: Text(
-                        UiText.t(context, 'Selesai'),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: widget.textColor,
-                        ),
-                      ),
-                    ),
-                  if (isDriver ? active : canCancel)
-                    TextButton.icon(
-                      onPressed: () async {
-                        if (!await _confirm('Batalkan order?')) return;
-                        await _act(
-                          'broadcast/${widget.jobId}/cancel',
-                          const <String, dynamic>{},
-                        );
-                      },
-                      style: _btnStyle(),
-                      icon: Icon(Icons.close,
-                          size: 15, color: widget.textColor),
-                      label: Text(
-                        UiText.t(context, 'Batal'),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: widget.textColor,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                    ],
+                  ],
+                ),
+              ],
+              if (buttons.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 4, children: buttons),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  String _groupDigits(int value) {
+    final text = value.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < text.length; i++) {
+      if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(text[i]);
+    }
+    return buffer.toString();
   }
 }
