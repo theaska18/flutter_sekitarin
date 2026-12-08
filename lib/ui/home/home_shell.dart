@@ -356,12 +356,39 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          BroadcastStatusScreen(jobId: job['job_id'] as int),
-                    ),
-                  );
+                  final driverId = job['driver_account_id'];
+                  if (driverId is int && driverId > 0) {
+                    try {
+                      final data = await context
+                          .read<AuthStore>()
+                          .api
+                          .post('conversations', {
+                        'type': 'direct',
+                        'account_id': driverId,
+                      });
+                      final raw = data['conversation'];
+                      final conversation = raw is Map
+                          ? Map<String, dynamic>.from(raw)
+                          : null;
+                      if (conversation != null && mounted) {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ChatRoomScreen(conversation: conversation),
+                          ),
+                        );
+                      }
+                    } catch (error) {
+                      if (mounted) showErrorSnack(context, error);
+                    }
+                  } else {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            BroadcastStatusScreen(jobId: job['job_id'] as int),
+                      ),
+                    );
+                  }
                   if (mounted) _loadRequesterOrders();
                 },
               ),

@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.413+429 | **Paritas order driver otomatis**: tombol aksi Pesanan memakai gaya `TextButton.icon` order chat; **Rute** memakai alur jemput → antar (nextTarget + tombol lanjut) dan memperbarui status; kartu order selalu dikirim ke chat meski percakapan sudah ada; riwayat cari driver tampil di **Riwayat order** profil; mengetuk order di header membuka **chat driver**. |
 | 2026-12-08 | 0.12.412+428 | **Kartu chat live & CallKit bersih**: kartu `broadcast_order` di chat memuat status terbaru tiap 8 detik lewat `GET /broadcast/{id}`; tab Tawaran menutup layar CallKit (`endCall('order-<id>')`) untuk tawaran yang sudah diambil/kedaluwarsa. |
 | 2026-12-08 | 0.12.411+427 | **Kartu order di chat**: pesan `broadcast_order` berisi `job_id`, rute, harga; `ChatRoomScreen` merender kartu order (bukan teks biasa) dan mengetuknya membuka `BroadcastStatusScreen` dengan status terbaru. |
 | 2026-12-08 | 0.12.410+426 | **CallKit tawaran driver otomatis**: push tawaran memakai `kind=broadcast_offer` + `job_id`; aplikasi menampilkan layar CallKit penuh (rute, OK) di background/foreground, dan menekan OK membuka tab Bisnis/Tawaran serta memuat ulang daftar. |

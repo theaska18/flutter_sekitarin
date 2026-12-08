@@ -2210,7 +2210,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       if ('${job['payment_status'] ?? 'unpaid'}' != 'paid' &&
                           !['batal', 'kedaluwarsa']
                               .contains('${job['status']}'))
-                        OutlinedButton(
+                        TextButton.icon(
                           onPressed: () async {
                             try {
                               await context.read<AuthStore>().api.post(
@@ -2223,19 +2223,21 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                               if (mounted) showErrorSnack(context, error);
                             }
                           },
-                          style: OutlinedButton.styleFrom(
+                          style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
                             minimumSize: const Size(0, 32),
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 10),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: Text(
-                            UiText.t(context, 'Tandai sudah dibayar'),
-                            style: const TextStyle(fontSize: 11),
+                          icon: const Icon(Icons.payments_outlined, size: 17),
+                          label: Text(
+                            UiText.t(context, 'Dibayar'),
+                            style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ),
                       if (action.$1 != null)
-                        OutlinedButton(
+                        TextButton.icon(
                           onPressed: () async {
                             try {
                               await context.read<AuthStore>().api.post(
@@ -2248,15 +2250,31 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                               if (mounted) showErrorSnack(context, error);
                             }
                           },
-                          style: OutlinedButton.styleFrom(
+                          style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
                             minimumSize: const Size(0, 32),
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 10),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor:
+                                scheme.primary.withValues(alpha: 0.10),
                           ),
-                          child: Text(
+                          icon: Icon(
+                            switch (action.$1) {
+                              'to_pickup' => Icons.route_outlined,
+                              'picked' => Icons.inventory_2_outlined,
+                              'delivering' => Icons.delivery_dining_outlined,
+                              _ => Icons.flag_outlined,
+                            },
+                            size: 17,
+                            color: scheme.primary,
+                          ),
+                          label: Text(
                             UiText.t(context, action.$2!),
-                            style: const TextStyle(fontSize: 11),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
+                            ),
                           ),
                         ),
                     ],
@@ -2310,23 +2328,57 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   Future<void> _openBroadcastDirections(Map<String, dynamic> job) async {
-    final lat = (job['pickup_lat'] as num?)?.toDouble();
-    final lng = (job['pickup_lng'] as num?)?.toDouble();
-    if (lat == null || lng == null) return;
-    final requester = job['requester'] is Map
-        ? Map<String, dynamic>.from(job['requester'] as Map)
-        : <String, dynamic>{};
-    final target = DirectionTarget(
-      name: '${requester['display_name'] ?? UiText.t(context, 'Titik jemput')}',
-      lat: lat,
-      lng: lng,
+    final pickupLat = (job['pickup_lat'] as num?)?.toDouble();
+    final pickupLng = (job['pickup_lng'] as num?)?.toDouble();
+    final dropLat = (job['drop_lat'] as num?)?.toDouble();
+    final dropLng = (job['drop_lng'] as num?)?.toDouble();
+    if (pickupLat == null || pickupLng == null) return;
+    final pickup = DirectionTarget(
+      name: '${job['pickup_label'] ?? UiText.t(context, 'Titik jemput')}',
+      lat: pickupLat,
+      lng: pickupLng,
     );
+    final dropOff = dropLat != null && dropLng != null
+        ? DirectionTarget(
+            name: '${job['drop_label'] ?? UiText.t(context, 'Tujuan')}',
+            lat: dropLat,
+            lng: dropLng,
+          )
+        : null;
+    final status = '${job['status']}';
+    final delivering = ['diambil', 'mengantar'].contains(status);
+    final target = delivering && dropOff != null ? dropOff : pickup;
+    final next = delivering ? null : dropOff;
+    final id = job['job_id'];
+    Future<void> setStatus(String action) async {
+      if (id is! int) return;
+      try {
+        await context.read<AuthStore>().api.post(
+              'broadcast/$id/status',
+              {'action': action},
+            );
+        chatOrdersRefreshTick.value++;
+      } catch (_) {}
+    }
+
     DirectionService.instance.start(target);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DirectionsScreen(target: target),
+        builder: (_) => DirectionsScreen(
+          target: target,
+          nextTarget: next,
+          onPickupStarted: () async {
+            if (status == 'ditugaskan') await setStatus('to_pickup');
+          },
+          onDeliveryStarted: () async {
+            if (status != 'diambil' && status != 'mengantar') {
+              await setStatus('picked');
+            }
+          },
+        ),
       ),
     );
+    if (mounted) _load(force: true, silent: true);
   }
 
   Future<void> _openDirections(Map<String, dynamic> order) async {

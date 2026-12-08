@@ -5,6 +5,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
+import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
@@ -21,6 +22,7 @@ class OrderHistoryScreen extends StatefulWidget {
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   List<Map<String, dynamic>> _orders = [];
   List<Map<String, dynamic>> _marketOrders = [];
+  List<Map<String, dynamic>> _broadcastJobs = [];
   bool _loading = true;
 
   @override
@@ -65,6 +67,23 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _marketOrders = []);
+    }
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'broadcast/requester',
+      );
+      if (mounted) {
+        setState(() {
+          _broadcastJobs = data is Map && data['data'] is List
+              ? (data['data'] as List)
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
+              : [];
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _broadcastJobs = []);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -233,13 +252,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               onRefresh: _load,
               child: ListView.separated(
                 padding: const EdgeInsets.only(top: 4, bottom: 24),
-                itemCount: _orders.isEmpty
-                    ? (_marketOrders.isEmpty ? 1 : _marketOrders.length + 1)
+                itemCount: (_orders.isEmpty && _marketOrders.isEmpty && _broadcastJobs.isEmpty)
+                    ? 1
                     : _orders.length +
-                        (_marketOrders.isEmpty ? 0 : _marketOrders.length + 1),
+                        (_marketOrders.isEmpty ? 0 : _marketOrders.length + 1) +
+                        (_broadcastJobs.isEmpty ? 0 : _broadcastJobs.length + 1),
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, index) {
-                  if (_orders.isEmpty && _marketOrders.isEmpty) {
+                  if (_orders.isEmpty &&
+                      _marketOrders.isEmpty &&
+                      _broadcastJobs.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.only(top: 80),
                       child: Center(
@@ -249,8 +271,52 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       ),
                     );
                   }
-                  if (_marketOrders.isNotEmpty && index >= _orders.length) {
-                    final marketIndex = index - _orders.length;
+                  if (_broadcastJobs.isNotEmpty &&
+                      index >= _orders.length &&
+                      index < _orders.length + _broadcastJobs.length + 1) {
+                    final jobIndex = index - _orders.length;
+                    if (jobIndex == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 6),
+                        child: Text(
+                          UiText.t(context, 'Cari driver otomatis'),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      );
+                    }
+                    final job = _broadcastJobs[jobIndex - 1];
+                    return ListTile(
+                      leading: const Icon(Icons.local_taxi_outlined),
+                      title: Text(
+                        '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${UiText.t(context, 'Cari driver otomatis')} · '
+                        '${timeAgo(job['created_at'])}',
+                      ),
+                      trailing: Text(
+                        rupiah((job['price'] as num?) ?? 0),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                BroadcastStatusScreen(jobId: job['job_id'] as int),
+                          ),
+                        );
+                        if (mounted) _load();
+                      },
+                    );
+                  }
+                  final marketOffset = _orders.length +
+                      (_broadcastJobs.isEmpty ? 0 : _broadcastJobs.length + 1);
+                  if (_marketOrders.isNotEmpty && index >= marketOffset) {
+                    final marketIndex = index - marketOffset;
                     if (marketIndex == 0) {
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(14, 16, 14, 6),
