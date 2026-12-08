@@ -3,8 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../../services/direction_service.dart';
 import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
+import '../map/directions_screen.dart';
+import '../orders/order_payment_screen.dart';
 import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../common.dart';
@@ -110,20 +113,31 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       'mencari' || 'ditahan' => const Color(0xFFF59E0B),
       _ => scheme.primary,
     };
-    final driverName = '${job['driver_name'] ?? ''}'.trim();
+    final driverMap = job['driver'] is Map
+        ? Map<String, dynamic>.from(job['driver'] as Map)
+        : null;
+    final driverName =
+        '${driverMap?['display_name'] ?? job['driver_name'] ?? ''}'.trim();
+    final driverHandle = '${driverMap?['handle'] ?? ''}'.trim();
     final rating = job['rating'] as int?;
-    final driver = <String, dynamic>{
-      'account_id': job['driver_account_id'],
-      'display_name': driverName.isNotEmpty
-          ? driverName
-          : UiText.t(context, 'Driver'),
-      'handle': '',
-      'type_code': '${job['vehicle'] ?? 'motor'}' == 'mobil'
-          ? 'driver_mobil'
-          : 'driver_motor',
-      'is_active': true,
-      'is_online': true,
-    };
+    final paid = '${job['payment_status'] ?? 'unpaid'}' == 'paid';
+    final pendingPay = '${job['payment_record_status'] ?? ''}' == 'pending';
+    final cashPayable = !paid &&
+        !pendingPay &&
+        ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar', 'selesai']
+            .contains(status);
+    final driver = driverMap ??
+        <String, dynamic>{
+          'account_id': job['driver_account_id'],
+          'display_name':
+              driverName.isNotEmpty ? driverName : UiText.t(context, 'Driver'),
+          'handle': '',
+          'type_code': '${job['vehicle'] ?? 'motor'}' == 'mobil'
+              ? 'driver_mobil'
+              : 'driver_motor',
+          'is_active': true,
+          'is_online': true,
+        };
     final price = (job['price'] as num?)?.toInt() ?? 0;
     return Card(
       margin: EdgeInsets.zero,
@@ -159,29 +173,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.local_taxi_outlined,
-                                size: 15, color: Color(0xFFF59E0B)),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                driverName.isNotEmpty
-                                    ? driverName
-                                    : UiText.t(context, 'Driver'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          driverName.isNotEmpty
+                              ? driverName
+                              : UiText.t(context, 'Driver'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         Text(
-                          '${UiText.t(context, 'Cari driver otomatis')} · '
-                          '${timeAgo(job['created_at'])}',
+                          driverHandle.isNotEmpty
+                              ? '@$driverHandle · ${timeAgo(job['created_at'])}'
+                              : timeAgo(job['created_at']),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
@@ -234,15 +240,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     label: Text(UiText.t(context, 'Chat')),
                   ),
                   TextButton.icon(
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => BroadcastStatusScreen(
-                              jobId: job['job_id'] as int),
-                        ),
-                      );
-                      if (mounted) _load();
-                    },
+                    onPressed: () => _openBroadcastMap(job),
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       minimumSize: const Size(0, 32),
@@ -252,6 +250,18 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     icon: const Icon(Icons.map_outlined, size: 17),
                     label: Text(UiText.t(context, 'Jalur')),
                   ),
+                  if (cashPayable)
+                    TextButton.icon(
+                      onPressed: () => _openBroadcastPay(job),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.payments_outlined, size: 17),
+                      label: Text(UiText.t(context, 'Bayar')),
+                    ),
                   const Spacer(),
                   if (status == 'selesai')
                     rating == null
@@ -330,6 +340,90 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
+  }
+
+  Future<void> _openPay(Map<String, dynamic> order) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderPaymentScreen(order: order),
+      ),
+    );
+    if (mounted) _load();
+  }
+
+  Future<void> _openBroadcastMap(Map<String, dynamic> job) async {
+    final pickupLat = (job['pickup_lat'] as num?)?.toDouble();
+    final pickupLng = (job['pickup_lng'] as num?)?.toDouble();
+    final dropLat = (job['drop_lat'] as num?)?.toDouble();
+    final dropLng = (job['drop_lng'] as num?)?.toDouble();
+    final status = '${job['status'] ?? ''}';
+    final active = ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
+        .contains(status);
+    final driverId = job['driver_account_id'];
+    if (active && pickupLat != null && pickupLng != null) {
+      final pickup = DirectionTarget(
+        name: '${job['pickup_label'] ?? UiText.t(context, 'Titik awal')}',
+        lat: pickupLat,
+        lng: pickupLng,
+      );
+      final dropOff = dropLat != null && dropLng != null
+          ? DirectionTarget(
+              name: '${job['drop_label'] ?? UiText.t(context, 'Tujuan')}',
+              lat: dropLat,
+              lng: dropLng,
+            )
+          : null;
+      final delivering = ['diambil', 'mengantar'].contains(status);
+      final target = delivering && dropOff != null ? dropOff : pickup;
+      final next = delivering ? null : dropOff;
+      DirectionService.instance.start(target);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DirectionsScreen(target: target, nextTarget: next),
+        ),
+      );
+      if (mounted) _load();
+      return;
+    }
+    if (driverId is int && pickupLat != null && pickupLng != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderTrackScreen(
+            order: {
+              'start': {
+                'lat': pickupLat,
+                'lng': pickupLng,
+                'label': job['pickup_label'],
+              },
+              'end': {
+                'lat': dropLat,
+                'lng': dropLng,
+                'label': job['drop_label'],
+              },
+            },
+            driverAccountId: driverId,
+            driverName: '${job['driver_name'] ?? ''}',
+          ),
+        ),
+      );
+      if (mounted) _load();
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BroadcastStatusScreen(jobId: job['job_id'] as int),
+      ),
+    );
+    if (mounted) _load();
+  }
+
+  Future<void> _openBroadcastPay(Map<String, dynamic> job) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderPaymentScreen(order: job, kind: 'broadcast'),
+      ),
+    );
+    if (mounted) _load();
   }
 
   Future<void> _rateBroadcast(Map<String, dynamic> job) async {
@@ -765,6 +859,25 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                 icon: const Icon(Icons.map_outlined, size: 17),
                                 label: Text(UiText.t(context, 'Jalur')),
                               ),
+                              if ('${order['payment_status'] ?? 'unpaid'}' !=
+                                      'paid' &&
+                                  '${order['payment_record_status'] ?? ''}' !=
+                                      'pending' &&
+                                  ['disetujui', 'selesai'].contains(status))
+                                TextButton.icon(
+                                  onPressed: () => _openPay(order),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    minimumSize: const Size(0, 32),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  icon: const Icon(Icons.payments_outlined,
+                                      size: 17),
+                                  label: Text(UiText.t(context, 'Bayar')),
+                                ),
                               const Spacer(),
                               if (status == 'selesai')
                                 rating == null
