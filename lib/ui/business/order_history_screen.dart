@@ -5,6 +5,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
+import '../orders/order_detail_screen.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import 'order_track_screen.dart';
@@ -19,6 +20,7 @@ class OrderHistoryScreen extends StatefulWidget {
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   List<Map<String, dynamic>> _orders = [];
+  List<Map<String, dynamic>> _marketOrders = [];
   bool _loading = true;
 
   @override
@@ -45,6 +47,24 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       });
     } catch (_) {
       if (mounted) setState(() => _orders = []);
+    }
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'orders',
+        query: {'role': 'customer', 'limit': '50'},
+      );
+      if (mounted) {
+        setState(() {
+          _marketOrders = data is Map && data['data'] is List
+              ? (data['data'] as List)
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
+              : [];
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _marketOrders = []);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -213,10 +233,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               onRefresh: _load,
               child: ListView.separated(
                 padding: const EdgeInsets.only(top: 4, bottom: 24),
-                itemCount: _orders.isEmpty ? 1 : _orders.length,
+                itemCount: _orders.isEmpty
+                    ? (_marketOrders.isEmpty ? 1 : _marketOrders.length + 1)
+                    : _orders.length +
+                        (_marketOrders.isEmpty ? 0 : _marketOrders.length + 1),
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, index) {
-                  if (_orders.isEmpty) {
+                  if (_orders.isEmpty && _marketOrders.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.only(top: 80),
                       child: Center(
@@ -224,6 +247,51 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           UiText.t(context, 'Belum ada riwayat order'),
                         ),
                       ),
+                    );
+                  }
+                  if (_marketOrders.isNotEmpty && index >= _orders.length) {
+                    final marketIndex = index - _orders.length;
+                    if (marketIndex == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 6),
+                        child: Text(
+                          UiText.t(context, 'Order marketplace'),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      );
+                    }
+                    final market = _marketOrders[marketIndex - 1];
+                    final provider = market['provider'] is Map
+                        ? Map<String, dynamic>.from(market['provider'] as Map)
+                        : <String, dynamic>{};
+                    return ListTile(
+                      leading: const Icon(Icons.storefront_outlined),
+                      title: Text(
+                        '${provider['display_name'] ?? ''}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${orderStatusLabel('${market['status']}')} · '
+                        '${timeAgo(market['created_at'])}',
+                      ),
+                      trailing: Text(
+                        rupiah((market['total'] as num?) ?? 0),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => OrderDetailScreen(
+                              orderId: market['order_id'] as int,
+                              initial: market,
+                            ),
+                          ),
+                        );
+                        if (mounted) _load();
+                      },
                     );
                   }
                   final order = _orders[index];
