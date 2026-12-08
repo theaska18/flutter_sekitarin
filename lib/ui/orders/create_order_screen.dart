@@ -28,8 +28,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final _address = TextEditingController();
   final Map<int, int> _quantity = {};
   String _payment = 'cash';
+  String _fulfillment = 'pickup';
   LatLng? _pickup;
   LatLng? _dropoff;
+  LatLng? _delivery;
   bool _busy = false;
 
   String get _type =>
@@ -45,11 +47,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   void initState() {
     super.initState();
-    for (final service in _available) {
-      _quantity[service['service_id'] as int] = 1;
-    }
     if (_type == 'ride') {
       _loadPickup();
+    } else if (_type == 'food') {
+      _loadDelivery();
     }
   }
 
@@ -67,14 +68,39 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     }
   }
 
+  Future<void> _loadDelivery() async {
+    final position = await LocationService.current();
+    if (position != null && mounted) {
+      setState(() => _delivery = position);
+    }
+  }
+
+  num _unitPrice(Map<String, dynamic> service) {
+    final price = (service['price'] as num?)?.toDouble() ?? 0;
+    final discount = (service['discount_price'] as num?)?.toDouble();
+    if (discount != null && discount > 0 && discount < price) {
+      return discount;
+    }
+    return price;
+  }
+
   num get _total {
     var total = 0.0;
     for (final service in _available) {
       final id = service['service_id'] as int;
       final qty = _quantity[id] ?? 0;
-      total += ((service['price'] as num?)?.toDouble() ?? 0) * qty;
+      total += _unitPrice(service) * qty;
     }
     return total;
+  }
+
+  Future<void> _pickDelivery() async {
+    final point = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        builder: (_) => LocationPickerScreen(initial: _delivery ?? _pickup),
+      ),
+    );
+    if (point != null && mounted) setState(() => _delivery = point);
   }
 
   Future<void> _pickDropoff() async {
@@ -99,6 +125,36 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       showErrorSnack(context, UiText.t(context, 'Pilih minimal satu layanan.'));
       return;
     }
+    for (final service in _available) {
+      final id = service['service_id'] as int;
+      final qty = _quantity[id] ?? 0;
+      if (qty <= 0) continue;
+      final minOrder = (service['min_order'] as num?)?.toInt() ?? 1;
+      if (qty < minOrder) {
+        showErrorSnack(
+          context,
+          UiText.t(context, 'Minimal order {0} untuk {1}.', [
+            '$minOrder',
+            '${service['name'] ?? ''}',
+          ]),
+        );
+        return;
+      }
+      if (service['track_stock'] == true) {
+        final stock = (service['stock_quantity'] as num?)?.toInt();
+        if (stock != null && qty > stock) {
+          showErrorSnack(
+            context,
+            UiText.t(context, 'Stok {0} tidak mencukupi.', ['${service['name'] ?? ''}']),
+          );
+          return;
+        }
+      }
+    }
+    if (_type == 'food' && _fulfillment == 'delivery' && _delivery == null) {
+      showErrorSnack(context, UiText.t(context, 'Pilih titik antar.'));
+      return;
+    }
     if (_type == 'ride' &&
         (items.length != 1 || items.first['quantity'] != 1)) {
       showErrorSnack(context, UiText.t(context, 'Pilih satu layanan ride.'));
@@ -119,8 +175,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (_type == 'ride' && pickup == null) {
         pickup = await LocationService.current();
       }
-      if (_type == 'food') {
-        delivery = await LocationService.current();
+      if (_type == 'food' && _fulfillment == 'delivery') {
+        delivery = _delivery ?? await LocationService.current();
       }
       final body = <String, dynamic>{
         'type': _type,
@@ -130,10 +186,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       };
       if (_notes.text.trim().isNotEmpty) body['notes'] = _notes.text.trim();
       if (_type == 'food') {
-        if (_address.text.trim().isNotEmpty) {
-          body['delivery_address'] = _address.text.trim();
-        }
-        if (delivery != null) {
+        if (_fulfillment == 'delivery') {
+          if (delivery == null) {
+            throw Exception(UiText.t(context, 'Pilih titik antar.'));
+          }
+          if (_address.text.trim().isNotEmpty) {
+            body['delivery_address'] = _address.text.trim();
+          }
           body['delivery'] = {
             'lat': delivery.latitude,
             'lng': delivery.longitude,
@@ -203,6 +262,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         _ServiceRow(
                           service: service,
                           quantity: _quantity[service['service_id']] ?? 0,
+                          maxQuantity: service['track_stock'] == true
+                              ? (service['stock_quantity'] as num?)?.toInt()
+                              : null,
+                          unitPrice: _unitPrice(service),
                           onChanged: (value) => setState(
                             () =>
                                 _quantity[service['service_id'] as int] = value,
@@ -213,20 +276,47 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (_type == 'food') ...[
-                  TextField(
-                    controller: _address,
-                    decoration: InputDecoration(
-                      labelText: UiText.t(context, 'Alamat pengantaran'),
-                      prefixIcon: const Icon(Icons.place_outlined),
+                  SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'pickup',
+                        icon: const Icon(Icons.storefront_outlined),
+                        label: Text(UiText.t(context, 'Ambil di tempat')),
+                      ),
+                      ButtonSegment(
+                        value: 'delivery',
+                        icon: const Icon(Icons.delivery_dining_outlined),
+                        label: Text(UiText.t(context, 'Diantar')),
+                      ),
+                    ],
+                    selected: {_fulfillment},
+                    onSelectionChanged: (selection) => setState(
+                      () => _fulfillment = selection.first,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    UiText.t(context,
-                        'Titik antar memakai GPS saat ini bila tersedia.'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  if (_fulfillment == 'delivery') ...[
+                    Card(
+                      child: ListTile(
+                        onTap: _pickDelivery,
+                        leading: const Icon(Icons.place_outlined),
+                        title: Text(UiText.t(context, 'Titik antar')),
+                        subtitle: Text(_delivery == null
+                            ? UiText.t(context, 'Ketuk untuk memilih di peta')
+                            : '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}'),
+                        trailing: const Icon(Icons.chevron_right),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _address,
+                      decoration: InputDecoration(
+                        labelText: UiText.t(context, 'Alamat pengantaran'),
+                        prefixIcon: const Icon(Icons.place_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ],
                 if (_type == 'ride') ...[
                   Card(
@@ -320,15 +410,26 @@ class _ServiceRow extends StatelessWidget {
   const _ServiceRow({
     required this.service,
     required this.quantity,
+    required this.unitPrice,
     required this.onChanged,
+    this.maxQuantity,
   });
 
   final Map<String, dynamic> service;
   final int quantity;
+  final num unitPrice;
   final ValueChanged<int> onChanged;
+  final int? maxQuantity;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final price = (service['price'] as num?) ?? 0;
+    final hasDiscount = unitPrice < price;
+    final stock = maxQuantity;
+    final soldOut = service['is_active'] == false || (stock != null && stock <= 0);
+    final canAdd = !soldOut && (stock == null || quantity < stock);
+    final minOrder = (service['min_order'] as num?)?.toInt() ?? 1;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
       child: Row(
@@ -337,12 +438,52 @@ class _ServiceRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${service['name'] ?? ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text(
-                  rupiah((service['price'] as num?) ?? 0),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  '${service['name'] ?? ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
+                Row(
+                  children: [
+                    if (hasDiscount) ...[
+                      Text(
+                        rupiah(price),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      rupiah(unitPrice),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            hasDiscount ? FontWeight.w800 : FontWeight.w500,
+                        color: hasDiscount ? scheme.primary : null,
+                      ),
+                    ),
+                    if (stock != null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        '· ${UiText.t(context, 'stok')} $stock',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: soldOut ? scheme.error : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (minOrder > 1)
+                  Text(
+                    UiText.t(context, 'Minimal {0}', ['$minOrder']),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -352,7 +493,7 @@ class _ServiceRow extends StatelessWidget {
           ),
           Text('$quantity'),
           IconButton(
-            onPressed: () => onChanged(quantity + 1),
+            onPressed: canAdd ? () => onChanged(quantity + 1) : null,
             icon: const Icon(Icons.add_circle_outline),
           ),
         ],
