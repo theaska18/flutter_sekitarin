@@ -2397,6 +2397,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             if (status != 'diambil' && status != 'mengantar') {
               await setStatus('picked');
             }
+            if (status != 'mengantar') {
+              await setStatus('delivering');
+            }
           },
         ),
       ),

@@ -3684,6 +3684,26 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     return broadcastStatusLabel(context, _job);
   }
 
+  Future<bool> _confirm(String title) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Tidak')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _act(String path, Map<String, dynamic> body) async {
     try {
       await context.read<AuthStore>().api.post(
@@ -3797,10 +3817,16 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
                 children: [
                   if (statusAction.$1 != null)
                     TextButton.icon(
-                      onPressed: () => _act(
-                        'broadcast/${widget.jobId}/status',
-                        {'action': statusAction.$1},
-                      ),
+                      onPressed: () async {
+                        if (statusAction.$1 == 'done' &&
+                            !await _confirm('Selesaikan order?')) {
+                          return;
+                        }
+                        await _act(
+                          'broadcast/${widget.jobId}/status',
+                          {'action': statusAction.$1},
+                        );
+                      },
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -3825,10 +3851,13 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
                     ),
                   if (canCancel)
                     TextButton.icon(
-                      onPressed: () => _act(
-                        'broadcast/${widget.jobId}/cancel',
-                        const <String, dynamic>{},
-                      ),
+                      onPressed: () async {
+                        if (!await _confirm('Batalkan order?')) return;
+                        await _act(
+                          'broadcast/${widget.jobId}/cancel',
+                          const <String, dynamic>{},
+                        );
+                      },
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
