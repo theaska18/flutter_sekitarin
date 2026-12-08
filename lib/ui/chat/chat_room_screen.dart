@@ -166,6 +166,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 conversationId: _conversationId,
               );
         }
+      } else if (name == 'broadcast.card') {
+        _load();
       } else if (name == 'reconnected') {
         _loadActiveOrder();
       } else if (name == 'chat_order.updated') {
@@ -3679,18 +3681,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
   }
 
   String _status() {
-    return switch ('${_job['status'] ?? ''}') {
-      'mencari' => UiText.t(context, 'Mencari driver'),
-      'ditahan' => UiText.t(context, 'Ditahan'),
-      'ditugaskan' => UiText.t(context, 'Ditugaskan'),
-      'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
-      'diambil' => UiText.t(context, 'Sudah diambil'),
-      'mengantar' => UiText.t(context, 'Mengantar'),
-      'selesai' => UiText.t(context, 'Selesai'),
-      'batal' => UiText.t(context, 'Dibatalkan'),
-      'kedaluwarsa' => UiText.t(context, 'Tidak ada driver'),
-      _ => '',
-    };
+    return broadcastStatusLabel(context, _job);
   }
 
   @override

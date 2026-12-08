@@ -259,17 +259,10 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   }
 
   String _statusLabel(String status) {
-    return switch (status) {
-      'mencari' => UiText.t(context, 'Mencari driver'),
-      'ditahan' => UiText.t(context, 'Ditahan'),
-      'ditugaskan' => UiText.t(context, 'Ditugaskan'),
-      'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
-      'diambil' => UiText.t(context, 'Sudah diambil'),
-      'mengantar' => UiText.t(context, 'Mengantar'),
-      'selesai' => UiText.t(context, 'Selesai'),
-      'kedaluwarsa' => UiText.t(context, 'Tidak ada driver'),
-      _ => UiText.t(context, 'Dibatalkan'),
-    };
+    return broadcastStatusLabel(
+      context,
+      {...?_job, 'status': status},
+    );
   }
 
   @override

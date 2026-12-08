@@ -375,3 +375,26 @@ int? currentOrderPrice(Object? order) {
   if (lastBy == 'requester') return requester ?? driver;
   return driver ?? requester;
 }
+
+/// Status label for an automatic driver job. Ride jobs pick up a passenger,
+/// delivery jobs pick up goods, so wording differs.
+String broadcastStatusLabel(
+  BuildContext context,
+  Map<String, dynamic> job,
+) {
+  final status = '${job['status'] ?? ''}';
+  final ride = '${job['kind'] ?? 'ride'}' != 'delivery';
+  return switch (status) {
+    'mencari' => UiText.t(context, 'Mencari driver'),
+    'ditahan' => UiText.t(context, 'Ditahan'),
+    'ditugaskan' => UiText.t(context, 'Ditugaskan'),
+    'menuju_pickup' =>
+      UiText.t(context, ride ? 'Menuju titik jemput' : 'Menuju lokasi'),
+    'diambil' => UiText.t(context, ride ? 'Sudah dijemput' : 'Sudah diambil'),
+    'mengantar' =>
+      UiText.t(context, ride ? 'Dalam perjalanan' : 'Mengantar'),
+    'selesai' => UiText.t(context, 'Selesai'),
+    'kedaluwarsa' => UiText.t(context, 'Tidak ada driver'),
+    _ => UiText.t(context, 'Dibatalkan'),
+  };
+}

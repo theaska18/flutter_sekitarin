@@ -2060,22 +2060,17 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final requester = job['requester'] is Map
         ? Map<String, dynamic>.from(job['requester'] as Map)
         : <String, dynamic>{};
+    final statusLabel = broadcastStatusLabel(context, job);
+    final ride = '${job['kind'] ?? 'ride'}' != 'delivery';
     final action = switch (status) {
       'ditugaskan' => ('to_pickup', 'Menuju lokasi'),
-      'menuju_pickup' => ('picked', 'Sudah diambil'),
-      'diambil' => ('delivering', 'Mengantar'),
+      'menuju_pickup' => ('picked', ride ? 'Sudah dijemput' : 'Sudah diambil'),
+      'diambil' => (
+          'delivering',
+          ride ? 'Dalam perjalanan' : 'Mengantar'
+        ),
       'mengantar' => ('done', 'Selesai'),
       _ => (null, null),
-    };
-    final statusLabel = switch (status) {
-      'mencari' => UiText.t(context, 'Mencari driver'),
-      'ditahan' => UiText.t(context, 'Ditahan'),
-      'ditugaskan' => UiText.t(context, 'Ditugaskan'),
-      'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
-      'diambil' => UiText.t(context, 'Sudah diambil'),
-      'mengantar' => UiText.t(context, 'Mengantar'),
-      'selesai' => UiText.t(context, 'Selesai'),
-      _ => UiText.t(context, 'Dibatalkan'),
     };
     final distanceKm =
         ((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
