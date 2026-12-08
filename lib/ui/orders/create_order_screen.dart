@@ -15,10 +15,14 @@ class CreateOrderScreen extends StatefulWidget {
     super.key,
     required this.account,
     required this.services,
+    this.initialItems = const {},
   });
 
   final Map<String, dynamic> account;
   final List<Map<String, dynamic>> services;
+
+  /// Quantities chosen in the catalog before checkout.
+  final Map<int, int> initialItems;
 
   @override
   State<CreateOrderScreen> createState() => _CreateOrderScreenState();
@@ -48,6 +52,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   void initState() {
     super.initState();
+    _quantity.addAll(widget.initialItems);
     if (_type == 'ride') {
       _loadPickup();
     } else if (_type == 'food') {

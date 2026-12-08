@@ -718,4 +718,10 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'De betaling is nog niet bevestigd.';
+
+  @override
+  String get cart => 'Winkelwagen';
+
+  @override
+  String get searchItems => 'Zoek artikelen/diensten…';
 }

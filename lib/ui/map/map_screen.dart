@@ -15,6 +15,7 @@ import '../business/chat_order_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common.dart';
+import '../orders/business_catalog_screen.dart';
 import '../orders/provider_screen.dart';
 import '../../state/last_location.dart';
 import '../../state/order_navigation.dart';
@@ -1401,12 +1402,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       return;
     }
     if (result == 'view' && mounted) {
+      final isDriverPlace = '${place['type_code'] ?? ''}'.startsWith('driver_') ||
+          '${place['type_code'] ?? ''}' == 'courier' ||
+          '${place['type_code'] ?? ''}' == 'kurir_makanan';
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => ProviderScreen(
-            accountId: place['account_id'] as int,
-            initialName: place['display_name'] as String?,
-          ),
+          builder: (_) => isDriverPlace
+              ? ProviderScreen(
+                  accountId: place['account_id'] as int,
+                  initialName: place['display_name'] as String?,
+                )
+              : BusinessCatalogScreen(
+                  accountId: place['account_id'] as int,
+                  initialName: place['display_name'] as String?,
+                ),
         ),
       );
       return;

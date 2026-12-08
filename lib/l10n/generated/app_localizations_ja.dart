@@ -697,4 +697,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => '支払いがまだ確認されていません。';
+
+  @override
+  String get cart => 'カート';
+
+  @override
+  String get searchItems => '商品/サービスを検索…';
 }

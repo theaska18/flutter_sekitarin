@@ -223,5 +223,7 @@
   "statusDelivering": "Menghantar",
   "broadcastSent": "Mencari pemandu berdekatan…",
   "apiErrorPrepaid": "Pesanan penghantaran mesti dibayar melalui pindahan dahulu.",
-  "apiErrorPaymentRequired": "Bayaran belum disahkan."
+  "apiErrorPaymentRequired": "Bayaran belum disahkan.",
+  "cart": "Troli",
+  "searchItems": "Cari barang/perkhidmatan…"
 }

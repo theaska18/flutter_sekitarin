@@ -714,4 +714,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'भुगतान की पुष्टि नहीं हुई।';
+
+  @override
+  String get cart => 'कार्ट';
+
+  @override
+  String get searchItems => 'आइटम/सेवाएँ खोजें…';
 }

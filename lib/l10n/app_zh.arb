@@ -223,5 +223,7 @@
   "statusDelivering": "配送中",
   "broadcastSent": "正在寻找附近司机…",
   "apiErrorPrepaid": "配送订单需先转账付款。",
-  "apiErrorPaymentRequired": "付款尚未确认。"
+  "apiErrorPaymentRequired": "付款尚未确认。",
+  "cart": "购物车",
+  "searchItems": "搜索商品/服务…"
 }

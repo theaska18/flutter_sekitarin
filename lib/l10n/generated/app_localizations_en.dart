@@ -718,4 +718,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'Payment has not been confirmed.';
+
+  @override
+  String get cart => 'Cart';
+
+  @override
+  String get searchItems => 'Search items/services…';
 }

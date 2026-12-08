@@ -258,5 +258,7 @@
   "statusDelivering": "Delivering",
   "broadcastSent": "Looking for a nearby driver…",
   "apiErrorPrepaid": "Delivery orders must be paid by transfer first.",
-  "apiErrorPaymentRequired": "Payment has not been confirmed."
+  "apiErrorPaymentRequired": "Payment has not been confirmed.",
+  "cart": "Cart",
+  "searchItems": "Search items/services…"
 }

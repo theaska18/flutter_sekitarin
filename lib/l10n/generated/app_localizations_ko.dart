@@ -696,4 +696,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => '결제가 아직 확인되지 않았습니다.';
+
+  @override
+  String get cart => '장바구니';
+
+  @override
+  String get searchItems => '상품/서비스 검색…';
 }

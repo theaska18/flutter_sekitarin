@@ -718,4 +718,10 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'Bayaran belum disahkan.';
+
+  @override
+  String get cart => 'Troli';
+
+  @override
+  String get searchItems => 'Cari barang/perkhidmatan…';
 }

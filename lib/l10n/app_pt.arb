@@ -223,5 +223,7 @@
   "statusDelivering": "Entregando",
   "broadcastSent": "Procurando motorista próximo…",
   "apiErrorPrepaid": "Pedidos de entrega devem ser pagos por transferência primeiro.",
-  "apiErrorPaymentRequired": "O pagamento ainda não foi confirmado."
+  "apiErrorPaymentRequired": "O pagamento ainda não foi confirmado.",
+  "cart": "Carrinho",
+  "searchItems": "Pesquisar itens/serviços…"
 }

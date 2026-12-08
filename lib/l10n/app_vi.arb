@@ -223,5 +223,7 @@
   "statusDelivering": "Đang giao",
   "broadcastSent": "Đang tìm tài xế gần đây…",
   "apiErrorPrepaid": "Đơn giao hàng phải thanh toán bằng chuyển khoản trước.",
-  "apiErrorPaymentRequired": "Thanh toán chưa được xác nhận."
+  "apiErrorPaymentRequired": "Thanh toán chưa được xác nhận.",
+  "cart": "Giỏ hàng",
+  "searchItems": "Tìm hàng hóa/dịch vụ…"
 }

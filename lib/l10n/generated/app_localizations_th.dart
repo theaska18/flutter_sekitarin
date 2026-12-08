@@ -712,4 +712,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'ยังไม่ยืนยันการชำระเงิน';
+
+  @override
+  String get cart => 'ตะกร้า';
+
+  @override
+  String get searchItems => 'ค้นหาสินค้า/บริการ…';
 }

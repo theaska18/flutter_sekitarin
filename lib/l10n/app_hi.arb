@@ -223,5 +223,7 @@
   "statusDelivering": "डिलीवरी कर रहे हैं",
   "broadcastSent": "आसपास ड्राइवर खोज रहे हैं…",
   "apiErrorPrepaid": "डिलीवरी ऑर्डर पहले ट्रांसफर से भुगतान करें।",
-  "apiErrorPaymentRequired": "भुगतान की पुष्टि नहीं हुई।"
+  "apiErrorPaymentRequired": "भुगतान की पुष्टि नहीं हुई।",
+  "cart": "कार्ट",
+  "searchItems": "आइटम/सेवाएँ खोजें…"
 }

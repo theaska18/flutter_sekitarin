@@ -1469,6 +1469,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment has not been confirmed.'**
   String get apiErrorPaymentRequired;
+
+  /// No description provided for @cart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart'**
+  String get cart;
+
+  /// No description provided for @searchItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Search items/services…'**
+  String get searchItems;
 }
 
 class _AppLocalizationsDelegate

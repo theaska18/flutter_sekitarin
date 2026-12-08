@@ -223,5 +223,7 @@
   "statusDelivering": "جارٍ التوصيل",
   "broadcastSent": "جارٍ البحث عن سائق قريب…",
   "apiErrorPrepaid": "يجب دفع طلبات التوصيل عبر التحويل أولًا.",
-  "apiErrorPaymentRequired": "لم يتم تأكيد الدفع."
+  "apiErrorPaymentRequired": "لم يتم تأكيد الدفع.",
+  "cart": "السلة",
+  "searchItems": "ابحث عن المنتجات/الخدمات…"
 }

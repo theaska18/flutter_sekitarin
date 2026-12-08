@@ -690,4 +690,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => '付款尚未确认。';
+
+  @override
+  String get cart => '购物车';
+
+  @override
+  String get searchItems => '搜索商品/服务…';
 }

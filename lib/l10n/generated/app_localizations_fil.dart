@@ -721,4 +721,10 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'Hindi pa nakumpirma ang bayad.';
+
+  @override
+  String get cart => 'Cart';
+
+  @override
+  String get searchItems => 'Maghanap ng item/serbisyo…';
 }

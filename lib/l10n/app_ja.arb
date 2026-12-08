@@ -223,5 +223,7 @@
   "statusDelivering": "配達中",
   "broadcastSent": "近くのドライバーを探しています…",
   "apiErrorPrepaid": "配達注文は先に振込で支払ってください。",
-  "apiErrorPaymentRequired": "支払いがまだ確認されていません。"
+  "apiErrorPaymentRequired": "支払いがまだ確認されていません。",
+  "cart": "カート",
+  "searchItems": "商品/サービスを検索…"
 }

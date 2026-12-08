@@ -223,5 +223,7 @@
   "statusDelivering": "Mengantar",
   "broadcastSent": "Mencari driver di sekitar…",
   "apiErrorPrepaid": "Order antar wajib dibayar transfer terlebih dahulu.",
-  "apiErrorPaymentRequired": "Pembayaran belum dikonfirmasi."
+  "apiErrorPaymentRequired": "Pembayaran belum dikonfirmasi.",
+  "cart": "Keranjang",
+  "searchItems": "Cari barang/jasa…"
 }

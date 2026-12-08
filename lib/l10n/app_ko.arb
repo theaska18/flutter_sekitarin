@@ -223,5 +223,7 @@
   "statusDelivering": "배달 중",
   "broadcastSent": "주변 기사를 찾는 중…",
   "apiErrorPrepaid": "배달 주문은 먼저 이체로 결제해야 합니다.",
-  "apiErrorPaymentRequired": "결제가 아직 확인되지 않았습니다."
+  "apiErrorPaymentRequired": "결제가 아직 확인되지 않았습니다.",
+  "cart": "장바구니",
+  "searchItems": "상품/서비스 검색…"
 }

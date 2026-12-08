@@ -1,0 +1,288 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
+import '../common.dart';
+import '../widgets/app_network_image.dart';
+import '../widgets/app_search_field.dart';
+import '../../config.dart';
+import 'create_order_screen.dart';
+
+/// Item list + cart for warung/service businesses (non-driver).
+class BusinessCatalogScreen extends StatefulWidget {
+  const BusinessCatalogScreen({
+    super.key,
+    required this.accountId,
+    this.initialName,
+  });
+
+  final int accountId;
+  final String? initialName;
+
+  @override
+  State<BusinessCatalogScreen> createState() => _BusinessCatalogScreenState();
+}
+
+class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
+  final _search = TextEditingController();
+  final Map<int, int> _qty = {};
+  Map<String, dynamic> _account = {};
+  List<Map<String, dynamic>> _services = [];
+  bool _loading = true;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final api = context.read<AuthStore>().api;
+      final data = await api.get('accounts/${widget.accountId}');
+      final account = data is Map && data['account'] is Map
+          ? Map<String, dynamic>.from(data['account'] as Map)
+          : <String, dynamic>{};
+      final listing = await api.get(
+        'accounts/${widget.accountId}/services',
+        query: {'include_inactive': '1'},
+      );
+      final rows = listing is Map && listing['data'] is List
+          ? (listing['data'] as List)
+          : const [];
+      final orderType = orderTypeForAccount(account['type_code'] as String?);
+      final kind = orderType == 'food' ? 'product' : orderType;
+      final services = rows
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .where((item) =>
+              item['is_active'] != false && '${item['kind']}' == kind)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _account = account;
+        _services = services;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      showErrorSnack(context, error);
+    }
+  }
+
+  num _unitPrice(Map<String, dynamic> service) {
+    final price = (service['price'] as num?)?.toDouble() ?? 0;
+    final discount = (service['discount_price'] as num?)?.toDouble();
+    if (discount != null && discount > 0 && discount < price) return discount;
+    return price;
+  }
+
+  List<Map<String, dynamic>> get _filtered {
+    final needle = _query.trim().toLowerCase();
+    if (needle.isEmpty) return _services;
+    return _services.where((item) {
+      return '${item['name'] ?? ''}'.toLowerCase().contains(needle) ||
+          '${item['description'] ?? ''}'.toLowerCase().contains(needle);
+    }).toList();
+  }
+
+  int get _cartCount => _qty.values.fold(0, (sum, value) => sum + value);
+
+  num get _cartTotal {
+    var total = 0.0;
+    for (final service in _services) {
+      final id = service['service_id'] as int;
+      total += _unitPrice(service) * (_qty[id] ?? 0);
+    }
+    return total;
+  }
+
+  Future<void> _openCart() async {
+    if (_cartCount == 0) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CreateOrderScreen(
+          account: _account,
+          services: _services,
+          initialItems: Map<int, int>.from(_qty)..removeWhere((_, v) => v <= 0),
+        ),
+      ),
+    );
+    if (mounted) setState(() => _qty.clear());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final name = '${_account['display_name'] ?? widget.initialName ?? ''}';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(name.isEmpty ? l10n.businessServices : name),
+        actions: [
+          IconButton(
+            tooltip: l10n.cart,
+            onPressed: _cartCount == 0 ? null : _openCart,
+            icon: Badge(
+              isLabelVisible: _cartCount > 0,
+              label: Text('$_cartCount'),
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  child: AppSearchField(
+                    controller: _search,
+                    hint: l10n.searchItems,
+                    onChanged: (value) => setState(() => _query = value),
+                    showClear: _query.isNotEmpty,
+                    onClear: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _filtered.isEmpty
+                      ? Center(child: Text(l10n.emptyServices))
+                      : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 120),
+                          itemCount: _filtered.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, index) =>
+                              _row(_filtered[index], scheme),
+                        ),
+                ),
+              ],
+            ),
+      bottomNavigationBar: _cartCount == 0
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                child: FilledButton(
+                  onPressed: _openCart,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.shopping_cart_checkout, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(l10n.cart)),
+                      Text(
+                        '${_cartCount} · ${rupiah(_cartTotal)}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _row(Map<String, dynamic> service, ColorScheme scheme) {
+    final id = service['service_id'] as int;
+    final qty = _qty[id] ?? 0;
+    final price = _unitPrice(service);
+    final original = (service['price'] as num?) ?? 0;
+    final stock = (service['stock_quantity'] as num?)?.toInt();
+    final canAdd = service['track_stock'] != true ||
+        stock == null ||
+        qty < stock;
+    final imageId = service['image_media_id'];
+    return ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 8),
+      leading: imageId is int
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: AppNetworkImage(
+                url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
+                headers: {
+                  'Authorization':
+                      'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                },
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+                lowQuality: true,
+                thumbnailWidth: 120,
+              ),
+            )
+          : const Icon(Icons.inventory_2_outlined),
+      title: Text(
+        '${service['name'] ?? ''}',
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Row(
+        children: [
+          if (price < original) ...[
+            Text(
+              rupiah(original),
+              style: TextStyle(
+                fontSize: 11,
+                color: scheme.onSurfaceVariant,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            rupiah(price),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: price < original ? scheme.primary : null,
+            ),
+          ),
+          if (stock != null) ...[
+            const SizedBox(width: 8),
+            Text('· ${UiText.t(context, 'stok')} $stock'),
+          ],
+        ],
+      ),
+      trailing: qty == 0
+          ? IconButton(
+              onPressed: canAdd
+                  ? () => setState(() => _qty[id] = 1)
+                  : null,
+              icon: const Icon(Icons.add_circle_outline),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: () => setState(() {
+                    if (qty <= 1) {
+                      _qty.remove(id);
+                    } else {
+                      _qty[id] = qty - 1;
+                    }
+                  }),
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text('$qty'),
+                IconButton(
+                  onPressed: canAdd
+                      ? () => setState(() => _qty[id] = qty + 1)
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+    );
+  }
+}

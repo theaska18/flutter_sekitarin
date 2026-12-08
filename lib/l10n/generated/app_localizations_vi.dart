@@ -715,4 +715,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'Thanh toán chưa được xác nhận.';
+
+  @override
+  String get cart => 'Giỏ hàng';
+
+  @override
+  String get searchItems => 'Tìm hàng hóa/dịch vụ…';
 }

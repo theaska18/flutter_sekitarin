@@ -223,5 +223,7 @@
   "statusDelivering": "Bezorgen",
   "broadcastSent": "Bezorger in de buurt zoeken…",
   "apiErrorPrepaid": "Bezorgbestellingen moeten eerst per overschrijving worden betaald.",
-  "apiErrorPaymentRequired": "De betaling is nog niet bevestigd."
+  "apiErrorPaymentRequired": "De betaling is nog niet bevestigd.",
+  "cart": "Winkelwagen",
+  "searchItems": "Zoek artikelen/diensten…"
 }

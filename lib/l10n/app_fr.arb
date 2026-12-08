@@ -223,5 +223,7 @@
   "statusDelivering": "En livraison",
   "broadcastSent": "Recherche d’un chauffeur proche…",
   "apiErrorPrepaid": "Les commandes en livraison doivent être payées par virement.",
-  "apiErrorPaymentRequired": "Le paiement n’a pas été confirmé."
+  "apiErrorPaymentRequired": "Le paiement n’a pas été confirmé.",
+  "cart": "Panier",
+  "searchItems": "Rechercher articles/services…"
 }

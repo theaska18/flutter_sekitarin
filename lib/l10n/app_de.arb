@@ -223,5 +223,7 @@
   "statusDelivering": "Wird geliefert",
   "broadcastSent": "Fahrer in der Nähe wird gesucht…",
   "apiErrorPrepaid": "Lieferbestellungen müssen zuerst per Überweisung bezahlt werden.",
-  "apiErrorPaymentRequired": "Die Zahlung wurde noch nicht bestätigt."
+  "apiErrorPaymentRequired": "Die Zahlung wurde noch nicht bestätigt.",
+  "cart": "Warenkorb",
+  "searchItems": "Artikel/Dienste suchen…"
 }

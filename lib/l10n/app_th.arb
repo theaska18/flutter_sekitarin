@@ -223,5 +223,7 @@
   "statusDelivering": "กำลังส่ง",
   "broadcastSent": "กำลังหาคนขับใกล้เคียง…",
   "apiErrorPrepaid": "คำสั่งซื้อจัดส่งต้องชำระด้วยการโอนก่อน",
-  "apiErrorPaymentRequired": "ยังไม่ยืนยันการชำระเงิน"
+  "apiErrorPaymentRequired": "ยังไม่ยืนยันการชำระเงิน",
+  "cart": "ตะกร้า",
+  "searchItems": "ค้นหาสินค้า/บริการ…"
 }

@@ -720,4 +720,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'O pagamento ainda não foi confirmado.';
+
+  @override
+  String get cart => 'Carrinho';
+
+  @override
+  String get searchItems => 'Pesquisar itens/serviços…';
 }

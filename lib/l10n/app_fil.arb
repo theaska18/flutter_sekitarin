@@ -223,5 +223,7 @@
   "statusDelivering": "Nagdadala",
   "broadcastSent": "Naghahanap ng driver sa malapit…",
   "apiErrorPrepaid": "Dapat bayaran muna ang delivery order sa pamamagitan ng transfer.",
-  "apiErrorPaymentRequired": "Hindi pa nakumpirma ang bayad."
+  "apiErrorPaymentRequired": "Hindi pa nakumpirma ang bayad.",
+  "cart": "Cart",
+  "searchItems": "Maghanap ng item/serbisyo…"
 }

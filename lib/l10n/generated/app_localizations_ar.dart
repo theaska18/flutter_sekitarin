@@ -710,4 +710,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'لم يتم تأكيد الدفع.';
+
+  @override
+  String get cart => 'السلة';
+
+  @override
+  String get searchItems => 'ابحث عن المنتجات/الخدمات…';
 }

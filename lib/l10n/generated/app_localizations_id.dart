@@ -715,4 +715,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get apiErrorPaymentRequired => 'Pembayaran belum dikonfirmasi.';
+
+  @override
+  String get cart => 'Keranjang';
+
+  @override
+  String get searchItems => 'Cari barang/jasa…';
 }
