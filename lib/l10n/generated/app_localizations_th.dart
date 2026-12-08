@@ -664,4 +664,43 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'อัปโหลดล้มเหลว ลองอีกครั้ง';
+
+  @override
+  String get broadcastTab => 'กระจายงาน';
+
+  @override
+  String get noBroadcastOffers => 'ยังไม่มีข้อเสนอใกล้เคียง';
+
+  @override
+  String get holdOffer => 'ถือข้อเสนอ';
+
+  @override
+  String get releaseOffer => 'ปล่อย';
+
+  @override
+  String get acceptOffer => 'รับงาน';
+
+  @override
+  String get heldOffer => 'ถูกพักไว้';
+
+  @override
+  String get activeBroadcast => 'งานที่กำลังทำ';
+
+  @override
+  String get broadcastHistory => 'ประวัติ';
+
+  @override
+  String get swipeToHold => 'ปัดขวาเพื่อถือ';
+
+  @override
+  String get statusAssigned => 'มอบหมายแล้ว';
+
+  @override
+  String get statusToPickup => 'กำลังไปรับ';
+
+  @override
+  String get statusPicked => 'รับแล้ว';
+
+  @override
+  String get statusDelivering => 'กำลังส่ง';
 }

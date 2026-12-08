@@ -207,5 +207,18 @@
   "apiErrorValidation": "Die übermittelten Daten sind ungültig.",
   "apiErrorRateLimited": "Zu viele Versuche. Warte kurz.",
   "apiErrorServer": "Der Server hat Probleme. Später erneut versuchen.",
-  "apiErrorUpload": "Upload fehlgeschlagen. Erneut versuchen."
+  "apiErrorUpload": "Upload fehlgeschlagen. Erneut versuchen.",
+  "broadcastTab": "Broadcast",
+  "noBroadcastOffers": "Keine Angebote in der Nähe.",
+  "holdOffer": "Angebot halten",
+  "releaseOffer": "Freigeben",
+  "acceptOffer": "Auftrag annehmen",
+  "heldOffer": "Zurückgehalten",
+  "activeBroadcast": "Aktive Aufträge",
+  "broadcastHistory": "Verlauf",
+  "swipeToHold": "Nach rechts wischen zum Halten",
+  "statusAssigned": "Zugewiesen",
+  "statusToPickup": "Unterwegs zum Abholort",
+  "statusPicked": "Abgeholt",
+  "statusDelivering": "Wird geliefert"
 }

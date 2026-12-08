@@ -207,5 +207,18 @@
   "apiErrorValidation": "Les données envoyées sont invalides.",
   "apiErrorRateLimited": "Trop de tentatives. Patientez un instant.",
   "apiErrorServer": "Le serveur rencontre des problèmes. Réessayez plus tard.",
-  "apiErrorUpload": "Échec du téléversement. Réessayez."
+  "apiErrorUpload": "Échec du téléversement. Réessayez.",
+  "broadcastTab": "Diffusion",
+  "noBroadcastOffers": "Aucune offre à proximité.",
+  "holdOffer": "Retenir l'offre",
+  "releaseOffer": "Libérer",
+  "acceptOffer": "Prendre la course",
+  "heldOffer": "En attente",
+  "activeBroadcast": "Courses en cours",
+  "broadcastHistory": "Historique",
+  "swipeToHold": "Glissez à droite pour retenir",
+  "statusAssigned": "Attribué",
+  "statusToPickup": "En route vers le point",
+  "statusPicked": "Récupéré",
+  "statusDelivering": "En livraison"
 }

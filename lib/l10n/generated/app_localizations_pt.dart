@@ -671,4 +671,43 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Falha no upload. Tente novamente.';
+
+  @override
+  String get broadcastTab => 'Transmissão';
+
+  @override
+  String get noBroadcastOffers => 'Nenhuma oferta por perto.';
+
+  @override
+  String get holdOffer => 'Segurar oferta';
+
+  @override
+  String get releaseOffer => 'Liberar';
+
+  @override
+  String get acceptOffer => 'Aceitar trabalho';
+
+  @override
+  String get heldOffer => 'Em espera';
+
+  @override
+  String get activeBroadcast => 'Trabalhos ativos';
+
+  @override
+  String get broadcastHistory => 'Histórico';
+
+  @override
+  String get swipeToHold => 'Deslize para a direita para segurar';
+
+  @override
+  String get statusAssigned => 'Atribuído';
+
+  @override
+  String get statusToPickup => 'Indo para o local';
+
+  @override
+  String get statusPicked => 'Coletado';
+
+  @override
+  String get statusDelivering => 'Entregando';
 }

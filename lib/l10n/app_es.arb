@@ -207,5 +207,18 @@
   "apiErrorValidation": "Los datos enviados no son válidos.",
   "apiErrorRateLimited": "Demasiados intentos. Espera un momento.",
   "apiErrorServer": "El servidor tiene problemas. Inténtalo más tarde.",
-  "apiErrorUpload": "Error al subir. Inténtalo de nuevo."
+  "apiErrorUpload": "Error al subir. Inténtalo de nuevo.",
+  "broadcastTab": "Difusión",
+  "noBroadcastOffers": "No hay ofertas cerca.",
+  "holdOffer": "Retener oferta",
+  "releaseOffer": "Soltar",
+  "acceptOffer": "Tomar trabajo",
+  "heldOffer": "En espera",
+  "activeBroadcast": "Trabajos activos",
+  "broadcastHistory": "Historial",
+  "swipeToHold": "Desliza a la derecha para retener",
+  "statusAssigned": "Asignado",
+  "statusToPickup": "Yendo al punto",
+  "statusPicked": "Recogido",
+  "statusDelivering": "Entregando"
 }

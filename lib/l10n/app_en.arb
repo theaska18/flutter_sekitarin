@@ -242,5 +242,18 @@
   "apiErrorValidation": "The submitted data is invalid.",
   "apiErrorRateLimited": "Too many attempts. Wait a moment.",
   "apiErrorServer": "The server is having problems. Try again later.",
-  "apiErrorUpload": "Upload failed. Try again."
+  "apiErrorUpload": "Upload failed. Try again.",
+  "broadcastTab": "Broadcast",
+  "noBroadcastOffers": "No offers nearby.",
+  "holdOffer": "Hold offer",
+  "releaseOffer": "Release",
+  "acceptOffer": "Take job",
+  "heldOffer": "On hold",
+  "activeBroadcast": "Active jobs",
+  "broadcastHistory": "History",
+  "swipeToHold": "Swipe right to hold",
+  "statusAssigned": "Assigned",
+  "statusToPickup": "Heading to pickup",
+  "statusPicked": "Picked up",
+  "statusDelivering": "Delivering"
 }

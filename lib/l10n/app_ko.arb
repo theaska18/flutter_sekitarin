@@ -207,5 +207,18 @@
   "apiErrorValidation": "보낸 데이터가 올바르지 않습니다.",
   "apiErrorRateLimited": "시도가 너무 많습니다. 잠시 기다리세요.",
   "apiErrorServer": "서버에 문제가 있습니다. 나중에 다시 시도하세요.",
-  "apiErrorUpload": "업로드에 실패했습니다. 다시 시도하세요."
+  "apiErrorUpload": "업로드에 실패했습니다. 다시 시도하세요.",
+  "broadcastTab": "브로드캐스트",
+  "noBroadcastOffers": "주변에 제안이 없습니다.",
+  "holdOffer": "제안 보류",
+  "releaseOffer": "놓기",
+  "acceptOffer": "수락",
+  "heldOffer": "보류 중",
+  "activeBroadcast": "진행 중인 작업",
+  "broadcastHistory": "기록",
+  "swipeToHold": "오른쪽으로 밀어 보류",
+  "statusAssigned": "배정됨",
+  "statusToPickup": "픽업지로 이동",
+  "statusPicked": "픽업 완료",
+  "statusDelivering": "배달 중"
 }

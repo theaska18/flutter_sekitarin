@@ -207,5 +207,18 @@
   "apiErrorValidation": "提交的数据无效。",
   "apiErrorRateLimited": "尝试次数过多。请稍等。",
   "apiErrorServer": "服务器出现问题。请稍后重试。",
-  "apiErrorUpload": "上传失败。请重试。"
+  "apiErrorUpload": "上传失败。请重试。",
+  "broadcastTab": "广播",
+  "noBroadcastOffers": "附近暂无订单。",
+  "holdOffer": "暂留订单",
+  "releaseOffer": "释放",
+  "acceptOffer": "接单",
+  "heldOffer": "已暂留",
+  "activeBroadcast": "进行中的订单",
+  "broadcastHistory": "历史",
+  "swipeToHold": "右滑暂留",
+  "statusAssigned": "已分配",
+  "statusToPickup": "前往取货",
+  "statusPicked": "已取货",
+  "statusDelivering": "配送中"
 }

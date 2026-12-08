@@ -672,4 +672,43 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Nabigo ang pag-upload. Subukang muli.';
+
+  @override
+  String get broadcastTab => 'Broadcast';
+
+  @override
+  String get noBroadcastOffers => 'Wala pang alok sa malapit.';
+
+  @override
+  String get holdOffer => 'Hawakan ang alok';
+
+  @override
+  String get releaseOffer => 'Bitawan';
+
+  @override
+  String get acceptOffer => 'Kunin ang trabaho';
+
+  @override
+  String get heldOffer => 'Nakahold';
+
+  @override
+  String get activeBroadcast => 'Aktibong trabaho';
+
+  @override
+  String get broadcastHistory => 'Kasaysayan';
+
+  @override
+  String get swipeToHold => 'I-swipe pakanan para hawakan';
+
+  @override
+  String get statusAssigned => 'Itinalaga';
+
+  @override
+  String get statusToPickup => 'Papunta sa pickup';
+
+  @override
+  String get statusPicked => 'Nakuha na';
+
+  @override
+  String get statusDelivering => 'Nagdadala';
 }

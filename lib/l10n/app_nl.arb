@@ -207,5 +207,18 @@
   "apiErrorValidation": "De verzonden gegevens zijn ongeldig.",
   "apiErrorRateLimited": "Te veel pogingen. Wacht even.",
   "apiErrorServer": "De server heeft problemen. Probeer later opnieuw.",
-  "apiErrorUpload": "Upload mislukt. Probeer opnieuw."
+  "apiErrorUpload": "Upload mislukt. Probeer opnieuw.",
+  "broadcastTab": "Broadcast",
+  "noBroadcastOffers": "Geen aanbiedingen in de buurt.",
+  "holdOffer": "Aanbieding vasthouden",
+  "releaseOffer": "Vrijgeven",
+  "acceptOffer": "Opdracht aannemen",
+  "heldOffer": "In de wacht",
+  "activeBroadcast": "Actieve opdrachten",
+  "broadcastHistory": "Geschiedenis",
+  "swipeToHold": "Veeg rechts om vast te houden",
+  "statusAssigned": "Toegewezen",
+  "statusToPickup": "Onderweg naar ophaal",
+  "statusPicked": "Opgehaald",
+  "statusDelivering": "Bezorgen"
 }

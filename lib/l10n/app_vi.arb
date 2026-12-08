@@ -207,5 +207,18 @@
   "apiErrorValidation": "Dữ liệu gửi không hợp lệ.",
   "apiErrorRateLimited": "Quá nhiều lần thử. Chờ một lát.",
   "apiErrorServer": "Máy chủ đang gặp sự cố. Thử lại sau.",
-  "apiErrorUpload": "Tải lên thất bại. Thử lại."
+  "apiErrorUpload": "Tải lên thất bại. Thử lại.",
+  "broadcastTab": "Phát sóng",
+  "noBroadcastOffers": "Chưa có lời mời gần đây.",
+  "holdOffer": "Giữ lời mời",
+  "releaseOffer": "Nhả",
+  "acceptOffer": "Nhận việc",
+  "heldOffer": "Đang giữ",
+  "activeBroadcast": "Công việc đang làm",
+  "broadcastHistory": "Lịch sử",
+  "swipeToHold": "Vuốt phải để giữ",
+  "statusAssigned": "Đã giao",
+  "statusToPickup": "Đang đến điểm lấy",
+  "statusPicked": "Đã lấy",
+  "statusDelivering": "Đang giao"
 }

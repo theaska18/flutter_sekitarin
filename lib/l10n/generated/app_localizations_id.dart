@@ -666,4 +666,43 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Unggahan gagal. Coba lagi.';
+
+  @override
+  String get broadcastTab => 'Broadcast';
+
+  @override
+  String get noBroadcastOffers => 'Belum ada tawaran di sekitar.';
+
+  @override
+  String get holdOffer => 'Tahan tawaran';
+
+  @override
+  String get releaseOffer => 'Lepas';
+
+  @override
+  String get acceptOffer => 'Lanjut ambil';
+
+  @override
+  String get heldOffer => 'Ditahan';
+
+  @override
+  String get activeBroadcast => 'Pengantaran aktif';
+
+  @override
+  String get broadcastHistory => 'Riwayat';
+
+  @override
+  String get swipeToHold => 'Geser kanan untuk menangkap';
+
+  @override
+  String get statusAssigned => 'Ditugaskan';
+
+  @override
+  String get statusToPickup => 'Menuju lokasi';
+
+  @override
+  String get statusPicked => 'Sudah diambil';
+
+  @override
+  String get statusDelivering => 'Mengantar';
 }

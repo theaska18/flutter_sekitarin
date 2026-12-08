@@ -666,4 +666,43 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'अपलोड विफल। फिर कोशिश करें।';
+
+  @override
+  String get broadcastTab => 'ब्रॉडकास्ट';
+
+  @override
+  String get noBroadcastOffers => 'आसपास कोई ऑफ़र नहीं।';
+
+  @override
+  String get holdOffer => 'ऑफ़र होल्ड करें';
+
+  @override
+  String get releaseOffer => 'छोड़ें';
+
+  @override
+  String get acceptOffer => 'काम लें';
+
+  @override
+  String get heldOffer => 'होल्ड पर';
+
+  @override
+  String get activeBroadcast => 'सक्रिय कार्य';
+
+  @override
+  String get broadcastHistory => 'इतिहास';
+
+  @override
+  String get swipeToHold => 'होल्ड करने के लिए दाएँ स्वाइप करें';
+
+  @override
+  String get statusAssigned => 'सौंपा गया';
+
+  @override
+  String get statusToPickup => 'पिकअप जा रहे हैं';
+
+  @override
+  String get statusPicked => 'ले लिया';
+
+  @override
+  String get statusDelivering => 'डिलीवरी कर रहे हैं';
 }

@@ -649,4 +649,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'アップロードに失敗しました。もう一度お試しください。';
+
+  @override
+  String get broadcastTab => 'ブロードキャスト';
+
+  @override
+  String get noBroadcastOffers => '近くに案件はありません。';
+
+  @override
+  String get holdOffer => '案件を保留';
+
+  @override
+  String get releaseOffer => '解放';
+
+  @override
+  String get acceptOffer => '受ける';
+
+  @override
+  String get heldOffer => '保留中';
+
+  @override
+  String get activeBroadcast => '進行中の案件';
+
+  @override
+  String get broadcastHistory => '履歴';
+
+  @override
+  String get swipeToHold => '右にスワイプして保留';
+
+  @override
+  String get statusAssigned => '割り当て済み';
+
+  @override
+  String get statusToPickup => '受け取りへ向かう';
+
+  @override
+  String get statusPicked => '受け取り済み';
+
+  @override
+  String get statusDelivering => '配達中';
 }

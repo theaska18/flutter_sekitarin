@@ -669,4 +669,43 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Upload mislukt. Probeer opnieuw.';
+
+  @override
+  String get broadcastTab => 'Broadcast';
+
+  @override
+  String get noBroadcastOffers => 'Geen aanbiedingen in de buurt.';
+
+  @override
+  String get holdOffer => 'Aanbieding vasthouden';
+
+  @override
+  String get releaseOffer => 'Vrijgeven';
+
+  @override
+  String get acceptOffer => 'Opdracht aannemen';
+
+  @override
+  String get heldOffer => 'In de wacht';
+
+  @override
+  String get activeBroadcast => 'Actieve opdrachten';
+
+  @override
+  String get broadcastHistory => 'Geschiedenis';
+
+  @override
+  String get swipeToHold => 'Veeg rechts om vast te houden';
+
+  @override
+  String get statusAssigned => 'Toegewezen';
+
+  @override
+  String get statusToPickup => 'Onderweg naar ophaal';
+
+  @override
+  String get statusPicked => 'Opgehaald';
+
+  @override
+  String get statusDelivering => 'Bezorgen';
 }

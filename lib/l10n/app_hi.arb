@@ -207,5 +207,18 @@
   "apiErrorValidation": "भेजा गया डेटा अमान्य है।",
   "apiErrorRateLimited": "बहुत अधिक प्रयास। थोड़ा रुकें।",
   "apiErrorServer": "सर्वर में समस्या है। बाद में कोशिश करें।",
-  "apiErrorUpload": "अपलोड विफल। फिर कोशिश करें।"
+  "apiErrorUpload": "अपलोड विफल। फिर कोशिश करें।",
+  "broadcastTab": "ब्रॉडकास्ट",
+  "noBroadcastOffers": "आसपास कोई ऑफ़र नहीं।",
+  "holdOffer": "ऑफ़र होल्ड करें",
+  "releaseOffer": "छोड़ें",
+  "acceptOffer": "काम लें",
+  "heldOffer": "होल्ड पर",
+  "activeBroadcast": "सक्रिय कार्य",
+  "broadcastHistory": "इतिहास",
+  "swipeToHold": "होल्ड करने के लिए दाएँ स्वाइप करें",
+  "statusAssigned": "सौंपा गया",
+  "statusToPickup": "पिकअप जा रहे हैं",
+  "statusPicked": "ले लिया",
+  "statusDelivering": "डिलीवरी कर रहे हैं"
 }

@@ -669,4 +669,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Upload failed. Try again.';
+
+  @override
+  String get broadcastTab => 'Broadcast';
+
+  @override
+  String get noBroadcastOffers => 'No offers nearby.';
+
+  @override
+  String get holdOffer => 'Hold offer';
+
+  @override
+  String get releaseOffer => 'Release';
+
+  @override
+  String get acceptOffer => 'Take job';
+
+  @override
+  String get heldOffer => 'On hold';
+
+  @override
+  String get activeBroadcast => 'Active jobs';
+
+  @override
+  String get broadcastHistory => 'History';
+
+  @override
+  String get swipeToHold => 'Swipe right to hold';
+
+  @override
+  String get statusAssigned => 'Assigned';
+
+  @override
+  String get statusToPickup => 'Heading to pickup';
+
+  @override
+  String get statusPicked => 'Picked up';
+
+  @override
+  String get statusDelivering => 'Delivering';
 }

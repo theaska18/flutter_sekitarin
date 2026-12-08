@@ -666,4 +666,43 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Tải lên thất bại. Thử lại.';
+
+  @override
+  String get broadcastTab => 'Phát sóng';
+
+  @override
+  String get noBroadcastOffers => 'Chưa có lời mời gần đây.';
+
+  @override
+  String get holdOffer => 'Giữ lời mời';
+
+  @override
+  String get releaseOffer => 'Nhả';
+
+  @override
+  String get acceptOffer => 'Nhận việc';
+
+  @override
+  String get heldOffer => 'Đang giữ';
+
+  @override
+  String get activeBroadcast => 'Công việc đang làm';
+
+  @override
+  String get broadcastHistory => 'Lịch sử';
+
+  @override
+  String get swipeToHold => 'Vuốt phải để giữ';
+
+  @override
+  String get statusAssigned => 'Đã giao';
+
+  @override
+  String get statusToPickup => 'Đang đến điểm lấy';
+
+  @override
+  String get statusPicked => 'Đã lấy';
+
+  @override
+  String get statusDelivering => 'Đang giao';
 }

@@ -662,4 +662,43 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'فشل الرفع. حاول مرة أخرى.';
+
+  @override
+  String get broadcastTab => 'بث';
+
+  @override
+  String get noBroadcastOffers => 'لا توجد عروض قريبة.';
+
+  @override
+  String get holdOffer => 'احتفظ بالعرض';
+
+  @override
+  String get releaseOffer => 'إطلاق';
+
+  @override
+  String get acceptOffer => 'خذ المهمة';
+
+  @override
+  String get heldOffer => 'محتفظ به';
+
+  @override
+  String get activeBroadcast => 'المهام النشطة';
+
+  @override
+  String get broadcastHistory => 'السجل';
+
+  @override
+  String get swipeToHold => 'اسحب لليمين للاحتفاظ';
+
+  @override
+  String get statusAssigned => 'مُسند';
+
+  @override
+  String get statusToPickup => 'في الطريق للاستلام';
+
+  @override
+  String get statusPicked => 'تم الاستلام';
+
+  @override
+  String get statusDelivering => 'جارٍ التوصيل';
 }

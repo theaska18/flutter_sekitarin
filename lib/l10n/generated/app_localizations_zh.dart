@@ -642,4 +642,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get apiErrorUpload => '上传失败。请重试。';
+
+  @override
+  String get broadcastTab => '广播';
+
+  @override
+  String get noBroadcastOffers => '附近暂无订单。';
+
+  @override
+  String get holdOffer => '暂留订单';
+
+  @override
+  String get releaseOffer => '释放';
+
+  @override
+  String get acceptOffer => '接单';
+
+  @override
+  String get heldOffer => '已暂留';
+
+  @override
+  String get activeBroadcast => '进行中的订单';
+
+  @override
+  String get broadcastHistory => '历史';
+
+  @override
+  String get swipeToHold => '右滑暂留';
+
+  @override
+  String get statusAssigned => '已分配';
+
+  @override
+  String get statusToPickup => '前往取货';
+
+  @override
+  String get statusPicked => '已取货';
+
+  @override
+  String get statusDelivering => '配送中';
 }

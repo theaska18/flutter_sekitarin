@@ -669,4 +669,43 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Muat naik gagal. Cuba lagi.';
+
+  @override
+  String get broadcastTab => 'Siaran';
+
+  @override
+  String get noBroadcastOffers => 'Belum ada tawaran berdekatan.';
+
+  @override
+  String get holdOffer => 'Tahan tawaran';
+
+  @override
+  String get releaseOffer => 'Lepas';
+
+  @override
+  String get acceptOffer => 'Terus ambil';
+
+  @override
+  String get heldOffer => 'Ditahan';
+
+  @override
+  String get activeBroadcast => 'Penghantaran aktif';
+
+  @override
+  String get broadcastHistory => 'Sejarah';
+
+  @override
+  String get swipeToHold => 'Geser kanan untuk menangkap';
+
+  @override
+  String get statusAssigned => 'Ditugaskan';
+
+  @override
+  String get statusToPickup => 'Menuju lokasi';
+
+  @override
+  String get statusPicked => 'Sudah diambil';
+
+  @override
+  String get statusDelivering => 'Menghantar';
 }

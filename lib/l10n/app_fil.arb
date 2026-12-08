@@ -207,5 +207,18 @@
   "apiErrorValidation": "Walang bisa ang ipinadalang data.",
   "apiErrorRateLimited": "Masyadong maraming pagtatangka. Maghintay lang.",
   "apiErrorServer": "May problema ang server. Subukan mamaya.",
-  "apiErrorUpload": "Nabigo ang pag-upload. Subukang muli."
+  "apiErrorUpload": "Nabigo ang pag-upload. Subukang muli.",
+  "broadcastTab": "Broadcast",
+  "noBroadcastOffers": "Wala pang alok sa malapit.",
+  "holdOffer": "Hawakan ang alok",
+  "releaseOffer": "Bitawan",
+  "acceptOffer": "Kunin ang trabaho",
+  "heldOffer": "Nakahold",
+  "activeBroadcast": "Aktibong trabaho",
+  "broadcastHistory": "Kasaysayan",
+  "swipeToHold": "I-swipe pakanan para hawakan",
+  "statusAssigned": "Itinalaga",
+  "statusToPickup": "Papunta sa pickup",
+  "statusPicked": "Nakuha na",
+  "statusDelivering": "Nagdadala"
 }

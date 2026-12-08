@@ -1,7 +1,7 @@
 name: sekitar_app
 description: Sekitar mobile client for iOS and Android.
 publish_to: none
-version: 0.12.375+391
+version: 0.12.376+392
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

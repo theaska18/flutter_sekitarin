@@ -672,4 +672,43 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Upload fehlgeschlagen. Erneut versuchen.';
+
+  @override
+  String get broadcastTab => 'Broadcast';
+
+  @override
+  String get noBroadcastOffers => 'Keine Angebote in der Nähe.';
+
+  @override
+  String get holdOffer => 'Angebot halten';
+
+  @override
+  String get releaseOffer => 'Freigeben';
+
+  @override
+  String get acceptOffer => 'Auftrag annehmen';
+
+  @override
+  String get heldOffer => 'Zurückgehalten';
+
+  @override
+  String get activeBroadcast => 'Aktive Aufträge';
+
+  @override
+  String get broadcastHistory => 'Verlauf';
+
+  @override
+  String get swipeToHold => 'Nach rechts wischen zum Halten';
+
+  @override
+  String get statusAssigned => 'Zugewiesen';
+
+  @override
+  String get statusToPickup => 'Unterwegs zum Abholort';
+
+  @override
+  String get statusPicked => 'Abgeholt';
+
+  @override
+  String get statusDelivering => 'Wird geliefert';
 }

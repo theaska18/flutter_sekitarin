@@ -207,5 +207,18 @@
   "apiErrorValidation": "Data yang dikirim tidak valid.",
   "apiErrorRateLimited": "Terlalu banyak percobaan. Tunggu sebentar.",
   "apiErrorServer": "Server sedang bermasalah. Coba lagi nanti.",
-  "apiErrorUpload": "Unggahan gagal. Coba lagi."
+  "apiErrorUpload": "Unggahan gagal. Coba lagi.",
+  "broadcastTab": "Broadcast",
+  "noBroadcastOffers": "Belum ada tawaran di sekitar.",
+  "holdOffer": "Tahan tawaran",
+  "releaseOffer": "Lepas",
+  "acceptOffer": "Lanjut ambil",
+  "heldOffer": "Ditahan",
+  "activeBroadcast": "Pengantaran aktif",
+  "broadcastHistory": "Riwayat",
+  "swipeToHold": "Geser kanan untuk menangkap",
+  "statusAssigned": "Ditugaskan",
+  "statusToPickup": "Menuju lokasi",
+  "statusPicked": "Sudah diambil",
+  "statusDelivering": "Mengantar"
 }

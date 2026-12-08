@@ -27,6 +27,7 @@ import '../widgets/countdown_text.dart';
 import '../widgets/floating_filter_bar.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/pulse_price.dart';
+import 'broadcast_tab.dart';
 import 'business_manage_screen.dart';
 import '../../l10n/business_types.dart';
 import '../settings/settings_screen.dart';
@@ -309,6 +310,18 @@ class _BusinessScreenState extends State<BusinessScreen> {
         .map((a) => a['account_id'])
         .whereType<int>()
         .toList();
+    const driverTypes = {'driver_mobil', 'driver_motor', 'kurir_makanan'};
+    final driverAccount = auth.accounts.firstWhere(
+      (a) =>
+          driverTypes.contains('${a['type_code']}') &&
+          a['account_id'] is int,
+      orElse: () => const <String, dynamic>{},
+    );
+    final driverAccountId = driverAccount['account_id'] as int?;
+    final hasBroadcast = driverAccountId != null;
+    final accountsTab = hasBroadcast ? 2 : 1;
+    final reportTab = hasBroadcast ? 3 : 2;
+    final ratingTab = hasBroadcast ? 4 : 3;
     final scheme = Theme.of(context).colorScheme;
     return Stack(
       children: [
@@ -317,6 +330,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
             index: _tab,
             children: [
               _BusinessChatOrders(header: _businessAlerts(auth)),
+              if (hasBroadcast) BroadcastTab(accountId: driverAccountId),
               const _BusinessAccounts(),
               _BusinessReport(
                 summary: _summary,
@@ -352,46 +366,74 @@ class _BusinessScreenState extends State<BusinessScreen> {
               ),
               clipBehavior: Clip.antiAlias,
               padding: const EdgeInsets.all(3),
-              child: Row(
-                children: [
-                  _BusinessTab(
-                    icon: Icons.receipt_long_outlined,
-                    label: UiText.t(context, 'Pesanan'),
-                    selected: _tab == 0,
-                    onTap: () {
-                      businessListScrolled.value = false;
-                      setState(() => _tab = 0);
-                    },
-                  ),
-                  _BusinessTab(
-                    icon: Icons.storefront_outlined,
-                    label: AppLocalizations.of(context).sectionAccount,
-                    selected: _tab == 1,
-                    onTap: () {
-                      businessListScrolled.value = false;
-                      setState(() => _tab = 1);
-                    },
-                  ),
-                  _BusinessTab(
-                    icon: Icons.bar_chart_outlined,
-                    label: UiText.t(context, 'Laporan'),
-                    selected: _tab == 2,
-                    onTap: () {
-                      businessListScrolled.value = false;
-                      setState(() => _tab = 2);
-                    },
-                  ),
-                  _BusinessTab(
-                    icon: Icons.star_outline,
-                    label: UiText.t(context, 'Rating'),
-                    selected: _tab == 3,
-                    onTap: () {
-                      businessListScrolled.value = false;
-                      setState(() => _tab = 3);
-                      chatOrdersRefreshTick.value++;
-                    },
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final tabs = <Widget>[
+                    _BusinessTab(
+                      icon: Icons.receipt_long_outlined,
+                      label: UiText.t(context, 'Pesanan'),
+                      selected: _tab == 0,
+                      onTap: () {
+                        businessListScrolled.value = false;
+                        setState(() => _tab = 0);
+                      },
+                    ),
+                    if (hasBroadcast)
+                      _BusinessTab(
+                        icon: Icons.campaign_outlined,
+                        label: AppLocalizations.of(context).broadcastTab,
+                        selected: _tab == 1,
+                        onTap: () {
+                          businessListScrolled.value = false;
+                          setState(() => _tab = 1);
+                        },
+                      ),
+                    _BusinessTab(
+                      icon: Icons.storefront_outlined,
+                      label: AppLocalizations.of(context).sectionAccount,
+                      selected: _tab == accountsTab,
+                      onTap: () {
+                        businessListScrolled.value = false;
+                        setState(() => _tab = accountsTab);
+                      },
+                    ),
+                    _BusinessTab(
+                      icon: Icons.bar_chart_outlined,
+                      label: UiText.t(context, 'Laporan'),
+                      selected: _tab == reportTab,
+                      onTap: () {
+                        businessListScrolled.value = false;
+                        setState(() => _tab = reportTab);
+                      },
+                    ),
+                    _BusinessTab(
+                      icon: Icons.star_outline,
+                      label: UiText.t(context, 'Rating'),
+                      selected: _tab == ratingTab,
+                      onTap: () {
+                        businessListScrolled.value = false;
+                        setState(() => _tab = ratingTab);
+                        chatOrdersRefreshTick.value++;
+                      },
+                    ),
+                  ];
+                  if (!hasBroadcast) {
+                    return Row(
+                      children: [
+                        for (final tab in tabs) Expanded(child: tab),
+                      ],
+                    );
+                  }
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final tab in tabs)
+                          SizedBox(width: 118, child: tab),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -690,8 +732,7 @@ class _BusinessTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Material(
+    return Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(24),
@@ -724,7 +765,6 @@ class _BusinessTab extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }

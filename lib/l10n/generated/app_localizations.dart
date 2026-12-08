@@ -1373,6 +1373,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upload failed. Try again.'**
   String get apiErrorUpload;
+
+  /// No description provided for @broadcastTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcast'**
+  String get broadcastTab;
+
+  /// No description provided for @noBroadcastOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'No offers nearby.'**
+  String get noBroadcastOffers;
+
+  /// No description provided for @holdOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold offer'**
+  String get holdOffer;
+
+  /// No description provided for @releaseOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get releaseOffer;
+
+  /// No description provided for @acceptOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Take job'**
+  String get acceptOffer;
+
+  /// No description provided for @heldOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get heldOffer;
+
+  /// No description provided for @activeBroadcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Active jobs'**
+  String get activeBroadcast;
+
+  /// No description provided for @broadcastHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get broadcastHistory;
+
+  /// No description provided for @swipeToHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right to hold'**
+  String get swipeToHold;
+
+  /// No description provided for @statusAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get statusAssigned;
+
+  /// No description provided for @statusToPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to pickup'**
+  String get statusToPickup;
+
+  /// No description provided for @statusPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked up'**
+  String get statusPicked;
+
+  /// No description provided for @statusDelivering.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivering'**
+  String get statusDelivering;
 }
 
 class _AppLocalizationsDelegate

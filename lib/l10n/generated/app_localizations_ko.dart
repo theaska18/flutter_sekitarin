@@ -648,4 +648,43 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get apiErrorUpload => '업로드에 실패했습니다. 다시 시도하세요.';
+
+  @override
+  String get broadcastTab => '브로드캐스트';
+
+  @override
+  String get noBroadcastOffers => '주변에 제안이 없습니다.';
+
+  @override
+  String get holdOffer => '제안 보류';
+
+  @override
+  String get releaseOffer => '놓기';
+
+  @override
+  String get acceptOffer => '수락';
+
+  @override
+  String get heldOffer => '보류 중';
+
+  @override
+  String get activeBroadcast => '진행 중인 작업';
+
+  @override
+  String get broadcastHistory => '기록';
+
+  @override
+  String get swipeToHold => '오른쪽으로 밀어 보류';
+
+  @override
+  String get statusAssigned => '배정됨';
+
+  @override
+  String get statusToPickup => '픽업지로 이동';
+
+  @override
+  String get statusPicked => '픽업 완료';
+
+  @override
+  String get statusDelivering => '배달 중';
 }

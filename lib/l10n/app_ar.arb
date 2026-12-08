@@ -207,5 +207,18 @@
   "apiErrorValidation": "البيانات المرسلة غير صالحة.",
   "apiErrorRateLimited": "محاولات كثيرة جدًا. انتظر قليلًا.",
   "apiErrorServer": "يواجه الخادم مشكلة. حاول لاحقًا.",
-  "apiErrorUpload": "فشل الرفع. حاول مرة أخرى."
+  "apiErrorUpload": "فشل الرفع. حاول مرة أخرى.",
+  "broadcastTab": "بث",
+  "noBroadcastOffers": "لا توجد عروض قريبة.",
+  "holdOffer": "احتفظ بالعرض",
+  "releaseOffer": "إطلاق",
+  "acceptOffer": "خذ المهمة",
+  "heldOffer": "محتفظ به",
+  "activeBroadcast": "المهام النشطة",
+  "broadcastHistory": "السجل",
+  "swipeToHold": "اسحب لليمين للاحتفاظ",
+  "statusAssigned": "مُسند",
+  "statusToPickup": "في الطريق للاستلام",
+  "statusPicked": "تم الاستلام",
+  "statusDelivering": "جارٍ التوصيل"
 }

@@ -207,5 +207,18 @@
   "apiErrorValidation": "送信されたデータが無効です。",
   "apiErrorRateLimited": "試行回数が多すぎます。少し待ってください。",
   "apiErrorServer": "サーバーに問題が発生しています。後でもう一度お試しください。",
-  "apiErrorUpload": "アップロードに失敗しました。もう一度お試しください。"
+  "apiErrorUpload": "アップロードに失敗しました。もう一度お試しください。",
+  "broadcastTab": "ブロードキャスト",
+  "noBroadcastOffers": "近くに案件はありません。",
+  "holdOffer": "案件を保留",
+  "releaseOffer": "解放",
+  "acceptOffer": "受ける",
+  "heldOffer": "保留中",
+  "activeBroadcast": "進行中の案件",
+  "broadcastHistory": "履歴",
+  "swipeToHold": "右にスワイプして保留",
+  "statusAssigned": "割り当て済み",
+  "statusToPickup": "受け取りへ向かう",
+  "statusPicked": "受け取り済み",
+  "statusDelivering": "配達中"
 }

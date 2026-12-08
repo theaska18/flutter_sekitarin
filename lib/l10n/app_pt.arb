@@ -207,5 +207,18 @@
   "apiErrorValidation": "Os dados enviados são inválidos.",
   "apiErrorRateLimited": "Muitas tentativas. Aguarde um momento.",
   "apiErrorServer": "O servidor está com problemas. Tente mais tarde.",
-  "apiErrorUpload": "Falha no upload. Tente novamente."
+  "apiErrorUpload": "Falha no upload. Tente novamente.",
+  "broadcastTab": "Transmissão",
+  "noBroadcastOffers": "Nenhuma oferta por perto.",
+  "holdOffer": "Segurar oferta",
+  "releaseOffer": "Liberar",
+  "acceptOffer": "Aceitar trabalho",
+  "heldOffer": "Em espera",
+  "activeBroadcast": "Trabalhos ativos",
+  "broadcastHistory": "Histórico",
+  "swipeToHold": "Deslize para a direita para segurar",
+  "statusAssigned": "Atribuído",
+  "statusToPickup": "Indo para o local",
+  "statusPicked": "Coletado",
+  "statusDelivering": "Entregando"
 }

@@ -676,4 +676,43 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get apiErrorUpload => 'Échec du téléversement. Réessayez.';
+
+  @override
+  String get broadcastTab => 'Diffusion';
+
+  @override
+  String get noBroadcastOffers => 'Aucune offre à proximité.';
+
+  @override
+  String get holdOffer => 'Retenir l\'offre';
+
+  @override
+  String get releaseOffer => 'Libérer';
+
+  @override
+  String get acceptOffer => 'Prendre la course';
+
+  @override
+  String get heldOffer => 'En attente';
+
+  @override
+  String get activeBroadcast => 'Courses en cours';
+
+  @override
+  String get broadcastHistory => 'Historique';
+
+  @override
+  String get swipeToHold => 'Glissez à droite pour retenir';
+
+  @override
+  String get statusAssigned => 'Attribué';
+
+  @override
+  String get statusToPickup => 'En route vers le point';
+
+  @override
+  String get statusPicked => 'Récupéré';
+
+  @override
+  String get statusDelivering => 'En livraison';
 }
