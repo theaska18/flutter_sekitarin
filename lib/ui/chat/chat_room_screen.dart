@@ -3846,7 +3846,8 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
             if (status == 'ditugaskan') await _setStatus('to_pickup');
           },
           onDeliveryStarted: () async {
-            if (status != 'diambil' && status != 'mengantar') {
+            if (status == 'ditugaskan') await _setStatus('to_pickup');
+            if (status == 'ditugaskan' || status == 'menuju_pickup') {
               await _setStatus('picked');
             }
             if (status != 'mengantar') await _setStatus('delivering');

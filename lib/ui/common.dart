@@ -389,9 +389,10 @@ String broadcastStatusLabel(
   return switch (status) {
     'mencari' => UiText.t(context, 'Mencari driver'),
     'ditahan' => UiText.t(context, 'Ditahan'),
-    'ditugaskan' => UiText.t(context, 'Ditugaskan'),
+    'ditugaskan' =>
+      UiText.t(context, ride ? 'Sedang dijemput' : 'Menuju lokasi'),
     'menuju_pickup' =>
-      UiText.t(context, ride ? 'Menuju titik jemput' : 'Menuju lokasi'),
+      UiText.t(context, ride ? 'Sedang dijemput' : 'Menuju lokasi'),
     'diambil' => UiText.t(context, ride ? 'Sudah dijemput' : 'Sudah diambil'),
     'mengantar' =>
       UiText.t(context, ride ? 'Dalam perjalanan' : 'Mengantar'),

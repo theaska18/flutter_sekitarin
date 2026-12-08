@@ -25,11 +25,19 @@ class BroadcastStatusScreen extends StatefulWidget {
 class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   Map<String, dynamic>? _job;
   Timer? _poll;
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    _wsSub = context.read<AuthStore>().ws.events.listen((event) {
+      if ('${event['event']}' != 'broadcast.updated') return;
+      final payload = event['payload'];
+      if (payload is Map && payload['job_id'] == widget.jobId) {
+        _load(silent: true);
+      }
+    });
     _load();
     _poll = Timer.periodic(const Duration(seconds: 5), (_) {
       if (WidgetsBinding.instance.lifecycleState != null &&
@@ -45,6 +53,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    _wsSub?.cancel();
     super.dispose();
   }
 

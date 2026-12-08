@@ -361,7 +361,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
                 ),
                 subtitle: Text(
-                  '${UiText.t(context, 'Cari driver otomatis')} · '
+                  '${broadcastStatusLabel(context, job)} · '
+                  '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km · '
                   '${rupiah((job['price'] as num?) ?? 0)}',
                 ),
                 onTap: () async {
@@ -381,12 +382,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                           ? Map<String, dynamic>.from(raw)
                           : null;
                       if (conversation != null && mounted) {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                ChatRoomScreen(conversation: conversation),
-                          ),
-                        );
+                        // Same routing as map orders: two-pane on tablets,
+                        // pushed room on phones.
+                        openConversationRequest.value = conversation;
                       }
                     } catch (error) {
                       if (mounted) showErrorSnack(context, error);

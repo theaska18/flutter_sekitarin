@@ -2422,12 +2422,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             if (status == 'ditugaskan') await setStatus('to_pickup');
           },
           onDeliveryStarted: () async {
-            if (status != 'diambil' && status != 'mengantar') {
+            if (status == 'ditugaskan') await setStatus('to_pickup');
+            if (status == 'ditugaskan' || status == 'menuju_pickup') {
               await setStatus('picked');
             }
-            if (status != 'mengantar') {
-              await setStatus('delivering');
-            }
+            if (status != 'mengantar') await setStatus('delivering');
           },
         ),
       ),
