@@ -54,6 +54,7 @@ class _ChatListScreenState extends State<ChatListScreen>
   final GlobalKey _filterKey = GlobalKey();
   double _filterHeight = 92;
   List<Map<String, dynamic>> _items = [];
+  Set<int> _activeOrderConversations = {};
   bool _loading = true;
   String? _error;
   final TextEditingController _filterController = TextEditingController();
@@ -303,6 +304,12 @@ class _ChatListScreenState extends State<ChatListScreen>
       }
       return;
     }
+    if (name == 'chat_order.updated' ||
+        name == 'broadcast.updated' ||
+        name == 'order.updated') {
+      if (!_paused) _loadActiveOrderConversations();
+      return;
+    }
     final conversationId = event['conversation_id'];
     if (conversationId is! int) return;
     if (name == 'message.created') {
@@ -405,6 +412,7 @@ class _ChatListScreenState extends State<ChatListScreen>
         );
       });
       _syncLivePulse();
+      if (includeContacts) _loadActiveOrderConversations();
       final selectedId = widget.selectedConversationId;
       if (selectedId != null &&
           !_items.any((item) => item['conversation_id'] == selectedId)) {
@@ -417,6 +425,70 @@ class _ChatListScreenState extends State<ChatListScreen>
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Marks conversations that currently hold an active order (chat order or
+  /// automatic driver job) so the message list can flag them.
+  Future<void> _loadActiveOrderConversations() async {
+    final api = context.read<AuthStore>().api;
+    final active = <int>{};
+    const chatStatuses = [
+      'mengirim', 'terkirim', 'ditawar', 'disetujui', 'batal_diminta'
+    ];
+    for (final query in [
+      {'role': 'requester', 'limit': '50'},
+      {'limit': '50'},
+    ]) {
+      try {
+        final data = await api.get('me/chat-orders', query: query);
+        if (data is Map && data['data'] is List) {
+          for (final row in (data['data'] as List).whereType<Map>()) {
+            if (!chatStatuses.contains('${row['status']}')) continue;
+            final cid = row['conversation_id'];
+            if (cid is int) active.add(cid);
+          }
+        }
+      } catch (_) {}
+    }
+    const jobStatuses = [
+      'ditugaskan', 'menuju_pickup', 'diambil', 'mengantar'
+    ];
+    final pairs = <String>{};
+    for (final path in ['broadcast/requester', 'broadcast/mine']) {
+      try {
+        final data = await api.get(path);
+        if (data is Map && data['data'] is List) {
+          for (final row in (data['data'] as List).whereType<Map>()) {
+            if (!jobStatuses.contains('${row['status']}')) continue;
+            final requester = row['requester'];
+            final a = requester is Map ? requester['account_id'] : null;
+            final b = row['driver_account_id'];
+            if (a is int && b is int) {
+              pairs.add('${a < b ? a : b}-${a < b ? b : a}');
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    if (pairs.isNotEmpty) {
+      for (final item in _items) {
+        final my = item['my_account'];
+        final peer = item['peer'];
+        final a = my is Map ? my['account_id'] : null;
+        final b = peer is Map ? peer['account_id'] : null;
+        if (a is int && b is int &&
+            pairs.contains('${a < b ? a : b}-${a < b ? b : a}')) {
+          final cid = item['conversation_id'];
+          if (cid is int) active.add(cid);
+        }
+      }
+    }
+    if (!mounted) return;
+    if (active.length == _activeOrderConversations.length &&
+        active.containsAll(_activeOrderConversations)) {
+      return;
+    }
+    setState(() => _activeOrderConversations = active);
   }
 
   Future<void> _chatAction(Map<String, dynamic> item, String action) async {
@@ -976,6 +1048,24 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         size: 13,
                                                         color:
                                                             Color(0xFFDC2626),
+                                                      ),
+                                                    ),
+                                                  if (_activeOrderConversations
+                                                      .contains(item[
+                                                          'conversation_id']))
+                                                    Tooltip(
+                                                      message: UiText.t(
+                                                          context, 'Order aktif'),
+                                                      child: const Padding(
+                                                        padding:
+                                                            EdgeInsets.only(
+                                                                right: 4),
+                                                        child: Icon(
+                                                          Icons.receipt_long,
+                                                          size: 13,
+                                                          color:
+                                                              Color(0xFFF59E0B),
+                                                        ),
                                                       ),
                                                     ),
                                                   if (isGroup &&
