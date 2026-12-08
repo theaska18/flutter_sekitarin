@@ -152,7 +152,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       }
     });
     _wsSubscription = _ws.events.listen((event) {
-      if (!mounted || event['conversation_id'] != _conversationId) return;
+      if (!mounted) return;
+      // Broadcast updates are delivered on the user channel (no
+      // conversation_id), so refresh the order cards before that check. The
+      // endpoint only returns jobs for this conversation.
+      if ('${event['event']}' == 'broadcast.updated') {
+        _loadActiveOrder();
+        return;
+      }
+      if (event['conversation_id'] != _conversationId) return;
       final payload = event['payload'];
       if (payload is! Map) return;
       final message = Map<String, dynamic>.from(payload);
@@ -2364,6 +2372,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               initial: job,
               textColor: scheme.onSurface,
               metaColor: scheme.onSurfaceVariant,
+              onChanged: _loadActiveOrder,
             ),
           ),
         ),
@@ -3649,12 +3658,14 @@ class _BroadcastOrderCard extends StatefulWidget {
     required this.initial,
     required this.textColor,
     required this.metaColor,
+    this.onChanged,
   });
 
   final int jobId;
   final Map<String, dynamic> initial;
   final Color textColor;
   final Color metaColor;
+  final VoidCallback? onChanged;
 
   @override
   State<_BroadcastOrderCard> createState() => _BroadcastOrderCardState();
@@ -3792,6 +3803,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
             body,
           );
       await _load();
+      widget.onChanged?.call();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
