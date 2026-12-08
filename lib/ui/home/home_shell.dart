@@ -98,6 +98,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _loadBusinessOrders();
     _loadCallSeen();
     PushService.conversationToOpen.addListener(_openPushedConversation);
+    PushService.orderToOpen.addListener(_openPushedMarketplaceOrder);
     _orderEventsSub =
         context.read<AuthStore>().ws.events.listen(_onOrderStatusEvent);
     UpdateService.instance.maybeAutoCheck();
@@ -110,6 +111,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         (_) => _openPushedConversation(),
       );
     }
+  }
+
+  Future<void> _openPushedMarketplaceOrder() async {
+    final orderId = PushService.orderToOpen.value;
+    if (orderId == null || !mounted) return;
+    PushService.orderToOpen.value = null;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderDetailScreen(orderId: orderId),
+      ),
+    );
+    if (mounted) _loadBusinessOrders();
   }
 
   Future<void> _openPushedConversation() async {
@@ -326,7 +339,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final calls = await FlutterCallkitIncoming.activeCalls();
       for (final call in calls) {
         final extra = call.extra;
-        if (extra == null || '${extra['kind']}' != 'chat_order') continue;
+        if (extra == null) continue;
+        if ('${extra['kind']}' == 'marketplace_order') {
+          final orderId = int.tryParse('${extra['order_id']}');
+          if (orderId != null && orderId > 0) {
+            if (mounted) {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OrderDetailScreen(orderId: orderId),
+                ),
+              );
+            }
+            break;
+          }
+          continue;
+        }
+        if ('${extra['kind']}' != 'chat_order') continue;
         final driver = int.tryParse('${extra['driver_account_id']}');
         final auth = context.read<AuthStore>();
         if (driver != null && driver != auth.activeAccountId) {
@@ -421,6 +449,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _orderEventsSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);
+    PushService.orderToOpen.removeListener(_openPushedMarketplaceOrder);
     super.dispose();
   }
 

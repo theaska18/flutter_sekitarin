@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.396+412 | **Order marketplace berdering & harga AI broadcast**: order marketplace baru memakai CallKit seperti order driver (`kind=marketplace_order`, data `provider_account_id`/`order_label`) dan membuka detail order; estimasi harga AI kini menerima permintaan tanpa `driver_account_id` (kendaraan generik, IDR) sehingga **Cari driver otomatis** dari peta terisi harga AI. |
 | 2026-12-08 | 0.12.395+411 | **Badge tombol Tambah**: jumlah item dipindah ke **pojok kanan atas tombol** (badge pil kecil di luar tombol) agar ikon keranjang tidak tertutup. |
 | 2026-12-08 | 0.12.394+410 | **Tombol Tambah tetap + badge**: setelah item masuk keranjang, tombol **Tambah** tidak berubah menjadi +/−; ikon keranjang pada tombol menampilkan badge jumlah item tersebut. Pengurangan qty dilakukan di halaman keranjang/order. |
 | 2026-12-08 | 0.12.393+409 | **Tambah ke keranjang & gambar asli**: item tanpa qty memakai tombol **Tambah** (ikon keranjang) alih-alih ikon +; thumbnail `image_media_id` ditampilkan di daftar katalog dan baris item checkout (fallback ikon jenis bila tidak ada gambar). |

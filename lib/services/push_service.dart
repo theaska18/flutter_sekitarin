@@ -24,7 +24,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
   try {
     final data = message.data;
-    if ('${data['kind'] ?? ''}' == 'chat_order' && data['order_id'] != null) {
+    if (('${data['kind'] ?? ''}' == 'chat_order' ||
+            '${data['kind'] ?? ''}' == 'marketplace_order') &&
+        data['order_id'] != null) {
       await _showBackgroundIncomingOrder(data);
       return;
     }
@@ -114,10 +116,11 @@ Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
     type: 0,
     duration: 60000,
     extra: {
-      'kind': 'chat_order',
+      'kind': '${data['kind'] ?? 'chat_order'}',
       'order_id': '$orderId',
       'conversation_id': '${data['conversation_id'] ?? 0}',
       'driver_account_id': '${data['driver_account_id'] ?? 0}',
+      'provider_account_id': '${data['provider_account_id'] ?? 0}',
     },
     missedCallNotification: const NotificationParams(
       showNotification: true,
@@ -178,6 +181,7 @@ class PushService {
 
   /// Conversation requested from a tapped system notification.
   static final ValueNotifier<int?> conversationToOpen = ValueNotifier(null);
+  static final ValueNotifier<int?> orderToOpen = ValueNotifier(null);
 
   static bool get configured => AppConfig.firebaseConfigured;
 
@@ -227,7 +231,8 @@ class PushService {
       );
       FirebaseMessaging.onMessage.listen((message) {
         final data = message.data;
-        if ('${data['kind'] ?? ''}' == 'chat_order' &&
+        if (('${data['kind'] ?? ''}' == 'chat_order' ||
+                '${data['kind'] ?? ''}' == 'marketplace_order') &&
             data['order_id'] != null) {
           unawaited(_showBackgroundIncomingOrder(
             Map<String, dynamic>.from(data),
@@ -268,6 +273,12 @@ class PushService {
   }
 
   static void _handleOpened(RemoteMessage message) {
+    if ('${message.data['kind'] ?? ''}' == 'marketplace_order') {
+      final orderId = int.tryParse('${message.data['order_id'] ?? ''}');
+      if (orderId != null && orderId > 0) {
+        orderToOpen.value = orderId;
+      }
+    }
     final raw = message.data['conversation_id'];
     final conversationId = int.tryParse('$raw');
     if (conversationId != null && conversationId > 0) {
