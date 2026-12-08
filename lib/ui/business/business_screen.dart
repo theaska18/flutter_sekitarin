@@ -2160,6 +2160,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 icon: const Icon(Icons.directions_outlined, size: 18),
                 label: Text(UiText.t(context, 'Rute')),
               ),
+              TextButton.icon(
+                onPressed: () => _openBroadcastChat(job),
+                icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                label: Text(UiText.t(context, 'Chat')),
+              ),
               if (action.$1 != null)
                 FilledButton(
                   onPressed: () async {
@@ -2181,6 +2186,34 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ],
       ),
     );
+  }
+
+  Future<void> _openBroadcastChat(Map<String, dynamic> job) async {
+    final requester = job['requester'] is Map
+        ? Map<String, dynamic>.from(job['requester'] as Map)
+        : <String, dynamic>{};
+    final requesterAccountId = requester['account_id'];
+    if (requesterAccountId is! int) return;
+    try {
+      final accountId = job['driver_account_id'];
+      final data = await context.read<AuthStore>().api.post(
+            'conversations',
+            {'type': 'direct', 'account_id': requesterAccountId},
+            accountId is int ? '$accountId' : null,
+          );
+      final rawConversation = data['conversation'];
+      final conversation = rawConversation is Map
+          ? Map<String, dynamic>.from(rawConversation)
+          : null;
+      if (conversation == null || !mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatRoomScreen(conversation: conversation),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Future<void> _openBroadcastDirections(Map<String, dynamic> job) async {

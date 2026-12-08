@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.405+421 | **Chat di order driver otomatis**: kartu broadcast di Pesanan mendapat tombol **Chat** yang membuat/membuka percakapan langsung dengan pemesan memakai akun driver (`X-Account-Id`), setara tombol Chat pada order chat. |
 | 2026-12-08 | 0.12.404+420 | **Kartu order driver otomatis seragam**: payload broadcast membawa profil pemesan (nama/handle/avatar); kartu di Pesanan memakai layout seperti order chat (avatar, nama, @handle, status, rute, jarak, harga, tombol **Rute** + aksi status). |
 | 2026-12-08 | 0.12.403+419 | **Tab Tawaran bersih**: hanya menampilkan tawaran (riwayat & pengantaran aktif dihapus, sudah ada di Pesanan); saat menahan satu tawaran, daftar tawaran lain disembunyikan dan muncul petunjuk untuk **Lepas/Lanjut ambil** terlebih dahulu. |
 | 2026-12-08 | 0.12.402+418 | **Order driver otomatis masuk Pesanan**: job broadcast milik driver digabung ke daftar **Pesanan** (`broadcast/mine`, `_kind=broadcast`) dengan kartu rute + harga + status dan tombol **Menuju lokasi → Sudah diambil → Antar → Selesai**; filter Baru/Aktif/Selesai/Batal ikut mengenali status broadcast. |
