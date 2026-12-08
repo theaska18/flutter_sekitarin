@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../../state/business_cart.dart';
+import '../../state/search_focus.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_search_field.dart';
@@ -27,7 +29,9 @@ class BusinessCatalogScreen extends StatefulWidget {
 
 class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   final Map<int, int> _qty = {};
+  bool _searching = false;
   Map<String, dynamic> _account = {};
   List<Map<String, dynamic>> _services = [];
   bool _loading = true;
@@ -41,8 +45,14 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
 
   @override
   void dispose() {
+    searchFocusMode.value = false;
+    _searchFocus.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  void _persistCart() {
+    BusinessCart.save(widget.accountId, _qty);
   }
 
   Future<void> _load() async {
@@ -71,6 +81,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
       setState(() {
         _account = account;
         _services = services;
+        _qty
+          ..clear()
+          ..addAll(BusinessCart.itemsFor(widget.accountId));
         _loading = false;
       });
     } catch (error) {
@@ -115,10 +128,17 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           account: _account,
           services: _services,
           initialItems: Map<int, int>.from(_qty)..removeWhere((_, v) => v <= 0),
+          showOnlySelected: true,
         ),
       ),
     );
-    if (mounted) setState(() => _qty.clear());
+    if (mounted) {
+      setState(() {
+        _qty
+          ..clear()
+          ..addAll(BusinessCart.itemsFor(widget.accountId));
+      });
+    }
   }
 
   @override
@@ -127,29 +147,41 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     final scheme = Theme.of(context).colorScheme;
     final name = '${_account['display_name'] ?? widget.initialName ?? ''}';
     return Scaffold(
-      appBar: AppBar(
-        title: Text(name.isEmpty ? l10n.businessServices : name),
-        actions: [
-          IconButton(
-            tooltip: l10n.cart,
-            onPressed: _cartCount == 0 ? null : _openCart,
-            icon: Badge(
-              isLabelVisible: _cartCount > 0,
-              label: Text('$_cartCount'),
-              child: const Icon(Icons.shopping_cart_outlined),
+      appBar: _searching
+          ? null
+          : AppBar(
+              title: Text(name.isEmpty ? l10n.businessServices : name),
+              actions: [
+                IconButton(
+                  tooltip: l10n.cart,
+                  onPressed: _cartCount == 0 ? null : _openCart,
+                  icon: Badge(
+                    isLabelVisible: _cartCount > 0,
+                    label: Text('$_cartCount'),
+                    child: const Icon(Icons.shopping_cart_outlined),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    _searching ? MediaQuery.paddingOf(context).top + 8 : 8,
+                    12,
+                    8,
+                  ),
                   child: AppSearchField(
                     controller: _search,
+                    focusNode: _searchFocus,
                     hint: l10n.searchItems,
+                    onFocusChange: (focused) {
+                      setState(() => _searching = focused);
+                      searchFocusMode.value = focused;
+                    },
                     onChanged: (value) => setState(() => _query = value),
                     showClear: _query.isNotEmpty,
                     onClear: () {
@@ -257,7 +289,10 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
       trailing: qty == 0
           ? IconButton(
               onPressed: canAdd
-                  ? () => setState(() => _qty[id] = 1)
+                  ? () {
+                      setState(() => _qty[id] = 1);
+                      _persistCart();
+                    }
                   : null,
               icon: const Icon(Icons.add_circle_outline),
             )
@@ -265,19 +300,25 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  onPressed: () => setState(() {
-                    if (qty <= 1) {
-                      _qty.remove(id);
-                    } else {
-                      _qty[id] = qty - 1;
-                    }
-                  }),
+                  onPressed: () {
+                    setState(() {
+                      if (qty <= 1) {
+                        _qty.remove(id);
+                      } else {
+                        _qty[id] = qty - 1;
+                      }
+                    });
+                    _persistCart();
+                  },
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
                 Text('$qty'),
                 IconButton(
                   onPressed: canAdd
-                      ? () => setState(() => _qty[id] = qty + 1)
+                      ? () {
+                      setState(() => _qty[id] = qty + 1);
+                      _persistCart();
+                    }
                       : null,
                   icon: const Icon(Icons.add_circle_outline),
                 ),

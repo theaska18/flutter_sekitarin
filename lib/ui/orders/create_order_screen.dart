@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../state/business_cart.dart';
 import '../../state/order_navigation.dart';
 import '../common.dart';
 import 'location_picker_screen.dart';
@@ -16,6 +17,7 @@ class CreateOrderScreen extends StatefulWidget {
     required this.account,
     required this.services,
     this.initialItems = const {},
+    this.showOnlySelected = false,
   });
 
   final Map<String, dynamic> account;
@@ -23,6 +25,9 @@ class CreateOrderScreen extends StatefulWidget {
 
   /// Quantities chosen in the catalog before checkout.
   final Map<int, int> initialItems;
+
+  /// Checkout shows only the items already added to the cart.
+  final bool showOnlySelected;
 
   @override
   State<CreateOrderScreen> createState() => _CreateOrderScreenState();
@@ -44,9 +49,16 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   List<Map<String, dynamic>> get _available {
     final expected = _type == 'food' ? 'product' : _type;
-    return widget.services
+    final rows = widget.services
         .where((service) => service['kind'] == expected)
         .toList();
+    if (widget.showOnlySelected && widget.initialItems.isNotEmpty) {
+      return rows
+          .where((service) =>
+              widget.initialItems.containsKey(service['service_id']))
+          .toList();
+    }
+    return rows;
   }
 
   @override
@@ -219,6 +231,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         }
       }
       final data = await api.post('orders', body);
+      BusinessCart.clear(widget.account['account_id'] as int);
       chatOrdersRefreshTick.value++;
       final order = data['order'];
       if (!mounted) return;
