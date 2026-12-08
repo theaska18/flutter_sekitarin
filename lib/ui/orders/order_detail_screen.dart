@@ -69,6 +69,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String get _status => '${_order?['status'] ?? ''}';
 
+  String _cancelReason(String code) {
+    return switch (code) {
+      'out_of_stock' => UiText.t(context, 'Stok habis'),
+      'closed' => UiText.t(context, 'Warung tutup'),
+      'busy' => UiText.t(context, 'Sedang ramai'),
+      'too_far' => UiText.t(context, 'Terlalu jauh'),
+      'timeout' => UiText.t(context, 'Tidak dikonfirmasi dalam 3 menit'),
+      _ => UiText.t(context, 'Dibatalkan'),
+    };
+  }
+
   String _courierText(Map<String, dynamic> courier) {
     final status = '${courier['status'] ?? ''}';
     final driver = '${courier['driver_name'] ?? ''}'.trim();
@@ -105,6 +116,61 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _reject() async {
+    final controller = TextEditingController();
+    var code = 'out_of_stock';
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Tolak order')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final entry in [
+                ('out_of_stock', 'Stok habis'),
+                ('closed', 'Warung tutup'),
+                ('busy', 'Sedang ramai'),
+                ('too_far', 'Terlalu jauh'),
+                ('other', 'Lainnya'),
+              ])
+                RadioListTile<String>(
+                  value: entry.$1,
+                  groupValue: code,
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(UiText.t(dialogContext, entry.$2)),
+                  onChanged: (value) =>
+                      setDialogState(() => code = value ?? code),
+                ),
+              TextField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: UiText.t(dialogContext, 'Alasan (opsional)'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop({
+                'reason_code': code,
+                'reason': controller.text.trim(),
+              }),
+              child: Text(UiText.t(dialogContext, 'Tolak')),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (result != null) await _action('reject', result);
   }
 
   Future<void> _requestCourier() async {
@@ -314,6 +380,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ['${order['notes']}'],
                     )),
                   ],
+                  if (order['cancel_code'] != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _cancelReason('${order['cancel_code']}'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   if (order['delivery'] is Map) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -395,6 +471,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         widgets.add(FilledButton(
           onPressed: _busy ? null : () => _action('accept'),
           child: Text(UiText.t(context, 'Terima order')),
+        ));
+        widgets.add(const SizedBox(height: 8));
+        widgets.add(OutlinedButton(
+          onPressed: _busy ? null : _reject,
+          child: Text(UiText.t(context, 'Tolak order')),
         ));
       } else if (_status == 'accepted') {
         widgets.add(FilledButton(
