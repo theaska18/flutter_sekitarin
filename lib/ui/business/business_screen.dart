@@ -1567,6 +1567,29 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     );
   }
 
+  Future<List<Map<String, dynamic>>> _fetchBroadcast() async {
+    try {
+      final data = await context.read<AuthStore>().api.get('broadcast/mine');
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List).whereType<Map>()
+          : const Iterable<Map>.empty();
+      return rows.map((item) {
+        final job = Map<String, dynamic>.from(item);
+        return <String, dynamic>{
+          ...job,
+          '_kind': 'broadcast',
+          'order_id': job['job_id'],
+          'code': 'DRV-${job['job_id']}',
+          'driver_name': job['driver_name'] ?? '',
+          'driver_price': job['price'],
+          'currency_code': job['currency'] ?? 'IDR',
+        };
+      }).toList();
+    } catch (_) {
+      return <Map<String, dynamic>>[];
+    }
+  }
+
   List<Map<String, dynamic>> _merge(
     List<Map<String, dynamic>> base,
     List<Map<String, dynamic>> extra,
@@ -1615,6 +1638,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     } catch (_) {
       _marketMore = false;
     }
+    rows.addAll(await _fetchBroadcast());
     rows.sort(
       (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
     );
@@ -1660,6 +1684,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
 
   bool _isOngoing(Map<String, dynamic> order) {
     final status = '${order['status']}';
+    if ('${order['_kind']}' == 'broadcast') {
+      return !['selesai', 'batal', 'kedaluwarsa'].contains(status);
+    }
     if ('${order['_kind']}' == 'market') {
       return !['completed', 'cancelled'].contains(status);
     }
@@ -1670,6 +1697,18 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (_filter == 'all') return _orders;
     return _orders.where((order) {
       final status = '${order['status']}';
+      if ('${order['_kind']}' == 'broadcast') {
+        if (_filter == 'new') return ['mencari', 'ditahan'].contains(status);
+        if (_filter == 'active') {
+          return ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
+              .contains(status);
+        }
+        if (_filter == 'done') return status == 'selesai';
+        if (_filter == 'cancel') {
+          return ['batal', 'kedaluwarsa'].contains(status);
+        }
+        return true;
+      }
       if ('${order['_kind']}' == 'market') {
         if (_filter == 'new') return status == 'pending';
         if (_filter == 'active') {
@@ -1944,6 +1983,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         lastDay = label;
       }
       final isMarket = '${order['_kind']}' == 'market';
+      final isBroadcast = '${order['_kind']}' == 'broadcast';
       items.add(
         AnimatedBuilder(
           animation: _blink,
@@ -1957,9 +1997,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               child: child,
             );
           },
-          child: isMarket
-              ? _marketTile(context, order, scheme)
-              : _orderTile(context, order, scheme),
+          child: isBroadcast
+              ? _broadcastTile(context, order, scheme)
+              : isMarket
+                  ? _marketTile(context, order, scheme)
+                  : _orderTile(context, order, scheme),
         ),
       );
     }
@@ -2006,6 +2048,82 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ),
         _floatingFilters(),
       ],
+    );
+  }
+
+  Widget _broadcastTile(
+    BuildContext context,
+    Map<String, dynamic> job,
+    ColorScheme scheme,
+  ) {
+    final status = '${job['status']}';
+    final action = switch (status) {
+      'ditugaskan' => ('to_pickup', 'Menuju lokasi'),
+      'menuju_pickup' => ('picked', 'Sudah diambil'),
+      'diambil' => ('delivering', 'Mengantar'),
+      'mengantar' => ('done', 'Selesai'),
+      _ => (null, null),
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.local_taxi_outlined, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Text(
+                rupiah((job['price'] as num?) ?? 0),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${switch (job['status']) {
+              'mencari' => UiText.t(context, 'Mencari driver'),
+              'ditahan' => UiText.t(context, 'Ditahan'),
+              'ditugaskan' => UiText.t(context, 'Ditugaskan'),
+              'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
+              'diambil' => UiText.t(context, 'Sudah diambil'),
+              'mengantar' => UiText.t(context, 'Mengantar'),
+              'selesai' => UiText.t(context, 'Selesai'),
+              _ => UiText.t(context, 'Dibatalkan'),
+            }} · '
+            '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (action.$1 != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton(
+                onPressed: () async {
+                  try {
+                    await context.read<AuthStore>().api.post(
+                          'broadcast/${job['job_id']}/status',
+                          {'action': action.$1},
+                        );
+                    chatOrdersRefreshTick.value++;
+                    _load(force: true, silent: true);
+                  } catch (error) {
+                    if (mounted) showErrorSnack(context, error);
+                  }
+                },
+                child: Text(UiText.t(context, action.$2!)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

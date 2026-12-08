@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.402+418 | **Order driver otomatis masuk Pesanan**: job broadcast milik driver digabung ke daftar **Pesanan** (`broadcast/mine`, `_kind=broadcast`) dengan kartu rute + harga + status dan tombol **Menuju lokasi → Sudah diambil → Antar → Selesai**; filter Baru/Aktif/Selesai/Batal ikut mengenali status broadcast. |
 | 2026-12-08 | 0.12.401+417 | **Status cari driver akurat**: job `mencari` yang lewat `expires_at` otomatis menjadi `kedaluwarsa` dan pemesan melihat **Tidak ada driver** (bukan terus “Mencari driver”); tombol **Batalkan pencarian** (konfirmasi) memanggil `POST /broadcast/{id}/cancel`, melepas tahanan dan memberi tahu driver. |
 | 2026-12-08 | 0.12.400+416 | **Tahan tawaran lebih lama**: masa tahan 60 detik → **5 menit**, `GET /broadcast/mine` menyertakan job yang sedang ditahan, dan tab **Tawaran** memuat ulang setiap kali dipilih (`broadcastRefreshTick`) sehingga tawaran yang ditahan tetap terlihat setelah berpindah halaman. |
 | 2026-12-08 | 0.12.399+415 | **Status & dispatch cari driver**: ikon order di header memuat job broadcast milik pemesan (dari `GET /broadcast/requester`) dan membuka `BroadcastStatusScreen` yang refresh tiap 5 detik; tawaran dikirim ke driver terdekat dalam 15 km (urut jarak, fallback semua); hold/accept tetap atomik dan dilindungi unique index **satu penahan** + **satu order aktif per driver**. |
