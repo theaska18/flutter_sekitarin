@@ -286,23 +286,49 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           ],
         ],
       ),
-      trailing: OutlinedButton.icon(
-        onPressed: canAdd
-            ? () {
-                setState(() => _qty[id] = qty + 1);
-                _persistCart();
-              }
-            : null,
-        icon: Badge(
-          isLabelVisible: qty > 0,
-          label: Text('$qty'),
-          child: const Icon(Icons.add_shopping_cart, size: 16),
-        ),
-        label: Text(UiText.t(context, 'Tambah')),
-        style: OutlinedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-        ),
+      trailing: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          OutlinedButton.icon(
+            onPressed: canAdd
+                ? () {
+                    setState(() => _qty[id] = qty + 1);
+                    _persistCart();
+                  }
+                : null,
+            icon: const Icon(Icons.add_shopping_cart, size: 16),
+            label: Text(UiText.t(context, 'Tambah')),
+            style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
+          ),
+          if (qty > 0)
+            PositionedDirectional(
+              top: -7,
+              end: -7,
+              child: Container(
+                constraints:
+                    const BoxConstraints(minWidth: 20, minHeight: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: scheme.surface, width: 1.5),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$qty',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onPrimary,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
