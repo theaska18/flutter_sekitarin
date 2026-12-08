@@ -1298,13 +1298,8 @@ class _ActiveOrderIconState extends State<_ActiveOrderIcon>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
-    lowerBound: 0.8,
-    upperBound: 1.2,
-    value: 1,
+    value: 0.5,
   );
-  late final Animation<double> _scale =
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
-
   @override
   void initState() {
     super.initState();
@@ -1319,7 +1314,7 @@ class _ActiveOrderIconState extends State<_ActiveOrderIcon>
       _controller.repeat(reverse: true);
     } else {
       _controller.stop();
-      _controller.value = 1;
+      _controller.value = 0.5;
     }
   }
 
@@ -1331,12 +1326,24 @@ class _ActiveOrderIconState extends State<_ActiveOrderIcon>
 
   @override
   Widget build(BuildContext context) {
-    return ScaleTransition(
-      scale: _scale,
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _controller.value;
+        return Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF59E0B)
+                .withValues(alpha: 0.12 + 0.30 * t),
+            shape: BoxShape.circle,
+          ),
+          child: Transform.scale(scale: 0.92 + 0.16 * t, child: child),
+        );
+      },
       child: const Icon(
         Icons.receipt_long,
         size: 13,
-        color: Color(0xFFF59E0B),
+        color: Color(0xFFB45309),
       ),
     );
   }

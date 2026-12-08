@@ -3826,38 +3826,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     final pickupLng = (_job['pickup_lng'] as num?)?.toDouble();
     final dropLat = (_job['drop_lat'] as num?)?.toDouble();
     final dropLng = (_job['drop_lng'] as num?)?.toDouble();
-    final status = '${_job['status'] ?? ''}';
-    final activeStatus =
-        ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
-            .contains(status);
     final driverId = _job['driver_account_id'];
-    if (activeStatus && pickupLat != null && pickupLng != null) {
-      final pickup = DirectionTarget(
-        name: '${_job['pickup_label'] ?? UiText.t(context, 'Titik awal')}',
-        lat: pickupLat,
-        lng: pickupLng,
-      );
-      final dropOff = dropLat != null && dropLng != null
-          ? DirectionTarget(
-              name: '${_job['drop_label'] ?? UiText.t(context, 'Tujuan')}',
-              lat: dropLat,
-              lng: dropLng,
-            )
-          : null;
-      final delivering = ['diambil', 'mengantar'].contains(status);
-      final target = delivering && dropOff != null ? dropOff : pickup;
-      final next = delivering ? null : dropOff;
-      DirectionService.instance.start(target);
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => DirectionsScreen(
-            target: target,
-            nextTarget: next,
-          ),
-        ),
-      );
-      return;
-    }
     if (driverId is int && pickupLat != null && pickupLng != null) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(

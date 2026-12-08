@@ -1142,12 +1142,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       label: Text(
                         '${_requesterOrders.length + _marketOrders.length + _broadcastJobs.length}',
                       ),
-                      child: _requesterOffer
-                          ? const _PulsingIcon(
-                              icon: Icons.list_alt_outlined,
-                              color: Color(0xFFB45309),
-                            )
-                          : const Icon(Icons.list_alt_outlined),
+                      child: _PulsingIcon(
+                        icon: Icons.list_alt_outlined,
+                        color: _requesterOffer
+                            ? const Color(0xFFB45309)
+                            : null,
+                      ),
                     ),
                   ),
                 if (_index == _callIndex)
