@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -166,8 +165,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 conversationId: _conversationId,
               );
         }
-      } else if (name == 'broadcast.card') {
-        _load();
+      } else if (name == 'broadcast.card' || name == 'broadcast.updated') {
+        _loadActiveOrder();
       } else if (name == 'reconnected') {
         _loadActiveOrder();
       } else if (name == 'chat_order.updated') {
@@ -334,6 +333,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   List<Map<String, dynamic>> _orderHistory = [];
+  List<Map<String, dynamic>> _broadcastJobs = [];
   final GlobalKey _scrollViewKey = GlobalKey();
   final Map<String, GlobalKey> _dateKeys = <String, GlobalKey>{};
   String? _stickyDayLabel;
@@ -393,20 +393,38 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _loadActiveOrder() async {
+    var orders = _orderHistory;
+    var broadcasts = _broadcastJobs;
     try {
       final data = await context.read<AuthStore>().api.get(
         'conversations/$_conversationId/chat-orders',
         query: {'all': '1'},
       );
       if (!mounted) return;
-      final rows = data is Map && data['data'] is List
+      orders = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
           : <Map<String, dynamic>>[];
-      setState(() => _orderHistory = rows);
     } catch (_) {}
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'conversations/$_conversationId/broadcasts',
+      );
+      if (!mounted) return;
+      broadcasts = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _orderHistory = orders;
+      _broadcastJobs = broadcasts;
+    });
   }
 
   bool get _peerDriver {
@@ -2330,6 +2348,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
+    for (final job in _broadcastJobs.reversed.where(
+        (row) => !['selesai', 'batal', 'kedaluwarsa']
+            .contains('${row['status']}'))) {
+      final jobId = job['job_id'];
+      if (jobId is! int) continue;
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: _BroadcastOrderCard(
+              key: ValueKey('broadcast-$jobId'),
+              jobId: jobId,
+              initial: job,
+              textColor: scheme.onSurface,
+              metaColor: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
 
     return slivers;
   }
@@ -3188,25 +3227,6 @@ class _MessageBubble extends StatelessWidget {
         ? Map<String, dynamic>.from(message['reactions'] as Map)
         : <String, dynamic>{};
 
-    if (!deleted && type == 'broadcast_order') {
-      Map<String, dynamic> job = {};
-      try {
-        final decoded = jsonDecode('${message['body'] ?? ''}');
-        if (decoded is Map) job = Map<String, dynamic>.from(decoded);
-      } catch (_) {}
-      final jobId = job['job_id'];
-      if (jobId is int) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: _BroadcastOrderCard(
-            jobId: jobId,
-            initial: job,
-            textColor: scheme.onSurface,
-            metaColor: scheme.onSurfaceVariant,
-          ),
-        );
-      }
-    }
     Widget content;
     if (deleted) {
       content = Text(
@@ -3262,24 +3282,6 @@ class _MessageBubble extends StatelessWidget {
           ],
         ),
       );
-    } else if (type == 'broadcast_order') {
-      Map<String, dynamic> job = {};
-      try {
-        final decoded = jsonDecode('${message['body'] ?? ''}');
-        if (decoded is Map) job = Map<String, dynamic>.from(decoded);
-      } catch (_) {}
-      final jobId = job['job_id'];
-      content = jobId is int
-          ? _BroadcastOrderCard(
-              jobId: jobId,
-              initial: job,
-              textColor: bubbleTextColor,
-              metaColor: bubbleMetaColor,
-            )
-          : Text(
-              UiText.t(context, 'Order driver otomatis'),
-              style: TextStyle(color: bubbleTextColor),
-            );
     } else if (type == 'location' && location is Map) {
       final label =
           '${location['label'] ?? '${location['lat']}, ${location['lng']}'}';
@@ -3642,6 +3644,7 @@ class _GroupCallBanner extends StatelessWidget {
 /// conversation stays open so it does not show the status at creation time.
 class _BroadcastOrderCard extends StatefulWidget {
   const _BroadcastOrderCard({
+    super.key,
     required this.jobId,
     required this.initial,
     required this.textColor,
