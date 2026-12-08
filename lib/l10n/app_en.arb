@@ -256,5 +256,7 @@
   "statusToPickup": "Heading to pickup",
   "statusPicked": "Picked up",
   "statusDelivering": "Delivering",
-  "broadcastSent": "Broadcast sent to nearby drivers"
+  "broadcastSent": "Broadcast sent to nearby drivers",
+  "apiErrorPrepaid": "Delivery orders must be paid by transfer first.",
+  "apiErrorPaymentRequired": "Payment has not been confirmed."
 }

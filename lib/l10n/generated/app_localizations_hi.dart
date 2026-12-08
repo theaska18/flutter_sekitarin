@@ -708,4 +708,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get broadcastSent => 'आसपास के ड्राइवरों को ब्रॉडकास्ट भेजा गया';
+
+  @override
+  String get apiErrorPrepaid => 'डिलीवरी ऑर्डर पहले ट्रांसफर से भुगतान करें।';
+
+  @override
+  String get apiErrorPaymentRequired => 'भुगतान की पुष्टि नहीं हुई।';
 }

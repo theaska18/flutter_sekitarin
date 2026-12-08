@@ -221,5 +221,7 @@
   "statusToPickup": "पिकअप जा रहे हैं",
   "statusPicked": "ले लिया",
   "statusDelivering": "डिलीवरी कर रहे हैं",
-  "broadcastSent": "आसपास के ड्राइवरों को ब्रॉडकास्ट भेजा गया"
+  "broadcastSent": "आसपास के ड्राइवरों को ब्रॉडकास्ट भेजा गया",
+  "apiErrorPrepaid": "डिलीवरी ऑर्डर पहले ट्रांसफर से भुगतान करें।",
+  "apiErrorPaymentRequired": "भुगतान की पुष्टि नहीं हुई।"
 }

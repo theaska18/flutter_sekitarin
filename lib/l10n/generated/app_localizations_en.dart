@@ -711,4 +711,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Broadcast sent to nearby drivers';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Delivery orders must be paid by transfer first.';
+
+  @override
+  String get apiErrorPaymentRequired => 'Payment has not been confirmed.';
 }

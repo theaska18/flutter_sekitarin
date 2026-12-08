@@ -684,4 +684,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get broadcastSent => '已向附近司机广播';
+
+  @override
+  String get apiErrorPrepaid => '配送订单需先转账付款。';
+
+  @override
+  String get apiErrorPaymentRequired => '付款尚未确认。';
 }

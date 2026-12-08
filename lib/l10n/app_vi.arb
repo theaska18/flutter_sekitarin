@@ -221,5 +221,7 @@
   "statusToPickup": "Đang đến điểm lấy",
   "statusPicked": "Đã lấy",
   "statusDelivering": "Đang giao",
-  "broadcastSent": "Đã phát cho tài xế gần đây"
+  "broadcastSent": "Đã phát cho tài xế gần đây",
+  "apiErrorPrepaid": "Đơn giao hàng phải thanh toán bằng chuyển khoản trước.",
+  "apiErrorPaymentRequired": "Thanh toán chưa được xác nhận."
 }

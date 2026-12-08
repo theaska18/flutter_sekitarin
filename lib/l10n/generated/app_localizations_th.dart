@@ -706,4 +706,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get broadcastSent => 'ส่งกระจายงานให้คนขับใกล้เคียงแล้ว';
+
+  @override
+  String get apiErrorPrepaid => 'คำสั่งซื้อจัดส่งต้องชำระด้วยการโอนก่อน';
+
+  @override
+  String get apiErrorPaymentRequired => 'ยังไม่ยืนยันการชำระเงิน';
 }

@@ -711,4 +711,11 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Siaran dihantar kepada pemandu berdekatan';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Pesanan penghantaran mesti dibayar melalui pindahan dahulu.';
+
+  @override
+  String get apiErrorPaymentRequired => 'Bayaran belum disahkan.';
 }

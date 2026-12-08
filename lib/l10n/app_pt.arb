@@ -221,5 +221,7 @@
   "statusToPickup": "Indo para o local",
   "statusPicked": "Coletado",
   "statusDelivering": "Entregando",
-  "broadcastSent": "Transmitido para motoristas próximos"
+  "broadcastSent": "Transmitido para motoristas próximos",
+  "apiErrorPrepaid": "Pedidos de entrega devem ser pagos por transferência primeiro.",
+  "apiErrorPaymentRequired": "O pagamento ainda não foi confirmado."
 }

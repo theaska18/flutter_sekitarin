@@ -290,9 +290,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       ),
                     ],
                     selected: {_fulfillment},
-                    onSelectionChanged: (selection) => setState(
-                      () => _fulfillment = selection.first,
-                    ),
+                    onSelectionChanged: (selection) => setState(() {
+                      _fulfillment = selection.first;
+                      if (_fulfillment == 'delivery') {
+                        _payment = 'transfer';
+                      }
+                    }),
                   ),
                   const SizedBox(height: 10),
                   if (_fulfillment == 'delivery') ...[
@@ -364,14 +367,25 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     prefixIcon: const Icon(Icons.payments_outlined),
                   ),
                   items: [
-                    DropdownMenuItem(
-                        value: 'cash', child: Text(UiText.t(context, 'Tunai'))),
+                    if (_type != 'food' || _fulfillment != 'delivery')
+                      DropdownMenuItem(
+                          value: 'cash',
+                          child: Text(UiText.t(context, 'Tunai'))),
                     DropdownMenuItem(
                         value: 'transfer',
                         child: Text(UiText.t(context, 'Transfer'))),
                   ],
                   onChanged: (value) => setState(() => _payment = value!),
                 ),
+                if (_type == 'food' && _fulfillment == 'delivery')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      UiText.t(context,
+                          'Order antar wajib transfer dulu; warung mengonfirmasi pembayaran sebelum memproses.'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 const SizedBox(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

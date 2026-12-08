@@ -711,4 +711,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Verzonden naar chauffeurs in de buurt';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Bezorgbestellingen moeten eerst per overschrijving worden betaald.';
+
+  @override
+  String get apiErrorPaymentRequired => 'De betaling is nog niet bevestigd.';
 }

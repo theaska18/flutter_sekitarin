@@ -708,4 +708,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Đã phát cho tài xế gần đây';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Đơn giao hàng phải thanh toán bằng chuyển khoản trước.';
+
+  @override
+  String get apiErrorPaymentRequired => 'Thanh toán chưa được xác nhận.';
 }

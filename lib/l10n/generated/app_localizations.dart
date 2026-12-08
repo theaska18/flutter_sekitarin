@@ -1457,6 +1457,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Broadcast sent to nearby drivers'**
   String get broadcastSent;
+
+  /// No description provided for @apiErrorPrepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery orders must be paid by transfer first.'**
+  String get apiErrorPrepaid;
+
+  /// No description provided for @apiErrorPaymentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment has not been confirmed.'**
+  String get apiErrorPaymentRequired;
 }
 
 class _AppLocalizationsDelegate

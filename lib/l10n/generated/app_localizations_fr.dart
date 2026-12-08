@@ -718,4 +718,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Diffusé aux chauffeurs proches';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Les commandes en livraison doivent être payées par virement.';
+
+  @override
+  String get apiErrorPaymentRequired => 'Le paiement n’a pas été confirmé.';
 }

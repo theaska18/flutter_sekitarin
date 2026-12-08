@@ -221,5 +221,7 @@
   "statusToPickup": "Menuju lokasi",
   "statusPicked": "Sudah diambil",
   "statusDelivering": "Mengantar",
-  "broadcastSent": "Broadcast terkirim ke driver sekitar"
+  "broadcastSent": "Broadcast terkirim ke driver sekitar",
+  "apiErrorPrepaid": "Order antar wajib dibayar transfer terlebih dahulu.",
+  "apiErrorPaymentRequired": "Pembayaran belum dikonfirmasi."
 }

@@ -714,4 +714,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get broadcastSent => 'An Fahrer in der Nähe gesendet';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Lieferbestellungen müssen zuerst per Überweisung bezahlt werden.';
+
+  @override
+  String get apiErrorPaymentRequired =>
+      'Die Zahlung wurde noch nicht bestätigt.';
 }

@@ -221,5 +221,7 @@
   "statusToPickup": "Papunta sa pickup",
   "statusPicked": "Nakuha na",
   "statusDelivering": "Nagdadala",
-  "broadcastSent": "Naipadala sa mga driver sa malapit"
+  "broadcastSent": "Naipadala sa mga driver sa malapit",
+  "apiErrorPrepaid": "Dapat bayaran muna ang delivery order sa pamamagitan ng transfer.",
+  "apiErrorPaymentRequired": "Hindi pa nakumpirma ang bayad."
 }

@@ -691,4 +691,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get broadcastSent => '近くのドライバーに配信しました';
+
+  @override
+  String get apiErrorPrepaid => '配達注文は先に振込で支払ってください。';
+
+  @override
+  String get apiErrorPaymentRequired => '支払いがまだ確認されていません。';
 }

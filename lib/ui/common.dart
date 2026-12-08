@@ -326,6 +326,10 @@ String apiErrorMessage(BuildContext context, Object error) {
         return l10n.apiErrorServer;
       case 'upload_failed':
         return l10n.apiErrorUpload;
+      case 'prepaid_required':
+        return l10n.apiErrorPrepaid;
+      case 'payment_required':
+        return l10n.apiErrorPaymentRequired;
     }
     if (error.code.startsWith('http_5')) return l10n.apiErrorServer;
     final message = error.message.trim();

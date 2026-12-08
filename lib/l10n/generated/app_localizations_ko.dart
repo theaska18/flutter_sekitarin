@@ -690,4 +690,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get broadcastSent => '주변 기사에게 브로드캐스트했습니다';
+
+  @override
+  String get apiErrorPrepaid => '배달 주문은 먼저 이체로 결제해야 합니다.';
+
+  @override
+  String get apiErrorPaymentRequired => '결제가 아직 확인되지 않았습니다.';
 }

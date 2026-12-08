@@ -221,5 +221,7 @@
   "statusToPickup": "กำลังไปรับ",
   "statusPicked": "รับแล้ว",
   "statusDelivering": "กำลังส่ง",
-  "broadcastSent": "ส่งกระจายงานให้คนขับใกล้เคียงแล้ว"
+  "broadcastSent": "ส่งกระจายงานให้คนขับใกล้เคียงแล้ว",
+  "apiErrorPrepaid": "คำสั่งซื้อจัดส่งต้องชำระด้วยการโอนก่อน",
+  "apiErrorPaymentRequired": "ยังไม่ยืนยันการชำระเงิน"
 }

@@ -221,5 +221,7 @@
   "statusToPickup": "受け取りへ向かう",
   "statusPicked": "受け取り済み",
   "statusDelivering": "配達中",
-  "broadcastSent": "近くのドライバーに配信しました"
+  "broadcastSent": "近くのドライバーに配信しました",
+  "apiErrorPrepaid": "配達注文は先に振込で支払ってください。",
+  "apiErrorPaymentRequired": "支払いがまだ確認されていません。"
 }

@@ -221,5 +221,7 @@
   "statusToPickup": "En route vers le point",
   "statusPicked": "Récupéré",
   "statusDelivering": "En livraison",
-  "broadcastSent": "Diffusé aux chauffeurs proches"
+  "broadcastSent": "Diffusé aux chauffeurs proches",
+  "apiErrorPrepaid": "Les commandes en livraison doivent être payées par virement.",
+  "apiErrorPaymentRequired": "Le paiement n’a pas été confirmé."
 }

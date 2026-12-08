@@ -221,5 +221,7 @@
   "statusToPickup": "Menuju lokasi",
   "statusPicked": "Sudah diambil",
   "statusDelivering": "Menghantar",
-  "broadcastSent": "Siaran dihantar kepada pemandu berdekatan"
+  "broadcastSent": "Siaran dihantar kepada pemandu berdekatan",
+  "apiErrorPrepaid": "Pesanan penghantaran mesti dibayar melalui pindahan dahulu.",
+  "apiErrorPaymentRequired": "Bayaran belum disahkan."
 }

@@ -713,4 +713,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Transmitido para motoristas próximos';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Pedidos de entrega devem ser pagos por transferência primeiro.';
+
+  @override
+  String get apiErrorPaymentRequired => 'O pagamento ainda não foi confirmado.';
 }

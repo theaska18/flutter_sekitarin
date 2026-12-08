@@ -708,4 +708,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Broadcast terkirim ke driver sekitar';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Order antar wajib dibayar transfer terlebih dahulu.';
+
+  @override
+  String get apiErrorPaymentRequired => 'Pembayaran belum dikonfirmasi.';
 }

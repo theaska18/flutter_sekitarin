@@ -714,4 +714,11 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get broadcastSent => 'Naipadala sa mga driver sa malapit';
+
+  @override
+  String get apiErrorPrepaid =>
+      'Dapat bayaran muna ang delivery order sa pamamagitan ng transfer.';
+
+  @override
+  String get apiErrorPaymentRequired => 'Hindi pa nakumpirma ang bayad.';
 }

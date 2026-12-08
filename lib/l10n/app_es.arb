@@ -221,5 +221,7 @@
   "statusToPickup": "Yendo al punto",
   "statusPicked": "Recogido",
   "statusDelivering": "Entregando",
-  "broadcastSent": "Difusión enviada a conductores cercanos"
+  "broadcastSent": "Difusión enviada a conductores cercanos",
+  "apiErrorPrepaid": "Los pedidos con entrega deben pagarse por transferencia primero.",
+  "apiErrorPaymentRequired": "El pago no ha sido confirmado."
 }

@@ -221,5 +221,7 @@
   "statusToPickup": "前往取货",
   "statusPicked": "已取货",
   "statusDelivering": "配送中",
-  "broadcastSent": "已向附近司机广播"
+  "broadcastSent": "已向附近司机广播",
+  "apiErrorPrepaid": "配送订单需先转账付款。",
+  "apiErrorPaymentRequired": "付款尚未确认。"
 }

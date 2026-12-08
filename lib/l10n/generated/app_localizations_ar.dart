@@ -704,4 +704,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get broadcastSent => 'تم بث الطلب للسائقين القريبين';
+
+  @override
+  String get apiErrorPrepaid => 'يجب دفع طلبات التوصيل عبر التحويل أولًا.';
+
+  @override
+  String get apiErrorPaymentRequired => 'لم يتم تأكيد الدفع.';
 }

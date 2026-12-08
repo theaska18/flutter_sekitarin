@@ -221,5 +221,7 @@
   "statusToPickup": "Onderweg naar ophaal",
   "statusPicked": "Opgehaald",
   "statusDelivering": "Bezorgen",
-  "broadcastSent": "Verzonden naar chauffeurs in de buurt"
+  "broadcastSent": "Verzonden naar chauffeurs in de buurt",
+  "apiErrorPrepaid": "Bezorgbestellingen moeten eerst per overschrijving worden betaald.",
+  "apiErrorPaymentRequired": "De betaling is nog niet bevestigd."
 }

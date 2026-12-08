@@ -221,5 +221,7 @@
   "statusToPickup": "في الطريق للاستلام",
   "statusPicked": "تم الاستلام",
   "statusDelivering": "جارٍ التوصيل",
-  "broadcastSent": "تم بث الطلب للسائقين القريبين"
+  "broadcastSent": "تم بث الطلب للسائقين القريبين",
+  "apiErrorPrepaid": "يجب دفع طلبات التوصيل عبر التحويل أولًا.",
+  "apiErrorPaymentRequired": "لم يتم تأكيد الدفع."
 }

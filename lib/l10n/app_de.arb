@@ -221,5 +221,7 @@
   "statusToPickup": "Unterwegs zum Abholort",
   "statusPicked": "Abgeholt",
   "statusDelivering": "Wird geliefert",
-  "broadcastSent": "An Fahrer in der Nähe gesendet"
+  "broadcastSent": "An Fahrer in der Nähe gesendet",
+  "apiErrorPrepaid": "Lieferbestellungen müssen zuerst per Überweisung bezahlt werden.",
+  "apiErrorPaymentRequired": "Die Zahlung wurde noch nicht bestätigt."
 }
