@@ -3248,68 +3248,17 @@ class _MessageBubble extends StatelessWidget {
         if (decoded is Map) job = Map<String, dynamic>.from(decoded);
       } catch (_) {}
       final jobId = job['job_id'];
-      content = InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: jobId is int
-            ? () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BroadcastStatusScreen(jobId: jobId),
-                  ),
-                )
-            : null,
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: bubbleTextColor.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.local_taxi_outlined,
-                      size: 18, color: bubbleTextColor),
-                  const SizedBox(width: 6),
-                  Text(
-                    UiText.t(context, 'Order driver otomatis'),
-                    style: TextStyle(
-                      color: bubbleTextColor,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    rupiah((job['price'] as num?) ?? 0),
-                    style: TextStyle(
-                      color: bubbleTextColor,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '${job['pickup'] ?? ''} → ${job['drop'] ?? ''}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: bubbleTextColor, fontSize: 12),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                UiText.t(context, 'Ketuk untuk melihat status'),
-                style: TextStyle(
-                  color: bubbleTextColor.withValues(alpha: 0.7),
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      content = jobId is int
+          ? _BroadcastOrderCard(
+              jobId: jobId,
+              initial: job,
+              textColor: bubbleTextColor,
+              metaColor: bubbleMetaColor,
+            )
+          : Text(
+              UiText.t(context, 'Order driver otomatis'),
+              style: TextStyle(color: bubbleTextColor),
+            );
     } else if (type == 'location' && location is Map) {
       final label =
           '${location['label'] ?? '${location['lat']}, ${location['lng']}'}';
@@ -3663,6 +3612,159 @@ class _GroupCallBanner extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+
+/// Chat order card for an automatic driver job; refreshes its status while the
+/// conversation stays open so it does not show the status at creation time.
+class _BroadcastOrderCard extends StatefulWidget {
+  const _BroadcastOrderCard({
+    required this.jobId,
+    required this.initial,
+    required this.textColor,
+    required this.metaColor,
+  });
+
+  final int jobId;
+  final Map<String, dynamic> initial;
+  final Color textColor;
+  final Color metaColor;
+
+  @override
+  State<_BroadcastOrderCard> createState() => _BroadcastOrderCardState();
+}
+
+class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
+  late Map<String, dynamic> _job = Map<String, dynamic>.from(widget.initial);
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _timer = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (WidgetsBinding.instance.lifecycleState != null &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      final status = '${_job['status'] ?? ''}';
+      if (['selesai', 'batal', 'kedaluwarsa'].contains(status)) return;
+      _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'broadcast/${widget.jobId}',
+          );
+      if (!mounted) return;
+      if (data is Map && data['job'] is Map) {
+        setState(() {
+          _job = {
+            ..._job,
+            ...Map<String, dynamic>.from(data['job'] as Map),
+          };
+        });
+      }
+    } catch (_) {}
+  }
+
+  String _status() {
+    return switch ('${_job['status'] ?? ''}') {
+      'mencari' => UiText.t(context, 'Mencari driver'),
+      'ditahan' => UiText.t(context, 'Ditahan'),
+      'ditugaskan' => UiText.t(context, 'Ditugaskan'),
+      'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
+      'diambil' => UiText.t(context, 'Sudah diambil'),
+      'mengantar' => UiText.t(context, 'Mengantar'),
+      'selesai' => UiText.t(context, 'Selesai'),
+      'batal' => UiText.t(context, 'Dibatalkan'),
+      'kedaluwarsa' => UiText.t(context, 'Tidak ada driver'),
+      _ => '',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status();
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: widget.textColor.withValues(alpha: 0.09),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.local_taxi_outlined,
+                    size: 18, color: widget.textColor),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    UiText.t(context, 'Order driver otomatis'),
+                    style: TextStyle(
+                      color: widget.textColor,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(
+                  rupiah((_job['price'] as num?) ?? 0),
+                  style: TextStyle(
+                    color: widget.textColor,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${_job['pickup_label'] ?? _job['pickup'] ?? ''} → '
+              '${_job['drop_label'] ?? _job['drop'] ?? ''}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: widget.textColor, fontSize: 12),
+            ),
+            if (status.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                status,
+                style: TextStyle(
+                  color: widget.textColor.withValues(alpha: 0.8),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+            const SizedBox(height: 4),
+            Text(
+              UiText.t(context, 'Ketuk untuk melihat status'),
+              style: TextStyle(color: widget.metaColor, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

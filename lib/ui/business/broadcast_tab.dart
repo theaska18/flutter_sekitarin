@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -26,6 +27,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
   Map<String, dynamic>? _held;
   bool _loading = true;
   final Set<int> _busy = {};
+  final Set<int> _seenOffers = {};
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   Timer? _reloadDebounce;
 
@@ -58,13 +60,29 @@ class _BroadcastTabState extends State<BroadcastTab> {
         accountId: '${widget.accountId}',
       );
       if (!mounted) return;
+      final data = nearby is Map ? nearby['data'] : null;
+      final offers = data is List
+          ? data.whereType<Map>().map(Map<String, dynamic>.from).toList()
+          : <Map<String, dynamic>>[];
+      final held = nearby is Map ? nearby['held'] : null;
+      final heldJob = held is Map ? Map<String, dynamic>.from(held) : null;
+      final ids = <int>{
+        for (final job in offers)
+          if (job['job_id'] is int) job['job_id'] as int,
+        if (heldJob != null && heldJob['job_id'] is int)
+          heldJob['job_id'] as int,
+      };
+      // A CallKit screen may still ring for an offer that was taken elsewhere
+      // or expired; close those notifications.
+      for (final old in _seenOffers.difference(ids)) {
+        FlutterCallkitIncoming.endCall('order-$old');
+      }
+      _seenOffers
+        ..clear()
+        ..addAll(ids);
       setState(() {
-        final data = nearby is Map ? nearby['data'] : null;
-        _offers = data is List
-            ? data.whereType<Map>().map(Map<String, dynamic>.from).toList()
-            : [];
-        final held = nearby is Map ? nearby['held'] : null;
-        _held = held is Map ? Map<String, dynamic>.from(held) : null;
+        _offers = offers;
+        _held = heldJob;
         _loading = false;
       });
     } catch (error) {
