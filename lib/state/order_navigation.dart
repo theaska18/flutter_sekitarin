@@ -19,3 +19,6 @@ final ValueNotifier<bool> businessListScrolled = ValueNotifier<bool>(false);
 /// switches to the Chat tab and opens the conversation with that driver.
 final ValueNotifier<Map<String, dynamic>?> openConversationRequest =
     ValueNotifier<Map<String, dynamic>?>(null);
+
+/// Reloads the driver broadcast board when its tab becomes active.
+final ValueNotifier<int> broadcastRefreshTick = ValueNotifier<int>(0);

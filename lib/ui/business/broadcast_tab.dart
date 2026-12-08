@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../../state/order_navigation.dart';
 import '../common.dart';
 import '../widgets/countdown_text.dart';
 
@@ -33,6 +34,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
   void initState() {
     super.initState();
     _load();
+    broadcastRefreshTick.addListener(_load);
     _wsSub = context.read<AuthStore>().ws.events.listen((event) {
       final type = '${event['type'] ?? ''}';
       if (!type.startsWith('broadcast.')) return;
@@ -43,6 +45,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
 
   @override
   void dispose() {
+    broadcastRefreshTick.removeListener(_load);
     _wsSub?.cancel();
     _reloadDebounce?.cancel();
     super.dispose();
