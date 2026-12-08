@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
+import '../widgets/theme_map_tile_layer.dart';
 
 /// Requester view for an automatic driver search, refreshed while active.
 class BroadcastStatusScreen extends StatefulWidget {
@@ -61,6 +64,79 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
     } finally {
       if (mounted && !silent) setState(() => _loading = false);
     }
+  }
+
+  Widget _trackingMap(Map<String, dynamic> job) {
+    final pickup = LatLng(
+      (job['pickup_lat'] as num).toDouble(),
+      (job['pickup_lng'] as num).toDouble(),
+    );
+    final drop = LatLng(
+      (job['drop_lat'] as num).toDouble(),
+      (job['drop_lng'] as num).toDouble(),
+    );
+    final driverLat = (job['driver_lat'] as num?)?.toDouble();
+    final driverLng = (job['driver_lng'] as num?)?.toDouble();
+    final driver = driverLat != null && driverLng != null
+        ? LatLng(driverLat, driverLng)
+        : null;
+    final center = LatLng(
+      (pickup.latitude + drop.latitude) / 2,
+      (pickup.longitude + drop.longitude) / 2,
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: 220,
+        child: FlutterMap(
+          key: ValueKey('map-$driverLat-$driverLng'),
+          options: MapOptions(
+            initialCenter: center,
+            initialZoom: 13,
+            minZoom: 4,
+            maxZoom: 18,
+          ),
+          children: [
+            const ThemeMapTileLayer(),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: pickup,
+                  width: 34,
+                  height: 34,
+                  child: const Icon(
+                    Icons.location_on,
+                    color: Color(0xFF16A34A),
+                    size: 34,
+                  ),
+                ),
+                Marker(
+                  point: drop,
+                  width: 34,
+                  height: 34,
+                  child: const Icon(
+                    Icons.flag,
+                    color: Color(0xFFDC2626),
+                    size: 30,
+                  ),
+                ),
+                if (driver != null)
+                  Marker(
+                    point: driver,
+                    width: 36,
+                    height: 36,
+                    child: const Icon(
+                      Icons.local_taxi,
+                      color: Color(0xFF2563EB),
+                      size: 32,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _chatDriver() async {
@@ -205,6 +281,9 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                if (job['pickup_lat'] is num && job['drop_lat'] is num)
+                  _trackingMap(job),
                 const SizedBox(height: 12),
                 Card(
                   child: ListTile(
