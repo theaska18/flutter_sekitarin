@@ -139,6 +139,70 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
     );
   }
 
+  Future<void> _rate() async {
+    var stars = (widget.jobId > 0 ? 5 : 5);
+    final note = TextEditingController();
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Beri rating')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    IconButton(
+                      onPressed: () =>
+                          setDialogState(() => stars = i),
+                      icon: Icon(
+                        i <= stars ? Icons.star : Icons.star_border,
+                        color: const Color(0xFFF59E0B),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: note,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  hintText: UiText.t(dialogContext, 'Catatan (opsional)'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result != true) {
+      note.dispose();
+      return;
+    }
+    try {
+      await context.read<AuthStore>().api.post(
+        'broadcast/${widget.jobId}/rate',
+        {'rating': stars, 'body': note.text.trim()},
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      note.dispose();
+    }
+  }
+
   Future<void> _chatDriver() async {
     final accountId = _job?['driver_account_id'];
     if (accountId is! int) return;
@@ -246,6 +310,22 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                                     color: scheme.onSurfaceVariant,
                                   ),
                                 ),
+                              if (job['rating'] != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(
+                                    children: [
+                                      for (var i = 1; i <= 5; i++)
+                                        Icon(
+                                          i <= (job['rating'] as num).toInt()
+                                              ? Icons.star
+                                              : Icons.star_border,
+                                          size: 15,
+                                          color: const Color(0xFFF59E0B),
+                                        ),
+                                    ],
+                                  ),
+                                ),
                               if (job['driver_account_id'] is int)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
@@ -308,6 +388,14 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                       'Driver terdekat menerima tawaran; status diperbarui otomatis.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if ('${job['status']}' == 'selesai' && job['rating'] == null) ...[
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _rate,
+                    icon: const Icon(Icons.star_outline),
+                    label: Text(UiText.t(context, 'Beri rating')),
+                  ),
+                ],
                 if (['mencari', 'ditahan', 'ditugaskan', 'menuju_pickup', 'diambil']
                     .contains('${job['status']}')) ...[
                   const SizedBox(height: 16),
