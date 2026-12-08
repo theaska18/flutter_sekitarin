@@ -97,6 +97,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _loadRequesterOrders();
     chatOrdersRefreshTick.addListener(_loadRequesterOrders);
+    chatOrdersRefreshTick.addListener(_loadBusinessOrders);
     _loadBusinessOrders();
     _loadCallSeen();
     PushService.conversationToOpen.addListener(_openPushedConversation);
@@ -222,8 +223,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ? (jobs['data'] as List).whereType<Map>()
             : const Iterable<Map>.empty();
         active += rows
-            .where((row) => !['selesai', 'batal', 'kedaluwarsa']
-                .contains('${row['status']}'))
+            .where((row) => [
+                  'ditugaskan',
+                  'menuju_pickup',
+                  'diambil',
+                  'mengantar',
+                ].contains('${row['status']}'))
             .length;
       } catch (_) {}
       if (mounted) setState(() => _businessActiveOrders = active);
@@ -523,6 +528,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     searchFocusMode.removeListener(_onSearchFocus);
     chatOrdersRefreshTick.removeListener(_loadRequesterOrders);
+    chatOrdersRefreshTick.removeListener(_loadBusinessOrders);
     orderOpenRequest.removeListener(_onOrderOpen);
     openConversationRequest.removeListener(_onConversationOpen);
     _orderEventsSub?.cancel();
@@ -551,6 +557,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (eventName == 'broadcast.updated' ||
         eventName == 'broadcast.created') {
       _loadRequesterOrders();
+      _loadBusinessOrders();
       if (eventName == 'broadcast.updated') {
         final payload = event['payload'];
         if (payload is Map) {
