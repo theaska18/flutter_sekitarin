@@ -137,6 +137,80 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  bool get _canEditItems {
+    final order = _order;
+    if (order == null) return false;
+    if ('${order['type']}' == 'ride') return false;
+    return ['pending', 'accepted', 'in_progress'].contains(_status) &&
+        (_isProvider || _isCustomer);
+  }
+
+  Future<void> _editItems() async {
+    final order = _order;
+    if (order == null || !_canEditItems) return;
+    final provider = order['provider'] is Map
+        ? Map<String, dynamic>.from(order['provider'] as Map)
+        : <String, dynamic>{};
+    final providerId = provider['account_id'];
+    if (providerId is! int) return;
+    final api = context.read<AuthStore>().api;
+    List<Map<String, dynamic>> services = [];
+    try {
+      final data = await api.get(
+        'accounts/$providerId/services',
+        query: {'include_inactive': '1'},
+      );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+          : const [];
+      services = rows
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .where((item) =>
+              item['is_active'] != false &&
+              '${item['kind']}' ==
+                  ('${order['type']}' == 'food' ? 'product' : 'service'))
+          .toList();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return;
+    }
+    if (!mounted) return;
+    final initial = <int, int>{};
+    for (final item in (order['items'] as List? ?? const [])) {
+      if (item is Map && item['service_id'] is int) {
+        initial[item['service_id'] as int] = (item['quantity'] as num?)?.toInt() ?? 1;
+      }
+    }
+    final result = await showModalBottomSheet<List<Map<String, dynamic>>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => _EditItemsSheet(
+        services: services,
+        initial: initial,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final data = await api.post('orders/${widget.orderId}/items', {
+        'items': result,
+      });
+      if (!mounted) return;
+      if (data['order'] is Map) {
+        setState(() {
+          _order = Map<String, dynamic>.from(data['order'] as Map);
+        });
+      }
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _reject() async {
     final controller = TextEditingController();
     var code = 'out_of_stock';
@@ -670,6 +744,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           label: Text(UiText.t(context, 'Cari kurir')),
         ));
       }
+      if (_canEditItems) {
+        widgets.add(const SizedBox(height: 8));
+        widgets.add(OutlinedButton.icon(
+          onPressed: _busy ? null : _editItems,
+          icon: const Icon(Icons.edit_note),
+          label: Text(UiText.t(context, 'Ubah item')),
+        ));
+      }
       final pickupInProgress = _status == 'in_progress' &&
           _order?['type'] == 'food' &&
           _order?['delivery'] is! Map;
@@ -701,5 +783,168 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ));
     }
     return widgets;
+  }
+}
+
+
+class _EditItemsSheet extends StatefulWidget {
+  const _EditItemsSheet({required this.services, required this.initial});
+
+  final List<Map<String, dynamic>> services;
+  final Map<int, int> initial;
+
+  @override
+  State<_EditItemsSheet> createState() => _EditItemsSheetState();
+}
+
+class _EditItemsSheetState extends State<_EditItemsSheet> {
+  late final Map<int, int> _qty = Map<int, int>.from(widget.initial);
+
+  num _unitPrice(Map<String, dynamic> service) {
+    final price = (service['price'] as num?)?.toDouble() ?? 0;
+    final discount = (service['discount_price'] as num?)?.toDouble();
+    if (discount != null && discount > 0 && discount < price) return discount;
+    return price;
+  }
+
+  num get _total {
+    var total = 0.0;
+    for (final service in widget.services) {
+      final id = service['service_id'] as int;
+      total += _unitPrice(service) * (_qty[id] ?? 0);
+    }
+    return total;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Ubah item'),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  Text(
+                    rupiah(_total),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final service in widget.services)
+                    _row(service, scheme),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(UiText.t(context, 'Batal')),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        final items = <Map<String, dynamic>>[
+                          for (final service in widget.services)
+                            if ((_qty[service['service_id'] as int] ?? 0) > 0)
+                              {
+                                'service_id': service['service_id'],
+                                'quantity': _qty[service['service_id'] as int],
+                              },
+                        ];
+                        if (items.isEmpty) return;
+                        Navigator.of(context).pop(items);
+                      },
+                      child: Text(UiText.t(context, 'Simpan perubahan')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(Map<String, dynamic> service, ColorScheme scheme) {
+    final id = service['service_id'] as int;
+    final qty = _qty[id] ?? 0;
+    final stock = (service['stock_quantity'] as num?)?.toInt();
+    final max = service['track_stock'] == true && stock != null
+        ? stock + (widget.initial[id] ?? 0)
+        : null;
+    final canAdd = max == null || qty < max;
+    final price = _unitPrice(service);
+    final original = (service['price'] as num?) ?? 0;
+    return ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+      title: Text('${service['name'] ?? ''}'),
+      subtitle: Row(
+        children: [
+          if (price < original) ...[
+            Text(
+              rupiah(original),
+              style: TextStyle(
+                fontSize: 11,
+                color: scheme.onSurfaceVariant,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            rupiah(price),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: price < original ? scheme.primary : null,
+            ),
+          ),
+          if (max != null) ...[
+            const SizedBox(width: 8),
+            Text('· ${UiText.t(context, 'stok')} $stock'),
+          ],
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: qty <= 0 ? null : () => setState(() => _qty[id] = qty - 1),
+            icon: const Icon(Icons.remove_circle_outline),
+          ),
+          Text('$qty'),
+          IconButton(
+            onPressed: canAdd ? () => setState(() => _qty[id] = qty + 1) : null,
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+        ],
+      ),
+    );
   }
 }

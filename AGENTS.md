@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.390+406 | **Ubah item saat proses**: detail order (pending/diterima/diproses) punya tombol **Ubah item**; sheet menampilkan item dengan +/−, harga diskon, batas stok, dan tombol **Simpan perubahan**. Backend `POST /orders/{id}/items` merekonsiliasi stok berdasarkan selisih, menghitung ulang subtotal/total (+ongkir), mencatat event, serta memancarkan `order.updated`. |
 | 2026-12-08 | 0.12.389+405 | **Tandai dibayar lebih awal**: penyedia dapat menandai pembayaran transfer lunas pada status mana pun sebelum dibatalkan (sebelumnya hanya setelah order selesai), sehingga order transfer bisa dikonfirmasi lalu diproses. |
 | 2026-12-08 | 0.12.388+404 | **Badge & realtime order marketplace**: ikon Bisnis menghitung order jasa/warung aktif (bukan hanya chat order) sehingga berdenyut + badge saat ada order; `Sek_orders` memancarkan `order.updated` ke penyedia & pemesan pada buat/ubah status/pembayaran/batal, dan HomeShell memuat ulang jumlah order saat event itu diterima. |
 | 2026-12-08 | 0.12.387+403 | **Riwayat order pemesan mencakup marketplace**: halaman Riwayat order memuat chat order (driver) dan bagian **Order marketplace** (jasa/warung) dari `GET /orders?role=customer`, masing-masing menampilkan status, total, waktu, dan membuka detail order + timeline. |
