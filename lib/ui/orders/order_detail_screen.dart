@@ -69,6 +69,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String get _status => '${_order?['status'] ?? ''}';
 
+  String _courierText(Map<String, dynamic> courier) {
+    final status = '${courier['status'] ?? ''}';
+    final driver = '${courier['driver_name'] ?? ''}'.trim();
+    final label = switch (status) {
+      'mencari' => UiText.t(context, 'Mencari kurir'),
+      'ditahan' => UiText.t(context, 'Ditahan'),
+      'ditugaskan' => UiText.t(context, 'Ditugaskan'),
+      'menuju_pickup' => UiText.t(context, 'Menuju lokasi'),
+      'diambil' => UiText.t(context, 'Sudah diambil'),
+      'mengantar' => UiText.t(context, 'Mengantar'),
+      'selesai' => UiText.t(context, 'Selesai'),
+      _ => UiText.t(context, 'Dibatalkan'),
+    };
+    return driver.isEmpty ? label : '$label · $driver';
+  }
+
   Future<void> _action(String action, [Map<String, dynamic>? body]) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -84,6 +100,29 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         });
       }
       await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _requestCourier() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'orders/${widget.orderId}/courier',
+          );
+      if (!mounted) return;
+      if (data['job'] is Map) {
+        await _load();
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Mencari kurir'))),
+        );
+      }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -282,6 +321,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         '${(order['delivery'] as Map)['address'] ?? '${(order['delivery'] as Map)['lat']}, ${(order['delivery'] as Map)['lng']}'}'
                       ]),
                     ),
+                    if (order['courier'] is Map) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(Icons.delivery_dining_outlined, size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _courierText(
+                                Map<String, dynamic>.from(
+                                  order['courier'] as Map,
+                                ),
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                   if (order['dropoff'] is Map) ...[
                     const SizedBox(height: 8),
@@ -352,6 +410,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: Text(
             UiText.t(context, hasDelivery ? 'Mulai antar' : 'Siap diambil'),
           ),
+        ));
+      }
+      final courier = _order?['courier'];
+      if (_order?['delivery'] is Map &&
+          ['accepted', 'in_progress'].contains(_status) &&
+          (courier == null ||
+              ['batal', 'selesai'].contains('${(courier as Map)['status']}'))) {
+        widgets.add(const SizedBox(height: 8));
+        widgets.add(OutlinedButton.icon(
+          onPressed: _busy ? null : _requestCourier,
+          icon: const Icon(Icons.campaign_outlined),
+          label: Text(UiText.t(context, 'Cari kurir')),
         ));
       }
       final pickupInProgress = _status == 'in_progress' &&
