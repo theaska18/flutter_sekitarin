@@ -9,6 +9,7 @@ import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 
 import '../config.dart';
+import '../l10n/ui_text.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -42,12 +43,15 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
+  final systemLocale = PlatformDispatcher.instance.locale.languageCode;
+  UiText.languageCode = systemLocale == 'tl' ? 'fil' : systemLocale;
   final callId = data['call_id'];
   if (callId == null) return;
   final avatarId = int.tryParse('${data['caller_avatar_media_id'] ?? ''}');
   final params = CallKitParams(
     id: 'call-$callId',
-    nameCaller: '${data['caller_name'] ?? 'Panggilan'}',
+    nameCaller:
+        '${data['caller_name'] ?? UiText.global('Panggilan')}',
     appName: 'ByDerr Beta',
     avatar: avatarId != null && avatarId > 0
         ? '${AppConfig.absoluteUrl('/api/v1/media/$avatarId')}?v='
@@ -66,24 +70,25 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
       'room': '${data['room'] ?? ''}',
       'server_url': '${data['server_url'] ?? ''}',
       'token': '${data['token'] ?? ''}',
-      'caller_name': '${data['caller_name'] ?? 'Panggilan'}',
+      'caller_name': '${data['caller_name'] ?? UiText.global('Panggilan')}',
     },
-    missedCallNotification: const NotificationParams(
+    missedCallNotification: NotificationParams(
       showNotification: true,
       isShowCallback: true,
-      subtitle: 'Panggilan tak terjawab',
-      callbackText: 'Hubungi lagi',
+      subtitle: UiText.global('Panggilan tak terjawab'),
+      callbackText: UiText.global('Hubungi lagi'),
     ),
-    android: const AndroidParams(
+    android: AndroidParams(
       isCustomNotification: true,
       isShowLogo: false,
       ringtonePath: 'system_ringtone_default',
       backgroundColor: '#0F6B57',
       actionColor: '#0F6B57',
-      textAccept: 'Terima',
-      textDecline: 'Tolak',
-      incomingCallNotificationChannelName: 'Panggilan masuk',
-      missedCallNotificationChannelName: 'Panggilan tak terjawab',
+      textAccept: UiText.global('Terima'),
+      textDecline: UiText.global('Tolak'),
+      incomingCallNotificationChannelName: UiText.global('Panggilan masuk'),
+      missedCallNotificationChannelName:
+          UiText.global('Panggilan tak terjawab'),
     ),
     ios: const IOSParams(
       handleType: 'generic',

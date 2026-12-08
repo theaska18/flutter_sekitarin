@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../state/auth_store.dart';
 import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
 
@@ -61,6 +63,13 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
     );
     if (selected != null) {
       await LocaleController.instance.select(selected);
+      // Keep the stored notification language in sync with the app language.
+      final api = context.read<AuthStore>().api;
+      if (api.accessToken != null) {
+        try {
+          await api.patch('me', const <String, dynamic>{});
+        } catch (_) {}
+      }
     }
   }
 
