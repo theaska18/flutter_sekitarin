@@ -106,6 +106,9 @@ class _BroadcastTabState extends State<BroadcastTab> {
             body,
             '${widget.accountId}',
           );
+      // Accepted jobs live in the Pesanan tab: make its list reload now so the
+      // job is already there when the driver switches tabs.
+      if (path == 'accept') chatOrdersRefreshTick.value++;
       await _load();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);

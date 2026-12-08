@@ -441,6 +441,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       onTap: () {
                         businessListScrolled.value = false;
                         setState(() => _tab = 0);
+                        chatOrdersRefreshTick.value++;
                       },
                     ),
                     if (hasBroadcast)

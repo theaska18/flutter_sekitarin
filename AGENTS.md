@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.427+443 | **Order langsung ada di Pesanan**: setelah **Lanjut ambil**, `chatOrdersRefreshTick` dipicu sehingga daftar Pesanan memuat `broadcast/mine`; tab **Pesanan** juga memuat ulang setiap kali dipilih sehingga job yang baru diambil langsung terlihat. |
 | 2026-12-08 | 0.12.426+442 | **Rating otomatis driver otomatis**: saat job `selesai`, pemesan mendapat dialog rating otomatis (bintang + catatan, “Nanti”, maks 2 pengingat) seperti order chat, dipicu `broadcast.updated` dan dipindai di `_loadPendingRatings` (`broadcast/requester`), lalu dikirim ke `broadcast/{id}/rate`. |
 | 2026-12-08 | 0.12.425+441 | **Kartu driver otomatis seperti order chat**: kartu tidak lagi dikirim sebagai pesan `broadcast_order`; `ChatRoomScreen` memuatnya via `GET /conversations/{id}/broadcasts` dan merender lebar penuh di ujung daftar seperti `_chatOrderCard`, sehingga preview chat list tidak pernah menampilkan JSON dan kartu tidak masuk riwayat pesan. |
 | 2026-12-08 | 0.12.424+440 | **Preview chat list tanpa JSON**: `messagePreview` menangani tipe `broadcast_order` dengan label **🚕 Order driver otomatis** (bukan `body` JSON), dan pencarian chat list memakai preview yang sama. |
