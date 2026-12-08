@@ -4064,14 +4064,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
           ),
         ],
       ),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => BroadcastStatusScreen(jobId: widget.jobId),
-          ),
-        ),
-        child: Padding(
+      child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4184,7 +4177,6 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
             ],
           ),
         ),
-      ),
     );
   }
 
