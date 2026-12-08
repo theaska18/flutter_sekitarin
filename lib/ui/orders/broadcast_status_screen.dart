@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../chat/chat_room_screen.dart';
 import '../common.dart';
 
 /// Requester view for an automatic driver search, refreshed while active.
@@ -59,6 +60,28 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
       if (!silent) showErrorSnack(context, error);
     } finally {
       if (mounted && !silent) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _chatDriver() async {
+    final accountId = _job?['driver_account_id'];
+    if (accountId is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.post('conversations', {
+        'type': 'direct',
+        'account_id': accountId,
+      });
+      final conversation = data['conversation'] is Map
+          ? Map<String, dynamic>.from(data['conversation'] as Map)
+          : null;
+      if (conversation == null || !mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatRoomScreen(conversation: conversation),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
     }
   }
 
@@ -145,6 +168,27 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              if (job['driver_account_id'] is int)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: TextButton.icon(
+                                    onPressed: _chatDriver,
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(0, 28),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    icon: const Icon(
+                                        Icons.chat_bubble_outline,
+                                        size: 16),
+                                    label: Text(
+                                      UiText.t(context, 'Chat'),
+                                      style: const TextStyle(fontSize: 11.5),
+                                    ),
                                   ),
                                 ),
                             ],

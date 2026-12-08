@@ -2077,13 +2077,23 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       'selesai' => UiText.t(context, 'Selesai'),
       _ => UiText.t(context, 'Dibatalkan'),
     };
+    final distanceKm =
+        ((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+    final time = chatMessageTime(job['created_at']);
+    final driverAccountId = job['driver_account_id'];
+    final businessName = context
+        .read<AuthStore>()
+        .accounts
+        .where((account) => account['account_id'] == driverAccountId)
+        .map((account) => '${account['display_name'] ?? ''}')
+        .firstWhere((_) => true, orElse: () => '');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               AccountTypeAvatar(
                 account: {
@@ -2091,11 +2101,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   'type_code': 'personal',
                   'is_online': true,
                 },
-                radius: 21,
-                token: context.read<AuthStore>().api.accessToken,
+                radius: 17,
                 showStatusDot: true,
+                token: context.read<AuthStore>().api.accessToken,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2105,7 +2115,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -2113,74 +2123,122 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       '@${requester['handle'] ?? ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      '${UiText.t(context, 'Order driver otomatis')} · $statusLabel',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      style: const TextStyle(fontSize: 10.5),
                     ),
                   ],
                 ),
               ),
-              Text(
-                rupiah((job['price'] as num?) ?? 0),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+              TextButton.icon(
+                onPressed: () => _openBroadcastDirections(job),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.route_outlined, size: 17),
+                label: Text(
+                  UiText.t(context, 'Rute'),
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => _openBroadcastChat(job),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.chat_bubble_outline, size: 17),
+                label: Text(
+                  UiText.t(context, 'Chat'),
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(
+              '${UiText.t(context, 'Bisnis')}: $businessName',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: scheme.primary,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              '$statusLabel · $distanceKm km${time.isEmpty ? '' : ' · $time'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+            ),
+          ),
+          const SizedBox(height: 3),
           Text(
             '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12.5),
+            style: const TextStyle(fontSize: 11.5),
           ),
-          const SizedBox(height: 4),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Wrap(
+                    spacing: 4,
+                    children: [
+                      if (action.$1 != null)
+                        OutlinedButton(
+                          onPressed: () async {
+                            try {
+                              await context.read<AuthStore>().api.post(
+                                    'broadcast/${job['job_id']}/status',
+                                    {'action': action.$1},
+                                  );
+                              chatOrdersRefreshTick.value++;
+                              _load(force: true, silent: true);
+                            } catch (error) {
+                              if (mounted) showErrorSnack(context, error);
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            minimumSize: const Size(0, 32),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          child: Text(
+                            UiText.t(context, action.$2!),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () => _openBroadcastDirections(job),
-                icon: const Icon(Icons.directions_outlined, size: 18),
-                label: Text(UiText.t(context, 'Rute')),
-              ),
-              TextButton.icon(
-                onPressed: () => _openBroadcastChat(job),
-                icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                label: Text(UiText.t(context, 'Chat')),
-              ),
-              if (action.$1 != null)
-                FilledButton(
-                  onPressed: () async {
-                    try {
-                      await context.read<AuthStore>().api.post(
-                            'broadcast/${job['job_id']}/status',
-                            {'action': action.$1},
-                          );
-                      chatOrdersRefreshTick.value++;
-                      _load(force: true, silent: true);
-                    } catch (error) {
-                      if (mounted) showErrorSnack(context, error);
-                    }
-                  },
-                  child: Text(UiText.t(context, action.$2!)),
+              Padding(
+                padding: const EdgeInsets.only(left: 8, right: 8),
+                child: Text(
+                  rupiah((job['price'] as num?) ?? 0),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
                 ),
+              ),
             ],
           ),
         ],
