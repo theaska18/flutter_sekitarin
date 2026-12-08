@@ -1817,6 +1817,34 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       icon('finish', Icons.flag_outlined, 'Selesai', primary: true);
       icon('cancel', Icons.close, 'Batal', danger: true);
     }
+    final paid = '${order['payment_status'] ?? 'unpaid'}' == 'paid' ||
+        '${order['payment_record_status'] ?? ''}' == 'paid';
+    final pendingPay = '${order['payment_record_status'] ?? ''}' == 'pending';
+    if (!paid && !pendingPay && ['disetujui', 'selesai'].contains(status)) {
+      final darkCash = Theme.of(context).brightness == Brightness.dark;
+      final cashColor =
+          darkCash ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+      widgets.add(TextButton.icon(
+        onPressed: () => _run(order, 'mark-paid'),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          minimumSize: const Size(0, 32),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor: const Color(0xFF16A34A)
+              .withValues(alpha: darkCash ? 0.22 : 0.12),
+        ),
+        icon: Icon(Icons.payments_outlined, size: 17, color: cashColor),
+        label: Text(
+          UiText.t(context, 'Lunas tunai'),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: cashColor,
+          ),
+        ),
+      ));
+    }
     return widgets;
   }
 
@@ -1883,6 +1911,26 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       if (reason == null || reason.isEmpty) return;
       path = 'chat-orders/$id/cancel';
       body = {'reason': reason};
+    } else if (action == 'mark-paid') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Tandai lunas tunai?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Tidak')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Ya')),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      path = 'chat-orders/$id/payment';
+      body = {'status': 'paid'};
     } else {
       final ok = await showDialog<bool>(
         context: context,
@@ -2096,6 +2144,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final pendingTransfer =
         '${job['payment_record_status'] ?? ''}' == 'pending';
     final cashMarkable = !paid && !pendingTransfer;
+    final darkCash = Theme.of(context).brightness == Brightness.dark;
+    final cashColor =
+        darkCash ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+    final cashBg = const Color(0xFF16A34A)
+        .withValues(alpha: darkCash ? 0.22 : 0.12);
     final distanceKm =
         ((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final time = chatMessageTime(job['created_at']);
@@ -2270,15 +2323,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                             padding: const EdgeInsets.symmetric(horizontal: 7),
                             minimumSize: const Size(0, 32),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor: cashBg,
                           ),
-                          icon: const Icon(Icons.payments_outlined,
-                              size: 17, color: Color(0xFF15803D)),
+                          icon: Icon(Icons.payments_outlined,
+                              size: 17, color: cashColor),
                           label: Text(
                             UiText.t(context, 'Lunas tunai'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF15803D),
+                              color: cashColor,
                             ),
                           ),
                         ),
@@ -2973,31 +3027,50 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             children: [
               Expanded(
                 child: status == 'selesai'
-                    ? (rating == null || rating <= 0
-                        ? Text(
-                            UiText.t(context, 'Belum dinilai'),
-                            style: TextStyle(
-                                fontSize: 11, color: scheme.onSurfaceVariant),
-                          )
-                        : Row(
-                            children: [
-                              for (var i = 1; i <= 5; i++)
-                                Icon(
-                                  i <= rating ? Icons.star : Icons.star_border,
-                                  size: 14,
-                                  color: const Color(0xFFF59E0B),
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (rating == null || rating <= 0)
+                            Text(
+                              UiText.t(context, 'Belum dinilai'),
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.onSurfaceVariant),
+                            )
+                          else
+                            Row(
+                              children: [
+                                for (var i = 1; i <= 5; i++)
+                                  Icon(
+                                    i <= rating
+                                        ? Icons.star
+                                        : Icons.star_border,
+                                    size: 14,
+                                    color: const Color(0xFFF59E0B),
+                                  ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    '${order['rating_body'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
                                 ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  '${order['rating_body'] ?? ''}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
+                              ],
+                            ),
+                          if (_actionsFor(order).isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Wrap(
+                                spacing: 4,
+                                children: _actionsFor(order),
                               ),
-                            ],
-                          ))
+                            ),
+                        ],
+                      )
                     : Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Row(
