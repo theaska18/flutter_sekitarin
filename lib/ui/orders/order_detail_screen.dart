@@ -344,12 +344,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: Text(UiText.t(context, 'Mulai proses')),
         ));
       } else if (_status == 'in_progress' && _order?['type'] == 'food') {
+        final hasDelivery = _order?['delivery'] is Map;
         widgets.add(FilledButton(
-          onPressed: _busy ? null : () => _action('deliver'),
-          child: Text(UiText.t(context, 'Mulai antar')),
+          onPressed: _busy
+              ? null
+              : () => _action(hasDelivery ? 'deliver' : 'complete'),
+          child: Text(
+            UiText.t(context, hasDelivery ? 'Mulai antar' : 'Siap diambil'),
+          ),
         ));
       }
-      if (['accepted', 'in_progress', 'delivering'].contains(_status)) {
+      final pickupInProgress = _status == 'in_progress' &&
+          _order?['type'] == 'food' &&
+          _order?['delivery'] is! Map;
+      if (['accepted', 'in_progress', 'delivering'].contains(_status) &&
+          !pickupInProgress) {
         widgets.add(const SizedBox(height: 8));
         widgets.add(OutlinedButton(
           onPressed: _busy ? null : () => _action('complete'),
