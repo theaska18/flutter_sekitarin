@@ -65,7 +65,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final pages = [
       (
         Icons.chat_bubble_outline,
-        UiText.t(context, 'Selamat datang di ByDerr'),
+        UiText.t(context, 'Selamat datang di ByDerr Beta'),
         UiText.t(context,
             'Chat, panggilan, peta, dan bisnis lokal dalam satu aplikasi.'),
       ),

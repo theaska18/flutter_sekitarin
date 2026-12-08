@@ -173,7 +173,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       _displayUser = _lastUserPosition;
       _markerPos.value = _lastUserPosition;
     }
-    _configureTts();
     DirectionService.instance.directionsOpen = true;
     // Keep the display awake while the route screen is open, even before the
     // user presses "Mulai".
@@ -372,9 +371,30 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _cameraAnim.forward(from: 0);
   }
 
-  Future<void> _configureTts() async {
+  String? _ttsLocaleCode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Follow the app language so directions are spoken in the language the
+    // instructions are written in; unsupported voices fall back to English.
+    final code = Localizations.localeOf(context).toLanguageTag();
+    if (_ttsLocaleCode != code) {
+      _ttsLocaleCode = code;
+      _configureTts(code);
+    }
+  }
+
+  Future<void> _configureTts(String tag) async {
     try {
-      await _tts.setLanguage('id-ID');
+      var language = tag;
+      try {
+        final available = await _tts.isLanguageAvailable(tag);
+        if (available != true) language = 'en-US';
+      } catch (_) {
+        language = 'en-US';
+      }
+      await _tts.setLanguage(language);
       await _tts.setSpeechRate(0.48);
       await _tts.setVolume(1.0);
       await _tts.setPitch(1.0);
@@ -849,7 +869,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                 '{0} ke {1}',
                 [_modifierText(modifier), name],
               )
-            : UiText.t(context, '{0}', [_modifierText(modifier)]);
+            : _modifierText(modifier);
     }
   }
 

@@ -8,6 +8,8 @@ import '../config.dart';
 import '../state/locale_controller.dart';
 import 'api_exception.dart';
 
+import '../l10n/ui_text.dart';
+
 class ApiClient {
   ApiClient({http.Client? client}) : _http = client ?? http.Client();
 
@@ -126,32 +128,41 @@ class ApiClient {
           );
           break;
         default:
-          throw ApiException(0, 'method_not_allowed', 'Metode tidak didukung.');
+          throw ApiException(0, 'method_not_allowed', UiText.global('Metode tidak didukung.'));
       }
     } on TimeoutException {
       throw ApiException(
         0,
         'timeout',
-        'Server tidak merespons (timeout). Periksa koneksi lalu coba lagi.',
+        UiText.global(
+          'Server tidak merespons (timeout). Periksa koneksi lalu coba lagi.',
+        ),
       );
     } on HandshakeException {
       throw ApiException(
         0,
         'tls_error',
-        'Koneksi HTTPS gagal. Periksa tanggal & jam HP, lalu coba lagi.',
+        UiText.global(
+          'Koneksi HTTPS gagal. Periksa tanggal & jam HP, lalu coba lagi.',
+        ),
       );
     } on SocketException {
       throw ApiException(
         0,
         'network_error',
-        'Tidak dapat terhubung ke server (jaringan/DNS). Periksa koneksi internet.',
+        UiText.global(
+          'Tidak dapat terhubung ke server (jaringan/DNS). Periksa koneksi internet.',
+        ),
       );
     } catch (error) {
       if (error is ApiException) rethrow;
       throw ApiException(
         0,
         'network_error',
-        'Tidak dapat terhubung ke server: $error',
+        UiText.global(
+          'Tidak dapat terhubung ke server: {0}',
+          ['$error'],
+        ),
       );
     }
 
@@ -185,7 +196,7 @@ class ApiClient {
       throw ApiException(
         response.statusCode,
         error is Map ? '${error['code']}' : 'http_${response.statusCode}',
-        error is Map ? '${error['message']}' : 'Permintaan gagal.',
+        error is Map ? '${error['message']}' : UiText.global('Permintaan gagal.'),
         error is Map && error['fields'] is Map
             ? Map<String, dynamic>.from(error['fields'] as Map)
             : null,
@@ -208,9 +219,9 @@ class ApiClient {
     try {
       streamed = await request.send().timeout(const Duration(seconds: 90));
     } on TimeoutException {
-      throw ApiException(0, 'timeout', 'Upload timeout.');
+      throw ApiException(0, 'timeout', UiText.global('Upload timeout.'));
     } catch (_) {
-      throw ApiException(0, 'network_error', 'Upload gagal.');
+      throw ApiException(0, 'network_error', UiText.global('Upload gagal.'));
     }
     final response = await http.Response.fromStream(streamed);
     final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
@@ -219,7 +230,9 @@ class ApiClient {
       throw ApiException(
         response.statusCode,
         error is Map ? '${error['code']}' : 'upload_failed',
-        error is Map ? '${error['message']}' : 'Upload gagal.',
+        error is Map
+            ? '${error['message']}'
+            : UiText.global(UiText.global('Upload gagal.')),
       );
     }
     return _asMap(decoded);

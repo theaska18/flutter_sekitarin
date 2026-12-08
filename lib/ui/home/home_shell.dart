@@ -639,7 +639,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final price = order['price'];
     final subtitle = [
-      'Order selesai',
+      UiText.t(context, 'Order selesai'),
       '$distance km',
       if (price != null) '${order['currency']} $price',
     ].join(' · ');
@@ -861,7 +861,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           content: Text(
             UiText.t(
               context,
-              'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr, lalu tekan Pasang lagi.',
+              'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr Beta, lalu tekan Pasang lagi.',
             ),
           ),
         ),
