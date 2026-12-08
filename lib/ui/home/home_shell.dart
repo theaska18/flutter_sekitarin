@@ -553,6 +553,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (eventName == 'broadcast.updated' ||
         eventName == 'broadcast.created') {
       _loadRequesterOrders();
+      if (eventName == 'broadcast.updated') {
+        final payload = event['payload'];
+        if (payload is Map) {
+          final job = Map<String, dynamic>.from(payload);
+          final myId = context.read<AuthStore>().user?['user_id'];
+          if ('${job['status']}' == 'selesai' &&
+              job['requester_user_id'] == myId &&
+              job['rating'] == null) {
+            _enqueueRating(job, kind: 'broadcast');
+          }
+        }
+      }
       return;
     }
     if (eventName == 'order.updated') {
@@ -778,17 +790,40 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _enqueueRating(order);
       }
     } catch (_) {}
+    try {
+      final jobs = await context.read<AuthStore>().api.get(
+        'broadcast/requester',
+      );
+      if (!mounted || jobs is! Map || jobs['data'] is! List) return;
+      for (final row in (jobs['data'] as List).whereType<Map>()) {
+        final job = Map<String, dynamic>.from(row);
+        if ('${job['status']}' != 'selesai') continue;
+        if (job['rating'] != null) continue;
+        final id = job['job_id'];
+        if (id is! int) continue;
+        final shown = await OrderAlertStore.ratingShownCount(-id);
+        if (shown >= 2) continue;
+        _enqueueRating(job, kind: 'broadcast');
+      }
+    } catch (_) {}
   }
 
-  void _enqueueRating(Map<String, dynamic> order) {
-    final id = order['order_id'];
-    if (id is! int) return;
-    if (_ratingQueued.contains(id)) return;
-    _ratingQueued.add(id);
+  void _enqueueRating(Map<String, dynamic> order, {String kind = 'chat'}) {
+    final rawId = kind == 'broadcast' ? order['job_id'] : order['order_id'];
+    if (rawId is! int) return;
+    // Negative key keeps broadcast job ids from colliding with chat order ids
+    // in the locally persisted rating-prompt counters.
+    final keyId = kind == 'broadcast' ? -rawId : rawId;
+    if (_ratingQueued.contains(keyId)) return;
+    _ratingQueued.add(keyId);
     _ratingQueue.add({
-      'order_id': id,
+      'id': rawId,
+      'key_id': keyId,
+      'kind': kind,
       'distance_m': order['distance_m'],
-      'price': currentOrderPrice(order),
+      'price': kind == 'broadcast'
+          ? (order['price'] as num?)
+          : currentOrderPrice(order),
       'currency': '${order['currency'] ?? 'IDR'}',
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowRating());
@@ -803,13 +838,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       return;
     }
     final order = _ratingQueue.first;
-    final id = order['order_id'];
-    if (id is! int) {
+    final id = order['id'];
+    final keyId = order['key_id'];
+    final kind = '${order['kind'] ?? 'chat'}';
+    if (id is! int || keyId is! int) {
       _ratingQueue.removeAt(0);
       return;
     }
     _ratingShowing = true;
-    await OrderAlertStore.markRatingShown(id);
+    await OrderAlertStore.markRatingShown(keyId);
     final distance =
         ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final price = order['price'];
@@ -824,12 +861,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (result != null && mounted) {
       try {
         await context.read<AuthStore>().api.post(
-              'chat-orders/$id/rate',
+              kind == 'broadcast'
+                  ? 'broadcast/$id/rate'
+                  : 'chat-orders/$id/rate',
               {'rating': result.stars, 'body': result.body},
               null,
             );
-        await OrderAlertStore.markRated(id);
+        await OrderAlertStore.markRated(keyId);
         chatOrdersRefreshTick.value++;
+        if (kind == 'broadcast') broadcastRefreshTick.value++;
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
