@@ -3684,9 +3684,46 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
     return broadcastStatusLabel(context, _job);
   }
 
+  Future<void> _act(String path, Map<String, dynamic> body) async {
+    try {
+      await context.read<AuthStore>().api.post(
+            path,
+            body,
+          );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = _status();
+    final auth = context.read<AuthStore>();
+    final userId = auth.user?['user_id'];
+    final accountIds = auth.accounts.map((a) => a['account_id']).toSet();
+    final isDriver = accountIds.contains(_job['driver_account_id']);
+    final isRequester = userId != null && _job['requester_user_id'] == userId;
+    final ride = '${_job['kind'] ?? 'ride'}' != 'delivery';
+    final rawStatus = '${_job['status'] ?? ''}';
+    final statusAction = isDriver
+        ? switch (rawStatus) {
+            'ditugaskan' => ('to_pickup', 'Menuju lokasi'),
+            'menuju_pickup' => (
+                'picked',
+                ride ? 'Sudah dijemput' : 'Sudah diambil'
+              ),
+            'diambil' => (
+                'delivering',
+                ride ? 'Dalam perjalanan' : 'Mengantar'
+              ),
+            'mengantar' => ('done', 'Selesai'),
+            _ => (null, null),
+          }
+        : (null, null);
+    final canCancel = isRequester &&
+        ['mencari', 'ditahan', 'ditugaskan', 'menuju_pickup', 'diambil']
+            .contains(rawStatus);
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.of(context).push(
@@ -3753,6 +3790,65 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
               UiText.t(context, 'Ketuk untuk melihat status'),
               style: TextStyle(color: widget.metaColor, fontSize: 10),
             ),
+            if (statusAction.$1 != null || canCancel) ...[
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 2,
+                children: [
+                  if (statusAction.$1 != null)
+                    TextButton.icon(
+                      onPressed: () => _act(
+                        'broadcast/${widget.jobId}/status',
+                        {'action': statusAction.$1},
+                      ),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: Icon(
+                        statusAction.$1 == 'done'
+                            ? Icons.flag_outlined
+                            : Icons.arrow_forward,
+                        size: 15,
+                        color: widget.textColor,
+                      ),
+                      label: Text(
+                        UiText.t(context, statusAction.$2!),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: widget.textColor,
+                        ),
+                      ),
+                    ),
+                  if (canCancel)
+                    TextButton.icon(
+                      onPressed: () => _act(
+                        'broadcast/${widget.jobId}/cancel',
+                        const <String, dynamic>{},
+                      ),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: Icon(Icons.close,
+                          size: 15, color: widget.textColor),
+                      label: Text(
+                        UiText.t(context, 'Batal'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: widget.textColor,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

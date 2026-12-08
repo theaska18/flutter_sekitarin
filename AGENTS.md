@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.416+432 | **Paritas lanjutan driver otomatis**: rating job dicerminkan ke `sek_review` (menghitung rating akun driver), tombol **Peta rute lengkap** membuka `OrderTrackScreen` (rute + posisi driver), dan kartu order di chat punya aksi **Menuju lokasi/Sudah dijemput-Diambil/Mengantar/Selesai** serta **Batal** langsung dari chat. |
 | 2026-12-08 | 0.12.415+431 | **Laporan & badge driver otomatis**: `_loadSummary` menggabungkan `broadcast/mine` (status dinormalisasi, harga), sehingga pendapatan/status/PDF dan badge order aktif ikut menghitung order driver otomatis. |
 | 2026-12-08 | 0.12.414+430 | **Status ride vs delivery & kartu chat**: label status memakai `broadcastStatusLabel` (`Sudah dijemput`/`Dalam perjalanan` untuk ride, `Sudah diambil`/`Mengantar` untuk delivery), tombol aksi mengikuti; server memancarkan `broadcast.card` dan `ChatRoomScreen` memuat ulang pesan sehingga kartu order muncul walau chat sudah terbuka. |
 | 2026-12-08 | 0.12.413+429 | **Paritas order driver otomatis**: tombol aksi Pesanan memakai gaya `TextButton.icon` order chat; **Rute** memakai alur jemput → antar (nextTarget + tombol lanjut) dan memperbarui status; kartu order selalu dikirim ke chat meski percakapan sudah ada; riwayat cari driver tampil di **Riwayat order** profil; mengetuk order di header membuka **chat driver**. |

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../business/order_track_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
@@ -370,6 +371,34 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                 const SizedBox(height: 12),
                 if (job['pickup_lat'] is num && job['drop_lat'] is num)
                   _trackingMap(job),
+                if (job['driver_account_id'] is int)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => OrderTrackScreen(
+                            order: {
+                              'start': {
+                                'lat': job['pickup_lat'],
+                                'lng': job['pickup_lng'],
+                                'label': job['pickup_label'],
+                              },
+                              'end': {
+                                'lat': job['drop_lat'],
+                                'lng': job['drop_lng'],
+                                'label': job['drop_label'],
+                              },
+                            },
+                            driverAccountId: job['driver_account_id'] as int,
+                            driverName: '${job['driver_name'] ?? ''}',
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.route_outlined),
+                      label: Text(UiText.t(context, 'Peta rute lengkap')),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 Card(
                   child: ListTile(
