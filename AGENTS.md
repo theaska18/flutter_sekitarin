@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-08 | 0.12.449+465 | **Optimalisasi**: payload broadcast memakai cache akun per request (kurangi N+1), tidak query `sek_payment` untuk `mencari/ditahan`, `nearby` satu respons; daftar chat men-throttle query penanda order aktif (maks tiap 15 detik, force saat event order). |
 | 2026-12-08 | 0.12.448+464 | **Preview chat kosong**: percakapan tanpa pesan menampilkan “Belum ada pesan” dengan warna pudar + font miring, dan titik tengah/waktu disembunyikan. |
 | 2026-12-08 | 0.12.447+463 | **Badge Bisnis ikut selesai**: `HomeShell` memuat ulang `_loadBusinessOrders` saat `broadcast.updated` dan pada `chatOrdersRefreshTick`, dan badge hanya menghitung status aktif (`ditugaskan/menuju_pickup/diambil/mengantar`) sehingga tawaran ditahan/selesai tidak memicu badge. |
 | 2026-12-08 | 0.12.446+462 | **Kartu order chat tanpa klik**: `_BroadcastOrderCard` tidak lagi membungkus kartu dengan `GestureDetector`; interaksi hanya lewat tombol di kartu, halaman status tetap dipakai untuk order sebelum ada driver. |

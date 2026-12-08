@@ -55,6 +55,7 @@ class _ChatListScreenState extends State<ChatListScreen>
   double _filterHeight = 92;
   List<Map<String, dynamic>> _items = [];
   Set<int> _activeOrderConversations = {};
+  DateTime? _ordersQueriedAt;
   bool _loading = true;
   String? _error;
   final TextEditingController _filterController = TextEditingController();
@@ -307,7 +308,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     if (name == 'chat_order.updated' ||
         name == 'broadcast.updated' ||
         name == 'order.updated') {
-      if (!_paused) _loadActiveOrderConversations();
+      if (!_paused) _loadActiveOrderConversations(force: true);
       return;
     }
     final conversationId = event['conversation_id'];
@@ -429,7 +430,14 @@ class _ChatListScreenState extends State<ChatListScreen>
 
   /// Marks conversations that currently hold an active order (chat order or
   /// automatic driver job) so the message list can flag them.
-  Future<void> _loadActiveOrderConversations() async {
+  Future<void> _loadActiveOrderConversations({bool force = false}) async {
+    final nowTime = DateTime.now();
+    if (!force &&
+        _ordersQueriedAt != null &&
+        nowTime.difference(_ordersQueriedAt!) < const Duration(seconds: 15)) {
+      return;
+    }
+    _ordersQueriedAt = nowTime;
     final api = context.read<AuthStore>().api;
     final active = <int>{};
     const chatStatuses = [
