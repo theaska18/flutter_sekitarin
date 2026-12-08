@@ -1390,18 +1390,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     label: Text(UiText.t(sheetContext, 'Rute ke sini')),
                   ),
                 ),
-                if (isDriver) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () =>
-                          Navigator.of(sheetContext).pop('broadcast'),
-                      icon: const Icon(Icons.campaign_outlined),
-                      label: Text(UiText.t(sheetContext, 'Broadcast')),
-                    ),
-                  ),
-                ],
               ],
             ],
           ),
@@ -1425,20 +1413,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
     if (result == 'order' && mounted) {
       await _openOrderFor(place);
-      return;
-    }
-    if (result == 'broadcast' && mounted) {
-      final created = await Navigator.of(context).push<Map<String, dynamic>>(
-        MaterialPageRoute(
-          builder: (_) => const ChatOrderScreen(broadcast: true),
-        ),
-      );
-      if (!mounted || created == null) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).broadcastSent),
-        ),
-      );
       return;
     }
     if (result == 'profile' && mounted) {
@@ -1467,6 +1441,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
+  }
+
+  /// Broadcast does not target a driver: the requester publishes a fixed-price
+  /// job and any nearby driver can hold/take it.
+  Future<void> _openBroadcast() async {
+    final created = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => const ChatOrderScreen(broadcast: true),
+      ),
+    );
+    if (!mounted || created == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).broadcastSent)),
+    );
   }
 
   /// Creates (or reuses) the direct conversation and opens the chat-order
@@ -1975,6 +1963,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ],
           ),
         ),
+        if (!_pickingPoint && !_resultsVisible)
+          Positioned(
+            right: 14,
+            bottom: 180 + navInset,
+            child: FloatingActionButton.small(
+              heroTag: 'broadcast-order',
+              onPressed: _openBroadcast,
+              tooltip: UiText.t(context, 'Cari driver otomatis'),
+              child: const Icon(Icons.campaign_outlined),
+            ),
+          ),
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,

@@ -1377,7 +1377,7 @@ abstract class AppLocalizations {
   /// No description provided for @broadcastTab.
   ///
   /// In en, this message translates to:
-  /// **'Broadcast'**
+  /// **'Offers'**
   String get broadcastTab;
 
   /// No description provided for @noBroadcastOffers.
@@ -1455,7 +1455,7 @@ abstract class AppLocalizations {
   /// No description provided for @broadcastSent.
   ///
   /// In en, this message translates to:
-  /// **'Broadcast sent to nearby drivers'**
+  /// **'Looking for a nearby driver…'**
   String get broadcastSent;
 
   /// No description provided for @apiErrorPrepaid.

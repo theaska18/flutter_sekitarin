@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Terlalu banyak percobaan. Tunggu sebentar.",
   "apiErrorServer": "Server sedang bermasalah. Coba lagi nanti.",
   "apiErrorUpload": "Unggahan gagal. Coba lagi.",
-  "broadcastTab": "Broadcast",
+  "broadcastTab": "Tawaran",
   "noBroadcastOffers": "Belum ada tawaran di sekitar.",
   "holdOffer": "Tahan tawaran",
   "releaseOffer": "Lepas",
@@ -221,7 +221,7 @@
   "statusToPickup": "Menuju lokasi",
   "statusPicked": "Sudah diambil",
   "statusDelivering": "Mengantar",
-  "broadcastSent": "Broadcast terkirim ke driver sekitar",
+  "broadcastSent": "Mencari driver di sekitar…",
   "apiErrorPrepaid": "Order antar wajib dibayar transfer terlebih dahulu.",
   "apiErrorPaymentRequired": "Pembayaran belum dikonfirmasi."
 }

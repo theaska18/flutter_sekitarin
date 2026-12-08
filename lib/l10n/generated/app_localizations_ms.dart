@@ -671,7 +671,7 @@ class AppLocalizationsMs extends AppLocalizations {
   String get apiErrorUpload => 'Muat naik gagal. Cuba lagi.';
 
   @override
-  String get broadcastTab => 'Siaran';
+  String get broadcastTab => 'Tawaran';
 
   @override
   String get noBroadcastOffers => 'Belum ada tawaran berdekatan.';
@@ -710,7 +710,7 @@ class AppLocalizationsMs extends AppLocalizations {
   String get statusDelivering => 'Menghantar';
 
   @override
-  String get broadcastSent => 'Siaran dihantar kepada pemandu berdekatan';
+  String get broadcastSent => 'Mencari pemandu berdekatan…';
 
   @override
   String get apiErrorPrepaid =>

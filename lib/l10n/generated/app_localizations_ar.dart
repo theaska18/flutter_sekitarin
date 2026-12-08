@@ -664,7 +664,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get apiErrorUpload => 'فشل الرفع. حاول مرة أخرى.';
 
   @override
-  String get broadcastTab => 'بث';
+  String get broadcastTab => 'العروض';
 
   @override
   String get noBroadcastOffers => 'لا توجد عروض قريبة.';
@@ -703,7 +703,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusDelivering => 'جارٍ التوصيل';
 
   @override
-  String get broadcastSent => 'تم بث الطلب للسائقين القريبين';
+  String get broadcastSent => 'جارٍ البحث عن سائق قريب…';
 
   @override
   String get apiErrorPrepaid => 'يجب دفع طلبات التوصيل عبر التحويل أولًا.';

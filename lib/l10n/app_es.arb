@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Demasiados intentos. Espera un momento.",
   "apiErrorServer": "El servidor tiene problemas. Inténtalo más tarde.",
   "apiErrorUpload": "Error al subir. Inténtalo de nuevo.",
-  "broadcastTab": "Difusión",
+  "broadcastTab": "Ofertas",
   "noBroadcastOffers": "No hay ofertas cerca.",
   "holdOffer": "Retener oferta",
   "releaseOffer": "Soltar",
@@ -221,7 +221,7 @@
   "statusToPickup": "Yendo al punto",
   "statusPicked": "Recogido",
   "statusDelivering": "Entregando",
-  "broadcastSent": "Difusión enviada a conductores cercanos",
+  "broadcastSent": "Buscando un conductor cerca…",
   "apiErrorPrepaid": "Los pedidos con entrega deben pagarse por transferencia primero.",
   "apiErrorPaymentRequired": "El pago no ha sido confirmado."
 }

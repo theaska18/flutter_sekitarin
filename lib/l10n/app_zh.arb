@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "尝试次数过多。请稍等。",
   "apiErrorServer": "服务器出现问题。请稍后重试。",
   "apiErrorUpload": "上传失败。请重试。",
-  "broadcastTab": "广播",
+  "broadcastTab": "订单邀请",
   "noBroadcastOffers": "附近暂无订单。",
   "holdOffer": "暂留订单",
   "releaseOffer": "释放",
@@ -221,7 +221,7 @@
   "statusToPickup": "前往取货",
   "statusPicked": "已取货",
   "statusDelivering": "配送中",
-  "broadcastSent": "已向附近司机广播",
+  "broadcastSent": "正在寻找附近司机…",
   "apiErrorPrepaid": "配送订单需先转账付款。",
   "apiErrorPaymentRequired": "付款尚未确认。"
 }

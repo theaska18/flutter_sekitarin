@@ -650,7 +650,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get apiErrorUpload => '업로드에 실패했습니다. 다시 시도하세요.';
 
   @override
-  String get broadcastTab => '브로드캐스트';
+  String get broadcastTab => '제안';
 
   @override
   String get noBroadcastOffers => '주변에 제안이 없습니다.';
@@ -689,7 +689,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statusDelivering => '배달 중';
 
   @override
-  String get broadcastSent => '주변 기사에게 브로드캐스트했습니다';
+  String get broadcastSent => '주변 기사를 찾는 중…';
 
   @override
   String get apiErrorPrepaid => '배달 주문은 먼저 이체로 결제해야 합니다.';

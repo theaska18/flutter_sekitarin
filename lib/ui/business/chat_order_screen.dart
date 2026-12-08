@@ -950,7 +950,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                     label:
                                         Text(UiText.t(context,
                                             widget.broadcast
-                                                ? 'Broadcast'
+                                                ? 'Cari driver'
                                                 : 'Pesan driver')),
                                   ),
                                 ],

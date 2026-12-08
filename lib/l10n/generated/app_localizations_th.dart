@@ -666,7 +666,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get apiErrorUpload => 'อัปโหลดล้มเหลว ลองอีกครั้ง';
 
   @override
-  String get broadcastTab => 'กระจายงาน';
+  String get broadcastTab => 'ข้อเสนอ';
 
   @override
   String get noBroadcastOffers => 'ยังไม่มีข้อเสนอใกล้เคียง';
@@ -705,7 +705,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get statusDelivering => 'กำลังส่ง';
 
   @override
-  String get broadcastSent => 'ส่งกระจายงานให้คนขับใกล้เคียงแล้ว';
+  String get broadcastSent => 'กำลังหาคนขับใกล้เคียง…';
 
   @override
   String get apiErrorPrepaid => 'คำสั่งซื้อจัดส่งต้องชำระด้วยการโอนก่อน';

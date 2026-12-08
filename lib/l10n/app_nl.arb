@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Te veel pogingen. Wacht even.",
   "apiErrorServer": "De server heeft problemen. Probeer later opnieuw.",
   "apiErrorUpload": "Upload mislukt. Probeer opnieuw.",
-  "broadcastTab": "Broadcast",
+  "broadcastTab": "Aanbiedingen",
   "noBroadcastOffers": "Geen aanbiedingen in de buurt.",
   "holdOffer": "Aanbieding vasthouden",
   "releaseOffer": "Vrijgeven",
@@ -221,7 +221,7 @@
   "statusToPickup": "Onderweg naar ophaal",
   "statusPicked": "Opgehaald",
   "statusDelivering": "Bezorgen",
-  "broadcastSent": "Verzonden naar chauffeurs in de buurt",
+  "broadcastSent": "Bezorger in de buurt zoeken…",
   "apiErrorPrepaid": "Bezorgbestellingen moeten eerst per overschrijving worden betaald.",
   "apiErrorPaymentRequired": "De betaling is nog niet bevestigd."
 }

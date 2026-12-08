@@ -243,7 +243,7 @@
   "apiErrorRateLimited": "Too many attempts. Wait a moment.",
   "apiErrorServer": "The server is having problems. Try again later.",
   "apiErrorUpload": "Upload failed. Try again.",
-  "broadcastTab": "Broadcast",
+  "broadcastTab": "Offers",
   "noBroadcastOffers": "No offers nearby.",
   "holdOffer": "Hold offer",
   "releaseOffer": "Release",
@@ -256,7 +256,7 @@
   "statusToPickup": "Heading to pickup",
   "statusPicked": "Picked up",
   "statusDelivering": "Delivering",
-  "broadcastSent": "Broadcast sent to nearby drivers",
+  "broadcastSent": "Looking for a nearby driver…",
   "apiErrorPrepaid": "Delivery orders must be paid by transfer first.",
   "apiErrorPaymentRequired": "Payment has not been confirmed."
 }

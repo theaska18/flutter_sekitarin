@@ -675,7 +675,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get apiErrorUpload => 'Error al subir. Inténtalo de nuevo.';
 
   @override
-  String get broadcastTab => 'Difusión';
+  String get broadcastTab => 'Ofertas';
 
   @override
   String get noBroadcastOffers => 'No hay ofertas cerca.';
@@ -714,7 +714,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statusDelivering => 'Entregando';
 
   @override
-  String get broadcastSent => 'Difusión enviada a conductores cercanos';
+  String get broadcastSent => 'Buscando un conductor cerca…';
 
   @override
   String get apiErrorPrepaid =>

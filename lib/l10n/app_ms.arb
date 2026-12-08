@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Terlalu banyak percubaan. Tunggu sebentar.",
   "apiErrorServer": "Pelayan menghadapi masalah. Cuba lagi nanti.",
   "apiErrorUpload": "Muat naik gagal. Cuba lagi.",
-  "broadcastTab": "Siaran",
+  "broadcastTab": "Tawaran",
   "noBroadcastOffers": "Belum ada tawaran berdekatan.",
   "holdOffer": "Tahan tawaran",
   "releaseOffer": "Lepas",
@@ -221,7 +221,7 @@
   "statusToPickup": "Menuju lokasi",
   "statusPicked": "Sudah diambil",
   "statusDelivering": "Menghantar",
-  "broadcastSent": "Siaran dihantar kepada pemandu berdekatan",
+  "broadcastSent": "Mencari pemandu berdekatan…",
   "apiErrorPrepaid": "Pesanan penghantaran mesti dibayar melalui pindahan dahulu.",
   "apiErrorPaymentRequired": "Bayaran belum disahkan."
 }

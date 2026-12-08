@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Zu viele Versuche. Warte kurz.",
   "apiErrorServer": "Der Server hat Probleme. Später erneut versuchen.",
   "apiErrorUpload": "Upload fehlgeschlagen. Erneut versuchen.",
-  "broadcastTab": "Broadcast",
+  "broadcastTab": "Angebote",
   "noBroadcastOffers": "Keine Angebote in der Nähe.",
   "holdOffer": "Angebot halten",
   "releaseOffer": "Freigeben",
@@ -221,7 +221,7 @@
   "statusToPickup": "Unterwegs zum Abholort",
   "statusPicked": "Abgeholt",
   "statusDelivering": "Wird geliefert",
-  "broadcastSent": "An Fahrer in der Nähe gesendet",
+  "broadcastSent": "Fahrer in der Nähe wird gesucht…",
   "apiErrorPrepaid": "Lieferbestellungen müssen zuerst per Überweisung bezahlt werden.",
   "apiErrorPaymentRequired": "Die Zahlung wurde noch nicht bestätigt."
 }

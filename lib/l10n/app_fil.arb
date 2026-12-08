@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Masyadong maraming pagtatangka. Maghintay lang.",
   "apiErrorServer": "May problema ang server. Subukan mamaya.",
   "apiErrorUpload": "Nabigo ang pag-upload. Subukang muli.",
-  "broadcastTab": "Broadcast",
+  "broadcastTab": "Mga alok",
   "noBroadcastOffers": "Wala pang alok sa malapit.",
   "holdOffer": "Hawakan ang alok",
   "releaseOffer": "Bitawan",
@@ -221,7 +221,7 @@
   "statusToPickup": "Papunta sa pickup",
   "statusPicked": "Nakuha na",
   "statusDelivering": "Nagdadala",
-  "broadcastSent": "Naipadala sa mga driver sa malapit",
+  "broadcastSent": "Naghahanap ng driver sa malapit…",
   "apiErrorPrepaid": "Dapat bayaran muna ang delivery order sa pamamagitan ng transfer.",
   "apiErrorPaymentRequired": "Hindi pa nakumpirma ang bayad."
 }

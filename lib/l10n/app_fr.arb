@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Trop de tentatives. Patientez un instant.",
   "apiErrorServer": "Le serveur rencontre des problèmes. Réessayez plus tard.",
   "apiErrorUpload": "Échec du téléversement. Réessayez.",
-  "broadcastTab": "Diffusion",
+  "broadcastTab": "Offres",
   "noBroadcastOffers": "Aucune offre à proximité.",
   "holdOffer": "Retenir l'offre",
   "releaseOffer": "Libérer",
@@ -221,7 +221,7 @@
   "statusToPickup": "En route vers le point",
   "statusPicked": "Récupéré",
   "statusDelivering": "En livraison",
-  "broadcastSent": "Diffusé aux chauffeurs proches",
+  "broadcastSent": "Recherche d’un chauffeur proche…",
   "apiErrorPrepaid": "Les commandes en livraison doivent être payées par virement.",
   "apiErrorPaymentRequired": "Le paiement n’a pas été confirmé."
 }

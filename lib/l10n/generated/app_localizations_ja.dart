@@ -651,7 +651,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiErrorUpload => 'アップロードに失敗しました。もう一度お試しください。';
 
   @override
-  String get broadcastTab => 'ブロードキャスト';
+  String get broadcastTab => 'オファー';
 
   @override
   String get noBroadcastOffers => '近くに案件はありません。';
@@ -690,7 +690,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get statusDelivering => '配達中';
 
   @override
-  String get broadcastSent => '近くのドライバーに配信しました';
+  String get broadcastSent => '近くのドライバーを探しています…';
 
   @override
   String get apiErrorPrepaid => '配達注文は先に振込で支払ってください。';

@@ -678,7 +678,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get apiErrorUpload => 'Échec du téléversement. Réessayez.';
 
   @override
-  String get broadcastTab => 'Diffusion';
+  String get broadcastTab => 'Offres';
 
   @override
   String get noBroadcastOffers => 'Aucune offre à proximité.';
@@ -717,7 +717,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get statusDelivering => 'En livraison';
 
   @override
-  String get broadcastSent => 'Diffusé aux chauffeurs proches';
+  String get broadcastSent => 'Recherche d’un chauffeur proche…';
 
   @override
   String get apiErrorPrepaid =>

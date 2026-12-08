@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "พยายามมากเกินไป โปรดรอสักครู่",
   "apiErrorServer": "เซิร์ฟเวอร์มีปัญหา ลองใหม่ภายหลัง",
   "apiErrorUpload": "อัปโหลดล้มเหลว ลองอีกครั้ง",
-  "broadcastTab": "กระจายงาน",
+  "broadcastTab": "ข้อเสนอ",
   "noBroadcastOffers": "ยังไม่มีข้อเสนอใกล้เคียง",
   "holdOffer": "ถือข้อเสนอ",
   "releaseOffer": "ปล่อย",
@@ -221,7 +221,7 @@
   "statusToPickup": "กำลังไปรับ",
   "statusPicked": "รับแล้ว",
   "statusDelivering": "กำลังส่ง",
-  "broadcastSent": "ส่งกระจายงานให้คนขับใกล้เคียงแล้ว",
+  "broadcastSent": "กำลังหาคนขับใกล้เคียง…",
   "apiErrorPrepaid": "คำสั่งซื้อจัดส่งต้องชำระด้วยการโอนก่อน",
   "apiErrorPaymentRequired": "ยังไม่ยืนยันการชำระเงิน"
 }

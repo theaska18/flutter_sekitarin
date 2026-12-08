@@ -674,7 +674,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get apiErrorUpload => 'Nabigo ang pag-upload. Subukang muli.';
 
   @override
-  String get broadcastTab => 'Broadcast';
+  String get broadcastTab => 'Mga alok';
 
   @override
   String get noBroadcastOffers => 'Wala pang alok sa malapit.';
@@ -713,7 +713,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get statusDelivering => 'Nagdadala';
 
   @override
-  String get broadcastSent => 'Naipadala sa mga driver sa malapit';
+  String get broadcastSent => 'Naghahanap ng driver sa malapit…';
 
   @override
   String get apiErrorPrepaid =>

@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "Quá nhiều lần thử. Chờ một lát.",
   "apiErrorServer": "Máy chủ đang gặp sự cố. Thử lại sau.",
   "apiErrorUpload": "Tải lên thất bại. Thử lại.",
-  "broadcastTab": "Phát sóng",
+  "broadcastTab": "Lời mời",
   "noBroadcastOffers": "Chưa có lời mời gần đây.",
   "holdOffer": "Giữ lời mời",
   "releaseOffer": "Nhả",
@@ -221,7 +221,7 @@
   "statusToPickup": "Đang đến điểm lấy",
   "statusPicked": "Đã lấy",
   "statusDelivering": "Đang giao",
-  "broadcastSent": "Đã phát cho tài xế gần đây",
+  "broadcastSent": "Đang tìm tài xế gần đây…",
   "apiErrorPrepaid": "Đơn giao hàng phải thanh toán bằng chuyển khoản trước.",
   "apiErrorPaymentRequired": "Thanh toán chưa được xác nhận."
 }

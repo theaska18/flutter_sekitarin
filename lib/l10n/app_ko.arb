@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "시도가 너무 많습니다. 잠시 기다리세요.",
   "apiErrorServer": "서버에 문제가 있습니다. 나중에 다시 시도하세요.",
   "apiErrorUpload": "업로드에 실패했습니다. 다시 시도하세요.",
-  "broadcastTab": "브로드캐스트",
+  "broadcastTab": "제안",
   "noBroadcastOffers": "주변에 제안이 없습니다.",
   "holdOffer": "제안 보류",
   "releaseOffer": "놓기",
@@ -221,7 +221,7 @@
   "statusToPickup": "픽업지로 이동",
   "statusPicked": "픽업 완료",
   "statusDelivering": "배달 중",
-  "broadcastSent": "주변 기사에게 브로드캐스트했습니다",
+  "broadcastSent": "주변 기사를 찾는 중…",
   "apiErrorPrepaid": "배달 주문은 먼저 이체로 결제해야 합니다.",
   "apiErrorPaymentRequired": "결제가 아직 확인되지 않았습니다."
 }

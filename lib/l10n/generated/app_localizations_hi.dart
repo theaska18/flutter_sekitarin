@@ -668,7 +668,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get apiErrorUpload => 'अपलोड विफल। फिर कोशिश करें।';
 
   @override
-  String get broadcastTab => 'ब्रॉडकास्ट';
+  String get broadcastTab => 'ऑफ़र';
 
   @override
   String get noBroadcastOffers => 'आसपास कोई ऑफ़र नहीं।';
@@ -707,7 +707,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get statusDelivering => 'डिलीवरी कर रहे हैं';
 
   @override
-  String get broadcastSent => 'आसपास के ड्राइवरों को ब्रॉडकास्ट भेजा गया';
+  String get broadcastSent => 'आसपास ड्राइवर खोज रहे हैं…';
 
   @override
   String get apiErrorPrepaid => 'डिलीवरी ऑर्डर पहले ट्रांसफर से भुगतान करें।';

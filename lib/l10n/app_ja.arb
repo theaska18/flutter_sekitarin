@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "試行回数が多すぎます。少し待ってください。",
   "apiErrorServer": "サーバーに問題が発生しています。後でもう一度お試しください。",
   "apiErrorUpload": "アップロードに失敗しました。もう一度お試しください。",
-  "broadcastTab": "ブロードキャスト",
+  "broadcastTab": "オファー",
   "noBroadcastOffers": "近くに案件はありません。",
   "holdOffer": "案件を保留",
   "releaseOffer": "解放",
@@ -221,7 +221,7 @@
   "statusToPickup": "受け取りへ向かう",
   "statusPicked": "受け取り済み",
   "statusDelivering": "配達中",
-  "broadcastSent": "近くのドライバーに配信しました",
+  "broadcastSent": "近くのドライバーを探しています…",
   "apiErrorPrepaid": "配達注文は先に振込で支払ってください。",
   "apiErrorPaymentRequired": "支払いがまだ確認されていません。"
 }

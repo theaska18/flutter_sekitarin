@@ -668,7 +668,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get apiErrorUpload => 'Tải lên thất bại. Thử lại.';
 
   @override
-  String get broadcastTab => 'Phát sóng';
+  String get broadcastTab => 'Lời mời';
 
   @override
   String get noBroadcastOffers => 'Chưa có lời mời gần đây.';
@@ -707,7 +707,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get statusDelivering => 'Đang giao';
 
   @override
-  String get broadcastSent => 'Đã phát cho tài xế gần đây';
+  String get broadcastSent => 'Đang tìm tài xế gần đây…';
 
   @override
   String get apiErrorPrepaid =>

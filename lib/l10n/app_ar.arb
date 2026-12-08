@@ -208,7 +208,7 @@
   "apiErrorRateLimited": "محاولات كثيرة جدًا. انتظر قليلًا.",
   "apiErrorServer": "يواجه الخادم مشكلة. حاول لاحقًا.",
   "apiErrorUpload": "فشل الرفع. حاول مرة أخرى.",
-  "broadcastTab": "بث",
+  "broadcastTab": "العروض",
   "noBroadcastOffers": "لا توجد عروض قريبة.",
   "holdOffer": "احتفظ بالعرض",
   "releaseOffer": "إطلاق",
@@ -221,7 +221,7 @@
   "statusToPickup": "في الطريق للاستلام",
   "statusPicked": "تم الاستلام",
   "statusDelivering": "جارٍ التوصيل",
-  "broadcastSent": "تم بث الطلب للسائقين القريبين",
+  "broadcastSent": "جارٍ البحث عن سائق قريب…",
   "apiErrorPrepaid": "يجب دفع طلبات التوصيل عبر التحويل أولًا.",
   "apiErrorPaymentRequired": "لم يتم تأكيد الدفع."
 }

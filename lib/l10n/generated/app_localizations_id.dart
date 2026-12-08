@@ -668,7 +668,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get apiErrorUpload => 'Unggahan gagal. Coba lagi.';
 
   @override
-  String get broadcastTab => 'Broadcast';
+  String get broadcastTab => 'Tawaran';
 
   @override
   String get noBroadcastOffers => 'Belum ada tawaran di sekitar.';
@@ -707,7 +707,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get statusDelivering => 'Mengantar';
 
   @override
-  String get broadcastSent => 'Broadcast terkirim ke driver sekitar';
+  String get broadcastSent => 'Mencari driver di sekitar…';
 
   @override
   String get apiErrorPrepaid =>

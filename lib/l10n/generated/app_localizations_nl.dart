@@ -671,7 +671,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get apiErrorUpload => 'Upload mislukt. Probeer opnieuw.';
 
   @override
-  String get broadcastTab => 'Broadcast';
+  String get broadcastTab => 'Aanbiedingen';
 
   @override
   String get noBroadcastOffers => 'Geen aanbiedingen in de buurt.';
@@ -710,7 +710,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get statusDelivering => 'Bezorgen';
 
   @override
-  String get broadcastSent => 'Verzonden naar chauffeurs in de buurt';
+  String get broadcastSent => 'Bezorger in de buurt zoeken…';
 
   @override
   String get apiErrorPrepaid =>

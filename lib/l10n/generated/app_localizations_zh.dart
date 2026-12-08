@@ -644,7 +644,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiErrorUpload => '上传失败。请重试。';
 
   @override
-  String get broadcastTab => '广播';
+  String get broadcastTab => '订单邀请';
 
   @override
   String get noBroadcastOffers => '附近暂无订单。';
@@ -683,7 +683,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statusDelivering => '配送中';
 
   @override
-  String get broadcastSent => '已向附近司机广播';
+  String get broadcastSent => '正在寻找附近司机…';
 
   @override
   String get apiErrorPrepaid => '配送订单需先转账付款。';
