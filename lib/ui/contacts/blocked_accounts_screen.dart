@@ -118,6 +118,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
     final token = context.read<AuthStore>().api.accessToken;
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

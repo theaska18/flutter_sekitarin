@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.503+519 | **Judul + ikon header lebih ke kiri**: AppBar halaman **Tambah kontak** dan **Kontak diblokir** memakai `titleSpacing: 0` sehingga ikon dan judul lebih dekat ke tombol kembali. |
 | 2026-12-09 | 0.12.502+518 | **Tombol blokir di header lebih ke kanan**: kedua aksi header Kontak memakai `visualDensity` compact, padding 4, lebar min 34, dan `actionsPadding` kanan 4 sehingga ikon blokir lebih dekat ke tepi kanan. |
 | 2026-12-09 | 0.12.501+517 | **Jumlah kontak di judul**: AppBar menampilkan **Kontak (n)** dan **Kontak diblokir (n)** sesuai jumlah baris yang dimuat. |
 | 2026-12-09 | 0.12.500+516 | **Pesan pendek rata bawah**: untuk percakapan dengan < 40 pesan, daftar pesan memakai `shrinkWrap` + `Align(bottomCenter)` sehingga pesan muncul dari bawah (menempel di atas kolom input), bukan menggantung di atas; percakapan panjang tetap memakai daftar normal. |
