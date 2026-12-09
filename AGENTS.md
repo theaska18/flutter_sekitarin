@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.457+473 | **Log Telepon → FAB, Profil → menu utama**: tab **Log Telepon** diganti tab **Profil** (dengan badge notifikasi belum dibaca) di bottom nav/rail; **Log Telepon** dipindah ke FAB teratas di atas **Kontak** dan **+**, dengan badge panggilan tak terjawab; avatar profil di header dihapus. FAB (Log/Kontak/+) tetap bisa digeser. |
 | 2026-12-09 | 0.12.456+472 | **Notifikasi pindah ke Profil**: ikon lonceng (dengan badge) dihapus dari header utama dan dipindah ke **AppBar halaman Profil**; ikon aksi Profil dibuat kompak agar judul "Profil" tidak terpotong. |
 | 2026-12-09 | 0.12.455+471 | **Kontak & tambah pesan sebagai FAB geser**: tombol **Kontak** dipindah dari header ke atas tombol **+ (Chat baru)** sebagai dua `FloatingActionButton.small` yang **bisa digeser** (drag) di halaman Chat; ikon Kontak di header dihapus. |
 | 2026-12-09 | 0.12.454+470 | **Ikon Material + tab aktif membesar**: eksperimen ikon 3D dihapus; tab bawah memakai ikon Material, dan ikon tab **terpilih membesar (AnimatedScale 1.22)** di HP & rail tablet. Tombol **Chat baru** dikecilkan menjadi tombol **plus** (`FloatingActionButton.small`). Debug build kini ditandatangani kunci rilis agar `flutter run`/hot reload bisa menimpa build release. |

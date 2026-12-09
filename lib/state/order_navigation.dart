@@ -22,3 +22,7 @@ final ValueNotifier<Map<String, dynamic>?> openConversationRequest =
 
 /// Reloads the driver broadcast board when its tab becomes active.
 final ValueNotifier<int> broadcastRefreshTick = ValueNotifier<int>(0);
+
+/// Missed-call count shown as a badge on the Call Log FAB (chat list). Updated
+/// by HomeShell whenever call signals refresh.
+final ValueNotifier<int> callLogMissed = ValueNotifier<int>(0);

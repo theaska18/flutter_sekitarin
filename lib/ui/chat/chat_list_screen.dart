@@ -2,14 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/ws_client.dart';
 import '../../services/message_sound.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
+import '../calls/call_log_screen.dart';
 import '../contacts/contacts_screen.dart';
 import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
+import '../../state/order_navigation.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
@@ -618,6 +621,35 @@ class _ChatListScreenState extends State<ChatListScreen>
     );
   }
 
+  Future<void> _openCallLog() async {
+    callLogMissed.value = 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'calls_seen_at',
+        DateTime.now().toUtc().toIso8601String(),
+      );
+    } catch (_) {}
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(
+            title: Text(UiText.t(routeContext, 'Log Telepon')),
+            actions: [
+              IconButton(
+                tooltip: UiText.t(routeContext, 'Hapus semua'),
+                icon: const Icon(Icons.delete_sweep_outlined),
+                onPressed: () => CallLogScreen.clearRequests.value++,
+              ),
+            ],
+          ),
+          body: const CallLogScreen(active: true),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openContacts() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const ContactsScreen()),
@@ -837,9 +869,9 @@ class _ChatListScreenState extends State<ChatListScreen>
       body: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final pos = _fabOffset ?? Offset(size.width - 66, size.height - 176);
+          final pos = _fabOffset ?? Offset(size.width - 66, size.height - 248);
           final dx = pos.dx.clamp(8.0, size.width - 56);
-          final dy = pos.dy.clamp(8.0, size.height - 120);
+          final dy = pos.dy.clamp(8.0, size.height - 172);
           return Stack(
             children: [
               Positioned.fill(child: ReadableWidth(
@@ -1312,13 +1344,27 @@ class _ChatListScreenState extends State<ChatListScreen>
                     setState(() {
                       _fabOffset = Offset(
                         (dx + drag.delta.dx).clamp(8.0, size.width - 56),
-                        (dy + drag.delta.dy).clamp(8.0, size.height - 120),
+                        (dy + drag.delta.dy).clamp(8.0, size.height - 172),
                       );
                     });
                   },
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      ValueListenableBuilder<int>(
+                        valueListenable: callLogMissed,
+                        builder: (context, missed, _) => FloatingActionButton.small(
+                          heroTag: 'chat-calllog',
+                          onPressed: _openCallLog,
+                          tooltip: UiText.t(context, 'Log Telepon'),
+                          child: Badge(
+                            isLabelVisible: missed > 0,
+                            label: Text(missed > 9 ? '9+' : '$missed'),
+                            child: const Icon(Icons.phone_in_talk_outlined),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       FloatingActionButton.small(
                         heroTag: 'chat-contacts',
                         onPressed: _openContacts,

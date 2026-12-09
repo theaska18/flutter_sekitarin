@@ -11,7 +11,6 @@ import '../../services/push_service.dart';
 import '../../services/update_service.dart';
 import '../business/business_screen.dart';
 import '../common.dart';
-import '../calls/call_log_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../feed/feed_screen.dart';
@@ -26,7 +25,6 @@ import '../map/map_screen.dart';
 import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
-import '../widgets/account_type_avatar.dart';
 import '../widgets/rate_order_dialog.dart';
 import '../widgets/byderr_logo.dart';
 
@@ -41,7 +39,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   int? _lastActiveAccountId;
   Map<String, dynamic>? _selectedConversation;
-  int _missedCalls = 0;
   DateTime _callsSeenAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _pipDirectionPushed = false;
   bool _searchFocus = false;
@@ -66,7 +63,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return accounts.any((account) => '${account['type_code']}' != 'personal');
   }
 
-  int get _callIndex => _businessActive ? 4 : 3;
+  int get _profileIndex => _businessActive ? 4 : 3;
 
   String _titleFor(AppLocalizations l10n) {
     if (_businessActive && _index == 2) return UiText.t(context, 'Bisnis');
@@ -170,19 +167,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (!mounted) return;
     final auth = context.read<AuthStore>();
     await auth.refresh();
-    if (!mounted || _index == _callIndex) return;
+    if (!mounted) return;
     try {
       final data = await auth.api.get('calls', query: {'limit': '50'});
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List).whereType<Map>()
           : const Iterable<Map>.empty();
+      final prefs = await SharedPreferences.getInstance();
+      final seenRaw = prefs.getString('calls_seen_at');
+      final seenAt =
+          DateTime.tryParse(seenRaw ?? '')?.toLocal() ?? _callsSeenAt;
       var missed = 0;
       for (final row in rows) {
         if ('${row['status'] ?? ''}' != 'missed') continue;
         final when = DateTime.tryParse('${row['created_at'] ?? ''}')?.toLocal();
-        if (when != null && when.isAfter(_callsSeenAt)) missed++;
+        if (when != null && when.isAfter(seenAt)) missed++;
       }
-      if (mounted) setState(() => _missedCalls = missed);
+      if (mounted) callLogMissed.value = missed;
     } catch (_) {
       // Keep the previous count when the call log cannot be loaded.
     }
@@ -926,15 +927,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (_index == 0 && value != 0) {
       context.read<AuthStore>().markChatNotificationsRead(force: true);
     }
-    if (value == _callIndex) {
-      _callsSeenAt = DateTime.now();
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setString(
-          'calls_seen_at',
-          _callsSeenAt.toUtc().toIso8601String(),
-        ),
-      );
-      setState(() => _missedCalls = 0);
+    if (value == _profileIndex) {
+      _openProfile();
+      return;
     }
     setState(() => _index = value);
     if (value == 0) _openChatTab();
@@ -947,6 +942,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       curve: Curves.easeOut,
       child: child,
     );
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+    );
+    if (mounted) await context.read<AuthStore>().refresh();
   }
 
   List<NavigationRailDestination> _railDestinations(
@@ -976,9 +978,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         label: Text(l10n.navPost),
       ),
       NavigationRailDestination(
-        icon: _railScale(_badgedIcon(Icons.phone_in_talk_outlined, _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
-        selectedIcon: _railScale(_badgedIcon(Icons.phone_in_talk, _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
-        label: Text(l10n.navCallLog),
+        icon: _railScale(
+          _badgedIcon(Icons.person_outline,
+              context.read<AuthStore>().unreadNotifications),
+          _index == _profileIndex,
+        ),
+        selectedIcon: _railScale(
+          _badgedIcon(
+              Icons.person, context.read<AuthStore>().unreadNotifications),
+          _index == _profileIndex,
+        ),
+        label: Text(UiText.t(context, 'Profil')),
       ),
     ];
   }
@@ -1158,12 +1168,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                if (_index == _callIndex)
-                  IconButton(
-                    tooltip: UiText.t(context, 'Hapus semua'),
-                    icon: const Icon(Icons.delete_sweep_outlined),
-                    onPressed: () => CallLogScreen.clearRequests.value++,
-                  ),
                 const ActiveDirectionButton(),
                 AnimatedBuilder(
                   animation: UpdateService.instance,
@@ -1181,26 +1185,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     );
                   },
                 ),
-                Tooltip(
-                  message: UiText.t(context, 'Profil'),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ProfileScreen(),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: AccountTypeAvatar(
-                        account: auth.activeAccount,
-                        radius: 15,
-                        token: auth.api.accessToken,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
               ],
             ),
       body: SafeArea(
@@ -1228,7 +1212,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   MapScreen(active: _index == 1),
                   if (_businessActive) BusinessScreen(active: _index == 2),
                   const FeedScreen(),
-                  CallLogScreen(active: _index == _callIndex),
                 ],
               ),
             );
@@ -1298,14 +1281,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     ),
                     NavigationDestination(
                       icon: _badgedIcon(
-                        Icons.phone_in_talk_outlined,
-                        _index == _callIndex ? 0 : _missedCalls,
-                      ),
+                          Icons.person_outline, auth.unreadNotifications),
                       selectedIcon: _badgedIcon(
-                        Icons.phone_in_talk,
-                        _index == _callIndex ? 0 : _missedCalls,
-                      ),
-                      label: l10n.navCallLog,
+                          Icons.person, auth.unreadNotifications),
+                      label: UiText.t(context, 'Profil'),
                     ),
                   ],
                 )
