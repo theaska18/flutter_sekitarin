@@ -123,7 +123,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
           children: [
             const Icon(Icons.block, size: 20),
             const SizedBox(width: 8),
-            Text(UiText.t(context, 'Kontak diblokir')),
+            Text('${UiText.t(context, 'Kontak diblokir')} (${_rows.length})'),
           ],
         ),
       ),

@@ -299,7 +299,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                     children: [
                       const Icon(Icons.contacts_outlined, size: 20),
                       const SizedBox(width: 8),
-                      Text(UiText.t(context, 'Kontak')),
+                      Text('${UiText.t(context, 'Kontak')} (${_contacts.length})'),
                     ],
                   ),
                   actions: [

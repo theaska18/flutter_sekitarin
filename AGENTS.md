@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.501+517 | **Jumlah kontak di judul**: AppBar menampilkan **Kontak (n)** dan **Kontak diblokir (n)** sesuai jumlah baris yang dimuat. |
 | 2026-12-09 | 0.12.500+516 | **Pesan pendek rata bawah**: untuk percakapan dengan < 40 pesan, daftar pesan memakai `shrinkWrap` + `Align(bottomCenter)` sehingga pesan muncul dari bawah (menempel di atas kolom input), bukan menggantung di atas; percakapan panjang tetap memakai daftar normal. |
 | 2026-12-09 | 0.12.499+515 | **Ikon panggilan sedikit lebih besar**: ikon telepon/video dinaikkan dari 20 ke **22** px (tombol 30 px), tetap rapat di kanan header. |
 | 2026-12-09 | 0.12.498+514 | **Placeholder input chat jelas**: hint "Tulis pesan…" diberi `hintStyle` eksplisit (14 px, onSurfaceVariant 0.75) agar selalu terbaca; hint memang tersembunyi bila kolom berisi teks/draft (mis. spasi sisa). |
