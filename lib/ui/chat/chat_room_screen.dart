@@ -9,6 +9,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:photo_manager/photo_manager.dart' show AssetEntity;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -23,6 +24,7 @@ import '../../services/message_sound.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../../state/chat_cache.dart';
+import 'attachment_sheet.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
 import '../common.dart';
@@ -1748,50 +1750,152 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _pickAttachment() async {
-    final choice = await showModalBottomSheet<String>(
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => const AttachmentSheet(),
+    );
+    if (!mounted || result == null) return;
+    final action = '${result['action']}';
+    if (action == 'photo') {
+      final asset = result['asset'];
+      if (asset is AssetEntity) {
+        final file = await asset.file;
+        if (file == null || !mounted) return;
+        await _sendAttachment(
+          path: file.path,
+          name: asset.title ?? file.uri.pathSegments.last,
+          type: 'image',
+        );
+      } else {
+        await _sendPhoto();
+      }
+    } else if (action == 'camera') {
+      await _sendCameraPhoto();
+    } else if (action == 'file') {
+      await _sendFile();
+    } else if (action == 'location') {
+      await _showLocationSheet();
+    } else if (action == 'contact') {
+      await _sendContactCard();
+    } else if (action == 'poll') {
+      await _createPoll();
+    }
+  }
+
+  Future<void> _sendCameraPhoto() async {
+    if (_sending) return;
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      imageQuality: 85,
+      maxWidth: 1800,
+    );
+    if (picked == null || !mounted) return;
+    await _sendAttachment(
+      path: picked.path,
+      name: picked.name,
+      type: 'image',
+    );
+  }
+
+  Future<void> _sendContactCard() async {
+    List<Map<String, dynamic>> contacts = const [];
+    try {
+      final data = await context.read<AuthStore>().api.get('contacts');
+      if (data is Map && data['data'] is List) {
+        contacts = (data['data'] as List)
+            .whereType<Map>()
+            .map((item) => item['account'] is Map
+                ? Map<String, dynamic>.from(item['account'] as Map)
+                : Map<String, dynamic>.from(item))
+            .toList();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    if (contacts.isEmpty) {
+      showErrorSnack(context, UiText.t(context, 'Belum ada kontak'));
+      return;
+    }
+    final selected = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
           children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(UiText.t(sheetContext, 'Foto')),
-              subtitle: Text(UiText.t(sheetContext, 'Pilih dari galeri')),
-              onTap: () => Navigator.of(sheetContext).pop('photo'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.attach_file),
-              title: Text(UiText.t(sheetContext, 'File')),
-              subtitle: Text(
-                UiText.t(sheetContext, 'PDF, Word, Excel, TXT, atau ZIP'),
+            for (final account in contacts)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.person_outline),
+                title: Text('${account['display_name'] ?? ''}'),
+                subtitle: Text('@${account['handle'] ?? ''}'),
+                onTap: () => Navigator.of(sheetContext).pop(account),
               ),
-              onTap: () => Navigator.of(sheetContext).pop('file'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.location_on_outlined),
-              title: Text(
-                AppLocalizations.of(sheetContext).location,
-              ),
-              subtitle: Text(
-                AppLocalizations.of(sheetContext).currentLocation,
-              ),
-              onTap: () => Navigator.of(sheetContext).pop('location'),
-            ),
-            const SizedBox(height: 8),
           ],
         ),
       ),
     );
-    if (!mounted) return;
-    if (choice == 'photo') {
-      await _sendPhoto();
-    } else if (choice == 'file') {
-      await _sendFile();
-    } else if (choice == 'location') {
-      await _showLocationSheet();
+    if (selected == null || !mounted) return;
+    _message.text =
+        '👤 ${selected['display_name'] ?? ''}\n@${selected['handle'] ?? ''}';
+    await _send();
+  }
+
+  Future<void> _createPoll() async {
+    final question = TextEditingController();
+    final options = TextEditingController();
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Buat poll')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: question,
+              decoration: InputDecoration(
+                labelText: UiText.t(dialogContext, 'Pertanyaan'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: options,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: UiText.t(dialogContext, 'Pilihan (pisahkan dengan koma)'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Kirim')),
+          ),
+        ],
+      ),
+    );
+    if (created != true || !mounted) return;
+    final prompt = question.text.trim();
+    if (prompt.isEmpty) return;
+    final choices = options.text
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
+    final buffer = StringBuffer('📊 $prompt');
+    for (var i = 0; i < choices.length; i++) {
+      buffer.write('\n${i + 1}. ${choices[i]}');
     }
+    _message.text = buffer.toString();
+    await _send();
   }
 
   Future<void> _sendPhoto() async {

@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.520+536 | **Sheet lampiran baru**: tombol **+** membuka grid 4 kolom berisi **Foto · Kamera · Lokasi · Kontak · File · Poll** (ikon berwarna, hemat ruang) plus **4 foto terbaru** dari galeri (photo_manager; izin READ_MEDIA_IMAGES). Kamera memakai image_picker; Kontak mengirim kartu teks nama+@handle; Poll berupa dialog pertanyaan+opsi yang dikirim sebagai teks bernomor. |
 | 2026-12-09 | 0.12.519+535 | **Ikon lampiran jadi plus**: tombol paling kiri pada kolom pesan memakai ikon **+** (tetap membuka pilihan foto/file). |
 | 2026-12-09 | 0.12.518+534 | **Panel share lokasi ringkas**: banner lokasi langsung di chat kini satu baris — ikon share, teks "Anda · N anggota", chip countdown, tombol stop dan peta (ikon) dengan tinggi ±36 px; panel jumlah anggota di peta grup juga menjadi pill ringkas yang bisa diketuk untuk membuka daftar anggota aktif. |
 | 2026-12-09 | 0.12.517+533 | **Anggota aktif peta lengkap**: baris menampilkan **foto profil**, **titik online** di pojok kanan atas foto, dan **@username · waktu update** di bawah nama; backend `live_locations` menambahkan `handle` akun personal. |
