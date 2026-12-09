@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.505+521 | **Info grup hemat ruang**: judul AppBar digeser ke kiri (`titleSpacing: 0`), dan kartu profil grup kini satu baris — **foto di kiri**, nama grup + jumlah anggota di kanan, dengan tombol **pensil** di pojok kanan atas nama untuk mengganti nama (tombol "Ganti nama" besar dihapus). |
 | 2026-12-09 | 0.12.504+520 | **Judul Kontak ikut ke kiri**: AppBar halaman Kontak juga memakai `titleSpacing: 0`, konsisten dengan Tambah kontak dan Kontak diblokir. |
 | 2026-12-09 | 0.12.503+519 | **Judul + ikon header lebih ke kiri**: AppBar halaman **Tambah kontak** dan **Kontak diblokir** memakai `titleSpacing: 0` sehingga ikon dan judul lebih dekat ke tombol kembali. |
 | 2026-12-09 | 0.12.502+518 | **Tombol blokir di header lebih ke kanan**: kedua aksi header Kontak memakai `visualDensity` compact, padding 4, lebar min 34, dan `actionsPadding` kanan 4 sehingga ikon blokir lebih dekat ke tepi kanan. |

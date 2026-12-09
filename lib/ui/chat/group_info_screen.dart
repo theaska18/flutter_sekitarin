@@ -322,7 +322,10 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Info grup'))),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(UiText.t(context, 'Info grup')),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -330,8 +333,8 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
               children: [
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                    child: Row(
                       children: [
                         GestureDetector(
                           onTap: _pickAvatar,
@@ -343,10 +346,10 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                     _conversation?['avatar_media_id'] as int?,
                                 token:
                                     context.read<AuthStore>().api.accessToken,
-                                radius: 36,
+                                radius: 30,
                               ),
                               Container(
-                                padding: const EdgeInsets.all(5),
+                                padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   color: Theme.of(context).colorScheme.primary,
                                   shape: BoxShape.circle,
@@ -355,35 +358,66 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                 ),
                                 child: _avatarBusy
                                     ? const SizedBox(
-                                        width: 12,
-                                        height: 12,
+                                        width: 11,
+                                        height: 11,
                                         child: CircularProgressIndicator(
                                             strokeWidth: 2),
                                       )
                                     : const Icon(Icons.photo_camera,
-                                        size: 14, color: Colors.white),
+                                        size: 13, color: Colors.white),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Text(title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.w700)),
-                        Text(
-                            UiText.t(
-                              context,
-                              '{0} anggota',
-                              ['${_members.length}'],
-                            ),
-                            style: Theme.of(context).textTheme.bodySmall),
-                        if (_isOwner)
-                          TextButton.icon(
-                            onPressed: _busy ? null : _rename,
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: Text(UiText.t(context, 'Ganti nama')),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  if (_isOwner)
+                                    SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: IconButton(
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                        visualDensity: VisualDensity.compact,
+                                        tooltip:
+                                            UiText.t(context, 'Ganti nama'),
+                                        onPressed: _busy ? null : _rename,
+                                        icon: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                UiText.t(
+                                  context,
+                                  '{0} anggota',
+                                  ['${_members.length}'],
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
                           ),
+                        ),
                       ],
                     ),
                   ),
