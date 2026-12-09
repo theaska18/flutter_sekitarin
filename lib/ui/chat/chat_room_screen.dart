@@ -1771,6 +1771,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         builder: (context, controller) => AttachmentSheet(
           scrollController: controller,
           sheetSize: sheetSize,
+          sheetController: draggable,
         ),
       ),
     );

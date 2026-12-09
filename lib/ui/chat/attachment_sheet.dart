@@ -16,9 +16,11 @@ class AttachmentSheet extends StatefulWidget {
     super.key,
     this.scrollController,
     this.sheetSize,
+    this.sheetController,
   });
 
   final ScrollController? scrollController;
+  final DraggableScrollableController? sheetController;
 
   /// Current sheet fraction (0..1). The action grid collapses smoothly as the
   /// sheet is dragged up so the gallery can fill the screen.
@@ -37,6 +39,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = true;
+  final Map<String, Future<Uint8List?>> _thumbs = {};
 
   @override
   void initState() {
@@ -108,6 +111,13 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
     }
   }
 
+  Future<Uint8List?> _thumb(AssetEntity asset) {
+    return _thumbs.putIfAbsent(
+      asset.id,
+      () => asset.thumbnailDataWithSize(const ThumbnailSize.square(160)),
+    );
+  }
+
   void _pick(String action) {
     Navigator.of(context).pop({'action': action});
   }
@@ -143,24 +153,65 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
       ('poll', Icons.bar_chart, const Color(0xFFD97706),
           UiText.t(context, 'Poll')),
     ];
+    final expanded = actionsFactor <= 0.01;
     return SafeArea(
       top: false,
-      child: CustomScrollView(
-        controller: widget.scrollController,
-        slivers: [
-          SliverToBoxAdapter(
-            child: Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(top: 6, bottom: 6),
-                decoration: BoxDecoration(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(2),
+      child: Column(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragUpdate: (details) {
+              final controller = widget.sheetController;
+              if (controller == null || !controller.isAttached) return;
+              final height = MediaQuery.sizeOf(context).height;
+              final next = (controller.size - details.delta.dy / height)
+                  .clamp(0.30, 0.94);
+              controller.jumpTo(next);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
             ),
           ),
+          if (expanded)
+            Container(
+              height: 46,
+              color: scheme.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Galeri'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
+              ),
+            ),
+          Expanded(
+            child: CustomScrollView(
+        controller: widget.scrollController,
+        slivers: [
           if (actionsFactor > 0.01)
             SliverToBoxAdapter(
               child: ClipRect(
@@ -269,9 +320,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(5),
                       child: FutureBuilder<Uint8List?>(
-                        future: asset.thumbnailDataWithSize(
-                          const ThumbnailSize.square(160),
-                        ),
+                        future: _thumb(asset),
                         builder: (context, snapshot) {
                           final data = snapshot.data;
                           if (data == null) {
@@ -282,6 +331,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                             data,
                             fit: BoxFit.cover,
                             filterQuality: FilterQuality.low,
+                            gaplessPlayback: true,
                           );
                         },
                       ),
@@ -305,6 +355,9 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
               ),
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        ],
+            ),
+          ),
         ],
       ),
     );

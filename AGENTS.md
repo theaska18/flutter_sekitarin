@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.524+540 | **Header Galeri + anti-kedip**: saat sheet diperbesar muncul **header tetap** (tombol tutup **X** + judul **Galeri**) dan grid galeri menggulir di bawahnya; thumbnail di-cache per aset + `gaplessPlayback` sehingga tidak berkedip saat sheet digeser; pegangan sheet kini bisa digeser langsung. |
 | 2026-12-09 | 0.12.523+539 | **Grid opsi mengecil perlahan**: saat sheet lampiran ditarik ke atas, grid **Foto/Kamera/Lokasi/Kontak/File/Poll** menyusut & memudar bertahap (berdasarkan tinggi sheet), lalu muncul lagi saat sheet diperkecil. |
 | 2026-12-09 | 0.12.522+538 | **Pegangan geser sheet kembali**: panel lampiran kembali menampilkan garis pendek (drag handle 40×4) di atas grid. |
 | 2026-12-09 | 0.12.521+537 | **Galeri sheet bisa diperbesar**: sheet lampiran memakai `DraggableScrollableSheet` (awal 42%, bisa ditarik hingga 94%) dan grid galeri memuat **semua foto secara bertahap** (page 60, tambah saat scroll) dengan label **Foto terbaru**; thumbnail memakai cache photo_manager. |
