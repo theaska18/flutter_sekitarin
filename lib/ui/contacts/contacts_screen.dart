@@ -294,6 +294,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           appBar: focused
               ? null
               : AppBar(
+                  titleSpacing: 0,
                   title: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
