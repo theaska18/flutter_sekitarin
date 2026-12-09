@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.484+500 | **Pesan error dibungkus kartu**: widget baru `InlineMessage` menampilkan pesan (mis. "Tidak dapat menambahkan akun Anda sendiri.", galat daftar Kontak/pesan) dalam kartu berlatar lembut + ikon, menggantikan teks merah telanjang. |
 | 2026-12-09 | 0.12.483+499 | **Hasil pencarian Tambah kontak full-bleed**: baris hasil kini **penuh lebar tanpa margin samping/radius**, memakai divider antar baris (bukan di bawah judul "Hasil pencarian"), dan label **"Online"** di bawah @username dihapus (status tetap lewat titik hijau/abu di avatar). |
 | 2026-12-09 | 0.12.482+498 | **Header chat dirapikan**: panah `chevron_right` di kanan nama grup dihapus, dan tombol **telepon/video/menu** dibuat kompak (`visualDensity` compact, padding 5, `actionsPadding` 2) sehingga lebih merapat ke tepi kanan. |
 | 2026-12-09 | 0.12.481+497 | **Reaksi sedikit transparan**: latar chip reaksi memakai alpha **0.92** dari biru muda/tua (hampir solid, hanya sedikit tembus pandang). |

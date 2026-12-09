@@ -17,6 +17,7 @@ import '../widgets/account_type_avatar.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/block_account_action.dart';
 import '../widgets/highlight_text.dart';
+import '../widgets/inline_message.dart';
 import 'add_contact_screen.dart';
 import 'blocked_accounts_screen.dart';
 
@@ -346,9 +347,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
                     ? const Center(child: CircularProgressIndicator())
                     : _error != null
                         ? ListView(
+                            padding: const EdgeInsets.all(16),
                             children: [
-                              const SizedBox(height: 140),
-                              Center(child: Text(_error!)),
+                              const SizedBox(height: 120),
+                              InlineMessage(_error!, isError: true),
                             ],
                           )
                         : contacts.isEmpty

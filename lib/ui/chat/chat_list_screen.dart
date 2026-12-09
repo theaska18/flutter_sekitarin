@@ -23,6 +23,7 @@ import '../widgets/block_account_action.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
 import '../widgets/highlight_text.dart';
+import '../widgets/inline_message.dart';
 import 'chat_room_screen.dart';
 import 'new_chat_sheet.dart';
 
@@ -961,10 +962,13 @@ class _ChatListScreenState extends State<ChatListScreen>
                 onRefresh: _load,
                 child: _error != null
                     ? ListView(
-                        padding: EdgeInsets.only(top: listTop),
+                        padding: EdgeInsets.only(top: listTop + 12),
                         children: [
-                          const SizedBox(height: 120),
-                          Center(child: Text(_error!)),
+                          const SizedBox(height: 100),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: InlineMessage(_error!, isError: true),
+                          ),
                         ],
                       )
                     : visible.isEmpty

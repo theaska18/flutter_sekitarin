@@ -8,6 +8,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/highlight_text.dart';
+import '../widgets/inline_message.dart';
 
 class AddContactScreen extends StatefulWidget {
   const AddContactScreen({super.key});
@@ -342,9 +343,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
               const SizedBox(height: 14),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(_error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error)),
+                child: InlineMessage(_error!, isError: true),
               ),
             ],
             if (_notFound) ...[
