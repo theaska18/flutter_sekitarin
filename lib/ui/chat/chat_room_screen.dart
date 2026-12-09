@@ -3138,31 +3138,52 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           child: Stack(
                             children: [
                               Positioned.fill(
-                                child: CustomScrollView(
-                                  key: _scrollViewKey,
-                                  controller: _scroll,
-                                  slivers: [
-                                    if (_loadingOlder)
-                                      const SliverToBoxAdapter(
-                                        child: Padding(
-                                          padding: EdgeInsets.all(10),
-                                          child: Center(
-                                            child: SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
+                                child: LayoutBuilder(
+                                  builder: (context, box) {
+                                    // With few messages the content is shorter
+                                    // than the viewport; anchor it to the bottom
+                                    // so messages always start from above the
+                                    // composer instead of hanging at the top.
+                                    final anchorBottom = _messages.length < 40;
+                                    final scrollView = CustomScrollView(
+                                      key: _scrollViewKey,
+                                      controller: _scroll,
+                                      shrinkWrap: anchorBottom,
+                                      slivers: [
+                                        if (_loadingOlder)
+                                          const SliverToBoxAdapter(
+                                            child: Padding(
+                                              padding: EdgeInsets.all(10),
+                                              child: Center(
+                                                child: SizedBox(
+                                                  width: 18,
+                                                  height: 18,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ),
+                                        ..._buildMessageSlivers(
+                                          context,
+                                          myId,
+                                          auth.api.accessToken,
                                         ),
+                                      ],
+                                    );
+                                    if (!anchorBottom) return scrollView;
+                                    return Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          maxHeight: box.maxHeight,
+                                        ),
+                                        child: scrollView,
                                       ),
-                                    ..._buildMessageSlivers(
-                                      context,
-                                      myId,
-                                      auth.api.accessToken,
-                                    ),
-                                  ],
+                                    );
+                                  },
                                 ),
                               ),
                               if (_stickyDayLabel != null)
