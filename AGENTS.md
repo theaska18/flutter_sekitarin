@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.476+492 | **Chip filter berikon**: chip **Semua · Personal · Grup · Bisnis** di daftar pesan memakai ikon (chat, orang, grup, toko) berwarna sesuai status terpilih; baris chip memakai `Wrap` sehingga keempat chip muat tanpa terpotong di layar sempit. |
 | 2026-12-09 | 0.12.475+491 | **Highlight filter daftar pesan**: saat mengetik di filter, nama percakapan dan preview pesan yang cocok di-highlight (tebal + warna primary + latar lembut) memakai `HighlightText`; gaya highlight default sekarang juga berlatar tipis sehingga terlihat jelas di teks judul yang sudah tebal, termasuk di Kontak. |
 | 2026-12-09 | 0.12.474+490 | **FAB chat benar-benar diam saat keyboard**: `HomeShell` juga memakai `resizeToAvoidBottomInset: false` untuk tab Chat & Peta (bukan hanya daftar pesannya), sehingga tombol **Log Telepon/Kontak/+** tidak lagi terangkat mengikuti keyboard — posisinya tetap (tertutup keyboard). |
 | 2026-12-09 | 0.12.473+489 | **Filter chat: chip hilang saat fokus & FAB tidak terbawa keyboard**: daftar pesan memakai `resizeToAvoidBottomInset: false` sehingga FAB Log/Kontak/+ tetap di posisinya saat keyboard muncul, dan chip **Semua/Personal/Grup/Bisnis** disembunyikan saat kolom cari fokus lalu muncul lagi setelah unfokus (kolom cari tetap di atas). |

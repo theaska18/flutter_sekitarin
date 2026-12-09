@@ -846,10 +846,10 @@ class _ChatListScreenState extends State<ChatListScreen>
     _measureFilter();
     final scheme = Theme.of(context).colorScheme;
     final scopes = [
-      ('all', 'Semua'),
-      ('personal', 'Personal'),
-      ('group', 'Grup'),
-      ('business', 'Bisnis'),
+      ('all', 'Semua', Icons.chat_bubble_outline),
+      ('personal', 'Personal', Icons.person_outline),
+      ('group', 'Grup', Icons.groups_outlined),
+      ('business', 'Bisnis', Icons.storefront_outlined),
     ];
     return Container(
       key: _filterKey,
@@ -875,23 +875,31 @@ class _ChatListScreenState extends State<ChatListScreen>
           ),
           if (showChips) ...[
           const SizedBox(height: 4),
-          SizedBox(
-            height: 34,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 for (final scope in scopes)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.only(bottom: 0),
                     child: ChoiceChip(
+                      avatar: Icon(
+                        scope.$3,
+                        size: 13,
+                        color: _scope == scope.$1
+                            ? scheme.onPrimary
+                            : scheme.onSurfaceVariant,
+                      ),
                       label: Text(UiText.t(context, scope.$2)),
                       selected: _scope == scope.$1,
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 2),
-                      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                          horizontal: 7, vertical: 2),
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 1),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -901,7 +909,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                             : scheme.outlineVariant,
                       ),
                       labelStyle: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         color: _scope == scope.$1
                             ? scheme.onPrimary
                             : scheme.onSurfaceVariant,
