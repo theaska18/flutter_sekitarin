@@ -7,6 +7,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/highlight_text.dart';
 
 class AddContactScreen extends StatefulWidget {
   const AddContactScreen({super.key});
@@ -347,8 +348,9 @@ class _AddContactScreenState extends State<AddContactScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            HighlightText(
                               '${'${account['display_name'] ?? ''}'.trim().isEmpty ? '@${account['handle'] ?? ''}' : account['display_name']}',
+                              query: _lastHandle ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -357,8 +359,9 @@ class _AddContactScreenState extends State<AddContactScreen> {
                                 fontSize: 15,
                               ),
                             ),
-                            Text(
+                            HighlightText(
                               '@${account['handle'] ?? ''}',
+                              query: _lastHandle ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context)

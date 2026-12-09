@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.466+482 | **Highlight hasil pencarian kontak**: widget baru `HighlightText` menebalkan + mewarnai primary bagian teks yang cocok di daftar Kontak (nama & @username) dan di hasil pencarian Tambah Kontak; badge **Baru** disembunyikan saat filter aktif agar nama tidak terpotong. |
 | 2026-12-09 | 0.12.465+481 | **Tambah kontak langsung terlihat**: setelah **Tambah** ditekan, aplikasi kembali ke daftar kontak, menghapus filter, memuat ulang, lalu menaruh kontak baru **paling atas** dengan latar sorotan dan badge **Baru** (60 detik). Hasil pencarian menyembunyikan akun sendiri dan menampilkan pesan "Tidak dapat menambahkan akun Anda sendiri." alih-alih gagal diam-diam. |
 | 2026-12-09 | 0.12.464+480 | **Pesan "akun tidak ditemukan" profesional**: Tambah Kontak menampilkan kartu ringkas (ikon, judul, chip `@username` yang dicari, dan petunjuk) alih-alih teks merah, baik saat server membalas 404 maupun hasil kosong; keadaan kosong pencarian di sheet **Chat baru** juga memakai ikon + judul + petunjuk yang sama. |
 | 2026-12-09 | 0.12.463+479 | **Username hanya perlu diketik sekali**: kolom username di Tambah Kontak, Registrasi, Edit Profil, dan Username Bisnis tidak lagi memakai ikon `@` ganda — hanya satu awalan `@` dekoratif; di Tambah Kontak karakter `@` ditolak saat mengetik dan pencarian menerima username dengan/tanpa `@`, dengan teks bantuan "Masukkan username lengkap, misalnya aska.development". |

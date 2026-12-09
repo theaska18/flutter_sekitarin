@@ -14,6 +14,7 @@ import '../orders/provider_screen.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_search_field.dart';
+import '../widgets/highlight_text.dart';
 import 'add_contact_screen.dart';
 
 class ContactsScreen extends StatefulWidget {
@@ -391,10 +392,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                       title: Row(
                                         children: [
                                           Flexible(
-                                            child: Text(
+                                            child: HighlightText(
                                               alias.isEmpty
                                                   ? '${account['display_name'] ?? ''}'
                                                   : alias,
+                                              query: _query,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
@@ -410,7 +412,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                               color: Color(0xFF16A34A),
                                             ),
                                           ],
-                                          if (isNew) ...[
+                                          if (isNew && _query.isEmpty) ...[
                                             const SizedBox(width: 6),
                                             Container(
                                               padding:
@@ -439,11 +441,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                           ],
                                         ],
                                       ),
-                                      subtitle: Text(
+                                      subtitle: HighlightText(
                                         alias.isEmpty
                                             ? '@${account['handle'] ?? ''}'
                                             : '@${account['handle'] ?? ''} • '
                                                 '${account['display_name'] ?? ''}',
+                                        query: _query,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
