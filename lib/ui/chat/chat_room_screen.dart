@@ -3539,13 +3539,15 @@ class _MessageBubble extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB)
-                              .withValues(alpha: dark ? 0.32 : 0.16),
+                          color: dark
+                              ? const Color(0xFF1E3A8A)
+                              : const Color(0xFFDCEAFE),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xFF2563EB)
-                                .withValues(alpha: dark ? 0.55 : 0.35),
-                            width: 0.8,
+                            color: dark
+                                ? const Color(0xFF3B82F6)
+                                : const Color(0xFF93C5FD),
+                            width: 0.9,
                           ),
                         ),
                         child: Row(
@@ -3558,10 +3560,12 @@ class _MessageBubble extends StatelessWidget {
                             const SizedBox(width: 3),
                             Text(
                               '${entry.value}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF2563EB),
+                                color: dark
+                                    ? const Color(0xFFDBEAFE)
+                                    : const Color(0xFF1D4ED8),
                               ),
                             ),
                           ],
