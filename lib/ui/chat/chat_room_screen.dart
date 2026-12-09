@@ -3248,6 +3248,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       style: const TextStyle(fontSize: 14),
                       decoration: InputDecoration(
                         hintText: UiText.t(context, 'Tulis pesan…'),
+                        hintStyle: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant
+                              .withValues(alpha: 0.75),
+                        ),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
