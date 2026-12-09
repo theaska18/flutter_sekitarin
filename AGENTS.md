@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.527+543 | **Foto tanpa bubble hijau + kolase**: pesan gambar tunggal tampil sebagai foto bersudut bulat tanpa panel bubble, dengan waktu **HH:mm** + centang di pojok kanan bawah; beberapa foto berurutan dari pengirim sama (≤60 detik) digabung menjadi **kolase 2×2** dengan overlay **+N** dan pemilih multi-foto (Tutup/Kirim). |
 | 2026-12-09 | 0.12.526+542 | **Pilih banyak foto + kirim**: header galeri memakai tombol **✕ Tutup** berborder di kiri dan **Kirim (n)** di kanan; mengetuk foto hanya **memilih** (centang + border hijau), tidak langsung mengirim, dan tombol kirim mengirim semua foto terpilih sekaligus. |
 | 2026-12-09 | 0.12.525+541 | **Header galeri tanpa judul**: saat panel diperbesar, header tebal dihapus — hanya tombol **✕ close** kecil di kiri atas (baris 38 px) dan grid galeri tetap menggulir di bawahnya. |
 | 2026-12-09 | 0.12.524+540 | **Header Galeri + anti-kedip**: saat sheet diperbesar muncul **header tetap** (tombol tutup **X** + judul **Galeri**) dan grid galeri menggulir di bawahnya; thumbnail di-cache per aset + `gaplessPlayback` sehingga tidak berkedip saat sheet digeser; pegangan sheet kini bisa digeser langsung. |

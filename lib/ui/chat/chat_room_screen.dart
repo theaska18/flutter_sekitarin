@@ -9,6 +9,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:photo_manager/photo_manager.dart' show AssetEntity;
 import 'package:provider/provider.dart';
 
@@ -2447,6 +2448,47 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (mounted) _loadConversation();
   }
 
+  /// Merges consecutive photos from the same sender (within a minute) so they
+  /// render as one collage instead of separate bubbles.
+  List<Object> _groupImageMessages(List<Map<String, dynamic>> messages) {
+    final entries = <Object>[];
+    var i = 0;
+    while (i < messages.length) {
+      final message = messages[i];
+      final isImage = '${message['type']}' == 'image' &&
+          message['media_id'] is int &&
+          message['deleted_at'] == null;
+      if (isImage) {
+        final group = <Map<String, dynamic>>[message];
+        final base = DateTime.tryParse('${message['created_at']}');
+        var j = i + 1;
+        while (j < messages.length) {
+          final next = messages[j];
+          if ('${next['type']}' != 'image' ||
+              next['media_id'] is! int ||
+              next['deleted_at'] != null ||
+              next['sender_user_id'] != message['sender_user_id']) {
+            break;
+          }
+          final at = DateTime.tryParse('${next['created_at']}');
+          if (base != null && at != null && at.difference(base).inSeconds > 60) {
+            break;
+          }
+          group.add(next);
+          j++;
+        }
+        if (group.length > 1) {
+          entries.add(group);
+          i = j;
+          continue;
+        }
+      }
+      entries.add(message);
+      i++;
+    }
+    return entries;
+  }
+
   List<Widget> _buildMessageSlivers(
     BuildContext context,
     dynamic myId,
@@ -2497,7 +2539,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
-                final message = messages[index];
+                final entries = _groupImageMessages(messages);
+                final entry = entries[index];
+                if (entry is List<Map<String, dynamic>>) {
+                  return _ImageGridBubble(
+                    key: ValueKey('img-${entry.first['message_id']}'),
+                    messages: entry,
+                    mine: entry.first['sender_user_id'] == myId,
+                    headers: token == null || token.isEmpty
+                        ? null
+                        : {'Authorization': 'Bearer $token'},
+                    onLongPress: entry.first['message_id'] is int
+                        ? () => _showMessageMenu(entry.first)
+                        : null,
+                  );
+                }
+                final message = entry as Map<String, dynamic>;
                 final mine = message['sender_user_id'] == myId;
                 final id = message['message_id'] as int?;
                 final canInteract = id != null &&
@@ -2522,7 +2579,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       : _memberNames[message['sender_user_id'] as int?],
                 );
               },
-              childCount: messages.length,
+              childCount: _groupImageMessages(messages).length,
             ),
           ),
         ),
@@ -3496,6 +3553,21 @@ class _MessageBubble extends StatelessWidget {
         ? Map<String, dynamic>.from(message['reactions'] as Map)
         : <String, dynamic>{};
 
+    // Images are sent without the coloured bubble: rounded photo with the
+    // timestamp overlaid at the bottom-right, like most messengers.
+    if (!deleted && type == 'image' && mediaId is int) {
+      return _ImageMessageBubble(
+        message: message,
+        mine: mine,
+        headers: headers,
+        pending: pending,
+        failed: failed,
+        delivered: delivered,
+        read: read,
+        onLongPress: onLongPress,
+      );
+    }
+
     Widget content;
     if (deleted) {
       content = Text(
@@ -3820,6 +3892,244 @@ class _MessageBubble extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+String _wallClock(dynamic iso) {
+  final parsed = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+  if (parsed == null) return '';
+  return DateFormat('HH:mm').format(parsed);
+}
+
+Widget _imageMetaOverlay(
+  BuildContext context,
+  Map<String, dynamic> message, {
+  required bool mine,
+  required bool pending,
+  required bool failed,
+  required bool delivered,
+  required bool read,
+}) {
+  return Positioned(
+    right: 5,
+    bottom: 5,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _wallClock(message['created_at']),
+            style: const TextStyle(fontSize: 9.5, color: Colors.white),
+          ),
+          if (mine) ...[
+            const SizedBox(width: 3),
+            Icon(
+              failed
+                  ? Icons.error_outline
+                  : pending
+                      ? Icons.schedule
+                      : read || delivered
+                          ? Icons.done_all
+                          : Icons.done,
+              size: 11,
+              color: failed
+                  ? Colors.redAccent
+                  : read
+                      ? const Color(0xFF7DD3FC)
+                      : Colors.white,
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Single photo message: no coloured bubble, just the rounded image.
+class _ImageMessageBubble extends StatelessWidget {
+  const _ImageMessageBubble({
+    required this.message,
+    required this.mine,
+    required this.headers,
+    required this.pending,
+    required this.failed,
+    required this.delivered,
+    required this.read,
+    this.onLongPress,
+  });
+
+  final Map<String, dynamic> message;
+  final bool mine;
+  final Map<String, String>? headers;
+  final bool pending;
+  final bool failed;
+  final bool delivered;
+  final bool read;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaId = message['media_id'] as int;
+    Widget body = Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        constraints: BoxConstraints(
+          maxWidth: (MediaQuery.sizeOf(context).width * 0.62).clamp(180.0, 300.0),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Stack(
+            children: [
+              AppNetworkImage(
+                url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+                headers: headers,
+                width: 240,
+                fit: BoxFit.cover,
+                lowQuality: true,
+                thumbnailWidth: 480,
+                persist: true,
+                errorWidget: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(UiText.t(context, 'Gambar tidak tersedia')),
+                ),
+              ),
+              _imageMetaOverlay(
+                context,
+                message,
+                mine: mine,
+                pending: pending,
+                failed: failed,
+                delivered: delivered,
+                read: read,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return onLongPress == null
+        ? body
+        : GestureDetector(onLongPress: onLongPress, child: body);
+  }
+}
+
+/// Collage of consecutive photos from the same sender (2×2 with +N).
+class _ImageGridBubble extends StatelessWidget {
+  const _ImageGridBubble({
+    super.key,
+    required this.messages,
+    required this.mine,
+    required this.headers,
+    this.onLongPress,
+  });
+
+  final List<Map<String, dynamic>> messages;
+  final bool mine;
+  final Map<String, String>? headers;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    const double total = 240;
+    const double gap = 2;
+    const double cell = (total - gap) / 2;
+    final shown = messages.take(4).toList();
+    final remaining = messages.length - shown.length;
+    final last = messages.last;
+    final read = (last['read_count'] as int? ?? 0) > 0;
+    final delivered = (last['delivered_count'] as int? ?? 0) > 0;
+    Widget tile(Map<String, dynamic> message, int index) {
+      final mediaId = message['media_id'] as int;
+      final isLast = index == shown.length - 1;
+      return GestureDetector(
+        onTap: () => openChatMedia(
+          context,
+          mediaId,
+          headers?['Authorization']?.replaceFirst('Bearer ', ''),
+          filename: '${message['body'] ?? ''}',
+        ),
+        child: SizedBox(
+          width: cell,
+          height: cell,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AppNetworkImage(
+                url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+                headers: headers,
+                fit: BoxFit.cover,
+                lowQuality: true,
+                thumbnailWidth: 320,
+                persist: true,
+                errorWidget: const ColoredBox(color: Colors.black12),
+              ),
+              if (isLast && remaining > 0)
+                ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  child: Center(
+                    child: Text(
+                      '+$remaining',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final rows = <Widget>[];
+    for (var i = 0; i < shown.length; i += 2) {
+      final pair = <Widget>[];
+      for (var j = i; j < i + 2 && j < shown.length; j++) {
+        if (pair.isNotEmpty) pair.add(const SizedBox(width: gap));
+        pair.add(tile(shown[j], j));
+      }
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: gap));
+      rows.add(Row(mainAxisSize: MainAxisSize.min, children: pair));
+    }
+
+    Widget body = Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        width: total,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: ColoredBox(
+            color: Colors.black,
+            child: Stack(
+            children: [
+              Column(mainAxisSize: MainAxisSize.min, children: rows),
+              _imageMetaOverlay(
+                context,
+                last,
+                mine: mine,
+                pending: last['pending'] == true,
+                failed: last['failed'] == true,
+                delivered: delivered,
+                read: read,
+              ),
+            ],
+          ),
+          ),
+        ),
+      ),
+    );
+    return onLongPress == null
+        ? body
+        : GestureDetector(onLongPress: onLongPress, child: body);
   }
 }
 
