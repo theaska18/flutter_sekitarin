@@ -960,6 +960,9 @@ class _ChatListScreenState extends State<ChatListScreen>
             Positioned.fill(
               child: RefreshIndicator(
                 onRefresh: _load,
+                // Keep the pull-to-refresh spinner below the floating filter
+                // bar instead of drawing it behind the chips.
+                edgeOffset: _filterHeight,
                 child: _error != null
                     ? ListView(
                         padding: EdgeInsets.only(top: listTop + 12),
