@@ -1752,9 +1752,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _pickAttachment() async {
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => const AttachmentSheet(),
+      useSafeArea: true,
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.42,
+        minChildSize: 0.3,
+        maxChildSize: 0.94,
+        builder: (context, controller) =>
+            AttachmentSheet(scrollController: controller),
+      ),
     );
     if (!mounted || result == null) return;
     final action = '${result['action']}';

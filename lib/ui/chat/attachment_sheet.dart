@@ -5,51 +5,96 @@ import 'package:photo_manager/photo_manager.dart';
 
 import '../../l10n/ui_text.dart';
 
-/// Chat attachment picker: a compact grid of actions plus the newest photos
-/// from the device gallery.
+/// Chat attachment picker: a compact action grid followed by the device
+/// gallery, which loads progressively as the sheet is dragged up/scrolled.
 ///
 /// Pops with `{'action': ..., 'asset': AssetEntity?}`.
 class AttachmentSheet extends StatefulWidget {
-  const AttachmentSheet({super.key});
+  const AttachmentSheet({super.key, this.scrollController});
+
+  final ScrollController? scrollController;
 
   @override
   State<AttachmentSheet> createState() => _AttachmentSheetState();
 }
 
 class _AttachmentSheetState extends State<AttachmentSheet> {
-  List<AssetEntity> _photos = const [];
+  static const int _pageSize = 60;
+
+  final List<AssetEntity> _photos = [];
+  AssetPathEntity? _album;
+  int _page = 0;
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = true;
 
   @override
   void initState() {
     super.initState();
-    _loadPhotos();
+    widget.scrollController?.addListener(_onScroll);
+    _loadMore();
   }
 
-  Future<void> _loadPhotos() async {
+  @override
+  void dispose() {
+    widget.scrollController?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final controller = widget.scrollController;
+    if (controller == null || !controller.hasClients) return;
+    if (controller.position.extentAfter < 600) _loadMore();
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
     try {
-      final permission = await PhotoManager.requestPermissionExtend();
-      if (!permission.hasAccess) {
-        if (mounted) setState(() => _loading = false);
-        return;
+      if (_album == null) {
+        final permission = await PhotoManager.requestPermissionExtend();
+        if (!permission.hasAccess) {
+          if (mounted) {
+            setState(() {
+              _loading = false;
+              _hasMore = false;
+            });
+          }
+          return;
+        }
+        final albums = await PhotoManager.getAssetPathList(
+          type: RequestType.image,
+          onlyAll: true,
+        );
+        if (albums.isEmpty) {
+          if (mounted) {
+            setState(() {
+              _loading = false;
+              _hasMore = false;
+            });
+          }
+          return;
+        }
+        _album = albums.first;
       }
-      final albums = await PhotoManager.getAssetPathList(
-        type: RequestType.image,
-        onlyAll: true,
-      );
-      if (albums.isEmpty) {
-        if (mounted) setState(() => _loading = false);
-        return;
-      }
-      final assets = await albums.first.getAssetListPaged(page: 0, size: 48);
+      final batch =
+          await _album!.getAssetListPaged(page: _page, size: _pageSize);
+      if (!mounted) return;
+      setState(() {
+        _photos.addAll(batch);
+        _page += 1;
+        _loading = false;
+        _hasMore = batch.length == _pageSize;
+      });
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _photos = assets;
           _loading = false;
+          _hasMore = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
@@ -76,100 +121,140 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
     ];
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-              childAspectRatio: 1.15,
-              children: [
-                for (final action in actions)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _pick(action.$1),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: action.$3.withValues(alpha: 0.14),
-                            shape: BoxShape.circle,
+      child: CustomScrollView(
+        controller: widget.scrollController,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+              child: GridView.count(
+                crossAxisCount: 4,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
+                childAspectRatio: 1.15,
+                children: [
+                  for (final action in actions)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _pick(action.$1),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: action.$3.withValues(alpha: 0.14),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(action.$2, size: 21, color: action.$3),
                           ),
-                          child: Icon(action.$2, size: 21, color: action.$3),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          action.$4,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 10.5),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            action.$4,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+              child: Row(
+                children: [
+                  Text(
+                    UiText.t(context, 'Foto terbaru'),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-              ],
+                  const Spacer(),
+                  if (_loadingMore)
+                    const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else if (_photos.isNotEmpty)
-              SizedBox(
-                height: 82,
-                child: GridView.builder(
-                  scrollDirection: Axis.vertical,
-                  padding: EdgeInsets.zero,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 3,
-                    crossAxisSpacing: 3,
+          ),
+          if (_loading && _photos.isEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  itemCount: _photos.length > 4 ? 4 : _photos.length,
-                  itemBuilder: (context, index) {
-                    final asset = _photos[index];
-                    return InkWell(
-                      onTap: () => Navigator.of(context)
-                          .pop({'action': 'photo', 'asset': asset}),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: FutureBuilder<Uint8List?>(
-                          future: asset.thumbnailDataWithSize(
-                            const ThumbnailSize.square(180),
-                          ),
-                          builder: (context, snapshot) {
-                            final data = snapshot.data;
-                            if (data == null) {
-                              return ColoredBox(color: scheme.surfaceContainerHighest);
-                            }
-                            return Image.memory(
-                              data,
-                              fit: BoxFit.cover,
-                              filterQuality: FilterQuality.low,
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
                 ),
               ),
-          ],
-        ),
+            )
+          else
+            SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 3,
+                crossAxisSpacing: 3,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final asset = _photos[index];
+                  return InkWell(
+                    onTap: () => Navigator.of(context)
+                        .pop({'action': 'photo', 'asset': asset}),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: FutureBuilder<Uint8List?>(
+                        future: asset.thumbnailDataWithSize(
+                          const ThumbnailSize.square(160),
+                        ),
+                        builder: (context, snapshot) {
+                          final data = snapshot.data;
+                          if (data == null) {
+                            return ColoredBox(
+                                color: scheme.surfaceContainerHighest);
+                          }
+                          return Image.memory(
+                            data,
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.low,
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                },
+                childCount: _photos.length,
+              ),
+            ),
+          if (_loadingMore)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        ],
       ),
     );
   }
