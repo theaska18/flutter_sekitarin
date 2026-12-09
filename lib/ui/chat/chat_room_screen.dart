@@ -3455,7 +3455,7 @@ class _MessageBubble extends StatelessWidget {
               (MediaQuery.sizeOf(context).width * 0.76).clamp(240.0, 560.0),
         ),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(13, 10, 13, 7),
+        padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
         decoration: BoxDecoration(
           color: bubbleColor,
           border: mine
