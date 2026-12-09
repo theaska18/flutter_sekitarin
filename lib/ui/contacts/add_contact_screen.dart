@@ -60,14 +60,6 @@ class _AddContactScreenState extends State<AddContactScreen> {
     super.dispose();
   }
 
-  bool _isOnline(Map<String, dynamic> account) {
-    final type = account['type_code'];
-    final business = type != null && type != 'personal';
-    return business
-        ? account['is_active'] == true
-        : account['is_online'] == true;
-  }
-
   Future<void> _search() async {
     // Hide the keyboard first: the result card sits below the search button
     // and was previously hidden behind the keyboard on phones.
@@ -293,18 +285,23 @@ class _AddContactScreenState extends State<AddContactScreen> {
         child: ListView(
           controller: _scroll,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           children: [
-            Text(
-              UiText.t(
-                context,
-                'Masukkan username lengkap, misalnya aska.development. '
-                'Pencarian harus sama persis.',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text(
+                UiText.t(
+                  context,
+                  'Masukkan username lengkap, misalnya aska.development. '
+                  'Pencarian harus sama persis.',
+                ),
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
-              style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 14),
-            TextField(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
               controller: _username,
               autocorrect: false,
               textInputAction: TextInputAction.search,
@@ -325,8 +322,11 @@ class _AddContactScreenState extends State<AddContactScreen> {
               ),
               onSubmitted: (_) => _search(),
             ),
+            ),
             const SizedBox(height: 12),
-            FilledButton.icon(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: FilledButton.icon(
               onPressed: _searching ? null : _search,
               icon: _searching
                   ? const SizedBox(
@@ -337,18 +337,28 @@ class _AddContactScreenState extends State<AddContactScreen> {
                   : const Icon(Icons.search),
               label: Text(UiText.t(context, 'Cari akun')),
             ),
+            ),
             if (_error != null) ...[
               const SizedBox(height: 14),
-              Text(_error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(_error!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
+              ),
             ],
             if (_notFound) ...[
               const SizedBox(height: 18),
-              _notFoundCard(context),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _notFoundCard(context),
+              ),
             ],
             if (_results.isNotEmpty) ...[
               const SizedBox(height: 18),
-              Row(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
                 key: _resultsKey,
                 children: [
                   Text(
@@ -365,12 +375,16 @@ class _AddContactScreenState extends State<AddContactScreen> {
                   ),
                 ],
               ),
+              ),
             ],
-            for (final account in _results) ...[
-              const SizedBox(height: 10),
-              Card(
+            for (var i = 0; i < _results.length; i++) ...[
+              if (i > 0) const Divider(height: 1, thickness: 0.5),
+              Builder(builder: (context) {
+                final account = _results[i];
+                return ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
                   child: Row(
                     children: [
                       AccountTypeAvatar(
@@ -414,30 +428,6 @@ class _AddContactScreenState extends State<AddContactScreen> {
                                         .onSurfaceVariant,
                                   ),
                             ),
-                            if (_isOnline(account)) ...[
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF22C55E),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    UiText.t(context, 'Online'),
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF16A34A),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -489,7 +479,8 @@ class _AddContactScreenState extends State<AddContactScreen> {
                     ],
                   ),
                 ),
-              ),
+                );
+              }),
             ],
           ],
         ),

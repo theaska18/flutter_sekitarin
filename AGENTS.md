@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.483+499 | **Hasil pencarian Tambah kontak full-bleed**: baris hasil kini **penuh lebar tanpa margin samping/radius**, memakai divider antar baris (bukan di bawah judul "Hasil pencarian"), dan label **"Online"** di bawah @username dihapus (status tetap lewat titik hijau/abu di avatar). |
 | 2026-12-09 | 0.12.482+498 | **Header chat dirapikan**: panah `chevron_right` di kanan nama grup dihapus, dan tombol **telepon/video/menu** dibuat kompak (`visualDensity` compact, padding 5, `actionsPadding` 2) sehingga lebih merapat ke tepi kanan. |
 | 2026-12-09 | 0.12.481+497 | **Reaksi sedikit transparan**: latar chip reaksi memakai alpha **0.92** dari biru muda/tua (hampir solid, hanya sedikit tembus pandang). |
 | 2026-12-09 | 0.12.480+496 | **Reaksi biru solid**: latar chip reaksi tidak lagi transparan — biru muda `#DCEAFE` (mode terang) / biru tua `#1E3A8A` (mode gelap) dengan border `#93C5FD`/`#3B82F6` dan angka biru `#1D4ED8` (terang) / `#DBEAFE` (gelap). |
