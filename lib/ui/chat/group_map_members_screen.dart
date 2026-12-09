@@ -105,7 +105,10 @@ class GroupMapMembersScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                timeAgo(item['updated_at']),
+                                '@${item['handle'] ?? ''} · '
+                                '${timeAgo(item['updated_at'])}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   height: 1.15,

@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.517+533 | **Anggota aktif peta lengkap**: baris menampilkan **foto profil**, **titik online** di pojok kanan atas foto, dan **@username · waktu update** di bawah nama; backend `live_locations` menambahkan `handle` akun personal. |
 | 2026-12-09 | 0.12.516+532 | **Foto profil di Anggota aktif peta**: halaman anggota aktif peta menampilkan **foto profil** (dari `avatar_media_id`) dengan **titik status** hijau di pojok kanan atas; backend `live_locations` kini menyertakan `avatar_media_id` akun personal. |
 | 2026-12-09 | 0.12.515+531 | **Daftar anggota aktif peta = halaman baru**: tombol daftar anggota di **Peta grup** membuka halaman `GroupMapMembersScreen` (judul **Anggota aktif (n)** di kiri, baris full-bleed: avatar inisial, nama/Kamu, waktu update, tombol rute) dan mengembalikan pilihan untuk fokus marker atau membuka rute. Pemisahan daftar anggota Info grup dibatalkan (kembali inline). |
 | 2026-12-09 | 0.12.514+530 | **Highlight pencarian anggota**: nama dan `@username` pada hasil pencarian sheet Tambah anggota diberi highlight (`HighlightText`) untuk kata yang diketik, baik pencarian nama maupun @username. |
