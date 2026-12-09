@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.522+538 | **Pegangan geser sheet kembali**: panel lampiran kembali menampilkan garis pendek (drag handle 40×4) di atas grid. |
 | 2026-12-09 | 0.12.521+537 | **Galeri sheet bisa diperbesar**: sheet lampiran memakai `DraggableScrollableSheet` (awal 42%, bisa ditarik hingga 94%) dan grid galeri memuat **semua foto secara bertahap** (page 60, tambah saat scroll) dengan label **Foto terbaru**; thumbnail memakai cache photo_manager. |
 | 2026-12-09 | 0.12.520+536 | **Sheet lampiran baru**: tombol **+** membuka grid 4 kolom berisi **Foto · Kamera · Lokasi · Kontak · File · Poll** (ikon berwarna, hemat ruang) plus **4 foto terbaru** dari galeri (photo_manager; izin READ_MEDIA_IMAGES). Kamera memakai image_picker; Kontak mengirim kartu teks nama+@handle; Poll berupa dialog pertanyaan+opsi yang dikirim sebagai teks bernomor. |
 | 2026-12-09 | 0.12.519+535 | **Ikon lampiran jadi plus**: tombol paling kiri pada kolom pesan memakai ikon **+** (tetap membuka pilihan foto/file). |

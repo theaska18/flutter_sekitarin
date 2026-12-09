@@ -125,6 +125,19 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
         controller: widget.scrollController,
         slivers: [
           SliverToBoxAdapter(
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(top: 6, bottom: 6),
+                decoration: BoxDecoration(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
               child: GridView.count(
