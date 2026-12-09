@@ -3518,7 +3518,10 @@ class _MessageBubble extends StatelessWidget {
       // Reactions are drawn over the bubble margin instead of inside the
       // bubble, so adding a reaction never changes the chat list height.
       final reactionBar = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+        padding: EdgeInsets.only(
+          left: mine ? 0 : 8,
+          right: mine ? 8 : 0,
+        ),
         color: Colors.transparent,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 240),
@@ -3539,23 +3542,14 @@ class _MessageBubble extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: dark
-                              ? scheme.surfaceContainerHigh
-                              : Colors.white,
+                          color: const Color(0xFF2563EB)
+                              .withValues(alpha: dark ? 0.32 : 0.16),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: scheme.outlineVariant
-                                .withValues(alpha: dark ? 0.55 : 0.7),
+                            color: const Color(0xFF2563EB)
+                                .withValues(alpha: dark ? 0.55 : 0.35),
                             width: 0.8,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black
-                                  .withValues(alpha: dark ? 0.28 : 0.1),
-                              blurRadius: 5,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -3567,10 +3561,10 @@ class _MessageBubble extends StatelessWidget {
                             const SizedBox(width: 3),
                             Text(
                               '${entry.value}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: scheme.onSurfaceVariant,
+                                color: Color(0xFF2563EB),
                               ),
                             ),
                           ],
@@ -3582,14 +3576,16 @@ class _MessageBubble extends StatelessWidget {
           ),
         ),
       );
-      body = Stack(
-        clipBehavior: Clip.none,
+      // Sits under the bubble (not over the message text); the small negative
+      // offset keeps it visually attached without covering anything.
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment:
+            mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           body,
-          Positioned(
-            bottom: 0,
-            right: mine ? 6 : null,
-            left: mine ? null : 6,
+          Transform.translate(
+            offset: const Offset(0, -6),
             child: reactionBar,
           ),
         ],
