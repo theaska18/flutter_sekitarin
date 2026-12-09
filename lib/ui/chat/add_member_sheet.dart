@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
-import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../widgets/account_type_avatar.dart';
 
@@ -127,7 +126,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
     return InkWell(
       onTap: () => Navigator.of(context).pop('${account['handle'] ?? ''}'),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+        padding: const EdgeInsets.fromLTRB(16, 6, 22, 6),
         child: Row(
           children: [
             AccountTypeAvatar(
@@ -189,11 +188,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
       for (final account in contacts)
         _tile(account, '@${account['handle'] ?? ''}'),
       for (final account in accounts)
-        _tile(
-          account,
-          '@${account['handle'] ?? ''}'
-          '${account['type_code'] != null ? ' • ${businessTypeName(context, account['type_code'] as String?)}' : ''}',
-        ),
+        _tile(account, '@${account['handle'] ?? ''}'),
     ];
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom + 16),
