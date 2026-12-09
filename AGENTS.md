@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.474+490 | **FAB chat benar-benar diam saat keyboard**: `HomeShell` juga memakai `resizeToAvoidBottomInset: false` untuk tab Chat & Peta (bukan hanya daftar pesannya), sehingga tombol **Log Telepon/Kontak/+** tidak lagi terangkat mengikuti keyboard — posisinya tetap (tertutup keyboard). |
 | 2026-12-09 | 0.12.473+489 | **Filter chat: chip hilang saat fokus & FAB tidak terbawa keyboard**: daftar pesan memakai `resizeToAvoidBottomInset: false` sehingga FAB Log/Kontak/+ tetap di posisinya saat keyboard muncul, dan chip **Semua/Personal/Grup/Bisnis** disembunyikan saat kolom cari fokus lalu muncul lagi setelah unfokus (kolom cari tetap di atas). |
 | 2026-12-09 | 0.12.472+488 | **Sheet Chat baru lebih rapat**: pegangan geser digambar sendiri (4 px) dan jarak judul **Chat baru** + tombol **Buat grup** ke atas dikurangi, sehingga judul dan tombol naik dan sheet lebih ringkas. |
 | 2026-12-09 | 0.12.471+487 | **Ikon di judul Tambah kontak**: AppBar halaman Tambah kontak kini menampilkan ikon `person_add_alt_1` di samping judul, konsisten dengan judul Kontak dan Kontak diblokir. |
