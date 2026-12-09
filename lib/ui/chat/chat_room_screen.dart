@@ -3018,6 +3018,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               tooltip: UiText.t(context, 'Panggilan suara'),
             ),
           ),
+          const SizedBox(width: 4),
           SizedBox(
             width: 28,
             height: 40,
@@ -3033,6 +3034,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               tooltip: UiText.t(context, 'Panggilan video'),
             ),
           ),
+          const SizedBox(width: 4),
           SizedBox(
             width: 28,
             height: 40,
