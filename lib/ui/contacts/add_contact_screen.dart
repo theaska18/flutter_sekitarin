@@ -278,7 +278,16 @@ class _AddContactScreenState extends State<AddContactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Tambah kontak'))),
+      appBar: AppBar(
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.person_add_alt_1, size: 20),
+            const SizedBox(width: 8),
+            Text(UiText.t(context, 'Tambah kontak')),
+          ],
+        ),
+      ),
       body: ReadableWidth(
         maxWidth: 640,
         child: ListView(
