@@ -18,7 +18,6 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/order_navigation.dart';
 import '../../state/search_focus.dart';
-import '../map/active_direction_button.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../map/map_screen.dart';
@@ -970,6 +969,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (mounted) await context.read<AuthStore>().refresh();
   }
 
+  Future<void> _openActiveRoute() async {
+    final target = DirectionService.instance.active;
+    if (target == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
+      ),
+    );
+  }
+
   List<NavigationRailDestination> _railDestinations(
     int chatBadge,
     AppLocalizations l10n,
@@ -1081,48 +1090,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _showUpdateReady() async {
-    final update = UpdateService.instance;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          UiText.t(dialogContext, 'Update {0} siap dipasang', [
-            update.version ?? '',
-          ]),
-        ),
-        content: Text(
-          '${update.notes?.isNotEmpty == true ? update.notes : UiText.t(dialogContext, 'Perbaikan dan fitur baru.')}\n\n'
-          '${UiText.t(dialogContext, 'APK sudah diunduh. Tekan Pasang untuk membuka installer.')}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Nanti')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(UiText.t(dialogContext, 'Pasang')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final opened = await update.install();
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            UiText.t(
-              context,
-              'Izinkan “Instal aplikasi tidak dikenal” untuk ByDerr Beta, lalu tekan Pasang lagi.',
-            ),
-          ),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
@@ -1168,47 +1135,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-              actions: [
-                if (_requesterOrders.isNotEmpty ||
-                    _marketOrders.isNotEmpty ||
-                    _broadcastJobs.isNotEmpty)
-                  IconButton(
-                    tooltip: UiText.t(context, 'Order aktif'),
-                    onPressed: () {
-                      setState(() => _requesterOffer = false);
-                      _loadRequesterOrders();
-                      _showRequesterOrders();
-                    },
-                    icon: Badge(
-                      label: Text(
-                        '${_requesterOrders.length + _marketOrders.length + _broadcastJobs.length}',
-                      ),
-                      child: _PulsingIcon(
-                        icon: Icons.list_alt_outlined,
-                        color: _requesterOffer
-                            ? const Color(0xFFB45309)
-                            : null,
-                      ),
-                    ),
-                  ),
-                const ActiveDirectionButton(),
-                AnimatedBuilder(
-                  animation: UpdateService.instance,
-                  builder: (context, _) {
-                    if (!UpdateService.instance.ready) {
-                      return const SizedBox.shrink();
-                    }
-                    return IconButton(
-                      tooltip: UiText.t(context, 'Update siap dipasang'),
-                      icon: const Badge(
-                        smallSize: 8,
-                        child: Icon(Icons.system_update),
-                      ),
-                      onPressed: _showUpdateReady,
-                    );
-                  },
-                ),
-              ],
             ),
       body: SafeArea(
         top: _searchFocus,
@@ -1217,7 +1143,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           builder: (context, constraints) {
             final twoPane = constraints.maxWidth >= 980;
             final listWidth = (constraints.maxWidth * 0.3).clamp(320.0, 420.0);
-            final content = NotificationListener<ScrollNotification>(
+            final content = Stack(
+              children: [
+                NotificationListener<ScrollNotification>(
               onNotification: (notification) {
                 if (notification.depth != 0) return false;
                 final elevated = notification.metrics.pixels > 4;
@@ -1237,6 +1165,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   const FeedScreen(),
                 ],
               ),
+            ),
+                Positioned.fill(
+                  child: _GlobalFloatingActions(
+                    orderCount: _requesterOrders.length +
+                        _marketOrders.length +
+                        _broadcastJobs.length,
+                    orderOffer: _requesterOffer,
+                    onOrder: () {
+                      setState(() => _requesterOffer = false);
+                      _loadRequesterOrders();
+                      _showRequesterOrders();
+                    },
+                    onRoute: _openActiveRoute,
+                  ),
+                ),
+              ],
             );
             // Tablets and wide screens get a left navigation rail so the
             // landscape layout uses the width instead of a bottom bar.
@@ -1432,10 +1376,9 @@ class _NavItem extends StatelessWidget {
 
 /// Icon that gently pulses (used for the Bisnis tab while an order is active).
 class _PulsingIcon extends StatefulWidget {
-  const _PulsingIcon({required this.icon, this.color});
+  const _PulsingIcon({required this.icon});
 
   final IconData icon;
-  final Color? color;
 
   @override
   State<_PulsingIcon> createState() => _PulsingIconState();
@@ -1462,7 +1405,182 @@ class _PulsingIconState extends State<_PulsingIcon>
         scale: 1 + 0.18 * _controller.value,
         child: child,
       ),
-      child: Icon(widget.icon, color: widget.color),
+      child: Icon(widget.icon),
+    );
+  }
+}
+
+/// Large, animated, draggable floating buttons for the two important header
+/// actions: the active order list and the active route. Visible on every tab.
+class _GlobalFloatingActions extends StatefulWidget {
+  const _GlobalFloatingActions({
+    required this.orderCount,
+    required this.orderOffer,
+    required this.onOrder,
+    required this.onRoute,
+  });
+
+  final int orderCount;
+  final bool orderOffer;
+  final VoidCallback onOrder;
+  final Future<void> Function() onRoute;
+
+  @override
+  State<_GlobalFloatingActions> createState() => _GlobalFloatingActionsState();
+}
+
+class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+  Offset? _offset;
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: DirectionService.instance,
+      builder: (context, _) {
+        final activeRoute = DirectionService.instance.active;
+        final showRoute =
+            DirectionService.instance.navigating && activeRoute != null;
+        final showOrder = widget.orderCount > 0;
+        if (!showRoute && !showOrder) return const SizedBox.shrink();
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final size = Size(constraints.maxWidth, constraints.maxHeight);
+            final groupHeight = (showOrder ? 64.0 : 0) +
+                (showRoute ? 64.0 : 0) +
+                (showOrder && showRoute ? 12.0 : 0);
+            final defaultPos =
+                Offset(20, size.height - groupHeight - 120);
+            final pos = _offset ?? defaultPos;
+            final dx = pos.dx.clamp(8.0, size.width - 72);
+            final dy = pos.dy.clamp(8.0, size.height - groupHeight - 8);
+            return Stack(
+              children: [
+                Positioned(
+                  left: dx,
+                  top: dy,
+                  child: GestureDetector(
+                    onPanUpdate: (drag) {
+                      setState(() {
+                        _offset = Offset(
+                          (dx + drag.delta.dx)
+                              .clamp(8.0, size.width - 72),
+                          (dy + drag.delta.dy)
+                              .clamp(8.0, size.height - groupHeight - 8),
+                        );
+                      });
+                    },
+                    child: AnimatedBuilder(
+                      animation: _pulse,
+                      builder: (context, child) => Transform.scale(
+                        scale: 1 + 0.05 * _pulse.value,
+                        child: child,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (showOrder)
+                            _floatButton(
+                              asset: 'assets/icons/floating/order.png',
+                              label: 'Order aktif',
+                              badge: widget.orderCount,
+                              highlight: widget.orderOffer,
+                              onTap: widget.onOrder,
+                            ),
+                          if (showOrder && showRoute)
+                            const SizedBox(height: 12),
+                          if (showRoute)
+                            _floatButton(
+                              asset: 'assets/icons/floating/route.png',
+                              label: 'Rute aktif',
+                              onTap: () => widget.onRoute(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _floatButton({
+    required String asset,
+    required String label,
+    int badge = 0,
+    bool highlight = false,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: UiText.t(context, label),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: (highlight
+                        ? const Color(0xFFF59E0B)
+                        : scheme.primary)
+                    .withValues(alpha: 0.38),
+                blurRadius: 18,
+                spreadRadius: 2,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Image.asset(
+                asset,
+                width: 64,
+                height: 64,
+                filterQuality: FilterQuality.medium,
+              ),
+              if (badge > 0)
+                Positioned(
+                  right: -6,
+                  top: -6,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: scheme.error,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      badge > 99 ? '99+' : '$badge',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
