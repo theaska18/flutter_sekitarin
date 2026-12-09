@@ -1,11 +1,24 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+
+import '../../state/auth_store.dart';
 
 /// Shared network image widget.
 ///
-/// Every image must show a loading state. Small UI images (avatars, thumbnails)
-/// should use [lowQuality] with a small [thumbnailWidth] so they stay light;
+/// When [persist] is true the image is downloaded once and stored on disk
+/// (profile photos and chat images), so it survives app restarts. Feed/post
+/// images keep the default in-memory-only behaviour. Small UI images should
+/// use [lowQuality] with a small [thumbnailWidth] so they stay light;
 /// full-screen viewers use the default (full-resolution) mode.
-class AppNetworkImage extends StatelessWidget {
+class AppNetworkImage extends StatefulWidget {
   const AppNetworkImage({
     super.key,
     required this.url,
@@ -16,6 +29,7 @@ class AppNetworkImage extends StatelessWidget {
     this.lowQuality = false,
     this.thumbnailWidth = 300,
     this.errorWidget,
+    this.persist = false,
   });
 
   final String url;
@@ -27,24 +41,231 @@ class AppNetworkImage extends StatelessWidget {
   final int thumbnailWidth;
   final Widget? errorWidget;
 
+  /// Store the bytes on disk (profile photos, chat images) instead of only in
+  /// Flutter's in-memory image cache.
+  final bool persist;
+
+  /// Removes a previously persisted image (e.g. when its chat message is
+  /// deleted).
+  static Future<void> evict(String url, {required int userId}) async {
+    try {
+      final base = await getApplicationSupportDirectory();
+      final key = sha256.convert(utf8.encode('$url|$userId')).toString();
+      final file = File(
+        '${base.path}${Platform.pathSeparator}img_cache'
+        '${Platform.pathSeparator}$key',
+      );
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
+  }
+
   @override
-  Widget build(BuildContext context) {
+  State<AppNetworkImage> createState() => _AppNetworkImageState();
+}
+
+class _AppNetworkImageState extends State<AppNetworkImage> {
+  static const int _maxCacheBytes = 150 * 1024 * 1024;
+  static const int _trimToBytes = 120 * 1024 * 1024;
+  static final Map<String, Future<Uint8List?>> _inflight = {};
+  static int _writes = 0;
+
+  Uint8List? _bytes;
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.persist) {
+      _load();
+    } else {
+      _loading = false;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppNetworkImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final changed = oldWidget.url != widget.url ||
+        oldWidget.persist != widget.persist ||
+        !_sameHeaders(oldWidget.headers, widget.headers);
+    if (!changed) return;
+    _bytes = null;
+    _failed = false;
+    if (widget.persist) {
+      _load();
+    } else {
+      setState(() => _loading = false);
+    }
+  }
+
+  bool _sameHeaders(Map<String, String>? a, Map<String, String>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (b[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
+
+  String _cacheKey() {
+    var user = 0;
+    try {
+      user = context.read<AuthStore>().user?['user_id'] as int? ?? 0;
+    } catch (_) {}
+    final source = '${widget.url}|$user';
+    return sha256.convert(utf8.encode(source)).toString();
+  }
+
+  Future<Directory> _cacheDir() async {
+    final base = await getApplicationSupportDirectory();
+    final dir = Directory('${base.path}${Platform.pathSeparator}img_cache');
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    final key = _cacheKey();
+    File? file;
+    try {
+      final dir = await _cacheDir();
+      file = File('${dir.path}${Platform.pathSeparator}$key');
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        if (bytes.isNotEmpty) {
+          if (!mounted) return;
+          setState(() {
+            _bytes = bytes;
+            _loading = false;
+          });
+          return;
+        }
+      }
+    } catch (_) {
+      file = null;
+    }
+    try {
+      final target = file;
+      final future = _inflight.putIfAbsent(key, () => _download(target));
+      final bytes = await future;
+      _inflight.remove(key);
+      if (!mounted) return;
+      if (bytes == null || bytes.isEmpty) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+        return;
+      }
+      setState(() {
+        _bytes = bytes;
+        _loading = false;
+      });
+    } catch (_) {
+      _inflight.remove(key);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  Future<Uint8List?> _download(File? file) async {
+    final uri = Uri.tryParse(widget.url);
+    if (uri == null) return null;
+    final response = await http
+        .get(uri, headers: widget.headers)
+        .timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) return null;
+    final bytes = response.bodyBytes;
+    if (file != null) {
+      try {
+        await file.writeAsBytes(bytes, flush: false);
+        _writes++;
+        if (_writes % 40 == 0) {
+          unawaited(_trim(file.parent));
+        }
+      } catch (_) {}
+    }
+    return bytes;
+  }
+
+  /// Keeps the disk cache bounded by deleting the oldest files.
+  static Future<void> _trim(Directory dir) async {
+    try {
+      final files = dir.listSync().whereType<File>().toList();
+      var total = 0;
+      final entries = <MapEntry<File, int>>[];
+      for (final file in files) {
+        try {
+          final stat = file.statSync();
+          total += stat.size;
+          entries.add(MapEntry(file, stat.modified.millisecondsSinceEpoch));
+        } catch (_) {}
+      }
+      if (total <= _maxCacheBytes) return;
+      entries.sort((a, b) => a.value.compareTo(b.value));
+      for (final entry in entries) {
+        if (total <= _trimToBytes) break;
+        try {
+          total -= entry.key.lengthSync();
+          entry.key.deleteSync();
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  Widget _placeholder() {
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: const ColoredBox(
+        color: Colors.black12,
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _broken() {
+    return widget.errorWidget ??
+        const ColoredBox(
+          color: Colors.black12,
+          child: Center(child: Icon(Icons.broken_image)),
+        );
+  }
+
+  Widget _networkImage() {
     return Image.network(
-      url,
-      headers: headers,
-      width: width,
-      height: height,
-      fit: fit,
-      cacheWidth: lowQuality ? thumbnailWidth : null,
-      filterQuality: lowQuality ? FilterQuality.low : FilterQuality.medium,
+      widget.url,
+      headers: widget.headers,
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
+      cacheWidth: widget.lowQuality ? widget.thumbnailWidth : null,
+      filterQuality:
+          widget.lowQuality ? FilterQuality.low : FilterQuality.medium,
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
         final value = progress.expectedTotalBytes != null
             ? progress.cumulativeBytesLoaded / progress.expectedTotalBytes!
             : null;
         return SizedBox(
-          width: width,
-          height: height,
+          width: widget.width,
+          height: widget.height,
           child: ColoredBox(
             color: Colors.black12,
             child: Center(
@@ -60,12 +281,28 @@ class AppNetworkImage extends StatelessWidget {
           ),
         );
       },
-      errorBuilder: (_, __, ___) =>
-          errorWidget ??
-          const ColoredBox(
-            color: Colors.black12,
-            child: Center(child: Icon(Icons.broken_image)),
-          ),
+      errorBuilder: (_, __, ___) => _broken(),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.persist) return _networkImage();
+    final bytes = _bytes;
+    if (bytes != null) {
+      return Image.memory(
+        bytes,
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
+        cacheWidth: widget.lowQuality ? widget.thumbnailWidth : null,
+        filterQuality:
+            widget.lowQuality ? FilterQuality.low : FilterQuality.medium,
+        errorBuilder: (_, __, ___) => _broken(),
+      );
+    }
+    if (_loading) return _placeholder();
+    if (_failed) return _broken();
+    return _placeholder();
   }
 }

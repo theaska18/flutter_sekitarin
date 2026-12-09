@@ -49,6 +49,7 @@ class AccountAvatar extends StatelessWidget {
         lowQuality: true,
         thumbnailWidth: (radius * 2).round(),
         errorWidget: fallback,
+        persist: true,
       ),
     );
   }

@@ -293,11 +293,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         final index = _messages
             .indexWhere((item) => item['message_id'] == message['message_id']);
         if (index >= 0) {
+          final deletedMediaId = _messages[index]['media_id'];
           setState(() {
             _messages[index]['deleted_at'] = message['deleted_at'];
             _messages[index]['body'] = null;
             _messages[index]['media_id'] = null;
           });
+          if (deletedMediaId is int) {
+            unawaited(_evictMedia(deletedMediaId));
+          }
         }
         ChatCache.markDeleted(_conversationId, message);
       }
@@ -1241,11 +1245,31 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  Future<void> _evictMedia(int mediaId) async {
+    final userId = context.read<AuthStore>().user?['user_id'] as int? ?? 0;
+    await AppNetworkImage.evict(
+      AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+      userId: userId,
+    );
+  }
+
+  Future<void> _evictAllChatMedia() async {
+    final ids = <int>{};
+    for (final item in _messages) {
+      final mediaId = item['media_id'];
+      if (mediaId is int) ids.add(mediaId);
+    }
+    for (final id in ids) {
+      await _evictMedia(id);
+    }
+  }
+
   Future<void> _deleteMessage(
     Map<String, dynamic> message, {
     required bool forEveryone,
   }) async {
     final id = message['message_id'];
+    final mediaId = message['media_id'];
     if (id is! int || id <= 0) return;
     try {
       await context.read<AuthStore>().api.delete(
@@ -1253,6 +1277,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         query: {'for_everyone': forEveryone ? '1' : '0'},
       );
       if (!mounted) return;
+      if (mediaId is int) unawaited(_evictMedia(mediaId));
       if (forEveryone) {
         final deletedAt = DateTime.now().toUtc().toIso8601String();
         setState(() {
@@ -2075,6 +2100,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           .read<AuthStore>()
           .api
           .post('conversations/$_conversationId/clear');
+      await _evictAllChatMedia();
       ChatCache.clear(_conversationId);
       if (!mounted) return;
       setState(() => _messages.clear());
@@ -2120,6 +2146,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           .read<AuthStore>()
           .api
           .delete('conversations/$_conversationId');
+      await _evictAllChatMedia();
       ChatCache.clear(_conversationId);
       if (mounted) _closeRoom();
     } catch (error) {
@@ -3255,6 +3282,7 @@ class _MessageBubble extends StatelessWidget {
           fit: BoxFit.cover,
           lowQuality: true,
           thumbnailWidth: 420,
+          persist: true,
           errorWidget: Padding(
             padding: const EdgeInsets.all(8),
             child: Text(UiText.t(context, 'Gambar tidak tersedia')),
