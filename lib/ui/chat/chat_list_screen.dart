@@ -856,7 +856,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     ];
     return Container(
       key: _filterKey,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       decoration: BoxDecoration(
         // Slightly translucent so the list stays visible at the edges while
         // scrolling behind the floating filter.
@@ -877,13 +877,17 @@ class _ChatListScreenState extends State<ChatListScreen>
             },
           ),
           if (showChips) ...[
-          const SizedBox(height: 8),
-          Wrap(
-              spacing: 4,
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Wrap(
+              spacing: 6,
               runSpacing: 6,
               children: [
                 for (final scope in scopes)
-                    ChoiceChip(
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 0),
+                    child: ChoiceChip(
                       avatar: Icon(
                         scope.$3,
                         size: 13,
@@ -918,8 +922,10 @@ class _ChatListScreenState extends State<ChatListScreen>
                         _scope = scope.$1;
                       }),
                     ),
+                  ),
               ],
             ),
+          ),
           ],
         ],
       ),
