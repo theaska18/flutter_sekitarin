@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../state/auth_store.dart';
 import '../../l10n/ui_text.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/highlight_text.dart';
 
 /// Picks a group member from saved contacts or by username search (including
 /// accounts that are not in the contacts list yet). Returns the handle.
@@ -123,6 +124,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
 
   Widget _tile(Map<String, dynamic> account, String label) {
     final token = context.read<AuthStore>().api.accessToken;
+    final highlight = _query.trim().replaceFirst(RegExp('^@'), '');
     return InkWell(
       onTap: () => Navigator.of(context).pop('${account['handle'] ?? ''}'),
       child: Padding(
@@ -140,8 +142,9 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  HighlightText(
                     '${account['display_name'] ?? account['handle'] ?? ''}',
+                    query: highlight,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -150,8 +153,9 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Text(
+                  HighlightText(
                     label,
+                    query: highlight,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11.5, height: 1.15),

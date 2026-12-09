@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.514+530 | **Highlight pencarian anggota**: nama dan `@username` pada hasil pencarian sheet Tambah anggota diberi highlight (`HighlightText`) untuk kata yang diketik, baik pencarian nama maupun @username. |
 | 2026-12-09 | 0.12.513+529 | **Sheet anggota rapi**: baris anggota memakai padding kiri **16** (sejajar tepi kolom pencarian), ikon tambah digeser ke kiri (padding kanan 22), dan akhiran tipe "• Pribadi" dihapus — hanya `@username`. |
 | 2026-12-09 | 0.12.512+528 | **Tombol tambah tidak mepet kanan**: tombol **Tambah anggota** di Info grup diberi jarak kanan 10 px dan ikon tambah pada sheet anggota memakai padding kanan 12 px. |
 | 2026-12-09 | 0.12.511+527 | **Tambah anggota & daftar anggota full-bleed**: judul "Tambah anggota" dan label seksi dihapus, baris kontak memakai nama + @username tanpa jarak, daftar penuh lebar tanpa card/margin dan teks digeser ke kiri; daftar anggota Info grup juga full-bleed dengan divider, header "Anggota" dihapus dan tombol **Tambah anggota** di kanan. |
