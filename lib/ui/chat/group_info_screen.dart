@@ -10,6 +10,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../settings/settings_screen.dart';
+import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
 import 'add_member_sheet.dart';
 
@@ -311,17 +312,6 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     }
   }
 
-  String _roleLabel(BuildContext context, Object? role) {
-    switch ('${role ?? 'member'}') {
-      case 'owner':
-        return UiText.t(context, 'Pemilik');
-      case 'member':
-        return UiText.t(context, 'Anggota');
-      default:
-        return '${role ?? ''}';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final title =
@@ -561,17 +551,65 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                           visualDensity: VisualDensity.compact,
                           contentPadding:
                               const EdgeInsets.only(left: 12, right: 4),
-                          leading: const CircleAvatar(
-                            radius: 16,
-                            child: Icon(Icons.person, size: 16),
+                          leading: AccountTypeAvatar(
+                            account: {
+                              'account_id': member['account_id'],
+                              'type_code': 'personal',
+                              'display_name': member['display_name'],
+                              'handle': member['handle'],
+                              'avatar_media_id': member['avatar_media_id'],
+                              'is_online': member['is_online'] == true,
+                            },
+                            radius: 18,
+                            token:
+                                context.read<AuthStore>().api.accessToken,
+                            showBadge: false,
+                            showStatusDot: true,
                           ),
                           title: Text(
                             '${member['display_name'] ?? ''}',
                             style: const TextStyle(fontSize: 14),
                           ),
-                          subtitle: Text(
-                            _roleLabel(context, member['role']),
-                            style: const TextStyle(fontSize: 11.5),
+                          subtitle: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  '@${member['handle'] ?? ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: (member['is_online'] == true
+                                          ? const Color(0xFF16A34A)
+                                          : const Color(0xFF94A3B8))
+                                      .withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  UiText.t(
+                                    context,
+                                    member['is_online'] == true
+                                        ? 'Online'
+                                        : 'Offline',
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: member['is_online'] == true
+                                        ? const Color(0xFF15803D)
+                                        : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           trailing: _isOwner &&
                                   member['user_id'] != myId &&
