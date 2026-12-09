@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../state/auth_store.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
+import '../widgets/account_type_avatar.dart';
 
 /// Standalone list of group members that currently share their live location.
 ///
@@ -21,6 +25,7 @@ class GroupMapMembersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final token = context.read<AuthStore>().api.accessToken;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
@@ -69,18 +74,18 @@ class GroupMapMembersScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
                     child: Row(
                       children: [
-                        CircleAvatar(
+                        AccountTypeAvatar(
+                          account: {
+                            'account_id': item['user_id'],
+                            'type_code': 'personal',
+                            'display_name': name,
+                            'avatar_media_id': item['avatar_media_id'],
+                            'is_online': true,
+                          },
                           radius: 20,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.primaryContainer,
-                          foregroundColor:
-                              Theme.of(context).colorScheme.onPrimaryContainer,
-                          child: Text(
-                            name.isEmpty
-                                ? '?'
-                                : name.characters.first.toUpperCase(),
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+                          token: token,
+                          showBadge: false,
+                          showStatusDot: true,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
