@@ -864,6 +864,7 @@ class _ChatListScreenState extends State<ChatListScreen>
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
