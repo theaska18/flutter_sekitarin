@@ -84,13 +84,14 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
           ),
-          FilledButton(
+          FilledButton.icon(
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(UiText.t(dialogContext, 'Buka blokir')),
+            icon: const Icon(Icons.lock_open, size: 18),
+            label: Text(UiText.t(dialogContext, 'Buka blokir')),
           ),
         ],
       ),
@@ -169,7 +170,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                         ],
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 32),
+                        padding: EdgeInsets.zero,
                         itemCount: _rows.length,
                         separatorBuilder: (_, __) =>
                             const Divider(height: 1, thickness: 0.5),
@@ -177,11 +178,13 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                           final account = _rows[index];
                           final type = account['type_code'] as String?;
                           return ListTile(
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
                             contentPadding:
-                                const EdgeInsets.only(left: 12, right: 8),
+                                const EdgeInsets.only(left: 10, right: 2),
                             leading: AccountTypeAvatar(
                               account: account,
-                              radius: 22,
+                              radius: 20,
                               token: token,
                               showStatusDot: false,
                               backgroundColor:
@@ -201,6 +204,14 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             trailing: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 34),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                visualDensity: VisualDensity.compact,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
                               onPressed: () => _unblock(account),
                               icon: const Icon(Icons.lock_open, size: 18),
                               label: Text(UiText.t(context, 'Buka blokir')),

@@ -24,15 +24,16 @@ Future<bool> confirmBlockAccount(BuildContext context, String name) async {
           onPressed: () => Navigator.of(dialogContext).pop(false),
           child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
         ),
-        FilledButton(
+        FilledButton.icon(
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             backgroundColor: Theme.of(dialogContext).colorScheme.error,
             foregroundColor: Theme.of(dialogContext).colorScheme.onError,
           ),
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(UiText.t(dialogContext, 'Blokir')),
+          icon: const Icon(Icons.block, size: 18),
+          label: Text(UiText.t(dialogContext, 'Blokir')),
         ),
       ],
     ),
