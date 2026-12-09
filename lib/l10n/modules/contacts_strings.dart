@@ -579,6 +579,24 @@ const Map<String, Map<String, String>> contactsStrings = {
     'fil': 'Ilagay ang buong username, halimbawa aska.development. '
         'Dapat eksaktong tugma ang paghahanap.',
   },
+  'Tidak dapat menambahkan akun Anda sendiri.': {
+    'id': 'Tidak dapat menambahkan akun Anda sendiri.',
+    'en': 'You cannot add your own account.',
+    'ms': 'Anda tidak boleh menambah akaun anda sendiri.',
+    'th': 'คุณไม่สามารถเพิ่มบัญชีของตัวเองได้',
+    'es': 'No puedes agregar tu propia cuenta.',
+    'zh': '不能添加您自己的账户。',
+    'ar': 'لا يمكنك إضافة حسابك الخاص.',
+    'ja': '自分のアカウントは追加できません。',
+    'ko': '자신의 계정은 추가할 수 없습니다.',
+    'hi': 'आप अपना ही खाता नहीं जोड़ सकते।',
+    'vi': 'Bạn không thể thêm tài khoản của chính mình.',
+    'de': 'Du kannst dein eigenes Konto nicht hinzufügen.',
+    'fr': 'Vous ne pouvez pas ajouter votre propre compte.',
+    'pt': 'Você não pode adicionar sua própria conta.',
+    'nl': 'Je kunt je eigen account niet toevoegen.',
+    'fil': 'Hindi mo maaaring idagdag ang sarili mong account.',
+  },
   'Periksa kembali username-nya. Pencarian harus sama persis dan '
       'tidak perlu menulis @.': {
     'id': 'Periksa kembali username-nya. Pencarian harus sama persis dan '

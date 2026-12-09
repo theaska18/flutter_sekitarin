@@ -73,15 +73,27 @@ class _AddContactScreenState extends State<AddContactScreen> {
       final list = raw is List && raw.isNotEmpty
           ? raw
           : (single is Map ? <Object>[single] : const <Object>[]);
-      final results = list
+      final ownIds = context
+          .read<AuthStore>()
+          .accounts
+          .map((account) => account['account_id'])
+          .whereType<int>()
+          .toSet();
+      final matched = list
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .where((item) => item['type_code'] == 'personal')
           .where((item) => '${item['handle'] ?? ''}'.toLowerCase() == handle)
           .toList();
+      final results = matched
+          .where((item) => !ownIds.contains(item['account_id']))
+          .toList();
       setState(() {
         _results = results;
-        _notFound = results.isEmpty;
+        _notFound = results.isEmpty && matched.isEmpty;
+        _error = results.isEmpty && matched.isNotEmpty
+            ? UiText.t(context, 'Tidak dapat menambahkan akun Anda sendiri.')
+            : null;
       });
       if (results.isNotEmpty) {
         // Wait for the keyboard to collapse before revealing the result card,
@@ -137,7 +149,9 @@ class _AddContactScreenState extends State<AddContactScreen> {
           ),
         ),
       );
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(account['account_id'] is int
+          ? account['account_id'] as int
+          : null);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {

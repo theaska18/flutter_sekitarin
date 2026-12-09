@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -28,6 +30,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
   String? _error;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _filterFocus = FocusNode();
+  final Set<int> _newIds = <int>{};
+  Timer? _newBadgeTimer;
   String _query = '';
 
   @override
@@ -38,6 +42,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   @override
   void dispose() {
+    _newBadgeTimer?.cancel();
     if (searchFocusMode.value) searchFocusMode.value = false;
     _filterFocus.dispose();
     _searchController.dispose();
@@ -69,10 +74,22 @@ class _ContactsScreenState extends State<ContactsScreen> {
   }
 
   Future<void> _addContact() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const AddContactScreen()),
+    final addedId = await Navigator.of(context).push<int>(
+      MaterialPageRoute<int>(builder: (_) => const AddContactScreen()),
     );
-    if (mounted) await _load();
+    if (!mounted) return;
+    if (addedId is int) {
+      // Clear the filter so the new contact is visible at the very top.
+      _searchController.clear();
+      setState(() => _query = '');
+    }
+    await _load();
+    if (!mounted || addedId is! int) return;
+    setState(() => _newIds.add(addedId));
+    _newBadgeTimer?.cancel();
+    _newBadgeTimer = Timer(const Duration(seconds: 60), () {
+      if (mounted) setState(() => _newIds.clear());
+    });
   }
 
   bool _isOnline(Map<String, dynamic> account) {
@@ -85,14 +102,21 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   List<Map<String, dynamic>> get _visibleContacts {
     final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return _contacts;
-    return _contacts.where((account) {
-      return '${account['alias'] ?? ''} '
-              '${account['display_name'] ?? ''} '
-              '${account['handle'] ?? ''}'
-          .toLowerCase()
-          .contains(query);
-    }).toList();
+    final filtered = query.isEmpty
+        ? List<Map<String, dynamic>>.from(_contacts)
+        : _contacts.where((account) {
+            return '${account['alias'] ?? ''} '
+                    '${account['display_name'] ?? ''} '
+                    '${account['handle'] ?? ''}'
+                .toLowerCase()
+                .contains(query);
+          }).toList();
+    if (_newIds.isEmpty) return filtered;
+    // Newly added contacts stay first until the badge expires.
+    return [
+      ...filtered.where((item) => _newIds.contains(item['account_id'])),
+      ...filtered.where((item) => !_newIds.contains(item['account_id'])),
+    ];
   }
 
   Future<void> _open(Map<String, dynamic> account) async {
@@ -337,9 +361,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                   final account = contacts[index];
                                   final type = account['type_code'] as String?;
                                   final alias = '${account['alias'] ?? ''}';
+                                  final isNew =
+                                      _newIds.contains(account['account_id']);
                                   return Material(
-                                    color:
-                                        Theme.of(context).colorScheme.surface,
+                                    color: isNew
+                                        ? Theme.of(context)
+                                            .colorScheme
+                                            .primaryContainer
+                                            .withValues(alpha: 0.28)
+                                        : Theme.of(context)
+                                            .colorScheme
+                                            .surface,
                                     child: ListTile(
                                       contentPadding: const EdgeInsets.only(
                                         left: 12,
@@ -376,6 +408,33 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                               Icons.verified,
                                               size: 14,
                                               color: Color(0xFF16A34A),
+                                            ),
+                                          ],
+                                          if (isNew) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 7,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary,
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                UiText.t(context, 'Baru'),
+                                                style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onPrimary,
+                                                ),
+                                              ),
                                             ),
                                           ],
                                         ],
