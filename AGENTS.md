@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.510+526 | **Status anggota tanpa teks**: label Online/Offline dihapus; status realtime hanya ditampilkan sebagai **titik** di pojok kanan atas foto profil anggota (hijau/abu-abu). |
 | 2026-12-09 | 0.12.509+525 | **Anggota grup bergaya kontak**: daftar anggota menampilkan **foto profil asli**, **@username** di bawah nama (bukan label peran), serta **badge Online/Offline** berwarna; backend `member_payload` kini mengirim `is_online` dari presence/lokasi/aktivitas perangkat. |
 | 2026-12-09 | 0.12.508+524 | **Dialog ganti nama rapi**: tombol **Batal** dan **Simpan** sejajar dalam satu baris (bukan menumpuk selebar dialog), dengan padding aksi 16/0/12/8 dan tombol kompak 40 px. |
 | 2026-12-09 | 0.12.507+523 | **Info grup hemat ruang**: kartu lokasi memakai `SwitchListTile` dense dengan subtitle 2 baris, peringatan realtime jadi satu baris (ikon + teks + tombol **Buka Setelan** rapat), daftar anggota dense (avatar 16, padding 12/4), dan tombol **Keluar grup** tinggi 44. |

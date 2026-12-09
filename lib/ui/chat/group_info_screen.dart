@@ -570,46 +570,11 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             '${member['display_name'] ?? ''}',
                             style: const TextStyle(fontSize: 14),
                           ),
-                          subtitle: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  '@${member['handle'] ?? ''}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11.5),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: (member['is_online'] == true
-                                          ? const Color(0xFF16A34A)
-                                          : const Color(0xFF94A3B8))
-                                      .withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  UiText.t(
-                                    context,
-                                    member['is_online'] == true
-                                        ? 'Online'
-                                        : 'Offline',
-                                  ),
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: member['is_online'] == true
-                                        ? const Color(0xFF15803D)
-                                        : const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ),
-                            ],
+                          subtitle: Text(
+                            '@${member['handle'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5),
                           ),
                           trailing: _isOwner &&
                                   member['user_id'] != myId &&
