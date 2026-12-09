@@ -3001,7 +3001,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ],
           ),
         ),
-        actionsPadding: EdgeInsets.zero,
+        actionsPadding: const EdgeInsets.only(right: 8),
         actions: [
           // Groups only support video calls, so the voice button is hidden.
           if (!isGroup) ...[

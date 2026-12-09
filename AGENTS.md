@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.494+510 | **Titik tiga agak ke kiri**: `actionsPadding` header chat diberi jarak kanan 8 px sehingga tombol menu tidak menempel ke tepi. |
 | 2026-12-09 | 0.12.493+509 | **Grup tanpa tombol telepon**: header chat grup hanya menampilkan tombol **video** dan menu (panggilan suara grup tidak didukung); chat personal tetap punya tombol telepon. |
 | 2026-12-09 | 0.12.492+508 | **Jarak ikon header pas**: tombol telepon/video/menu tetap 28 px, dengan jarak 4 px antar tombol sehingga tidak terlalu rapat namun tetap dekat ke tepi kanan. |
 | 2026-12-09 | 0.12.491+507 | **Ikon panggilan sangat rapat**: tombol telepon/video dibungkus `SizedBox(width: 28)` dengan `constraints: BoxConstraints()` dan padding 0, tombol menu juga 28 px — ketiganya rapat ke tepi kanan header. |
