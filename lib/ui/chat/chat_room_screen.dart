@@ -2998,28 +2998,31 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ],
                 ),
               ),
-              if (isGroup)
-                const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.chevron_right, size: 18),
-                ),
             ],
           ),
         ),
+        actionsPadding: const EdgeInsets.only(right: 2),
         actions: [
           IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             onPressed: () =>
                 isGroup ? _startGroupCall('voice') : _startDirectCall('voice'),
             icon: const Icon(Icons.call_outlined),
             tooltip: UiText.t(context, 'Panggilan suara'),
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             onPressed: () =>
                 isGroup ? _startGroupCall('video') : _startDirectCall('video'),
             icon: const Icon(Icons.videocam_outlined),
             tooltip: UiText.t(context, 'Panggilan video'),
           ),
           PopupMenuButton<String>(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             tooltip: UiText.t(context, 'Menu percakapan'),
             onSelected: _chatMenuAction,
             itemBuilder: (_) => [
