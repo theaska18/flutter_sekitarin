@@ -40,6 +40,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
   bool _loadingMore = false;
   bool _hasMore = true;
   final Map<String, Future<Uint8List?>> _thumbs = {};
+  final Set<String> _selected = {};
 
   @override
   void initState() {
@@ -154,6 +155,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
           UiText.t(context, 'Poll')),
     ];
     final expanded = actionsFactor <= 0.01;
+    final showBar = expanded || _selected.isNotEmpty;
     return SafeArea(
       top: false,
       child: Column(
@@ -182,22 +184,48 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
               ),
             ),
           ),
-          if (expanded)
-            SizedBox(
-              height: 38,
+          if (showBar)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
               child: Row(
                 children: [
-                  const SizedBox(width: 4),
-                  IconButton(
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                        minWidth: 36, minHeight: 36),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      visualDensity: VisualDensity.compact,
+                      side: BorderSide(color: scheme.outlineVariant),
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 22),
+                    icon: const Icon(Icons.close, size: 17),
+                    label: Text(
+                      UiText.t(context, 'Tutup'),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
                   ),
                   const Spacer(),
+                  if (_selected.isNotEmpty)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () {
+                        final assets = _photos
+                            .where((a) => _selected.contains(a.id))
+                            .toList();
+                        Navigator.of(context).pop({
+                          'action': 'photos',
+                          'assets': assets,
+                        });
+                      },
+                      icon: const Icon(Icons.send, size: 16),
+                      label: Text(
+                        '${UiText.t(context, 'Kirim')} (${_selected.length})',
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -307,27 +335,70 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final asset = _photos[index];
+                  final isSelected = _selected.contains(asset.id);
                   return InkWell(
-                    onTap: () => Navigator.of(context)
-                        .pop({'action': 'photo', 'asset': asset}),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
-                      child: FutureBuilder<Uint8List?>(
-                        future: _thumb(asset),
-                        builder: (context, snapshot) {
-                          final data = snapshot.data;
-                          if (data == null) {
-                            return ColoredBox(
-                                color: scheme.surfaceContainerHighest);
-                          }
-                          return Image.memory(
-                            data,
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.low,
-                            gaplessPlayback: true,
-                          );
-                        },
-                      ),
+                    onTap: () {
+                      setState(() {
+                        if (isSelected) {
+                          _selected.remove(asset.id);
+                        } else {
+                          _selected.add(asset.id);
+                        }
+                      });
+                    },
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(5),
+                          child: FutureBuilder<Uint8List?>(
+                            future: _thumb(asset),
+                            builder: (context, snapshot) {
+                              final data = snapshot.data;
+                              if (data == null) {
+                                return ColoredBox(
+                                    color: scheme.surfaceContainerHighest);
+                              }
+                              return Image.memory(
+                                data,
+                                fit: BoxFit.cover,
+                                filterQuality: FilterQuality.low,
+                                gaplessPlayback: true,
+                              );
+                            },
+                          ),
+                        ),
+                        if (isSelected)
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              color: scheme.primary.withValues(alpha: 0.25),
+                              border: Border.all(
+                                color: scheme.primary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                        Positioned(
+                          top: 3,
+                          right: 3,
+                          child: Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? scheme.primary
+                                  : Colors.black.withValues(alpha: 0.25),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 1),
+                            ),
+                            child: isSelected
+                                ? Icon(Icons.check,
+                                    size: 12, color: scheme.onPrimary)
+                                : null,
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 },

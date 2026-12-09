@@ -1793,6 +1793,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       } else {
         await _sendPhoto();
       }
+    } else if (action == 'photos') {
+      final assets = result['assets'];
+      if (assets is List) {
+        for (final asset in assets.whereType<AssetEntity>()) {
+          final file = await asset.file;
+          if (file == null || !mounted) continue;
+          await _sendAttachment(
+            path: file.path,
+            name: asset.title ?? file.uri.pathSegments.last,
+            type: 'image',
+          );
+        }
+      }
     } else if (action == 'camera') {
       await _sendCameraPhoto();
     } else if (action == 'file') {
