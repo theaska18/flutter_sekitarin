@@ -524,79 +524,97 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                       ],
                     ),
                   ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(UiText.t(context, 'Anggota'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    const Spacer(),
-                    if (_isOwner)
-                      TextButton.icon(
-                        onPressed: _busy ? null : _addMember,
-                        icon: const Icon(Icons.person_add_alt_1, size: 18),
-                        label: Text(UiText.t(context, 'Tambah')),
-                      ),
-                  ],
-                ),
                 const SizedBox(height: 6),
-                Card(
-                  child: Column(
-                    children: [
-                      for (final member in _members)
-                        ListTile(
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          contentPadding:
-                              const EdgeInsets.only(left: 12, right: 4),
-                          leading: AccountTypeAvatar(
-                            account: {
-                              'account_id': member['account_id'],
-                              'type_code': 'personal',
-                              'display_name': member['display_name'],
-                              'handle': member['handle'],
-                              'avatar_media_id': member['avatar_media_id'],
-                              'is_online': member['is_online'] == true,
-                            },
-                            radius: 18,
-                            token:
-                                context.read<AuthStore>().api.accessToken,
-                            showBadge: false,
-                            showStatusDot: true,
-                          ),
-                          title: Text(
-                            '${member['display_name'] ?? ''}',
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                          subtitle: Text(
-                            '@${member['handle'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5),
-                          ),
-                          trailing: _isOwner &&
-                                  member['user_id'] != myId &&
-                                  member['role'] != 'owner'
-                              ? IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                      minWidth: 34, minHeight: 34),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _removeMember(member),
-                                  icon: const Icon(
-                                      Icons.person_remove_outlined,
-                                      size: 20),
-                                  tooltip: UiText.t(context, 'Keluarkan'),
-                                )
-                              : null,
-                        ),
-                    ],
+                if (_isOwner)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: _busy ? null : _addMember,
+                      icon: const Icon(Icons.person_add_alt_1, size: 18),
+                      label: Text(UiText.t(context, 'Tambah anggota')),
+                    ),
                   ),
-                ),
+                for (var i = 0; i < _members.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, thickness: 0.5),
+                  Builder(builder: (context) {
+                    final member = _members[i];
+                    return InkWell(
+                      onTap: null,
+                      child: Padding(
+                        padding:
+                            const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                        child: Row(
+                          children: [
+                            AccountTypeAvatar(
+                              account: {
+                                'account_id': member['account_id'],
+                                'type_code': 'personal',
+                                'display_name': member['display_name'],
+                                'handle': member['handle'],
+                                'avatar_media_id': member['avatar_media_id'],
+                                'is_online': member['is_online'] == true,
+                              },
+                              radius: 18,
+                              token:
+                                  context.read<AuthStore>().api.accessToken,
+                              showBadge: false,
+                              showStatusDot: true,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${member['display_name'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      height: 1.15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    '@${member['handle'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_isOwner &&
+                                member['user_id'] != myId &&
+                                member['role'] != 'owner')
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                    minWidth: 34, minHeight: 34),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _removeMember(member),
+                                icon: const Icon(
+                                    Icons.person_remove_outlined,
+                                    size: 20),
+                                tooltip: UiText.t(context, 'Keluarkan'),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
                 const SizedBox(height: 18),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(

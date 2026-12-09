@@ -124,21 +124,46 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
 
   Widget _tile(Map<String, dynamic> account, String label) {
     final token = context.read<AuthStore>().api.accessToken;
-    return ListTile(
+    return InkWell(
       onTap: () => Navigator.of(context).pop('${account['handle'] ?? ''}'),
-      leading: AccountTypeAvatar(
-        account: account,
-        radius: 21,
-        token: token,
-        showStatusDot: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+        child: Row(
+          children: [
+            AccountTypeAvatar(
+              account: account,
+              radius: 20,
+              token: token,
+              showStatusDot: true,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${account['display_name'] ?? account['handle'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, height: 1.15),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.person_add_alt_1, size: 20),
+          ],
+        ),
       ),
-      title: Text(
-        '${account['display_name'] ?? account['handle'] ?? ''}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: const Icon(Icons.person_add_alt_1, size: 20),
     );
   }
 
@@ -161,59 +186,34 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
         ? _accounts.where((account) => !_excluded(account)).toList()
         : const <Map<String, dynamic>>[];
     final children = <Widget>[
-      if (contacts.isNotEmpty) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text(UiText.t(context, 'Kontak'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
+      for (final account in contacts)
+        _tile(account, '@${account['handle'] ?? ''}'),
+      for (final account in accounts)
+        _tile(
+          account,
+          '@${account['handle'] ?? ''}'
+          '${account['type_code'] != null ? ' • ${businessTypeName(context, account['type_code'] as String?)}' : ''}',
         ),
-        for (final account in contacts)
-          _tile(account, '@${account['handle'] ?? ''}'),
-      ],
-      if (isHandleQuery) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text(UiText.t(context, 'Hasil pencarian username'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
-        for (final account in accounts)
-          _tile(
-            account,
-            '@${account['handle'] ?? ''}'
-            '${account['type_code'] != null ? ' • ${businessTypeName(context, account['type_code'] as String?)}' : ''}',
-          ),
-      ],
     ];
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, media.viewInsets.bottom + 16),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom + 16),
       child: SizedBox(
         height: height,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    UiText.t(context, 'Tambah anggota'),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
               controller: _search,
               onChanged: _onQueryChanged,
               decoration: InputDecoration(
                 hintText: UiText.t(context, 'Cari kontak atau @username…'),
                 prefixIcon: const Icon(Icons.search),
               ),
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             if (_loading || _searching)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -235,6 +235,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
             else
               Expanded(
                 child: ListView(
+                  padding: EdgeInsets.zero,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   children: children,

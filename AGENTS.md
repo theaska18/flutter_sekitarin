@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.511+527 | **Tambah anggota & daftar anggota full-bleed**: judul "Tambah anggota" dan label seksi dihapus, baris kontak memakai nama + @username tanpa jarak, daftar penuh lebar tanpa card/margin dan teks digeser ke kiri; daftar anggota Info grup juga full-bleed dengan divider, header "Anggota" dihapus dan tombol **Tambah anggota** di kanan. |
 | 2026-12-09 | 0.12.510+526 | **Status anggota tanpa teks**: label Online/Offline dihapus; status realtime hanya ditampilkan sebagai **titik** di pojok kanan atas foto profil anggota (hijau/abu-abu). |
 | 2026-12-09 | 0.12.509+525 | **Anggota grup bergaya kontak**: daftar anggota menampilkan **foto profil asli**, **@username** di bawah nama (bukan label peran), serta **badge Online/Offline** berwarna; backend `member_payload` kini mengirim `is_online` dari presence/lokasi/aktivitas perangkat. |
 | 2026-12-09 | 0.12.508+524 | **Dialog ganti nama rapi**: tombol **Batal** dan **Simpan** sejajar dalam satu baris (bukan menumpuk selebar dialog), dengan padding aksi 16/0/12/8 dan tombol kompak 40 px. |
