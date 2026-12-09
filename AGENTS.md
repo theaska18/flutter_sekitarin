@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.499+515 | **Ikon panggilan sedikit lebih besar**: ikon telepon/video dinaikkan dari 20 ke **22** px (tombol 30 px), tetap rapat di kanan header. |
 | 2026-12-09 | 0.12.498+514 | **Placeholder input chat jelas**: hint "Tulis pesan…" diberi `hintStyle` eksplisit (14 px, onSurfaceVariant 0.75) agar selalu terbaca; hint memang tersembunyi bila kolom berisi teks/draft (mis. spasi sisa). |
 | 2026-12-09 | 0.12.497+513 | **Ketuk area pesan menutup keyboard**: area daftar pesan dibungkus `Listener` yang memanggil `unfocus()` saat disentuh, sehingga keyboard turun bila mengetuk di luar kolom input. |
 | 2026-12-09 | 0.12.496+512 | **Input chat lebih ringkas**: padding kolom pesan 12/8 (isDense, font 14), tombol lampiran & bisnis 32x40 dengan ikon 20, tombol kirim 38 px (ikon 18), dan padding bar bawah 8/4/8/8. |
