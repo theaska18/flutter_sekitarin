@@ -10,8 +10,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../settings/settings_screen.dart';
+import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
-import 'group_members_screen.dart';
+import 'add_member_sheet.dart';
 
 class GroupInfoScreen extends StatefulWidget {
   const GroupInfoScreen({
@@ -241,6 +242,30 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
         ));
   }
 
+  Future<void> _addMember() async {
+    final memberHandles = _members
+        .map((member) => '${member['handle'] ?? ''}'.toLowerCase())
+        .where((handle) => handle.isNotEmpty)
+        .toSet();
+    final handle = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => AddMemberSheet(excludeHandles: memberHandles),
+    );
+    if (handle == null || handle.isEmpty || !mounted) return;
+    await _run(() => context.read<AuthStore>().api.post(
+          'conversations/${widget.conversationId}/members',
+          {'username': handle},
+        ));
+  }
+
+  Future<void> _removeMember(Map<String, dynamic> member) async {
+    await _run(() => context.read<AuthStore>().api.delete(
+          'conversations/${widget.conversationId}/members/${member['user_id']}',
+        ));
+  }
+
   Future<void> _leave() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -292,6 +317,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final title =
         '${_conversation?['title'] ?? UiText.t(context, 'Info grup')}';
     final auth = context.watch<AuthStore>();
+    final myId = auth.user?['user_id'];
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
@@ -498,53 +524,100 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                       ],
                     ),
                   ),
-                const SizedBox(height: 8),
-                Material(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => GroupMembersScreen(
-                            conversationId: widget.conversationId,
-                            initial: _conversation,
-                          ),
-                        ),
-                      );
-                      if (mounted) await _load();
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.people_outline, size: 22),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              UiText.t(context, 'Anggota'),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${_members.length}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color:
-                                  Theme.of(context).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, size: 20),
-                        ],
+                const SizedBox(height: 6),
+                if (_isOwner)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                        onPressed: _busy ? null : _addMember,
+                        icon: const Icon(Icons.person_add_alt_1, size: 18),
+                        label: Text(UiText.t(context, 'Tambah anggota')),
                       ),
                     ),
                   ),
-                ),
+                for (var i = 0; i < _members.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, thickness: 0.5),
+                  Builder(builder: (context) {
+                    final member = _members[i];
+                    return InkWell(
+                      onTap: null,
+                      child: Padding(
+                        padding:
+                            const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                        child: Row(
+                          children: [
+                            AccountTypeAvatar(
+                              account: {
+                                'account_id': member['account_id'],
+                                'type_code': 'personal',
+                                'display_name': member['display_name'],
+                                'handle': member['handle'],
+                                'avatar_media_id': member['avatar_media_id'],
+                                'is_online': member['is_online'] == true,
+                              },
+                              radius: 18,
+                              token:
+                                  context.read<AuthStore>().api.accessToken,
+                              showBadge: false,
+                              showStatusDot: true,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${member['display_name'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      height: 1.15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    '@${member['handle'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_isOwner &&
+                                member['user_id'] != myId &&
+                                member['role'] != 'owner')
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                    minWidth: 34, minHeight: 34),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _removeMember(member),
+                                icon: const Icon(
+                                    Icons.person_remove_outlined,
+                                    size: 20),
+                                tooltip: UiText.t(context, 'Keluarkan'),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
                 const SizedBox(height: 18),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
