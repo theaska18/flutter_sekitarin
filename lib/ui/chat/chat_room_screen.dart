@@ -3200,22 +3200,39 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (_peerBusiness &&
                       MediaQuery.viewInsetsOf(context).bottom == 0)
-                    IconButton(
-                      onPressed: _openBusinessMenu,
-                      icon: const Icon(Icons.storefront_outlined),
-                      tooltip: UiText.t(context, 'Bisnis'),
+                    SizedBox(
+                      width: 32,
+                      height: 40,
+                      child: IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        iconSize: 20,
+                        onPressed: _openBusinessMenu,
+                        icon: const Icon(Icons.storefront_outlined),
+                        tooltip: UiText.t(context, 'Bisnis'),
+                      ),
                     ),
-                  IconButton(
-                    onPressed: _sending ? null : _pickAttachment,
-                    icon: const Icon(Icons.attach_file),
-                    tooltip: UiText.t(context, 'Kirim foto atau file'),
+                  SizedBox(
+                    width: 32,
+                    height: 40,
+                    child: IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      iconSize: 20,
+                      onPressed: _sending ? null : _pickAttachment,
+                      icon: const Icon(Icons.attach_file),
+                      tooltip: UiText.t(context, 'Kirim foto atau file'),
+                    ),
                   ),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: TextField(
                       controller: _message,
@@ -3223,27 +3240,37 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       minLines: 1,
                       maxLines: 4,
                       textCapitalization: TextCapitalization.sentences,
+                      style: const TextStyle(fontSize: 14),
                       decoration: InputDecoration(
                         hintText: UiText.t(context, 'Tulis pesan…'),
+                        isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
+                          horizontal: 12,
+                          vertical: 8,
                         ),
                       ),
                       onChanged: _onTypingChanged,
                       onSubmitted: (_) => _send(),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _sending ? null : _send,
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: IconButton.filled(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 18,
+                      onPressed: _sending ? null : _send,
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send),
+                    ),
                   ),
                 ],
               ),

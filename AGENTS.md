@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.496+512 | **Input chat lebih ringkas**: padding kolom pesan 12/8 (isDense, font 14), tombol lampiran & bisnis 32x40 dengan ikon 20, tombol kirim 38 px (ikon 18), dan padding bar bawah 8/4/8/8. |
 | 2026-12-09 | 0.12.495+511 | **Bubble chat seimbang**: padding dalam bubble diubah dari `13/10/13/7` menjadi `13/9/13/9`, sehingga ruang atas dan bawah teks pesan (mis. "test") sama. |
 | 2026-12-09 | 0.12.494+510 | **Titik tiga agak ke kiri**: `actionsPadding` header chat diberi jarak kanan 8 px sehingga tombol menu tidak menempel ke tepi. |
 | 2026-12-09 | 0.12.493+509 | **Grup tanpa tombol telepon**: header chat grup hanya menampilkan tombol **video** dan menu (panggilan suara grup tidak didukung); chat personal tetap punya tombol telepon. |
