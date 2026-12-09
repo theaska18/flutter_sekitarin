@@ -888,21 +888,27 @@ class _ChatListScreenState extends State<ChatListScreen>
                   Padding(
                     padding: const EdgeInsets.only(bottom: 0),
                     child: ChoiceChip(
-                      avatar: Icon(
-                        scope.$3,
-                        size: 13,
-                        color: _scope == scope.$1
-                            ? scheme.onPrimary
-                            : scheme.onSurfaceVariant,
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            scope.$3,
+                            size: 13,
+                            color: _scope == scope.$1
+                                ? scheme.onPrimary
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(UiText.t(context, scope.$2)),
+                        ],
                       ),
-                      label: Text(UiText.t(context, scope.$2)),
                       selected: _scope == scope.$1,
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      labelPadding: const EdgeInsets.symmetric(horizontal: 1),
+                          horizontal: 9, vertical: 2),
+                      labelPadding: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
