@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.472+488 | **Sheet Chat baru lebih rapat**: pegangan geser digambar sendiri (4 px) dan jarak judul **Chat baru** + tombol **Buat grup** ke atas dikurangi, sehingga judul dan tombol naik dan sheet lebih ringkas. |
 | 2026-12-09 | 0.12.471+487 | **Ikon di judul Tambah kontak**: AppBar halaman Tambah kontak kini menampilkan ikon `person_add_alt_1` di samping judul, konsisten dengan judul Kontak dan Kontak diblokir. |
 | 2026-12-09 | 0.12.470+486 | **Blokir lebih ringkas**: tombol **Blokir**/**Buka blokir** di dialog memakai ikon (`block`/`lock_open`) dengan tombol kompak; halaman **Kontak diblokir** memakai baris rapat (dense, avatar 20, tanpa padding daftar/margin ekstra) seperti daftar Kontak. |
 | 2026-12-09 | 0.12.469+485 | **Blokir pengguna person-level**: tombol **Kontak diblokir** (ikon `block`) di header Kontak membuka daftar blokir dengan aksi **Buka blokir**; menu titik tiga di Kontak, daftar pesan, dan ruang chat mendapat **Blokir pengguna** (dialog konfirmasi). Backend memblokir **semua akun** milik kedua pengguna (personal + bisnis) sehingga chat bisnis memblokir akun personal pemiliknya; percakapan/ kontak dari akun terblokir disembunyikan, daftar menyegarkan lewat `blockedAccountsRevision`. |

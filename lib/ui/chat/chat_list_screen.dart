@@ -714,7 +714,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     final created = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (_) => const NewChatSheet(),
     );
     if (created != null && mounted) {
