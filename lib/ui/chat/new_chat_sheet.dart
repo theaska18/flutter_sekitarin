@@ -283,17 +283,61 @@ class _NewChatSheetState extends State<NewChatSheet> {
               Padding(
                 padding: const EdgeInsets.only(top: 40),
                 child: Center(
-                  child: Text(
-                    _showingSearch
-                        ? UiText.t(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _showingSearch
+                              ? Icons.person_search_outlined
+                              : Icons.people_outline,
+                          size: 26,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_showingSearch) ...[
+                        Text(
+                          UiText.t(context, 'Akun tidak ditemukan'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          UiText.t(
                             context,
-                            'Username tidak ditemukan.\nTulis @username lengkap (akun personal).',
-                          )
-                        : UiText.t(
+                            'Periksa kembali username-nya. Pencarian harus '
+                            'sama persis dan tidak perlu menulis @.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.35,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                      ] else
+                        Text(
+                          UiText.t(
                             context,
                             'Belum ada kontak personal.\nKetik nama atau @username untuk mencari.',
                           ),
-                    textAlign: TextAlign.center,
+                          textAlign: TextAlign.center,
+                        ),
+                    ],
                   ),
                 ),
               )

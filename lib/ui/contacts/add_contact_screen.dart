@@ -22,6 +22,8 @@ class _AddContactScreenState extends State<AddContactScreen> {
   List<Map<String, dynamic>> _results = [];
   bool _searching = false;
   bool _adding = false;
+  bool _notFound = false;
+  String? _lastHandle;
   String? _error;
 
   @override
@@ -56,6 +58,8 @@ class _AddContactScreenState extends State<AddContactScreen> {
     setState(() {
       _searching = true;
       _error = null;
+      _notFound = false;
+      _lastHandle = handle;
       _results = [];
     });
     try {
@@ -77,11 +81,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
           .toList();
       setState(() {
         _results = results;
-        if (_results.isEmpty)
-          _error = UiText.t(
-            context,
-            'Akun personal dengan username itu tidak ditemukan.',
-          );
+        _notFound = results.isEmpty;
       });
       if (results.isNotEmpty) {
         // Wait for the keyboard to collapse before revealing the result card,
@@ -105,7 +105,15 @@ class _AddContactScreenState extends State<AddContactScreen> {
         }
       }
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (!mounted) return;
+      setState(() {
+        if (error.statusCode == 404 || error.code == 'not_found') {
+          _notFound = true;
+          _error = null;
+        } else {
+          _error = error.message;
+        }
+      });
     } catch (error) {
       if (mounted) setState(() => _error = apiErrorMessage(context, error));
     } finally {
@@ -137,6 +145,89 @@ class _AddContactScreenState extends State<AddContactScreen> {
     }
   }
 
+  Widget _notFoundCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.person_search_outlined,
+              size: 22,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        UiText.t(context, 'Akun tidak ditemukan'),
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (_lastHandle != null && _lastHandle!.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '@$_lastHandle',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  UiText.t(
+                    context,
+                    'Periksa kembali username-nya. Pencarian harus sama '
+                    'persis dan tidak perlu menulis @.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.35,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -164,6 +255,14 @@ class _AddContactScreenState extends State<AddContactScreen> {
               inputFormatters: [
                 FilteringTextInputFormatter.deny(RegExp('@')),
               ],
+              onChanged: (_) {
+                if (_notFound || _error != null) {
+                  setState(() {
+                    _notFound = false;
+                    _error = null;
+                  });
+                }
+              },
               decoration: InputDecoration(
                 labelText: UiText.t(context, 'Username'),
                 prefixText: '@',
@@ -186,6 +285,10 @@ class _AddContactScreenState extends State<AddContactScreen> {
               const SizedBox(height: 14),
               Text(_error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+            if (_notFound) ...[
+              const SizedBox(height: 18),
+              _notFoundCard(context),
             ],
             if (_results.isNotEmpty) ...[
               const SizedBox(height: 18),

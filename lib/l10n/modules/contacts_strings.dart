@@ -545,4 +545,72 @@ const Map<String, Map<String, String>> contactsStrings = {
         'nagsisimula sa @, halimbawa @aska.development. '
         'Kailangang eksaktong tugma ang paghahanap.',
   },
+  'Masukkan username lengkap, misalnya aska.development. '
+      'Pencarian harus sama persis.': {
+    'id': 'Masukkan username lengkap, misalnya aska.development. '
+        'Pencarian harus sama persis.',
+    'en': 'Enter the full username, for example aska.development. '
+        'The search must match exactly.',
+    'ms': 'Masukkan nama pengguna penuh, contohnya aska.development. '
+        'Carian mesti sepadan tepat.',
+    'th': 'กรอกชื่อผู้ใช้เต็ม เช่น aska.development '
+        'การค้นหาต้องตรงกันทุกตัวอักษร',
+    'es': 'Ingresa el usuario completo, por ejemplo aska.development. '
+        'La búsqueda debe coincidir exactamente.',
+    'zh': '输入完整用户名，例如 aska.development。搜索必须完全一致。',
+    'ar': 'أدخل اسم المستخدم الكامل، مثل aska.development. '
+        'يجب أن يتطابق البحث تمامًا.',
+    'ja': '完全なユーザー名を入力してください（例: aska.development）。'
+        '完全一致が必要です。',
+    'ko': '전체 사용자 이름을 입력하세요. 예: aska.development. '
+        '정확히 일치해야 합니다.',
+    'hi': 'पूरा यूज़रनेम दर्ज करें, जैसे aska.development। '
+        'खोज बिल्कुल मेल खानी चाहिए।',
+    'vi': 'Nhập tên người dùng đầy đủ, ví dụ aska.development. '
+        'Tìm kiếm phải khớp chính xác.',
+    'de': 'Gib den vollständigen Benutzernamen ein, z. B. aska.development. '
+        'Die Suche muss exakt übereinstimmen.',
+    'fr': 'Saisissez le pseudo complet, par exemple aska.development. '
+        'La recherche doit correspondre exactement.',
+    'pt': 'Digite o nome de usuário completo, por exemplo aska.development. '
+        'A busca deve ser exata.',
+    'nl': 'Voer de volledige gebruikersnaam in, bijvoorbeeld aska.development. '
+        'De zoekopdracht moet exact overeenkomen.',
+    'fil': 'Ilagay ang buong username, halimbawa aska.development. '
+        'Dapat eksaktong tugma ang paghahanap.',
+  },
+  'Periksa kembali username-nya. Pencarian harus sama persis dan '
+      'tidak perlu menulis @.': {
+    'id': 'Periksa kembali username-nya. Pencarian harus sama persis dan '
+        'tidak perlu menulis @.',
+    'en': 'Check the username again. The search must match exactly and you '
+        'do not need to type @.',
+    'ms': 'Semak semula nama pengguna. Carian mesti sepadan tepat dan anda '
+        'tidak perlu menaip @.',
+    'th': 'ตรวจสอบชื่อผู้ใช้อีกครั้ง การค้นหาต้องตรงกันทุกตัวอักษร '
+        'และไม่ต้องพิมพ์ @',
+    'es': 'Revisa el usuario. La búsqueda debe coincidir exactamente y no '
+        'necesitas escribir @.',
+    'zh': '请再次确认用户名。搜索必须完全一致，无需输入 @。',
+    'ar': 'تحقق من اسم المستخدم مرة أخرى. يجب أن يكون البحث مطابقًا تمامًا '
+        'ولا حاجة لكتابة @.',
+    'ja': 'ユーザー名を確認してください。検索は完全一致で、'
+        '@ を入力する必要はありません。',
+    'ko': '사용자 이름을 다시 확인하세요. 검색은 정확히 일치해야 하며 '
+        '@를 입력할 필요가 없습니다.',
+    'hi': 'उपयोगकर्ता नाम फिर से जाँचें। खोज बिल्कुल मेल खानी चाहिए और '
+        '@ लिखने की आवश्यकता नहीं है।',
+    'vi': 'Kiểm tra lại tên người dùng. Tìm kiếm phải khớp chính xác và '
+        'không cần nhập @.',
+    'de': 'Prüfe den Benutzernamen erneut. Die Suche muss exakt '
+        'übereinstimmen, @ ist nicht nötig.',
+    'fr': 'Vérifiez le pseudo. La recherche doit correspondre exactement, '
+        'inutile de saisir @.',
+    'pt': 'Verifique o nome de usuário. A busca deve ser exata e não é '
+        'preciso digitar @.',
+    'nl': 'Controleer de gebruikersnaam. De zoekopdracht moet exact '
+        'overeenkomen, @ is niet nodig.',
+    'fil': 'Suriing muli ang username. Dapat eksaktong tugma ang paghahanap '
+        'at hindi kailangang mag-type ng @.',
+  },
 };
