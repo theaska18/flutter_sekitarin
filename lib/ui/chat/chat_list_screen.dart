@@ -841,7 +841,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     });
   }
 
-  Widget _filterBar() {
+  Widget _filterBar({bool showChips = true}) {
     _measureFilter();
     final scheme = Theme.of(context).colorScheme;
     final scopes = [
@@ -872,6 +872,7 @@ class _ChatListScreenState extends State<ChatListScreen>
               setState(() => _query = '');
             },
           ),
+          if (showChips) ...[
           const SizedBox(height: 4),
           SizedBox(
             height: 34,
@@ -913,6 +914,7 @@ class _ChatListScreenState extends State<ChatListScreen>
               ],
             ),
           ),
+          ],
         ],
       ),
     );
@@ -924,8 +926,13 @@ class _ChatListScreenState extends State<ChatListScreen>
       return const Center(child: CircularProgressIndicator());
     }
     final visible = _visibleItems;
+    return ValueListenableBuilder<bool>(
+      valueListenable: searchFocusMode,
+      builder: (context, searchFocused, _) {
+    final listTop = _filterHeight + 14;
     return Scaffold(
       backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
@@ -943,7 +950,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                 onRefresh: _load,
                 child: _error != null
                     ? ListView(
-                        padding: EdgeInsets.only(top: _filterHeight + 14),
+                        padding: EdgeInsets.only(top: listTop),
                         children: [
                           const SizedBox(height: 120),
                           Center(child: Text(_error!)),
@@ -951,7 +958,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                       )
                     : visible.isEmpty
                         ? ListView(
-                            padding: EdgeInsets.only(top: _filterHeight + 14),
+                            padding: EdgeInsets.only(top: listTop),
                             children: [
                               const SizedBox(height: 90),
                               const Icon(Icons.chat_bubble_outline, size: 48),
@@ -980,7 +987,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                           )
                         : ListView.separated(
                             padding: EdgeInsets.only(
-                                top: _filterHeight + 14, bottom: 130),
+                                top: listTop, bottom: 130),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) => const Divider(
                               height: 1,
@@ -1392,7 +1399,12 @@ class _ChatListScreenState extends State<ChatListScreen>
                           ),
               ),
             ),
-            Positioned(left: 0, right: 0, top: 0, child: _filterBar()),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: _filterBar(showChips: !searchFocused),
+            ),
           ],
         ),
       )),
@@ -1446,6 +1458,8 @@ class _ChatListScreenState extends State<ChatListScreen>
           );
         },
       ),
+    );
+      },
     );
   }
 }
