@@ -25,6 +25,7 @@ import '../map/map_screen.dart';
 import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
+import '../widgets/account_type_avatar.dart';
 import '../widgets/rate_order_dialog.dart';
 import '../widgets/byderr_logo.dart';
 
@@ -897,6 +898,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await auth.refresh();
   }
 
+  Widget _badgeWrap(Widget child, int count) {
+    if (count <= 0) return child;
+    return Badge(
+      label: Text(count > 9 ? '9+' : '$count'),
+      child: child,
+    );
+  }
+
+  Widget _navProfileAvatar() {
+    final auth = context.read<AuthStore>();
+    return AccountTypeAvatar(
+      account: auth.activeAccount,
+      radius: 16,
+      token: auth.api.accessToken,
+      showStatusDot: false,
+    );
+  }
+
   Widget _badgedIcon(IconData icon, int count) {
     if (count <= 0) return Icon(icon);
     return Badge(
@@ -979,13 +998,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       NavigationRailDestination(
         icon: _railScale(
-          _badgedIcon(Icons.person_outline,
-              context.read<AuthStore>().unreadNotifications),
+          _badgeWrap(
+            _navProfileAvatar(),
+            context.read<AuthStore>().unreadNotifications,
+          ),
           _index == _profileIndex,
         ),
         selectedIcon: _railScale(
-          _badgedIcon(
-              Icons.person, context.read<AuthStore>().unreadNotifications),
+          _badgeWrap(
+            _navProfileAvatar(),
+            context.read<AuthStore>().unreadNotifications,
+          ),
           _index == _profileIndex,
         ),
         label: Text(UiText.t(context, 'Profil')),
@@ -1280,10 +1303,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       label: l10n.navPost,
                     ),
                     NavigationDestination(
-                      icon: _badgedIcon(
-                          Icons.person_outline, auth.unreadNotifications),
-                      selectedIcon: _badgedIcon(
-                          Icons.person, auth.unreadNotifications),
+                      icon: _badgeWrap(
+                          _navProfileAvatar(), auth.unreadNotifications),
+                      selectedIcon: _badgeWrap(
+                          _navProfileAvatar(), auth.unreadNotifications),
                       label: UiText.t(context, 'Profil'),
                     ),
                   ],
