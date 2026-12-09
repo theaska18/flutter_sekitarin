@@ -3001,12 +3001,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ],
           ),
         ),
-        actionsPadding: const EdgeInsets.only(right: 2),
+        actionsPadding: EdgeInsets.zero,
         actions: [
           IconButton(
             visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
             onPressed: () =>
                 isGroup ? _startGroupCall('voice') : _startDirectCall('voice'),
             icon: const Icon(Icons.call_outlined),
@@ -3014,15 +3014,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
             onPressed: () =>
                 isGroup ? _startGroupCall('video') : _startDirectCall('video'),
             icon: const Icon(Icons.videocam_outlined),
             tooltip: UiText.t(context, 'Panggilan video'),
           ),
           PopupMenuButton<String>(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.zero,
+            iconSize: 20,
             tooltip: UiText.t(context, 'Menu percakapan'),
             onSelected: _chatMenuAction,
             itemBuilder: (_) => [
