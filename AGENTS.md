@@ -75,7 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
-| 2026-12-09 | 0.12.462+478 | **Filter Kontak seperti daftar pesan**: kolom filter Kontak memakai `AppSearchField` + `searchFocusMode`; saat fokus, AppBar & FAB "Tambah" hilang dan filter naik ke atas dengan ikon panah kembali, saat unfokus kembali normal. Judul "Kontak" diberi ikon kontak. |
+| 2026-12-09 | 0.12.462+478 | **Filter Kontak seperti daftar pesan**: kolom filter Kontak memakai `AppSearchField` + `searchFocusMode`; saat fokus, AppBar & FAB "Tambah" hilang dan filter naik ke atas dengan ikon panah kembali, saat unfokus kembali normal. Judul "Kontak" diberi ikon kontak, dan tombol **Tambah** dipindah dari FAB ke header (ikon `person_add`). |
 | 2026-12-09 | 0.12.461+477 | **Cache gambar permanen selektif**: `AppNetworkImage` menyimpan **foto profil** dan **gambar chat** ke disk (`files/img_cache`, per pengguna, cap 150 MB) dan menghapusnya saat pesan dihapus (untuk saya/semua), chat dibersihkan, atau percakapan dihapus; **gambar post/feed tidak** disimpan permanen (hanya cache memori). |
 | 2026-12-09 | 0.12.460+476 | **Header dihapus di tab utama**: AppBar (logo+judul) dihapus untuk Chat, Peta, Bisnis, dan Post; body memakai `SafeArea(top: true)` agar konten tidak menempel status bar. Aksi penting tetap di tombol floating (order/rute) dan Profil tetap punya AppBar sendiri. |
 | 2026-12-09 | 0.12.459+475 | **Tombol order & rute floating 3D**: dua aksi penting (Order aktif & Rute aktif) kini menjadi tombol floating besar berikon 3D (`assets/icons/floating/`, animasi denyut) yang muncul di semua tab, bisa **digeser**, dengan badge order; tombol order/rute/update di header dihapus (update lewat Setelan). Header kini hanya logo+judul. |

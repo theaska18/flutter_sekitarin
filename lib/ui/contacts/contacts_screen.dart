@@ -252,13 +252,13 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       Text(UiText.t(context, 'Kontak')),
                     ],
                   ),
-                ),
-          floatingActionButton: focused
-              ? null
-              : FloatingActionButton.extended(
-                  onPressed: _addContact,
-                  icon: const Icon(Icons.person_add_alt_1),
-                  label: Text(UiText.t(context, 'Tambah')),
+                  actions: [
+                    IconButton(
+                      tooltip: UiText.t(context, 'Tambah'),
+                      icon: const Icon(Icons.person_add_alt_1),
+                      onPressed: _addContact,
+                    ),
+                  ],
                 ),
           body: SafeArea(
             top: true,
