@@ -3003,25 +3003,40 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
         actionsPadding: EdgeInsets.zero,
         actions: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
-            onPressed: () =>
-                isGroup ? _startGroupCall('voice') : _startDirectCall('voice'),
-            icon: const Icon(Icons.call_outlined),
-            tooltip: UiText.t(context, 'Panggilan suara'),
+          SizedBox(
+            width: 28,
+            height: 40,
+            child: IconButton(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              iconSize: 20,
+              onPressed: () => isGroup
+                  ? _startGroupCall('voice')
+                  : _startDirectCall('voice'),
+              icon: const Icon(Icons.call_outlined),
+              tooltip: UiText.t(context, 'Panggilan suara'),
+            ),
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
-            onPressed: () =>
-                isGroup ? _startGroupCall('video') : _startDirectCall('video'),
-            icon: const Icon(Icons.videocam_outlined),
-            tooltip: UiText.t(context, 'Panggilan video'),
+          SizedBox(
+            width: 28,
+            height: 40,
+            child: IconButton(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              iconSize: 20,
+              onPressed: () => isGroup
+                  ? _startGroupCall('video')
+                  : _startDirectCall('video'),
+              icon: const Icon(Icons.videocam_outlined),
+              tooltip: UiText.t(context, 'Panggilan video'),
+            ),
           ),
-          PopupMenuButton<String>(
+          SizedBox(
+            width: 28,
+            height: 40,
+            child: PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             iconSize: 20,
             tooltip: UiText.t(context, 'Menu percakapan'),
@@ -3079,6 +3094,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   UiText.t(context, 'Keluar dari grup'),
                 ),
             ],
+          ),
           ),
         ],
       ),

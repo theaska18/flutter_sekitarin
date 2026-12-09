@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.491+507 | **Ikon panggilan sangat rapat**: tombol telepon/video dibungkus `SizedBox(width: 28)` dengan `constraints: BoxConstraints()` dan padding 0, tombol menu juga 28 px — ketiganya rapat ke tepi kanan header. |
 | 2026-12-09 | 0.12.490+506 | **Ikon panggilan lebih ke kanan**: `actionsPadding` header chat jadi 0, padding ikon telepon/video 3 (lebar min 32), dan tombol menu tanpa padding dengan ikon 20 — kelompok tombol telepon/video lebih merapat ke tepi kanan. |
 | 2026-12-09 | 0.12.489+505 | **Chip filter rata kiri sebenarnya**: penyebab chip tampak menjorok adalah `Column` filter yang default-nya `center`; kini memakai `CrossAxisAlignment.stretch` sehingga baris chip mulai dari tepi kiri (sejajar awal kolom filter). |
 | 2026-12-09 | 0.12.488+504 | **Chip filter sejajar kolom cari**: baris chip memakai padding horizontal **10** yang sama dengan kolom pencarian, sehingga chip pertama rata kiri dengan tepi kolom cari. |
