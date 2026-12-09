@@ -23,7 +23,6 @@ import '../map/active_direction_button.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../map/map_screen.dart';
-import '../notifications/notifications_screen.dart';
 import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
@@ -1181,48 +1180,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       onPressed: _showUpdateReady,
                     );
                   },
-                ),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.notifications_none),
-                      tooltip: UiText.t(context, 'Notifikasi'),
-                      onPressed: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const NotificationsScreen(),
-                          ),
-                        );
-                        if (context.mounted) {
-                          await context.read<AuthStore>().refresh();
-                        }
-                      },
-                    ),
-                    if (auth.unreadNotifications > 0)
-                      Positioned(
-                        right: 8,
-                        top: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.error,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            auth.unreadNotifications > 9
-                                ? '9+'
-                                : '${auth.unreadNotifications}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
                 Tooltip(
                   message: UiText.t(context, 'Profil'),

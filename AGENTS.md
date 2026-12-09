@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.456+472 | **Notifikasi pindah ke Profil**: ikon lonceng (dengan badge) dihapus dari header utama dan dipindah ke **AppBar halaman Profil**; ikon aksi Profil dibuat kompak agar judul "Profil" tidak terpotong. |
 | 2026-12-09 | 0.12.455+471 | **Kontak & tambah pesan sebagai FAB geser**: tombol **Kontak** dipindah dari header ke atas tombol **+ (Chat baru)** sebagai dua `FloatingActionButton.small` yang **bisa digeser** (drag) di halaman Chat; ikon Kontak di header dihapus. |
 | 2026-12-09 | 0.12.454+470 | **Ikon Material + tab aktif membesar**: eksperimen ikon 3D dihapus; tab bawah memakai ikon Material, dan ikon tab **terpilih membesar (AnimatedScale 1.22)** di HP & rail tablet. Tombol **Chat baru** dikecilkan menjadi tombol **plus** (`FloatingActionButton.small`). Debug build kini ditandatangani kunci rilis agar `flutter run`/hot reload bisa menimpa build release. |
 | 2026-12-09 | 0.12.453+469 | **Ikon 3D tanpa kotak & membesar**: tab bawah memakai glyph 3D berwarna transparan (tanpa squircle), ukuran 32 dp, dan **membesar (AnimatedScale 1.15)** saat tab aktif di HP maupun rail tablet. Aset 5 PNG 192px (~192 KB). |

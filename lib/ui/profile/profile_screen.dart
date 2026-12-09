@@ -8,6 +8,7 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
 import '../feed/saved_posts_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../business/order_history_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
@@ -169,8 +170,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: Text(AppLocalizations.of(context).profileTitle),
         actions: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_none),
+                visualDensity: VisualDensity.compact,
+                tooltip: UiText.t(context, 'Notifikasi'),
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  );
+                  if (context.mounted) {
+                    await context.read<AuthStore>().refresh();
+                  }
+                },
+              ),
+              if (auth.unreadNotifications > 0)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.error,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      auth.unreadNotifications > 9
+                          ? '9+'
+                          : '${auth.unreadNotifications}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.history),
+            visualDensity: VisualDensity.compact,
             tooltip: UiText.t(context, 'Riwayat order'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -180,6 +225,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.bookmark_border),
+            visualDensity: VisualDensity.compact,
             tooltip: UiText.t(context, 'Post disimpan'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -189,11 +235,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.switch_account_outlined),
+            visualDensity: VisualDensity.compact,
             tooltip: UiText.t(context, 'Ganti akun'),
             onPressed: _switchAccount,
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
+            visualDensity: VisualDensity.compact,
             tooltip: AppLocalizations.of(context).settingsTitle,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
