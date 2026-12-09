@@ -302,13 +302,22 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       Text('${UiText.t(context, 'Kontak')} (${_contacts.length})'),
                     ],
                   ),
+                  actionsPadding: const EdgeInsets.only(right: 4),
                   actions: [
                     IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      constraints:
+                          const BoxConstraints(minWidth: 34, minHeight: 40),
                       tooltip: UiText.t(context, 'Kontak diblokir'),
                       icon: const Icon(Icons.block),
                       onPressed: _openBlocked,
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      constraints:
+                          const BoxConstraints(minWidth: 34, minHeight: 40),
                       tooltip: UiText.t(context, 'Tambah'),
                       icon: const Icon(Icons.person_add_alt_1),
                       onPressed: _addContact,
