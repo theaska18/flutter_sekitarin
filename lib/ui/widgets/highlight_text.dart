@@ -62,6 +62,7 @@ class HighlightText extends StatelessWidget {
         TextStyle(
           fontWeight: FontWeight.w800,
           color: scheme.primary,
+          backgroundColor: scheme.primary.withValues(alpha: 0.14),
         );
     return Text.rich(
       TextSpan(

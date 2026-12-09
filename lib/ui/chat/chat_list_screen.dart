@@ -22,6 +22,7 @@ import '../widgets/app_search_field.dart';
 import '../widgets/block_account_action.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
+import '../widgets/highlight_text.dart';
 import 'chat_room_screen.dart';
 import 'new_chat_sheet.dart';
 
@@ -1065,16 +1066,22 @@ class _ChatListScreenState extends State<ChatListScreen>
                                   draft != null && typingLabel == null;
                               Widget titleWidget;
                               if (isGroup) {
-                                titleWidget =
-                                    Text(peerName(item), style: titleStyle);
+                                titleWidget = HighlightText(
+                                  peerName(item),
+                                  query: _query,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: titleStyle,
+                                );
                               } else if (myBusiness) {
                                 // Message arrived at our business account: show our
                                 // business identity, then the sender.
                                 titleWidget = Row(
                                   children: [
                                     Flexible(
-                                      child: Text(
+                                      child: HighlightText(
                                         '${myAccount?['display_name'] ?? ''}',
+                                        query: _query,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: titleStyle,
@@ -1094,8 +1101,9 @@ class _ChatListScreenState extends State<ChatListScreen>
                                     ),
                                     const SizedBox(width: 4),
                                     Flexible(
-                                      child: Text(
+                                      child: HighlightText(
                                         '${peer?['display_name'] ?? ''}',
+                                        query: _query,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1105,8 +1113,13 @@ class _ChatListScreenState extends State<ChatListScreen>
                               } else {
                                 // Sending to a business account (or a normal personal
                                 // chat): show the target account.
-                                titleWidget =
-                                    Text(peerName(item), style: titleStyle);
+                                titleWidget = HighlightText(
+                                  peerName(item),
+                                  query: _query,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: titleStyle,
+                                );
                               }
                               return Material(
                                 color: hasUnread
@@ -1307,7 +1320,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         ),
                                                       ),
                                                     Flexible(
-                                                      child: Text(
+                                                      child: HighlightText(
                                                         typingLabel ??
                                                             (isGroup &&
                                                                     CallService
@@ -1322,6 +1335,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                     'Panggilan grup berlangsung',
                                                                   )
                                                                 : '$senderPrefix${messagePreview(lastMessage)}'),
+                                                        query: _query,
                                                         maxLines: 1,
                                                         overflow: TextOverflow
                                                             .ellipsis,
