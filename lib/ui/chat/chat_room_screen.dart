@@ -3242,7 +3242,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       constraints: const BoxConstraints(),
                       iconSize: 20,
                       onPressed: _sending ? null : _pickAttachment,
-                      icon: const Icon(Icons.attach_file),
+                      icon: const Icon(Icons.add),
                       tooltip: UiText.t(context, 'Kirim foto atau file'),
                     ),
                   ),
