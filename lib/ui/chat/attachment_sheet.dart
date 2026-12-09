@@ -183,28 +183,21 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
             ),
           ),
           if (expanded)
-            Container(
-              height: 46,
-              color: scheme.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+            SizedBox(
+              height: 38,
               child: Row(
                 children: [
+                  const SizedBox(width: 4),
                   IconButton(
                     tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                        minWidth: 36, minHeight: 36),
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close, size: 22),
                   ),
-                  Expanded(
-                    child: Text(
-                      UiText.t(context, 'Galeri'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
+                  const Spacer(),
                 ],
               ),
             ),
