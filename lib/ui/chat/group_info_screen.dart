@@ -439,7 +439,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   child: Card(
                     child: SwitchListTile(
                     dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                    contentPadding: const EdgeInsets.fromLTRB(10, 0, 6, 0),
                     value: _sharingLocation && realtimeOn,
                     onChanged: (!realtimeOn || _locationBusy)
                         ? null
@@ -460,65 +460,66 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     subtitle: Text(
                       UiText.t(
                         context,
-                        'Hanya berlaku untuk grup ini. '
-                        'Grup lain tetap bisa Anda tolak.',
+                        'Hanya untuk grup ini. Grup lain tetap bisa '
+                        'Anda tolak.',
                       ),
-                      style: const TextStyle(fontSize: 11),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10.5, height: 1.25),
                     ),
                     ),
                   ),
                 ),
                 if (!realtimeOn)
                   Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF3CD),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFF0C36D)),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.warning_amber_rounded,
-                                size: 20, color: Color(0xFF8A5A00)),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                l10n.groupLocationNeedsRealtime,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.45,
-                                  color: Color(0xFF5C4200),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
+                        const Icon(Icons.warning_amber_rounded,
+                            size: 18, color: Color(0xFF8A5A00)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.groupLocationNeedsRealtime,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              height: 1.3,
+                              color: Color(0xFF5C4200),
                             ),
-                          ],
+                          ),
                         ),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: TextButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => Scaffold(
-                                  appBar: AppBar(
-                                    title: Text(l10n.settingsTitle),
-                                  ),
-                                  body: const SettingsScreen(
-                                    highlightRealtimeLocation: true,
-                                  ),
+                        const SizedBox(width: 4),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => Scaffold(
+                                appBar: AppBar(
+                                  title: Text(l10n.settingsTitle),
+                                ),
+                                body: const SettingsScreen(
+                                  highlightRealtimeLocation: true,
                                 ),
                               ),
                             ),
-                            icon: const Icon(Icons.settings_outlined, size: 18),
-                            label: Text(l10n.openSettings),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF8A5A00),
-                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF8A5A00),
+                            visualDensity: VisualDensity.compact,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 34),
+                          ),
+                          child: Text(
+                            l10n.openSettings,
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
                       ],
@@ -547,20 +548,36 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     children: [
                       for (final member in _members)
                         ListTile(
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          contentPadding:
+                              const EdgeInsets.only(left: 12, right: 4),
                           leading: const CircleAvatar(
-                            child: Icon(Icons.person, size: 18),
+                            radius: 16,
+                            child: Icon(Icons.person, size: 16),
                           ),
-                          title: Text('${member['display_name'] ?? ''}'),
-                          subtitle: Text(_roleLabel(context, member['role'])),
+                          title: Text(
+                            '${member['display_name'] ?? ''}',
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                          subtitle: Text(
+                            _roleLabel(context, member['role']),
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                           trailing: _isOwner &&
                                   member['user_id'] != myId &&
                                   member['role'] != 'owner'
                               ? IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 34, minHeight: 34),
                                   onPressed: _busy
                                       ? null
                                       : () => _removeMember(member),
-                                  icon:
-                                      const Icon(Icons.person_remove_outlined),
+                                  icon: const Icon(
+                                      Icons.person_remove_outlined,
+                                      size: 20),
                                   tooltip: UiText.t(context, 'Keluarkan'),
                                 )
                               : null,
@@ -570,6 +587,9 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                 ),
                 const SizedBox(height: 18),
                 OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                  ),
                   onPressed: _busy ? null : _leave,
                   icon: Icon(Icons.logout,
                       color: Theme.of(context).colorScheme.error),

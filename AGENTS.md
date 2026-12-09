@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.507+523 | **Info grup hemat ruang**: kartu lokasi memakai `SwitchListTile` dense dengan subtitle 2 baris, peringatan realtime jadi satu baris (ikon + teks + tombol **Buka Setelan** rapat), daftar anggota dense (avatar 16, padding 12/4), dan tombol **Keluar grup** tinggi 44. |
 | 2026-12-09 | 0.12.506+522 | **Nama grup + pensil menempel**: ikon pensil kini tepat di samping kanan nama grup (bukan di ujung baris), dan jumlah anggota langsung di bawah nama tanpa jarak tambahan. |
 | 2026-12-09 | 0.12.505+521 | **Info grup hemat ruang**: judul AppBar digeser ke kiri (`titleSpacing: 0`), dan kartu profil grup kini satu baris — **foto di kiri**, nama grup + jumlah anggota di kanan, dengan tombol **pensil** di pojok kanan atas nama untuk mengganti nama (tombol "Ganti nama" besar dihapus). |
 | 2026-12-09 | 0.12.504+520 | **Judul Kontak ikut ke kiri**: AppBar halaman Kontak juga memakai `titleSpacing: 0`, konsisten dengan Tambah kontak dan Kontak diblokir. |
