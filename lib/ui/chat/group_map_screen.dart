@@ -364,26 +364,44 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                   right: 12,
                   top: 10,
                   child: realtimeOn
-                      ? Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.people_outline, size: 18),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    UiText.t(
-                                      context,
-                                      '{0} anggota membagikan lokasi. '
-                                      'Hanya anggota yang menyetujui share lokasi yang tampil.',
-                                      ['${_locations.length}'],
-                                    ),
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
+                      ? Material(
+                          color: Theme.of(context).colorScheme.surface,
+                          elevation: 2,
+                          shadowColor: Colors.black26,
+                          borderRadius: BorderRadius.circular(22),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(22),
+                            onTap: _showMembers,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.people_alt_outlined,
+                                    size: 18,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      UiText.t(
+                                        context,
+                                        '{0} anggota membagikan lokasi',
+                                        ['${_locations.length}'],
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.chevron_right, size: 18),
+                                ],
+                              ),
                             ),
                           ),
                         )

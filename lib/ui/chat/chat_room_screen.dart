@@ -2798,74 +2798,58 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final mine = _liveMineExpiresAt;
+    final parts = <String>[
+      if (mine != null) UiText.t(context, 'Anda'),
+      if (_liveOthers > 0)
+        '$_liveOthers ${UiText.t(context, 'anggota')}',
+    ];
     return Material(
       color: scheme.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
         child: Row(
           children: [
-            Icon(Icons.share_location,
-                size: 20, color: scheme.onPrimaryContainer),
+            Icon(Icons.share_location, size: 18, color: scheme.onPrimaryContainer),
             const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (mine != null)
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            l10n.liveYouSharing,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onPrimaryContainer,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        CountdownText(
-                          expiresAt: mine,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onPrimaryContainer,
-                          ),
-                          onFinished: _loadLiveLocations,
-                        ),
-                      ],
-                    ),
-                  if (_liveOthers > 0)
-                    Text(
-                      l10n.liveMembersSharing('$_liveOthers'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onPrimaryContainer,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (mine != null)
-              TextButton(
-                onPressed: _liveBusy ? null : _stopLiveLocation,
-                child: Text(l10n.stopSharing),
-                style: TextButton.styleFrom(
-                  foregroundColor: scheme.onPrimaryContainer,
-                  visualDensity: VisualDensity.compact,
+              child: Text(
+                parts.isEmpty ? l10n.liveMembersSharing('$_liveOthers') : parts.join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onPrimaryContainer,
                 ),
               ),
+            ),
+            if (mine != null) ...[
+              CountdownText(
+                expiresAt: mine,
+                onFinished: _loadLiveLocations,
+              ),
+              const SizedBox(width: 2),
+              IconButton(
+                tooltip: l10n.stopSharing,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints:
+                    const BoxConstraints(minWidth: 34, minHeight: 34),
+                onPressed: _liveBusy ? null : _stopLiveLocation,
+                icon: Icon(Icons.stop_circle_outlined,
+                    size: 20, color: scheme.onPrimaryContainer),
+              ),
+            ],
             if (mine == null &&
                 _liveOthers == 1 &&
                 _liveOtherLat != null &&
                 _liveOtherLng != null)
               IconButton(
                 tooltip: AppLocalizations.of(context).directions,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints:
+                    const BoxConstraints(minWidth: 34, minHeight: 34),
                 onPressed: () => _directionsToLocation(
                   (_liveOtherName?.isNotEmpty ?? false)
                       ? _liveOtherName!
@@ -2874,12 +2858,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   _liveOtherLng!,
                 ),
                 icon: Icon(Icons.directions,
-                    color: scheme.onPrimaryContainer),
+                    size: 20, color: scheme.onPrimaryContainer),
               ),
             IconButton(
               tooltip: UiText.t(context, 'Lihat peta'),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
               onPressed: _openLiveMap,
-              icon: Icon(Icons.map_outlined, color: scheme.onPrimaryContainer),
+              icon: Icon(Icons.map_outlined,
+                  size: 20, color: scheme.onPrimaryContainer),
             ),
           ],
         ),
