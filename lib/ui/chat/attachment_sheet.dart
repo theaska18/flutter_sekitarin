@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+
 import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 
@@ -10,9 +12,17 @@ import '../../l10n/ui_text.dart';
 ///
 /// Pops with `{'action': ..., 'asset': AssetEntity?}`.
 class AttachmentSheet extends StatefulWidget {
-  const AttachmentSheet({super.key, this.scrollController});
+  const AttachmentSheet({
+    super.key,
+    this.scrollController,
+    this.sheetSize,
+  });
 
   final ScrollController? scrollController;
+
+  /// Current sheet fraction (0..1). The action grid collapses smoothly as the
+  /// sheet is dragged up so the gallery can fill the screen.
+  final ValueListenable<double>? sheetSize;
 
   @override
   State<AttachmentSheet> createState() => _AttachmentSheetState();
@@ -104,6 +114,20 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final size = widget.sheetSize;
+    if (size != null) {
+      return ValueListenableBuilder<double>(
+        valueListenable: size,
+        builder: (context, value, _) => _buildBody(
+          context,
+          ((0.62 - value) / 0.20).clamp(0.0, 1.0),
+        ),
+      );
+    }
+    return _buildBody(context, 1);
+  }
+
+  Widget _buildBody(BuildContext context, double actionsFactor) {
     final scheme = Theme.of(context).colorScheme;
     final actions = <(String, IconData, Color, String)>[
       ('photo', Icons.photo_library_outlined, const Color(0xFF2563EB),
@@ -137,8 +161,15 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
+          if (actionsFactor > 0.01)
+            SliverToBoxAdapter(
+              child: ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: actionsFactor,
+                  child: Opacity(
+                    opacity: actionsFactor,
+                    child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
               child: GridView.count(
                 crossAxisCount: 4,
@@ -177,9 +208,15 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                 ],
               ),
             ),
-          ),
+                  ),
+                ),
+              ),
+            ),
+          if (actionsFactor > 0.01)
           SliverToBoxAdapter(
-            child: Padding(
+            child: Opacity(
+              opacity: actionsFactor,
+              child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
               child: Row(
                 children: [
@@ -200,6 +237,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                     ),
                 ],
               ),
+            ),
             ),
           ),
           if (_loading && _photos.isEmpty)

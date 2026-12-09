@@ -1750,19 +1750,33 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _pickAttachment() async {
+    final draggable = DraggableScrollableController();
+    final sheetSize = ValueNotifier<double>(0.42);
+    void onSheetResize() {
+      if (!draggable.isAttached) return;
+      sheetSize.value = draggable.size;
+    }
+
+    draggable.addListener(onSheetResize);
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => DraggableScrollableSheet(
         expand: false,
+        controller: draggable,
         initialChildSize: 0.42,
         minChildSize: 0.3,
         maxChildSize: 0.94,
-        builder: (context, controller) =>
-            AttachmentSheet(scrollController: controller),
+        builder: (context, controller) => AttachmentSheet(
+          scrollController: controller,
+          sheetSize: sheetSize,
+        ),
       ),
     );
+    draggable.removeListener(onSheetResize);
+    sheetSize.dispose();
+    draggable.dispose();
     if (!mounted || result == null) return;
     final action = '${result['action']}';
     if (action == 'photo') {
