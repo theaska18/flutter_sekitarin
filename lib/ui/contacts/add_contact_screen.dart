@@ -26,6 +26,32 @@ class _AddContactScreenState extends State<AddContactScreen> {
   bool _notFound = false;
   String? _lastHandle;
   String? _error;
+  final Set<int> _contactIds = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContacts();
+  }
+
+  Future<void> _loadContacts() async {
+    try {
+      final data = await context.read<AuthStore>().api.get('contacts');
+      if (!mounted) return;
+      final rows = data is Map ? data['data'] : null;
+      if (rows is! List) return;
+      final ids = rows
+          .whereType<Map>()
+          .map((item) => item['account_id'])
+          .whereType<int>()
+          .toSet();
+      setState(() {
+        _contactIds
+          ..clear()
+          ..addAll(ids);
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -89,6 +115,8 @@ class _AddContactScreenState extends State<AddContactScreen> {
       final results = matched
           .where((item) => !ownIds.contains(item['account_id']))
           .toList();
+      await _loadContacts();
+      if (!mounted) return;
       setState(() {
         _results = results;
         _notFound = results.isEmpty && matched.isEmpty;
@@ -142,6 +170,10 @@ class _AddContactScreenState extends State<AddContactScreen> {
         'account_id': account['account_id'],
       });
       if (!mounted) return;
+      final accountId = account['account_id'];
+      if (accountId is int) {
+        setState(() => _contactIds.add(accountId));
+      }
       final name = '${account['display_name']}';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -401,23 +433,50 @@ class _AddContactScreenState extends State<AddContactScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      FilledButton.icon(
-                        onPressed: _adding ? null : () => _add(account),
-                        style: FilledButton.styleFrom(
-                          // The app theme uses Size.fromHeight (infinite
-                          // width); override it inside this Row so the button
-                          // does not swallow the name text.
-                          minimumSize: const Size(0, 38),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          visualDensity: VisualDensity.compact,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.primary,
-                          foregroundColor:
-                              Theme.of(context).colorScheme.onPrimary,
-                        ),
-                        icon: const Icon(Icons.person_add_alt_1, size: 16),
-                        label: Text(UiText.t(context, 'Tambah')),
-                      ),
+                      Builder(builder: (context) {
+                        final already =
+                            _contactIds.contains(account['account_id']);
+                        return FilledButton.icon(
+                          onPressed: already || _adding
+                              ? null
+                              : () => _add(account),
+                          style: FilledButton.styleFrom(
+                            // The app theme uses Size.fromHeight (infinite
+                            // width); override it inside this Row so the
+                            // button does not swallow the name text.
+                            minimumSize: const Size(0, 38),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                            visualDensity: VisualDensity.compact,
+                            backgroundColor: already
+                                ? Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                : Theme.of(context).colorScheme.primary,
+                            foregroundColor: already
+                                ? Theme.of(context).colorScheme.onSurfaceVariant
+                                : Theme.of(context).colorScheme.onPrimary,
+                            disabledBackgroundColor: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            disabledForegroundColor: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                          icon: Icon(
+                            already
+                                ? Icons.check_circle_outline
+                                : Icons.person_add_alt_1,
+                            size: 16,
+                          ),
+                          label: Text(
+                            UiText.t(
+                              context,
+                              already ? 'Sudah di kontak' : 'Tambah',
+                            ),
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ),
