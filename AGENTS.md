@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.460+476 | **Header dihapus di tab utama**: AppBar (logo+judul) dihapus untuk Chat, Peta, Bisnis, dan Post; body memakai `SafeArea(top: true)` agar konten tidak menempel status bar. Aksi penting tetap di tombol floating (order/rute) dan Profil tetap punya AppBar sendiri. |
 | 2026-12-09 | 0.12.459+475 | **Tombol order & rute floating 3D**: dua aksi penting (Order aktif & Rute aktif) kini menjadi tombol floating besar berikon 3D (`assets/icons/floating/`, animasi denyut) yang muncul di semua tab, bisa **digeser**, dengan badge order; tombol order/rute/update di header dihapus (update lewat Setelan). Header kini hanya logo+judul. |
 | 2026-12-09 | 0.12.458+474 | **Profil pakai foto + badge tipe bisnis**: ikon Profil di menu bawah kini memakai foto akun aktif (`AccountTypeAvatar`, radius 16) dan menampilkan **badge tipe bisnis** saat akun aktif adalah bisnis; badge notifikasi belum dibaca tetap tampil di atasnya. |
 | 2026-12-09 | 0.12.457+473 | **Log Telepon → FAB, Profil → menu utama**: tab **Log Telepon** diganti tab **Profil** (dengan badge notifikasi belum dibaca) di bottom nav/rail; **Log Telepon** dipindah ke FAB teratas di atas **Kontak** dan **+**, dengan badge panggilan tak terjawab; avatar profil di header dihapus. FAB (Log/Kontak/+) tetap bisa digeser. |

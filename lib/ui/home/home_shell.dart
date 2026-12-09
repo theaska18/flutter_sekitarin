@@ -26,7 +26,6 @@ import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/rate_order_dialog.dart';
-import '../widgets/byderr_logo.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -48,7 +47,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _businessActiveOrders = 0;
   bool _requesterOffer = false;
   final Set<String> _offerNotified = {};
-  bool _headerElevated = false;
   StreamSubscription<Map<String, dynamic>>? _orderEventsSub;
   final List<Map<String, dynamic>> _pendingAlerts = [];
   bool _bannerVisible = false;
@@ -64,22 +62,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   int get _profileIndex => _businessActive ? 4 : 3;
-
-  String _titleFor(AppLocalizations l10n) {
-    if (_businessActive && _index == 2) return UiText.t(context, 'Bisnis');
-    // The business tab is inserted at index 2, shifting Post and Call log.
-    final shifted = _businessActive && _index > 2 ? _index - 1 : _index;
-    switch (shifted) {
-      case 0:
-        return l10n.navChat;
-      case 1:
-        return l10n.navMap;
-      case 2:
-        return l10n.navPost;
-      default:
-        return l10n.navCallLog;
-    }
-  }
 
   @override
   void initState() {
@@ -1111,33 +1093,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       // The map must not resize when the search keyboard opens (the map and
       // its floating buttons would jump); other tabs still avoid the keyboard.
       resizeToAvoidBottomInset: _index != 1,
-      appBar: _searchFocus
-          ? null
-          : AppBar(
-              elevation: _headerElevated ? 5 : 0,
-              scrolledUnderElevation: 0,
-              shadowColor: Colors.black.withValues(alpha: 0.32),
-              title: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ByderrLogo(height: 24, showWordmark: false),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 1,
-                    height: 18,
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    _titleFor(l10n),
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
-            ),
       body: SafeArea(
-        top: _searchFocus,
+        top: true,
         bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -1145,16 +1102,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             final listWidth = (constraints.maxWidth * 0.3).clamp(320.0, 420.0);
             final content = Stack(
               children: [
-                NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (notification.depth != 0) return false;
-                final elevated = notification.metrics.pixels > 4;
-                if (elevated != _headerElevated) {
-                  setState(() => _headerElevated = elevated);
-                }
-                return false;
-              },
-              child: IndexedStack(
+                IndexedStack(
                 index: _index,
                 children: [
                   twoPane
@@ -1164,8 +1112,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   if (_businessActive) BusinessScreen(active: _index == 2),
                   const FeedScreen(),
                 ],
-              ),
-            ),
+                ),
                 Positioned.fill(
                   child: _GlobalFloatingActions(
                     orderCount: _requesterOrders.length +
