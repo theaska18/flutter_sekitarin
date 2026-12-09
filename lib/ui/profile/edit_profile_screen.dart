@@ -255,7 +255,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               decoration: InputDecoration(
                 labelText: UiText.t(context, 'Username'),
                 prefixText: '@',
-                prefixIcon: const Icon(Icons.alternate_email),
                 helperText: UiText.t(context,
                     'Username dipakai orang lain untuk menambah kontak.'),
               ),

@@ -100,7 +100,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       prefixText: '@',
                       helperText: UiText.t(context,
                           '3–40 karakter: huruf kecil, angka, titik, atau garis bawah.'),
-                      prefixIcon: const Icon(Icons.alternate_email),
                     ),
                     validator: (value) => validUsername(value ?? '')
                         ? null

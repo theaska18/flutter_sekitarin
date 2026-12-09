@@ -303,7 +303,6 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   decoration: InputDecoration(
                     labelText: UiText.t(context, 'Username bisnis'),
                     prefixText: '@',
-                    prefixIcon: const Icon(Icons.alternate_email),
                     helperText: UiText.t(context,
                         'Terpisah dari username personal dan tidak bisa dipakai login.'),
                   ),

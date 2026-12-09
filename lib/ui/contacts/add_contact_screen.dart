@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
@@ -42,18 +43,9 @@ class _AddContactScreenState extends State<AddContactScreen> {
     // Hide the keyboard first: the result card sits below the search button
     // and was previously hidden behind the keyboard on phones.
     FocusScope.of(context).unfocus();
-    final input = _username.text.trim();
-    if (!input.startsWith('@')) {
-      setState(() {
-        _error = UiText.t(
-          context,
-          'Tulis username dengan awalan @, misalnya @aska.',
-        );
-        _results = [];
-      });
-      return;
-    }
-    final handle = normalizeUsername(input);
+    // The “@” is only a visual prefix in the field, so accept the handle with
+    // or without it and strip any stray “@” the user typed or pasted.
+    final handle = normalizeUsername(_username.text);
     if (!validUsername(handle)) {
       setState(() {
         _error = UiText.t(context, 'Username tidak valid.');
@@ -159,8 +151,8 @@ class _AddContactScreenState extends State<AddContactScreen> {
             Text(
               UiText.t(
                 context,
-                'Cari akun personal dengan username lengkap berawalan @, '
-                'misalnya @aska.development. Pencarian harus sama persis.',
+                'Masukkan username lengkap, misalnya aska.development. '
+                'Pencarian harus sama persis.',
               ),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -169,10 +161,12 @@ class _AddContactScreenState extends State<AddContactScreen> {
               controller: _username,
               autocorrect: false,
               textInputAction: TextInputAction.search,
+              inputFormatters: [
+                FilteringTextInputFormatter.deny(RegExp('@')),
+              ],
               decoration: InputDecoration(
                 labelText: UiText.t(context, 'Username'),
                 prefixText: '@',
-                prefixIcon: const Icon(Icons.alternate_email),
               ),
               onSubmitted: (_) => _search(),
             ),
