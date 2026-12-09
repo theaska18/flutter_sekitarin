@@ -856,7 +856,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     ];
     return Container(
       key: _filterKey,
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+      padding: const EdgeInsets.fromLTRB(0, 6, 0, 0),
       decoration: BoxDecoration(
         // Slightly translucent so the list stays visible at the edges while
         // scrolling behind the floating filter.
@@ -865,16 +865,19 @@ class _ChatListScreenState extends State<ChatListScreen>
       ),
       child: Column(
         children: [
-          AppSearchField(
-            controller: _filterController,
-            hint: UiText.t(context, 'Cari nama atau isi pesan…'),
-            onChanged: (value) => setState(() => _query = value),
-            onFocusChange: (focused) => searchFocusMode.value = focused,
-            showClear: _query.isNotEmpty,
-            onClear: () {
-              _filterController.clear();
-              setState(() => _query = '');
-            },
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: AppSearchField(
+              controller: _filterController,
+              hint: UiText.t(context, 'Cari nama atau isi pesan…'),
+              onChanged: (value) => setState(() => _query = value),
+              onFocusChange: (focused) => searchFocusMode.value = focused,
+              showClear: _query.isNotEmpty,
+              onClear: () {
+                _filterController.clear();
+                setState(() => _query = '');
+              },
+            ),
           ),
           if (showChips) ...[
           const SizedBox(height: 4),
