@@ -213,12 +213,21 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
             labelText: UiText.t(context, 'Nama grup'),
           ),
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
             onPressed: () => Navigator.of(context).pop(),
             child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+            ),
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
             child: Text(UiText.t(context, 'Simpan')),
           ),
