@@ -93,14 +93,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
     });
   }
 
-  bool _isOnline(Map<String, dynamic> account) {
-    final type = account['type_code'];
-    final business = type != null && type != 'personal';
-    return business
-        ? account['is_active'] == true
-        : account['is_online'] == true;
-  }
-
   List<Map<String, dynamic>> get _visibleContacts {
     final query = _query.trim().toLowerCase();
     final filtered = query.isEmpty
@@ -384,7 +376,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         account: account,
                                         radius: 22,
                                         token: token,
-                                        showStatusDot: _isOnline(account),
+                                        showStatusDot: true,
                                         backgroundColor: typeColor(type)
                                             .withValues(alpha: 0.15),
                                         foregroundColor: typeColor(type),
@@ -412,13 +404,28 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                               color: Color(0xFF16A34A),
                                             ),
                                           ],
-                                          if (isNew && _query.isEmpty) ...[
+                                        ],
+                                      ),
+                                      subtitle: Row(
+                                        children: [
+                                          Flexible(
+                                            child: HighlightText(
+                                              alias.isEmpty
+                                                  ? '@${account['handle'] ?? ''}'
+                                                  : '@${account['handle'] ?? ''} • '
+                                                      '${account['display_name'] ?? ''}',
+                                              query: _query,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          if (isNew) ...[
                                             const SizedBox(width: 6),
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                 horizontal: 7,
-                                                vertical: 2,
+                                                vertical: 1,
                                               ),
                                               decoration: BoxDecoration(
                                                 color: Theme.of(context)
@@ -430,7 +437,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                               child: Text(
                                                 UiText.t(context, 'Baru'),
                                                 style: TextStyle(
-                                                  fontSize: 9.5,
+                                                  fontSize: 9,
                                                   fontWeight: FontWeight.w700,
                                                   color: Theme.of(context)
                                                       .colorScheme
@@ -440,15 +447,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                             ),
                                           ],
                                         ],
-                                      ),
-                                      subtitle: HighlightText(
-                                        alias.isEmpty
-                                            ? '@${account['handle'] ?? ''}'
-                                            : '@${account['handle'] ?? ''} • '
-                                                '${account['display_name'] ?? ''}',
-                                        query: _query,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
                                       trailing: Row(
                                         mainAxisSize: MainAxisSize.min,

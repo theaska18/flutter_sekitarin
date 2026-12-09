@@ -368,7 +368,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                         account: account,
                         radius: 24,
                         token: context.read<AuthStore>().api.accessToken,
-                        showStatusDot: _isOnline(account),
+                        showStatusDot: true,
                         backgroundColor:
                             typeColor(account['type_code'] as String?)
                                 .withValues(alpha: 0.15),

@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.468+484 | **Titik status di Kontak**: baris kontak dan hasil pencarian Tambah Kontak kini **selalu** menampilkan titik status di avatar — hijau saat akun online, abu-abu saat offline (sebelumnya titik disembunyikan total bila offline); badge **Baru** dipindah ke baris @username agar nama tidak terpotong. |
 | 2026-12-09 | 0.12.467+483 | **Tambah kontak nonaktif bila sudah tersimpan**: hasil pencarian Tambah Kontak memuat daftar kontak lebih dulu, sehingga akun yang sudah ada menampilkan tombol nonaktif **"Sudah di kontak"** (ikon centang) alih-alih tombol Tambah; tombol kembali aktif otomatis setelah kontak dihapus. |
 | 2026-12-09 | 0.12.466+482 | **Highlight hasil pencarian kontak**: widget baru `HighlightText` menebalkan + mewarnai primary bagian teks yang cocok di daftar Kontak (nama & @username) dan di hasil pencarian Tambah Kontak; badge **Baru** disembunyikan saat filter aktif agar nama tidak terpotong. |
 | 2026-12-09 | 0.12.465+481 | **Tambah kontak langsung terlihat**: setelah **Tambah** ditekan, aplikasi kembali ke daftar kontak, menghapus filter, memuat ulang, lalu menaruh kontak baru **paling atas** dengan latar sorotan dan badge **Baru** (60 detik). Hasil pencarian menyembunyikan akun sendiri dan menampilkan pesan "Tidak dapat menambahkan akun Anda sendiri." alih-alih gagal diam-diam. |
