@@ -77,6 +77,14 @@ android {
                 "proguard-rules.pro",
             )
         }
+        debug {
+            // Sign debug builds with the release key so they can replace an
+            // installed release build on test devices (enables flutter run /
+            // hot reload without uninstalling).
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 }
 

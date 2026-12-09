@@ -832,11 +832,11 @@ class _ChatListScreenState extends State<ChatListScreen>
               ? 86 + MediaQuery.viewPaddingOf(context).bottom
               : 0,
         ),
-        child: FloatingActionButton(
+        child: FloatingActionButton.small(
           heroTag: 'chat-new',
           onPressed: _newChat,
           tooltip: UiText.t(context, 'Chat baru'),
-          child: const Icon(Icons.add_comment_outlined),
+          child: const Icon(Icons.add),
         ),
       ),
       body: ReadableWidth(

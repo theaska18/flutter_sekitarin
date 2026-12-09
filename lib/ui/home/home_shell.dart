@@ -942,41 +942,44 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (value == 0) _openChatTab();
   }
 
+  Widget _railScale(Widget child, bool selected) {
+    return AnimatedScale(
+      scale: selected ? 1.22 : 1.0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      child: child,
+    );
+  }
+
   List<NavigationRailDestination> _railDestinations(
     int chatBadge,
     AppLocalizations l10n,
   ) {
     return [
       NavigationRailDestination(
-        icon: _badgedIcon(Icons.chat_bubble_outline, chatBadge),
-        selectedIcon: _badgedIcon(Icons.chat_bubble, chatBadge),
+        icon: _railScale(_badgedIcon(Icons.chat_bubble_outline, chatBadge), _index == 0),
+        selectedIcon: _railScale(_badgedIcon(Icons.chat_bubble, chatBadge), _index == 0),
         label: Text(l10n.navChat),
       ),
       NavigationRailDestination(
-        icon: const Icon(Icons.public_outlined),
-        selectedIcon: const Icon(Icons.public),
+        icon: _railScale(const Icon(Icons.public_outlined), _index == 1),
+        selectedIcon: _railScale(const Icon(Icons.public), _index == 1),
         label: Text(l10n.navMap),
       ),
       if (_businessActive)
         NavigationRailDestination(
-          icon: _businessIcon(Icons.storefront_outlined),
-          selectedIcon: _businessIcon(Icons.storefront),
+          icon: _railScale(_businessIcon(Icons.storefront_outlined), _index == 2),
+          selectedIcon: _railScale(_businessIcon(Icons.storefront), _index == 2),
           label: Text(UiText.t(context, 'Bisnis')),
         ),
       NavigationRailDestination(
-        icon: const Icon(Icons.photo_library_outlined),
-        selectedIcon: const Icon(Icons.photo_library),
+        icon: _railScale(const Icon(Icons.photo_library_outlined), _index == (_businessActive ? 3 : 2)),
+        selectedIcon: _railScale(const Icon(Icons.photo_library), _index == (_businessActive ? 3 : 2)),
         label: Text(l10n.navPost),
       ),
       NavigationRailDestination(
-        icon: _badgedIcon(
-          Icons.phone_in_talk_outlined,
-          _index == _callIndex ? 0 : _missedCalls,
-        ),
-        selectedIcon: _badgedIcon(
-          Icons.phone_in_talk,
-          _index == _callIndex ? 0 : _missedCalls,
-        ),
+        icon: _railScale(_badgedIcon(Icons.phone_in_talk_outlined, _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
+        selectedIcon: _railScale(_badgedIcon(Icons.phone_in_talk, _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
         label: Text(l10n.navCallLog),
       ),
     ];
@@ -1459,11 +1462,16 @@ class _NavItem extends StatelessWidget {
               label: destination.label,
               button: true,
               selected: selected,
-              child: IconTheme(
-                data: IconThemeData(size: 24, color: color),
-                child: selected
-                    ? (destination.selectedIcon ?? destination.icon)
-                    : destination.icon,
+              child: AnimatedScale(
+                scale: selected ? 1.22 : 1.0,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                child: IconTheme(
+                  data: IconThemeData(size: 24, color: color),
+                  child: selected
+                      ? (destination.selectedIcon ?? destination.icon)
+                      : destination.icon,
+                ),
               ),
             ),
           ),
