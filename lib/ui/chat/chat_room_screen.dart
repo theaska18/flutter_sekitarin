@@ -3003,22 +3003,23 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ),
         actionsPadding: EdgeInsets.zero,
         actions: [
-          SizedBox(
-            width: 28,
-            height: 40,
-            child: IconButton(
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              iconSize: 20,
-              onPressed: () => isGroup
-                  ? _startGroupCall('voice')
-                  : _startDirectCall('voice'),
-              icon: const Icon(Icons.call_outlined),
-              tooltip: UiText.t(context, 'Panggilan suara'),
+          // Groups only support video calls, so the voice button is hidden.
+          if (!isGroup) ...[
+            SizedBox(
+              width: 28,
+              height: 40,
+              child: IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                iconSize: 20,
+                onPressed: () => _startDirectCall('voice'),
+                icon: const Icon(Icons.call_outlined),
+                tooltip: UiText.t(context, 'Panggilan suara'),
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
+            const SizedBox(width: 4),
+          ],
           SizedBox(
             width: 28,
             height: 40,
