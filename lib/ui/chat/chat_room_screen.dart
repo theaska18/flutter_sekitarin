@@ -3107,7 +3107,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           if (_liveMineExpiresAt != null || _liveOthers > 0)
             _buildLiveLocationBar(context),
           Expanded(
-            child: _loading
+            // Tapping anywhere in the message area dismisses the keyboard.
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => FocusScope.of(context).unfocus(),
+              child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : (_messages.isEmpty && _orderHistory.isEmpty)
                     ? Center(child: Text(UiText.t(context, 'Belum ada pesan')))
@@ -3196,6 +3200,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           ),
                         ),
                       ),
+              ),
           ),
           SafeArea(
             top: false,
