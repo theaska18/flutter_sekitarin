@@ -7,6 +7,7 @@ import '../../core/ws_client.dart';
 import '../../services/message_sound.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
+import '../contacts/contacts_screen.dart';
 import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -56,6 +57,7 @@ class _ChatListScreenState extends State<ChatListScreen>
   List<Map<String, dynamic>> _items = [];
   Set<int> _activeOrderConversations = {};
   DateTime? _ordersQueriedAt;
+  Offset? _fabOffset;
   bool _loading = true;
   String? _error;
   final TextEditingController _filterController = TextEditingController();
@@ -616,6 +618,12 @@ class _ChatListScreenState extends State<ChatListScreen>
     );
   }
 
+  Future<void> _openContacts() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ContactsScreen()),
+    );
+  }
+
   Future<void> _newChat() async {
     final created = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
@@ -826,20 +834,15 @@ class _ChatListScreenState extends State<ChatListScreen>
     final visible = _visibleItems;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.sizeOf(context).width < 700
-              ? 86 + MediaQuery.viewPaddingOf(context).bottom
-              : 0,
-        ),
-        child: FloatingActionButton.small(
-          heroTag: 'chat-new',
-          onPressed: _newChat,
-          tooltip: UiText.t(context, 'Chat baru'),
-          child: const Icon(Icons.add),
-        ),
-      ),
-      body: ReadableWidth(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          final pos = _fabOffset ?? Offset(size.width - 66, size.height - 176);
+          final dx = pos.dx.clamp(8.0, size.width - 56);
+          final dy = pos.dy.clamp(8.0, size.height - 120);
+          return Stack(
+            children: [
+              Positioned.fill(child: ReadableWidth(
         maxWidth: 680,
         child: Stack(
           children: [
@@ -1300,6 +1303,42 @@ class _ChatListScreenState extends State<ChatListScreen>
             Positioned(left: 0, right: 0, top: 0, child: _filterBar()),
           ],
         ),
+      )),
+              Positioned(
+                left: dx,
+                top: dy,
+                child: GestureDetector(
+                  onPanUpdate: (drag) {
+                    setState(() {
+                      _fabOffset = Offset(
+                        (dx + drag.delta.dx).clamp(8.0, size.width - 56),
+                        (dy + drag.delta.dy).clamp(8.0, size.height - 120),
+                      );
+                    });
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FloatingActionButton.small(
+                        heroTag: 'chat-contacts',
+                        onPressed: _openContacts,
+                        tooltip: UiText.t(context, 'Kontak'),
+                        child: const Icon(Icons.contacts_outlined),
+                      ),
+                      const SizedBox(height: 10),
+                      FloatingActionButton.small(
+                        heroTag: 'chat-new',
+                        onPressed: _newChat,
+                        tooltip: UiText.t(context, 'Chat baru'),
+                        child: const Icon(Icons.add),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

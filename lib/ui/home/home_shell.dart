@@ -14,7 +14,6 @@ import '../common.dart';
 import '../calls/call_log_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../chat/chat_room_screen.dart';
-import '../contacts/contacts_screen.dart';
 import '../feed/feed_screen.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
@@ -1183,16 +1182,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     );
                   },
                 ),
-                if (_index == 0)
-                  IconButton(
-                    icon: const Icon(Icons.contacts_outlined),
-                    tooltip: UiText.t(context, 'Kontak'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ContactsScreen(),
-                      ),
-                    ),
-                  ),
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
