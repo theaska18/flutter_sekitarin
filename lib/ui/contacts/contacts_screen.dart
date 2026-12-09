@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
+import '../../state/search_focus.dart';
 import '../calls/call_status_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../orders/provider_screen.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_search_field.dart';
 import 'add_contact_screen.dart';
 
 class ContactsScreen extends StatefulWidget {
@@ -25,6 +27,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   bool _busy = false;
   String? _error;
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _filterFocus = FocusNode();
   String _query = '';
 
   @override
@@ -35,6 +38,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   @override
   void dispose() {
+    if (searchFocusMode.value) searchFocusMode.value = false;
+    _filterFocus.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -232,40 +237,53 @@ class _ContactsScreenState extends State<ContactsScreen> {
   Widget build(BuildContext context) {
     final token = context.read<AuthStore>().api.accessToken;
     final contacts = _visibleContacts;
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Kontak'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addContact,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: Text(UiText.t(context, 'Tambah')),
-      ),
-      body: ReadableWidth(
-        maxWidth: 680,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (value) => setState(() => _query = value),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: UiText.t(context, 'Cari nama atau username…'),
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          tooltip: UiText.t(context, 'Hapus pencarian'),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: searchFocusMode,
+      builder: (context, focused, _) {
+        return Scaffold(
+          appBar: focused
+              ? null
+              : AppBar(
+                  title: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.contacts_outlined, size: 20),
+                      const SizedBox(width: 8),
+                      Text(UiText.t(context, 'Kontak')),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+          floatingActionButton: focused
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _addContact,
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: Text(UiText.t(context, 'Tambah')),
+                ),
+          body: SafeArea(
+            top: true,
+            child: ReadableWidth(
+              maxWidth: 680,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: AppSearchField(
+                      controller: _searchController,
+                      hint: UiText.t(context, 'Cari nama atau username…'),
+                      focusNode: _filterFocus,
+                      showClear: _query.isNotEmpty,
+                      onClear: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                      onChanged: (value) =>
+                          setState(() => _query = value),
+                      onFocusChange: (focused) {
+                        searchFocusMode.value = focused;
+                      },
+                    ),
+                  ),
             const SizedBox(height: 8),
             Expanded(
               child: RefreshIndicator(
@@ -444,9 +462,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
                               ),
               ),
             ),
-          ],
-        ),
-      ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
