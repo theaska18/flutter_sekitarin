@@ -375,8 +375,9 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Expanded(
+                                  Flexible(
                                     child: Text(
                                       title,
                                       maxLines: 1,
@@ -384,13 +385,14 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                       style: const TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w700,
+                                        height: 1.15,
                                       ),
                                     ),
                                   ),
                                   if (_isOwner)
                                     SizedBox(
-                                      width: 34,
-                                      height: 34,
+                                      width: 26,
+                                      height: 26,
                                       child: IconButton(
                                         padding: EdgeInsets.zero,
                                         constraints: const BoxConstraints(),
@@ -400,20 +402,22 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                         onPressed: _busy ? null : _rename,
                                         icon: const Icon(
                                           Icons.edit_outlined,
-                                          size: 18,
+                                          size: 17,
                                         ),
                                       ),
                                     ),
                                 ],
                               ),
-                              const SizedBox(height: 2),
                               Text(
                                 UiText.t(
                                   context,
                                   '{0} anggota',
                                   ['${_members.length}'],
                                 ),
-                                style: Theme.of(context).textTheme.bodySmall,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(height: 1.2),
                               ),
                             ],
                           ),
