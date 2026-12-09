@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.479+495 | **Posisi reaksi final**: chip reaksi kembali menempel di tepi bawah bubble seperti semula (menimpa sedikit sudut bubble) namun digeser **7 px lebih ke bawah**, tetap dengan latar biru transparan, sehingga teks/isian bubble tidak tertutup. |
 | 2026-12-09 | 0.12.478+494 | **Reaksi di bawah bubble**: chip reaksi tidak lagi menutupi teks pesan — dirender di **bawah bubble** (menempel sedikit ke atas) dengan latar **biru transparan** (`#2563EB` alpha 0.16 terang / 0.32 gelap), border biru, dan jumlah berwarna biru. |
 | 2026-12-09 | 0.12.477+493 | **Menu popup lebih rapat**: semua menu titik-tiga (daftar pesan, ruang chat, Kontak, Log Telepon, komentar, detail post, feed, kelola bisnis) memakai item setinggi **40** dengan padding horizontal 12, dan `popupMenuTheme.menuPadding` vertikal 4 — jarak antar menu atas-bawah tidak lagi lebar. |
 | 2026-12-09 | 0.12.476+492 | **Chip filter berikon**: chip **Semua · Personal · Grup · Bisnis** di daftar pesan memakai ikon (chat, orang, grup, toko) berwarna sesuai status terpilih; baris chip memakai `Wrap` sehingga keempat chip muat tanpa terpotong di layar sempit. |

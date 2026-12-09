@@ -3518,10 +3518,7 @@ class _MessageBubble extends StatelessWidget {
       // Reactions are drawn over the bubble margin instead of inside the
       // bubble, so adding a reaction never changes the chat list height.
       final reactionBar = Container(
-        padding: EdgeInsets.only(
-          left: mine ? 0 : 8,
-          right: mine ? 8 : 0,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
         color: Colors.transparent,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 240),
@@ -3576,16 +3573,16 @@ class _MessageBubble extends StatelessWidget {
           ),
         ),
       );
-      // Sits under the bubble (not over the message text); the small negative
-      // offset keeps it visually attached without covering anything.
-      body = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment:
-            mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      // Overlaps the bubble's bottom edge like before, but nudged a little
+      // lower so it does not sit on the message text.
+      body = Stack(
+        clipBehavior: Clip.none,
         children: [
           body,
-          Transform.translate(
-            offset: const Offset(0, -6),
+          Positioned(
+            bottom: -7,
+            right: mine ? 6 : null,
+            left: mine ? null : 6,
             child: reactionBar,
           ),
         ],
