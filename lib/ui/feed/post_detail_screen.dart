@@ -357,16 +357,26 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'edit',
-                  child: ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: Text(UiText.t(context, 'Edit caption')),
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.edit_outlined, size: 18),
+                      const SizedBox(width: 10),
+                      Text(UiText.t(context, 'Edit caption')),
+                    ],
                   ),
                 ),
                 PopupMenuItem(
                   value: 'delete',
-                  child: ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: Text(UiText.t(context, 'Hapus post')),
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.delete_outline, size: 18),
+                      const SizedBox(width: 10),
+                      Text(UiText.t(context, 'Hapus post')),
+                    ],
                   ),
                 ),
               ],
@@ -614,6 +624,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 itemBuilder: (_) => [
                                   PopupMenuItem(
                                     value: 'delete',
+                                    height: 40,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12),
                                     child: Text(
                                         UiText.t(context, 'Hapus komentar')),
                                   ),

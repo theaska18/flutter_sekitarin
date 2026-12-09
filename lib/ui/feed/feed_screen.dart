@@ -687,11 +687,15 @@ class _PostCard extends StatelessWidget {
                       itemBuilder: (context) => [
                         if (onEdit != null)
                           PopupMenuItem(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
                             value: 'edit',
                             child: Text(UiText.t(context, 'Edit caption')),
                           ),
                         if (onDelete != null)
                           PopupMenuItem(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
                             value: 'delete',
                             child: Text(UiText.t(context, 'Hapus post')),
                           ),

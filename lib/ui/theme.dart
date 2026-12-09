@@ -38,6 +38,12 @@ ThemeData buildSekitarTheme(Brightness brightness) {
         ),
       ),
     ),
+    popupMenuTheme: PopupMenuThemeData(
+      // Rows are already compact (height 40); keep the outer padding thin so
+      // popup menus do not look airy.
+      menuPadding: const EdgeInsets.symmetric(vertical: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
     cardTheme: CardThemeData(
       elevation: 0,
       color: scheme.surfaceContainerLow,

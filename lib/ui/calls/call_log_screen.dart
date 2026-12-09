@@ -583,18 +583,26 @@ class _CallLogScreenState extends State<CallLogScreen> {
                 },
                 itemBuilder: (menuContext) => [
                   PopupMenuItem(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     value: 'voice',
                     child: Text(UiText.t(menuContext, 'Panggilan suara')),
                   ),
                   PopupMenuItem(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     value: 'video',
                     child: Text(UiText.t(menuContext, 'Panggilan video')),
                   ),
                   PopupMenuItem(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     value: 'chat',
                     child: Text(UiText.t(menuContext, 'Chat')),
                   ),
                   PopupMenuItem(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     value: 'delete',
                     child: Text(UiText.t(menuContext, 'Hapus')),
                   ),

@@ -534,6 +534,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                             },
                                             itemBuilder: (_) => [
                                               PopupMenuItem<String>(
+                                                height: 40,
+                                                padding: const EdgeInsets.symmetric(horizontal: 12),
                                                 value: 'block',
                                                 child: Row(
                                                   children: [
@@ -552,6 +554,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                                 ),
                                               ),
                                               PopupMenuItem<String>(
+                                                height: 40,
+                                                padding: const EdgeInsets.symmetric(horizontal: 12),
                                                 value: 'delete',
                                                 child: Row(
                                                   children: [

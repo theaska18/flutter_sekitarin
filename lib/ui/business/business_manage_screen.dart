@@ -600,6 +600,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                                         },
                                         itemBuilder: (_) => [
                                           PopupMenuItem(
+                                            height: 40,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12),
                                             value: 'edit',
                                             child: Row(
                                               children: [
@@ -613,6 +615,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                                             ),
                                           ),
                                           PopupMenuItem(
+                                            height: 40,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12),
                                             value: 'delete',
                                             child: Row(
                                               children: [

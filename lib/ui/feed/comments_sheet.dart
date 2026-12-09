@@ -192,6 +192,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
                 },
                 itemBuilder: (_) => [
                   PopupMenuItem(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     value: 'delete',
                     child: Text(UiText.t(context, 'Hapus komentar')),
                   ),

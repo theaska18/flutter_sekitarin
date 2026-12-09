@@ -666,6 +666,8 @@ class _ChatListScreenState extends State<ChatListScreen>
   ) {
     return PopupMenuItem<String>(
       value: value,
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
           Icon(icon, size: 18),
