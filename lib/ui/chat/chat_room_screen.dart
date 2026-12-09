@@ -3539,9 +3539,10 @@ class _MessageBubble extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: dark
-                              ? const Color(0xFF1E3A8A)
-                              : const Color(0xFFDCEAFE),
+                          color: (dark
+                                  ? const Color(0xFF1E3A8A)
+                                  : const Color(0xFFDCEAFE))
+                              .withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: dark
