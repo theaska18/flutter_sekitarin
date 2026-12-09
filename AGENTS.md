@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.486+502 | **Padding filter chat seimbang**: filter bar memakai padding `12/8/12/10` (kiri-kanan sama, atas-bawah lebih lega) dan chip disejajarkan tanpa padding kanan tambahan sehingga jarak kiri dan kanan seimbang. |
 | 2026-12-09 | 0.12.485+501 | **Spinner tarik-segarkan di bawah filter**: `RefreshIndicator` daftar pesan memakai `edgeOffset` setinggi filter, jadi indikator loading muncul **di bawah** chip filter (tidak lagi tergambar di belakang tombol filter). |
 | 2026-12-09 | 0.12.484+500 | **Pesan error dibungkus kartu**: widget baru `InlineMessage` menampilkan pesan (mis. "Tidak dapat menambahkan akun Anda sendiri.", galat daftar Kontak/pesan) dalam kartu berlatar lembut + ikon, menggantikan teks merah telanjang. |
 | 2026-12-09 | 0.12.483+499 | **Hasil pencarian Tambah kontak full-bleed**: baris hasil kini **penuh lebar tanpa margin samping/radius**, memakai divider antar baris (bukan di bawah judul "Hasil pencarian"), dan label **"Online"** di bawah @username dihapus (status tetap lewat titik hijau/abu di avatar). |
