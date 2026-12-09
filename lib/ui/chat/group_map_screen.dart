@@ -12,6 +12,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../map/directions_screen.dart';
+import 'group_map_members_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
@@ -250,109 +251,26 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
     );
   }
 
-  void _showMembers() {
-    final l10n = AppLocalizations.of(context);
-    final myId = context.read<AuthStore>().user?['user_id'];
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Row(
-                    children: [
-                      Text(
-                        l10n.groupMapActiveMembers,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${_locations.length}',
-                        style: TextStyle(
-                          color:
-                              Theme.of(sheetContext).colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_locations.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-                    child: Text(
-                      l10n.groupMapNoActiveMembers,
-                      style: TextStyle(
-                        color:
-                            Theme.of(sheetContext).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: _locations.length,
-                      itemBuilder: (context, index) {
-                        final item = _locations[index];
-                        final name = '${item['display_name'] ?? ''}';
-                        final isMe = item['user_id'] == myId;
-                        return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor:
-                                Theme.of(context).colorScheme.primaryContainer,
-                            foregroundColor:
-                                Theme.of(context).colorScheme.onPrimaryContainer,
-                            child: Text(
-                              name.isEmpty
-                                  ? '?'
-                                  : name.characters.first.toUpperCase(),
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                          title: Text(
-                            isMe ? '${UiText.t(context, 'Kamu')} • $name' : name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(timeAgo(item['updated_at'])),
-                          trailing: isMe
-                              ? null
-                              : IconButton(
-                                  tooltip: l10n.groupMapDirections,
-                                  icon: const Icon(Icons.directions_outlined),
-                                  onPressed: () {
-                                    Navigator.of(sheetContext).pop();
-                                    _directionsTo(item);
-                                  },
-                                ),
-                          onTap: () {
-                            Navigator.of(sheetContext).pop();
-                            _focusMember(item);
-                          },
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
+  Future<void> _showMembers() async {
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => GroupMapMembersScreen(
+          locations: _locations,
+          myUserId: context.read<AuthStore>().user?['user_id'] as int?,
+        ),
+      ),
     );
+    if (!mounted || result == null) return;
+    final item = _locations.firstWhere(
+      (entry) => entry['user_id'] == result['user_id'],
+      orElse: () => const <String, dynamic>{},
+    );
+    if (item.isEmpty) return;
+    if (result['action'] == 'directions') {
+      await _directionsTo(item);
+    } else {
+      _focusMember(item);
+    }
   }
 
   @override
