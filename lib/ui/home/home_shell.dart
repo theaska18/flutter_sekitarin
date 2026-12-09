@@ -898,7 +898,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await auth.refresh();
   }
 
-  Widget _navImage(String name, {double size = 28}) {
+  Widget _navImage(String name, {double size = 32}) {
     return Image.asset(
       'assets/icons/nav/$name.png',
       width: size,
@@ -908,7 +908,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
-  Widget _badgedNavImage(String name, int count, {double size = 28}) {
+  Widget _badgedNavImage(String name, int count, {double size = 32}) {
     final image = _navImage(name, size: size);
     if (count <= 0) return image;
     return Badge(
@@ -919,7 +919,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   /// Bisnis icon: pulses and shows the active order count while any order is
   /// still unfinished.
-  Widget _businessNavIcon({double size = 28}) {
+  Widget _businessNavIcon({double size = 32}) {
     final image = _navImage('business', size: size);
     final child =
         _businessActiveOrders > 0 ? _PulsingWidget(child: image) : image;
@@ -954,35 +954,44 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (value == 0) _openChatTab();
   }
 
+  Widget _navScale(Widget child, bool selected) {
+    return AnimatedScale(
+      scale: selected ? 1.15 : 1.0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      child: child,
+    );
+  }
+
   List<NavigationRailDestination> _railDestinations(
     int chatBadge,
     AppLocalizations l10n,
   ) {
     return [
       NavigationRailDestination(
-        icon: _badgedNavImage('chat', chatBadge),
-        selectedIcon: _badgedNavImage('chat', chatBadge),
+        icon: _navScale(_badgedNavImage('chat', chatBadge), _index == 0),
+        selectedIcon: _navScale(_badgedNavImage('chat', chatBadge), _index == 0),
         label: Text(l10n.navChat),
       ),
       NavigationRailDestination(
-        icon: _navImage('map'),
-        selectedIcon: _navImage('map'),
+        icon: _navScale(_navImage('map'), _index == 1),
+        selectedIcon: _navScale(_navImage('map'), _index == 1),
         label: Text(l10n.navMap),
       ),
       if (_businessActive)
         NavigationRailDestination(
-          icon: _businessNavIcon(),
-          selectedIcon: _businessNavIcon(),
+          icon: _navScale(_businessNavIcon(), _index == 2),
+          selectedIcon: _navScale(_businessNavIcon(), _index == 2),
           label: Text(UiText.t(context, 'Bisnis')),
         ),
       NavigationRailDestination(
-        icon: _navImage('post'),
-        selectedIcon: _navImage('post'),
+        icon: _navScale(_navImage('post'), _index == (_businessActive ? 3 : 2)),
+        selectedIcon: _navScale(_navImage('post'), _index == (_businessActive ? 3 : 2)),
         label: Text(l10n.navPost),
       ),
       NavigationRailDestination(
-        icon: _badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls),
-        selectedIcon: _badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls),
+        icon: _navScale(_badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
+        selectedIcon: _navScale(_badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
         label: Text(l10n.navCallLog),
       ),
     ];
@@ -1453,11 +1462,16 @@ class _NavItem extends StatelessWidget {
               label: destination.label,
               button: true,
               selected: selected,
-              child: IconTheme(
-                data: IconThemeData(size: 24, color: color),
-                child: selected
-                    ? (destination.selectedIcon ?? destination.icon)
-                    : destination.icon,
+              child: AnimatedScale(
+                scale: selected ? 1.15 : 1.0,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                child: IconTheme(
+                  data: IconThemeData(size: 24, color: color),
+                  child: selected
+                      ? (destination.selectedIcon ?? destination.icon)
+                      : destination.icon,
+                ),
               ),
             ),
           ),

@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.453+469 | **Ikon 3D tanpa kotak & membesar**: tab bawah memakai glyph 3D berwarna transparan (tanpa squircle), ukuran 32 dp, dan **membesar (AnimatedScale 1.15)** saat tab aktif di HP maupun rail tablet. Aset 5 PNG 192px (~192 KB). |
 | 2026-12-09 | 0.12.451+467 | **Ikon menu bawah 3D**: tab Chat/Peta/Post/Panggilan/Bisnis memakai ikon 3D squircle berwarna (mirip Gojek) dari `assets/icons/nav/` (5 PNG 192px, total ~216 KB) di `NavigationBar` HP dan `NavigationRail` tablet; badge unread/missed/order aktif dan denyut Bisnis tetap ada. |
 | 2026-12-08 | 0.12.450+466 | **APK lebih kecil**: release memakai **R8** (`isMinifyEnabled`/`isShrinkResources`) + `--obfuscate`/`--split-debug-info`; arm64 turun **46,6 MB → 39,3 MB**. Keep rules WebRTC/CallKit di `android/app/proguard-rules.pro` (Jitsi SDK sudah tidak dipakai). |
 | 2026-12-08 | 0.12.449+465 | **Optimalisasi**: payload broadcast memakai cache akun per request (kurangi N+1), tidak query `sek_payment` untuk `mencari/ditahan`, `nearby` satu respons; daftar chat men-throttle query penanda order aktif (maks tiap 15 detik, force saat event order). |
