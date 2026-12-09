@@ -17,7 +17,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../../state/search_focus.dart';
+import '../../state/social_events.dart';
 import '../widgets/app_search_field.dart';
+import '../widgets/block_account_action.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
 import 'chat_room_screen.dart';
@@ -70,6 +72,7 @@ class _ChatListScreenState extends State<ChatListScreen>
   final Map<String, Timer> _typingTimers = {};
   final Set<int> _subscribed = {};
   final Set<int> _contactAccountIds = {};
+  final Set<int> _blockedAccountIds = {};
   StreamSubscription? _wsSub;
   Timer? _reloadDebounce;
   Timer? _presencePoll;
@@ -85,6 +88,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     chatListRefreshTick.addListener(_load);
+    blockedAccountsRevision.addListener(_onBlocksChanged);
     ChatDrafts.revision.addListener(_onDraftsChanged);
     _ws = context.read<AuthStore>().ws;
     _livePulse = AnimationController(
@@ -159,6 +163,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     _filterController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     chatListRefreshTick.removeListener(_load);
+    blockedAccountsRevision.removeListener(_onBlocksChanged);
     ChatDrafts.revision.removeListener(_onDraftsChanged);
     CallService.instance.removeListener(_onCallStateChanged);
     _livePulse.dispose();
@@ -380,11 +385,28 @@ class _ChatListScreenState extends State<ChatListScreen>
     if (mounted) setState(() {});
   }
 
+  void _onBlocksChanged() {
+    if (mounted) _load();
+  }
+
   Future<void> _load({bool includeContacts = true}) async {
     try {
       final api = context.read<AuthStore>().api;
       final data = await api.get('conversations');
       final contacts = <int>{};
+      final blocked = <int>{};
+      try {
+        final blockData = await api.get('blocks');
+        if (blockData is Map && blockData['data'] is List) {
+          for (final item in blockData['data'] as List) {
+            if (item is Map && item['account_id'] is int) {
+              blocked.add(item['account_id'] as int);
+            }
+          }
+        }
+      } catch (_) {
+        // Blocked list is best-effort; the chat list still loads.
+      }
       if (includeContacts) {
         try {
           final contactData = await api.get('contacts');
@@ -407,10 +429,20 @@ class _ChatListScreenState extends State<ChatListScreen>
             ..clear()
             ..addAll(contacts);
         }
+        _blockedAccountIds
+          ..clear()
+          ..addAll(blocked);
         _items = data is Map && data['data'] is List
             ? (data['data'] as List)
                 .whereType<Map>()
                 .map((item) => Map<String, dynamic>.from(item))
+                .where((item) {
+                  if (item['type'] == 'group') return true;
+                  final peer = item['peer'];
+                  final peerId =
+                      peer is Map ? peer['account_id'] : null;
+                  return peerId is! int || !blocked.contains(peerId);
+                })
                 .toList()
             : [];
         _hasLiveLocation = _items.any(
@@ -529,6 +561,28 @@ class _ChatListScreenState extends State<ChatListScreen>
         await _load();
       } catch (error) {
         if (mounted) showErrorSnack(context, error);
+      }
+      return;
+    }
+    if (action == 'block') {
+      final peer = item['peer'];
+      final accountId = peer is Map ? peer['account_id'] : null;
+      if (accountId is! int) return;
+      final name = peer is Map
+          ? '${peer['display_name'] ?? peer['handle'] ?? ''}'
+          : '';
+      final blocked = await blockAccountWithConfirmation(
+        context,
+        accountId,
+        name: name,
+      );
+      if (blocked && mounted) {
+        setState(() {
+          _items.removeWhere((row) {
+            final rowPeer = row['peer'];
+            return rowPeer is Map && rowPeer['account_id'] == accountId;
+          });
+        });
       }
       return;
     }
@@ -759,6 +813,12 @@ class _ChatListScreenState extends State<ChatListScreen>
             'add_contact',
             Icons.person_add_alt_1,
             UiText.t(context, 'Tambah ke kontak'),
+          ),
+        if (!isGroup && peer?['account_id'] is int)
+          _menuItem(
+            'block',
+            Icons.block,
+            UiText.t(context, 'Blokir pengguna'),
           ),
         if (isGroup)
           _menuItem(

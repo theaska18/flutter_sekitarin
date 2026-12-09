@@ -7,6 +7,7 @@ import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../../state/search_focus.dart';
+import '../../state/social_events.dart';
 import '../calls/call_status_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
@@ -14,8 +15,10 @@ import '../orders/provider_screen.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_search_field.dart';
+import '../widgets/block_account_action.dart';
 import '../widgets/highlight_text.dart';
 import 'add_contact_screen.dart';
+import 'blocked_accounts_screen.dart';
 
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
@@ -38,11 +41,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
   @override
   void initState() {
     super.initState();
+    blockedAccountsRevision.addListener(_onBlocksChanged);
     _load();
+  }
+
+  void _onBlocksChanged() {
+    if (mounted) _load();
   }
 
   @override
   void dispose() {
+    blockedAccountsRevision.removeListener(_onBlocksChanged);
     _newBadgeTimer?.cancel();
     if (searchFocusMode.value) searchFocusMode.value = false;
     _filterFocus.dispose();
@@ -72,6 +81,13 @@ class _ContactsScreenState extends State<ContactsScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openBlocked() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const BlockedAccountsScreen()),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _addContact() async {
@@ -197,6 +213,22 @@ class _ContactsScreenState extends State<ContactsScreen> {
     }
   }
 
+  Future<void> _blockContact(Map<String, dynamic> account) async {
+    final accountId = account['account_id'];
+    if (accountId is! int) return;
+    final name = '${account['alias'] ?? account['display_name'] ?? ''}';
+    final blocked = await blockAccountWithConfirmation(
+      context,
+      accountId,
+      name: name,
+    );
+    if (!blocked || !mounted) return;
+    setState(() {
+      _contacts.removeWhere((item) => item['account_id'] == accountId);
+      _newIds.remove(accountId);
+    });
+  }
+
   Future<void> _deleteContact(Map<String, dynamic> account) async {
     final contactId = account['contact_id'];
     if (contactId is! int) return;
@@ -270,6 +302,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
                     ],
                   ),
                   actions: [
+                    IconButton(
+                      tooltip: UiText.t(context, 'Kontak diblokir'),
+                      icon: const Icon(Icons.block),
+                      onPressed: _openBlocked,
+                    ),
                     IconButton(
                       tooltip: UiText.t(context, 'Tambah'),
                       icon: const Icon(Icons.person_add_alt_1),
@@ -491,9 +528,29 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                             onSelected: (action) {
                                               if (action == 'delete') {
                                                 _deleteContact(account);
+                                              } else if (action == 'block') {
+                                                _blockContact(account);
                                               }
                                             },
                                             itemBuilder: (_) => [
+                                              PopupMenuItem<String>(
+                                                value: 'block',
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.block,
+                                                      size: 18,
+                                                    ),
+                                                    const SizedBox(width: 10),
+                                                    Text(
+                                                      UiText.t(
+                                                        context,
+                                                        'Blokir pengguna',
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
                                               PopupMenuItem<String>(
                                                 value: 'delete',
                                                 child: Row(

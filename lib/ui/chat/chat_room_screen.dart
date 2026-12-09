@@ -35,6 +35,7 @@ import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
 import '../widgets/pulse_price.dart';
 import '../widgets/price_offer_dialog.dart';
+import '../widgets/block_account_action.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
 import '../business/order_track_screen.dart';
@@ -2183,6 +2184,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _clearAllMessages();
       case 'add_contact':
         await _addPeerContact();
+      case 'block':
+        final blockedId = _peerAccountId;
+        if (blockedId != null) {
+          final blocked = await blockAccountWithConfirmation(
+            context,
+            blockedId,
+            name: peerName(widget.conversation),
+          );
+          if (blocked && mounted) {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          }
+        }
       case 'report':
         final accountId = _peerAccountId;
         if (accountId != null) {
@@ -3038,6 +3053,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   'add_contact',
                   Icons.person_add_alt_1,
                   UiText.t(context, 'Tambah ke kontak'),
+                ),
+              if (!isGroup && _peerAccountId != null)
+                _menuItem(
+                  'block',
+                  Icons.block,
+                  UiText.t(context, 'Blokir pengguna'),
                 ),
               if (!isGroup && _peerAccountId != null)
                 _menuItem(
