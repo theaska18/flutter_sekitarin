@@ -526,17 +526,20 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   ),
                 const SizedBox(height: 6),
                 if (_isOwner)
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
                       style: TextButton.styleFrom(
                         minimumSize: const Size(0, 36),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         visualDensity: VisualDensity.compact,
                       ),
-                      onPressed: _busy ? null : _addMember,
-                      icon: const Icon(Icons.person_add_alt_1, size: 18),
-                      label: Text(UiText.t(context, 'Tambah anggota')),
+                        onPressed: _busy ? null : _addMember,
+                        icon: const Icon(Icons.person_add_alt_1, size: 18),
+                        label: Text(UiText.t(context, 'Tambah anggota')),
+                      ),
                     ),
                   ),
                 for (var i = 0; i < _members.length; i++) ...[

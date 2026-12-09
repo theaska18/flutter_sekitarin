@@ -127,7 +127,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
     return InkWell(
       onTap: () => Navigator.of(context).pop('${account['handle'] ?? ''}'),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
         child: Row(
           children: [
             AccountTypeAvatar(
