@@ -898,31 +898,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await auth.refresh();
   }
 
-  Widget _navImage(String name, {double size = 32}) {
-    return Image.asset(
-      'assets/icons/nav/$name.png',
-      width: size,
-      height: size,
-      filterQuality: FilterQuality.medium,
-      excludeFromSemantics: true,
-    );
-  }
-
-  Widget _badgedNavImage(String name, int count, {double size = 32}) {
-    final image = _navImage(name, size: size);
-    if (count <= 0) return image;
+  Widget _badgedIcon(IconData icon, int count) {
+    if (count <= 0) return Icon(icon);
     return Badge(
       label: Text(count > 9 ? '9+' : '$count'),
-      child: image,
+      child: Icon(icon),
     );
   }
 
   /// Bisnis icon: pulses and shows the active order count while any order is
   /// still unfinished.
-  Widget _businessNavIcon({double size = 32}) {
-    final image = _navImage('business', size: size);
+  Widget _businessIcon(IconData icon) {
     final child =
-        _businessActiveOrders > 0 ? _PulsingWidget(child: image) : image;
+        _businessActiveOrders > 0 ? _PulsingIcon(icon: icon) : Icon(icon);
     if (_businessActiveOrders <= 0) return child;
     return Badge(
       label: Text(
@@ -954,44 +942,41 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (value == 0) _openChatTab();
   }
 
-  Widget _navScale(Widget child, bool selected) {
-    return AnimatedScale(
-      scale: selected ? 1.15 : 1.0,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      child: child,
-    );
-  }
-
   List<NavigationRailDestination> _railDestinations(
     int chatBadge,
     AppLocalizations l10n,
   ) {
     return [
       NavigationRailDestination(
-        icon: _navScale(_badgedNavImage('chat', chatBadge), _index == 0),
-        selectedIcon: _navScale(_badgedNavImage('chat', chatBadge), _index == 0),
+        icon: _badgedIcon(Icons.chat_bubble_outline, chatBadge),
+        selectedIcon: _badgedIcon(Icons.chat_bubble, chatBadge),
         label: Text(l10n.navChat),
       ),
       NavigationRailDestination(
-        icon: _navScale(_navImage('map'), _index == 1),
-        selectedIcon: _navScale(_navImage('map'), _index == 1),
+        icon: const Icon(Icons.public_outlined),
+        selectedIcon: const Icon(Icons.public),
         label: Text(l10n.navMap),
       ),
       if (_businessActive)
         NavigationRailDestination(
-          icon: _navScale(_businessNavIcon(), _index == 2),
-          selectedIcon: _navScale(_businessNavIcon(), _index == 2),
+          icon: _businessIcon(Icons.storefront_outlined),
+          selectedIcon: _businessIcon(Icons.storefront),
           label: Text(UiText.t(context, 'Bisnis')),
         ),
       NavigationRailDestination(
-        icon: _navScale(_navImage('post'), _index == (_businessActive ? 3 : 2)),
-        selectedIcon: _navScale(_navImage('post'), _index == (_businessActive ? 3 : 2)),
+        icon: const Icon(Icons.photo_library_outlined),
+        selectedIcon: const Icon(Icons.photo_library),
         label: Text(l10n.navPost),
       ),
       NavigationRailDestination(
-        icon: _navScale(_badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
-        selectedIcon: _navScale(_badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls), _index == _callIndex),
+        icon: _badgedIcon(
+          Icons.phone_in_talk_outlined,
+          _index == _callIndex ? 0 : _missedCalls,
+        ),
+        selectedIcon: _badgedIcon(
+          Icons.phone_in_talk,
+          _index == _callIndex ? 0 : _missedCalls,
+        ),
         label: Text(l10n.navCallLog),
       ),
     ];
@@ -1336,29 +1321,41 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   onDestinationSelected: _selectTab,
                   destinations: [
                     NavigationDestination(
-                      icon: _badgedNavImage('chat', _index == 0 ? 0 : auth.unreadChatNotifications),
-                      selectedIcon: _badgedNavImage('chat', _index == 0 ? 0 : auth.unreadChatNotifications),
+                      icon: _badgedIcon(
+                        Icons.chat_bubble_outline,
+                        _index == 0 ? 0 : auth.unreadChatNotifications,
+                      ),
+                      selectedIcon: _badgedIcon(
+                        Icons.chat_bubble,
+                        _index == 0 ? 0 : auth.unreadChatNotifications,
+                      ),
                       label: l10n.navChat,
                     ),
                     NavigationDestination(
-                      icon: _navImage('map'),
-                      selectedIcon: _navImage('map'),
+                      icon: const Icon(Icons.public_outlined),
+                      selectedIcon: const Icon(Icons.public),
                       label: l10n.navMap,
                     ),
                     if (_businessActive)
                       NavigationDestination(
-                        icon: _businessNavIcon(),
-                        selectedIcon: _businessNavIcon(),
+                        icon: _businessIcon(Icons.storefront_outlined),
+                        selectedIcon: _businessIcon(Icons.storefront),
                         label: UiText.t(context, 'Bisnis'),
                       ),
                     NavigationDestination(
-                      icon: _navImage('post'),
-                      selectedIcon: _navImage('post'),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      selectedIcon: const Icon(Icons.photo_library),
                       label: l10n.navPost,
                     ),
                     NavigationDestination(
-                      icon: _badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls),
-                      selectedIcon: _badgedNavImage('call', _index == _callIndex ? 0 : _missedCalls),
+                      icon: _badgedIcon(
+                        Icons.phone_in_talk_outlined,
+                        _index == _callIndex ? 0 : _missedCalls,
+                      ),
+                      selectedIcon: _badgedIcon(
+                        Icons.phone_in_talk,
+                        _index == _callIndex ? 0 : _missedCalls,
+                      ),
                       label: l10n.navCallLog,
                     ),
                   ],
@@ -1462,16 +1459,11 @@ class _NavItem extends StatelessWidget {
               label: destination.label,
               button: true,
               selected: selected,
-              child: AnimatedScale(
-                scale: selected ? 1.15 : 1.0,
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-                child: IconTheme(
-                  data: IconThemeData(size: 24, color: color),
-                  child: selected
-                      ? (destination.selectedIcon ?? destination.icon)
-                      : destination.icon,
-                ),
+              child: IconTheme(
+                data: IconThemeData(size: 24, color: color),
+                child: selected
+                    ? (destination.selectedIcon ?? destination.icon)
+                    : destination.icon,
               ),
             ),
           ),
@@ -1483,41 +1475,6 @@ class _NavItem extends StatelessWidget {
 }
 
 /// Icon that gently pulses (used for the Bisnis tab while an order is active).
-class _PulsingWidget extends StatefulWidget {
-  const _PulsingWidget({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_PulsingWidget> createState() => _PulsingWidgetState();
-}
-
-class _PulsingWidgetState extends State<_PulsingWidget>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) => Transform.scale(
-        scale: 1 + 0.14 * _controller.value,
-        child: child,
-      ),
-      child: widget.child,
-    );
-  }
-}
-
 class _PulsingIcon extends StatefulWidget {
   const _PulsingIcon({required this.icon, this.color});
 
