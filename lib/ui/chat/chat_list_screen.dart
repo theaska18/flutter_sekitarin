@@ -882,7 +882,7 @@ class _ChatListScreenState extends State<ChatListScreen>
           if (showChips) ...[
           const SizedBox(height: 4),
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Wrap(
               spacing: 6,
               runSpacing: 6,

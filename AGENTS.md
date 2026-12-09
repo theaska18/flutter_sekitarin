@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-09 | 0.12.488+504 | **Chip filter sejajar kolom cari**: baris chip memakai padding horizontal **10** yang sama dengan kolom pencarian, sehingga chip pertama rata kiri dengan tepi kolom cari. |
 | 2026-12-09 | 0.12.487+503 | **Chip filter menempel kiri**: baris chip filter chat disejajarkan rata tepi kiri (container tanpa padding kiri/kanan), sementara kolom pencarian tetap memakai padding 10 px. |
 | 2026-12-09 | 0.12.486+502 | **Padding chip filter seimbang**: ikon dipindah ke dalam label chip (bukan `avatar`) dengan jarak 4 px ke teks dan padding kiri/kanan 9 px, sehingga ruang di kiri ikon tidak lebih lebar dari teks di kanan. |
 | 2026-12-09 | 0.12.485+501 | **Spinner tarik-segarkan di bawah filter**: `RefreshIndicator` daftar pesan memakai `edgeOffset` setinggi filter, jadi indikator loading muncul **di bawah** chip filter (tidak lagi tergambar di belakang tombol filter). |
