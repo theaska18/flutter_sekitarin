@@ -3385,6 +3385,9 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
   bool _more = false;
   bool _loadingMore = false;
   int _cursor = 0;
+  int? _accountFilter;
+  int? _starFilter;
+  bool _onlyUnreplied = false;
   final ScrollController _scroll = ScrollController();
 
   @override
@@ -3408,6 +3411,12 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     super.dispose();
   }
 
+  Map<String, String> get _filterQuery => {
+        if (_accountFilter != null) 'account_id': '$_accountFilter',
+        if (_starFilter != null) 'rating': '$_starFilter',
+        if (_onlyUnreplied) 'replied': '0',
+      };
+
   Future<({List<Map<String, dynamic>> rows, bool more, int cursor})> _fetch(
     int before,
   ) async {
@@ -3416,6 +3425,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
       query: {
         'limit': '15',
         if (before > 0) 'before_id': '$before',
+        ..._filterQuery,
       },
     );
     final rows = data is Map && data['data'] is List
@@ -3444,6 +3454,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
         _cursor = page.cursor;
         _loading = false;
       });
+      if (_scroll.hasClients) _scroll.jumpTo(0);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -3459,7 +3470,10 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     try {
       final data = await context.read<AuthStore>().api.get(
         'me/business-reviews',
-        query: {'limit': '1'},
+        query: {
+          'limit': '1',
+          if (_accountFilter != null) 'account_id': '$_accountFilter',
+        },
       );
       if (!mounted) return;
       if (data is Map && data['summary'] is Map) {
@@ -3493,6 +3507,24 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     }
   }
 
+  void _toggleStar(int star) {
+    setState(() => _starFilter = _starFilter == star ? null : star);
+    _load();
+  }
+
+  void _setUnreplied(bool value) {
+    setState(() => _onlyUnreplied = value);
+    _load();
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _starFilter = null;
+      _onlyUnreplied = false;
+    });
+    _load();
+  }
+
   Future<void> _reply(Map<String, dynamic> review) async {
     final controller =
         TextEditingController(text: '${review['reply_body'] ?? ''}');
@@ -3522,6 +3554,9 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
         ],
       ),
     );
+    // Let the dialog finish its exit animation before disposing the
+    // controller: the TextField still rebuilds during the transition.
+    await Future<void>.delayed(const Duration(milliseconds: 350));
     controller.dispose();
     if (text == null || !mounted) return;
     try {
@@ -3536,156 +3571,543 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     }
   }
 
+  Widget _filterChip(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return ChoiceChip(
+      label: Text(label, style: const TextStyle(fontSize: 11)),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => onTap(),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    );
+  }
+
+  Widget _summaryCard(
+    BuildContext context,
+    ColorScheme scheme, {
+    required double average,
+    required int count,
+    required Map<int, int> distribution,
+    required int unreplied,
+    required List<Map<String, dynamic>> businesses,
+  }) {
+    const amber = Color(0xFFF59E0B);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        average.toStringAsFixed(1),
+                        style: const TextStyle(
+                          fontSize: 30,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(left: 3, bottom: 2),
+                        child: Icon(Icons.star, color: amber, size: 17),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      for (var i = 1; i <= 5; i++)
+                        Icon(
+                          average >= i
+                              ? Icons.star
+                              : (average >= i - 0.5
+                                  ? Icons.star_half
+                                  : Icons.star_border),
+                          size: 12,
+                          color: amber,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    UiText.t(context, '{0} ulasan', ['$count']),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (var star = 5; star >= 1; star--)
+                      _distributionRow(
+                        context,
+                        scheme,
+                        star: star,
+                        value: distribution[star] ?? 0,
+                        total: count,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _filterChip(
+                context,
+                label: UiText.t(context, 'Semua'),
+                selected: _starFilter == null && !_onlyUnreplied,
+                onTap: _clearFilters,
+              ),
+              _filterChip(
+                context,
+                label: unreplied > 0
+                    ? '${UiText.t(context, 'Belum dibalas')} ($unreplied)'
+                    : UiText.t(context, 'Belum dibalas'),
+                selected: _onlyUnreplied,
+                onTap: () => _setUnreplied(!_onlyUnreplied),
+              ),
+              if (_starFilter != null)
+                _filterChip(
+                  context,
+                  label: '★ $_starFilter',
+                  selected: true,
+                  onTap: () => _toggleStar(_starFilter!),
+                ),
+              if (businesses.length > 1)
+                PopupMenuButton<int>(
+                  tooltip: UiText.t(context, 'Bisnis'),
+                  onSelected: (value) {
+                    setState(() => _accountFilter = value == 0 ? null : value);
+                    _load();
+                  },
+                  itemBuilder: (menuContext) => [
+                    PopupMenuItem(
+                      value: 0,
+                      height: 40,
+                      child: Text(UiText.t(menuContext, 'Semua bisnis')),
+                    ),
+                    for (final account in businesses)
+                      PopupMenuItem(
+                        value: account['account_id'] as int,
+                        height: 40,
+                        child: Text('${account['display_name'] ?? ''}'),
+                      ),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: _accountFilter != null
+                          ? scheme.primaryContainer
+                          : scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.storefront_outlined,
+                            size: 13, color: scheme.onSurfaceVariant),
+                        const SizedBox(width: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: Text(
+                            _accountFilter == null
+                                ? UiText.t(context, 'Semua bisnis')
+                                : '${businesses.firstWhere(
+                                    (a) => a['account_id'] == _accountFilter,
+                                    orElse: () => const {},
+                                  )['display_name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const Icon(Icons.arrow_drop_down, size: 16),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _distributionRow(
+    BuildContext context,
+    ColorScheme scheme, {
+    required int star,
+    required int value,
+    required int total,
+  }) {
+    const amber = Color(0xFFF59E0B);
+    final ratio = total <= 0 ? 0.0 : (value / total).clamp(0.0, 1.0);
+    final selected = _starFilter == star;
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => _toggleStar(star),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 1.5),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 9,
+              child: Text(
+                '$star',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const Icon(Icons.star, size: 9, color: amber),
+            const SizedBox(width: 5),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 6,
+                  backgroundColor:
+                      scheme.onSurfaceVariant.withValues(alpha: 0.18),
+                  color: selected
+                      ? amber
+                      : amber.withValues(alpha: 0.55),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 22,
+              child: Text(
+                '$value',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _reviewRow(
+    BuildContext context,
+    ColorScheme scheme,
+    String? token,
+    Map<String, dynamic> review,
+    Map<int, String> businessNames,
+  ) {
+    const amber = Color(0xFFF59E0B);
+    final rating = review['rating'] as int? ?? 0;
+    final name = '${review['display_name'] ?? ''}';
+    final body = '${review['body'] ?? ''}'.trim();
+    final reply = '${review['reply_body'] ?? ''}'.trim();
+    final replied = reply.isNotEmpty;
+    final accountId = review['account_id'];
+    final bizName = ('${review['account_name'] ?? ''}').isNotEmpty
+        ? '${review['account_name']}'
+        : (businessNames[accountId is int ? accountId : 0] ?? '');
+    final avatarId = review['reviewer_avatar_media_id'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 10, 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AccountTypeAvatar(
+            account: {
+              'display_name': name,
+              'avatar_media_id': avatarId,
+              'type_code': 'personal',
+              'is_online': true,
+            },
+            radius: 18,
+            token: token,
+            showBadge: false,
+            showStatusDot: false,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (bizName.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      _tagChip(
+                        label: bizName,
+                        color: scheme.primary,
+                        icon: Icons.storefront_outlined,
+                        fontSize: 9.5,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 1),
+                Row(
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      Icon(
+                        i <= rating ? Icons.star : Icons.star_border,
+                        size: 12,
+                        color: i <= rating
+                            ? amber
+                            : scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                      ),
+                    const SizedBox(width: 6),
+                    Text(
+                      timeAgo(review['created_at']),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      height: 26,
+                      child: TextButton.icon(
+                        onPressed: () => _reply(review),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          minimumSize: const Size(0, 26),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: Icon(
+                          replied ? Icons.edit_outlined : Icons.reply,
+                          size: 14,
+                        ),
+                        label: Text(
+                          UiText.t(
+                            context,
+                            replied ? 'Ubah balasan' : 'Balas',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (body.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3, right: 2),
+                    child: Text(
+                      body,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, height: 1.3),
+                    ),
+                  ),
+                if (replied)
+                  Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+                    decoration: BoxDecoration(
+                      color:
+                          scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.storefront, size: 12, color: scheme.primary),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            reply,
+                            style: const TextStyle(
+                                fontSize: 11.5, height: 1.3),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
+    final auth = context.read<AuthStore>();
+    final token = auth.api.accessToken;
+    final scheme = Theme.of(context).colorScheme;
+    final businesses = auth.accounts
+        .where((account) => '${account['type_code']}' != 'personal')
+        .toList();
     final businessNames = <int, String>{};
-    for (final account in context.read<AuthStore>().accounts) {
+    for (final account in businesses) {
       final id = account['account_id'];
-      if (id is int && '${account['type_code']}' != 'personal') {
+      if (id is int) {
         businessNames[id] = '${account['display_name'] ?? ''}';
       }
     }
     final average = (_summary['average'] as num? ?? 0).toDouble();
     final count = _summary['count'] as int? ?? 0;
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        controller: _scroll,
-        padding: const EdgeInsets.only(top: 54, bottom: 120),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            child: Row(
-              children: [
-                Text(average.toStringAsFixed(1),
-                    style: const TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.w800)),
-                const SizedBox(width: 6),
-                const Icon(Icons.star, color: Color(0xFFF59E0B), size: 22),
-                const SizedBox(width: 8),
-                Text(UiText.t(context, '{0} ulasan', ['$count'])),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          if (_reviews.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 40),
-              child: Center(
-                child: Text(UiText.t(context, 'Belum ada ulasan')),
-              ),
-            ),
-          for (var index = 0; index < _reviews.length; index++) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_reviews[index]['display_name'] ?? ''}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            if (('${_reviews[index]['account_name'] ?? ''}'
-                                    .isNotEmpty) ||
-                                businessNames[_reviews[index]['account_id']
-                                        as int?] !=
-                                    null)
-                              Text(
-                                '${UiText.t(context, 'Bisnis')}: '
-                                '${('${_reviews[index]['account_name'] ?? ''}').isNotEmpty ? _reviews[index]['account_name'] : businessNames[_reviews[index]['account_id'] as int?]}',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      for (var i = 1; i <= 5; i++)
-                        Icon(
-                          i <= (_reviews[index]['rating'] as int? ?? 0)
-                              ? Icons.star
-                              : Icons.star_border,
-                          size: 15,
-                          color: const Color(0xFFF59E0B),
-                        ),
-                    ],
-                  ),
-                  if ('${_reviews[index]['body'] ?? ''}'.trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text('${_reviews[index]['body']}'),
-                    ),
-                  Text(
-                    timeAgo(_reviews[index]['created_at']),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  if ('${_reviews[index]['reply_body'] ?? ''}'
-                      .trim()
-                      .isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.storefront, size: 14),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              '${_reviews[index]['reply_body']}',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () => _reply(_reviews[index]),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          minimumSize: const Size(0, 32),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        icon: const Icon(Icons.reply, size: 16),
-                        label: Text(UiText.t(context, 'Balas')),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (index < _reviews.length - 1) const Divider(height: 1),
-          ],
-          if (_more)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Center(
-                child: _loadingMore
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : TextButton(
-                        onPressed: _loadMore,
-                        child: Text(UiText.t(context, 'Muat lagi')),
-                      ),
-              ),
-            ),
-        ],
+    final distribution = <int, int>{for (var star = 1; star <= 5; star++) star: 0};
+    final rawDistribution = _summary['distribution'];
+    if (rawDistribution is Map) {
+      for (var star = 1; star <= 5; star++) {
+        distribution[star] =
+            (rawDistribution['$star'] as num?)?.toInt() ?? 0;
+      }
+    } else {
+      for (final row in _reviews) {
+        final value = row['rating'] as int? ?? 0;
+        if (value >= 1 && value <= 5) {
+          distribution[value] = (distribution[value] ?? 0) + 1;
+        }
+      }
+    }
+    final unreplied = _summary['unreplied'] is int
+        ? _summary['unreplied'] as int
+        : _reviews
+            .where((row) => '${row['reply_body'] ?? ''}'.trim().isEmpty)
+            .length;
+    final hasFilters = _starFilter != null || _onlyUnreplied;
+    final header = Padding(
+      padding: EdgeInsets.fromLTRB(12, 6, 12, 6),
+      child: _summaryCard(
+        context,
+        scheme,
+        average: average,
+        count: count,
+        distribution: distribution,
+        unreplied: unreplied,
+        businesses: businesses,
       ),
+    );
+    final rows = <Widget>[
+      if (_reviews.isEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 40, 16, 20),
+          child: Column(
+            children: [
+              Icon(
+                Icons.rate_review_outlined,
+                size: 38,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                hasFilters
+                    ? UiText.t(context, 'Tidak ada ulasan untuk filter ini.')
+                    : UiText.t(context, 'Belum ada ulasan'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      for (var index = 0; index < _reviews.length; index++) ...[
+        if (index > 0) const Divider(height: 1),
+        _reviewRow(context, scheme, token, _reviews[index], businessNames),
+      ],
+      if (_more)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Center(
+            child: _loadingMore
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : TextButton(
+                    onPressed: _loadMore,
+                    child: Text(UiText.t(context, 'Muat lagi')),
+                  ),
+          ),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 900) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 340,
+                child: ListView(
+                  padding: const EdgeInsets.only(top: 62, bottom: 24),
+                  children: [header],
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.only(top: 62, bottom: 120),
+                    children: rows,
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.only(top: 54, bottom: 120),
+            children: [header, ...rows],
+          ),
+        );
+      },
     );
   }
 }
