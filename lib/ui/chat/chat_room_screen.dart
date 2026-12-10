@@ -1949,7 +1949,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         });
       }
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (!mounted) return;
+      showErrorSnack(context, error);
+      // The poll may have been deleted elsewhere; refresh so the stale card
+      // disappears instead of failing every tap.
+      await _load();
     }
   }
 
