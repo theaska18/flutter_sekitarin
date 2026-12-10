@@ -1035,6 +1035,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     required String label,
     required VoidCallback onTap,
     Color? color,
+    bool flipIcon = false,
   }) {
     return ListTile(
       dense: true,
@@ -1042,7 +1043,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       minVerticalPadding: 2,
       horizontalTitleGap: 12,
-      leading: Icon(icon, size: 20, color: color),
+      leading: flipIcon
+          ? Transform.flip(
+              flipX: true,
+              child: Icon(icon, size: 20, color: color),
+            )
+          : Icon(icon, size: 20, color: color),
       title: Text(
         label,
         style: TextStyle(fontSize: 13.5, color: color),
@@ -1094,7 +1100,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             if (message['deleted_at'] == null)
               _menuTile(
                 sheetContext,
-                icon: Icons.forward,
+                icon: Icons.reply,
+                flipIcon: true,
                 label: UiText.t(sheetContext, 'Teruskan'),
                 onTap: () => Navigator.of(sheetContext).pop('forward'),
               ),
