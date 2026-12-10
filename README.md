@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.535+551** (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.578+594** (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
@@ -9,9 +9,16 @@ Fitur utama:
 - Registrasi/login email + password, verifikasi email, lupa/ganti password,
   username publik (mis. `@aska.development`), dan PIN 6 digit per perangkat.
 - Beranda 5 tab: **Chat**, **Peta**, **Bisnis** (bila punya akun bisnis),
-  **Post**, **Log Telepon**. Profil dibuka dari ikon profil di kanan atas
-  header; Setelan dari halaman Profil. Tab **Log Telepon** berisi riwayat
-  panggilan suara/video dengan tombol hubungi lagi.
+  **Post**, **Profil**. **Log Telepon** dibuka dari tombol melayang di tab
+  Chat; Setelan dari halaman Profil. Log berisi riwayat panggilan suara/video
+  dengan tombol hubungi lagi.
+- **Katalog bisnis**: kategori, SKU, berat, jadwal ketersediaan per zona waktu
+  akun, opsi/varian bergrup, stok, diskon, pratinjau pelanggan, ekspor/impor
+  CSV, filter/sortir, serta grid dua kolom di tablet.
+- **Buat/feed Post**: pilih akun personal/bisnis + promo, audiens
+  **Publik/Sekitar 2 km/Hanya kontak**, pratinjau, draft otomatis, kamera +
+  galeri; feed punya simpan/bagikan/salin tautan/laporkan/sembunyikan, suka
+  ketuk-dua, badge audiens, dan pil “post baru”.
 - **Order warung**: keranjang qty +/−, harga diskon, stok & minimal order,
   pilih **Ambil di tempat** atau **Diantar**, ongkir otomatis
   (Rp5.000 + Rp2.500/km), delivery **prepaid transfer** (tanpa COD), tolak
