@@ -3489,9 +3489,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 children: [
                   if (_replyTo != null)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.only(bottom: 2),
                       child: Container(
-                        padding: const EdgeInsets.fromLTRB(8, 5, 4, 5),
+                        padding: const EdgeInsets.fromLTRB(7, 2, 2, 2),
                         decoration: BoxDecoration(
                           color: Theme.of(context)
                               .colorScheme
@@ -3517,7 +3517,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 11.5,
+                                      fontSize: 10.5,
+                                      height: 1.15,
                                       fontWeight: FontWeight.w700,
                                       color: Theme.of(context)
                                           .colorScheme
@@ -3528,7 +3529,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                     '${_replyTo!['type'] == 'text' ? (_replyTo!['body'] ?? '') : messagePreview(_replyTo)}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11),
+                                    style: const TextStyle(
+                                        fontSize: 10, height: 1.15),
                                   ),
                                 ],
                               ),
@@ -3902,41 +3904,28 @@ class _MessageBubble extends StatelessWidget {
           children: [
             if (quoted != null && quoted!.isNotEmpty) ...[
               Container(
-                margin: const EdgeInsets.only(bottom: 4),
-                padding: const EdgeInsets.fromLTRB(7, 4, 7, 4),
+                margin: const EdgeInsets.only(bottom: 3),
+                padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
                 decoration: BoxDecoration(
                   color: bubbleTextColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                   border: Border(
                     left: BorderSide(
                       color: bubbleTextColor.withValues(alpha: 0.7),
-                      width: 2.5,
+                      width: 2,
                     ),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${quoted!['sender_name'] ?? (mine ? '' : '')}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: bubbleTextColor,
-                      ),
-                    ),
-                    Text(
-                      '${quoted!['type'] == 'text' ? (quoted!['body'] ?? '') : messagePreview(quoted)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: bubbleTextColor.withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  '${quoted!['sender_name'] != null && '${quoted!['sender_name']}'.trim().isNotEmpty ? '${quoted!['sender_name']}: ' : ''}'
+                  '${quoted!['type'] == 'text' ? (quoted!['body'] ?? '') : messagePreview(quoted)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.2,
+                    color: bubbleTextColor.withValues(alpha: 0.85),
+                  ),
                 ),
               ),
             ],
