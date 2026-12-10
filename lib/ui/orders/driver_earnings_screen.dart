@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -26,6 +30,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   List<Map<String, dynamic>> _accounts = [];
   List<Map<String, String>> _banks = [];
   String? _bankCode;
+  bool _hideAccount = true;
+  String _payoutFilter = 'all';
 
   String _t(String text) => UiText.t(context, text);
 
@@ -116,12 +122,46 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
       return;
     }
+    String money(int value) => formatMoney('IDR', value);
+    final scheme = Theme.of(context).colorScheme;
+    Widget row(String label, String value, {bool bold = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: 12, color: scheme.onSurfaceVariant)),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: bold ? 14 : 12,
+                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(_t('Tarik saldo')),
-        content: Text(_t(
-            'Permintaan pencairan akan dikirim ke admin untuk diproses. Lanjutkan?')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            row(_t('Jumlah'), money(_available)),
+            row(_t('Biaya admin'), money(0)),
+            const Divider(height: 12),
+            row(_t('Diterima'), money(_available), bold: true),
+            const SizedBox(height: 6),
+            Text(
+              '${_t('Estimasi')}: ${_t('1–3 hari kerja')}',
+              style: TextStyle(
+                  fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -135,6 +175,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       ),
     );
     if (ok != true) return;
+    if (!await _confirmPin()) return;
     setState(() => _busy = true);
     try {
       await context.read<AuthStore>().api.post('me/payouts', {
@@ -154,196 +195,647 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(_t('Saldo & pencairan'))),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+  Future<bool> _confirmPin() async {
+    final auth = context.read<AuthStore>();
+    final rawId = auth.user?['user_id'] ?? auth.user?['id'];
+    final userId = rawId is int ? rawId : int.tryParse('$rawId');
+    if (userId == null || !await auth.hasPinFor(userId)) return true;
+    if (!mounted) return false;
+    final controller = TextEditingController();
+    final pin = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Konfirmasi PIN')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          obscureText: true,
+          maxLength: 6,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'PIN'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    controller.dispose();
+    if (pin == null) return false;
+    final valid = await auth.verifyPinFor(userId, pin.trim());
+    if (!valid && mounted) {
+      showErrorSnack(context, _t('PIN salah'));
+    }
+    return valid;
+  }
+
+  Future<void> _saveBank() async {
+    if (_bankCode == null ||
+        _accountNumber.text.trim().length < 6 ||
+        _accountName.text.trim().length < 2) {
+      showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api.post('me/payout-account', {
+        'bank_code': _bankCode,
+        'account_number': _accountNumber.text.trim(),
+        'account_name': _accountName.text.trim(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_t('Rekening tersimpan.'))),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancelPayout(Map<String, dynamic> payout) async {
+    final id = payout['payout_id'];
+    if (id is! int) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Batalkan pencairan?')),
+        content: Text(
+          formatMoney('IDR', (payout['amount'] as num?)?.toInt() ?? 0),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api.post('me/payouts/$id/cancel', {});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_t('Pencairan dibatalkan.'))),
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _exportStatement() async {
+    String esc(String value) => '"${value.replaceAll('"', '""')}"';
+    final buffer = StringBuffer();
+    buffer.writeln(['Tipe', 'Tanggal', 'Keterangan', 'Akun', 'Kotor', 'Komisi', 'Net', 'Status']
+        .map(esc)
+        .join(','));
+    for (final order in _orders) {
+      buffer.writeln([
+        'Order',
+        '${chatDateLabel(order['finished_at'])} ${chatMessageTime(order['finished_at'])}',
+        '${order['label'] ?? ''}',
+        '${order['account_name'] ?? ''}',
+        '${order['amount'] ?? 0}',
+        '${order['platform_fee'] ?? 0}',
+        '${order['net'] ?? 0}',
+        '${order['payout_status'] ?? ''}',
+      ].map(esc).join(','));
+    }
+    for (final payout in _payouts) {
+      buffer.writeln([
+        'Payout',
+        '${chatDateLabel(payout['requested_at'])} ${chatMessageTime(payout['requested_at'])}',
+        '${payout['bank_name'] ?? ''} ${payout['account_number'] ?? ''}',
+        '${payout['account_name'] ?? ''}',
+        '${payout['amount'] ?? 0}',
+        '${payout['fee'] ?? 0}',
+        '${(payout['amount'] as num? ?? 0).toInt() - (payout['fee'] as num? ?? 0).toInt()}',
+        '${payout['status'] ?? ''}',
+      ].map(esc).join(','));
+    }
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/pendapatan-${DateTime.now().millisecondsSinceEpoch}.csv',
+      );
+      await file.writeAsString(buffer.toString(), flush: true);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'text/csv')],
+        subject: _t('Saldo & pencairan'),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  void _showOrderDetail(Map<String, dynamic> order) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        String row(String label, String value) => '$label: $value';
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (_error != null)
-                  Card(
-                    color: scheme.errorContainer,
-                    child: ListTile(
-                      leading: Icon(Icons.error_outline,
-                          color: scheme.onErrorContainer),
-                      title: Text(_error!),
-                      trailing: TextButton(
-                          onPressed: _load, child: Text(_t('Coba lagi'))),
-                    ),
-                  ),
-                if (_error != null) const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_t('Gabungan semua akun driver/kurir'),
-                            style: const TextStyle(
-                                fontSize: 12, color: Color(0xFF6B7280))),
-                        const SizedBox(height: 4),
-                        Text(_t('Saldo siap cair'),
-                            style: const TextStyle(fontSize: 12)),
-                        Text(
-                          'IDR ${_groupDigits(_available)}',
-                          style: const TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${_t('Sedang diproses')}: IDR ${_groupDigits((_summary['processing'] as num?)?.toInt() ?? 0)}',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    color: scheme.onSurfaceVariant),
-                              ),
-                            ),
-                            Text(
-                              '${_t('Sudah dicairkan')}: IDR ${_groupDigits((_summary['paid'] as num?)?.toInt() ?? 0)}',
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: scheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                Text(
+                  _t('Detail pendapatan'),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800),
                 ),
-                if (_accounts.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  ..._accounts.map((account) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text('${account['display_name'] ?? ''}',
-                                  style: const TextStyle(fontSize: 12)),
-                            ),
-                            Text(
-                              'IDR ${_groupDigits((account['available'] as num?)?.toInt() ?? 0)}',
-                              style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                      )),
-                ],
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_t('Rekening bank'),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          value: _bankCode,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            labelText: _t('Bank / e-wallet'),
-                            isDense: true,
-                          ),
-                          items: _banks
-                              .map((bank) => DropdownMenuItem<String>(
-                                    value: bank['code'],
-                                    child: Text(bank['name'] ?? '',
-                                        overflow: TextOverflow.ellipsis),
-                                  ))
-                              .toList(),
-                          onChanged: _busy
-                              ? null
-                              : (value) => setState(() => _bankCode = value),
-                        ),
-                        const SizedBox(height: 8),
-                        _field(_accountNumber, 'Nomor rekening / e-wallet',
-                            keyboard: TextInputType.number),
-                        const SizedBox(height: 8),
-                        _field(_accountName, 'Nama pemilik rekening'),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: _busy ? null : _requestPayout,
-                          child: _busy
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : Text(_t('Tarik saldo')),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _t('Minimal pencairan Rp10.000.'),
-                          style: TextStyle(
-                              fontSize: 11, color: scheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(_t('Riwayat pencairan'),
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                if (_payouts.isEmpty)
-                  Text(_t('Belum ada pendapatan.'),
-                      style: TextStyle(color: scheme.onSurfaceVariant))
-                else
-                  ..._payouts.map((payout) => Card(
-                        child: ListTile(
-                          dense: true,
-                          title: Text(
-                              'IDR ${_groupDigits((payout['amount'] as num?)?.toInt() ?? 0)}'),
-                          subtitle: Text(
-                              '${payout['bank_name'] ?? ''} · ${payout['account_number'] ?? ''}'),
-                          trailing: _statusChip('${payout['status'] ?? ''}'),
-                        ),
-                      )),
-                const SizedBox(height: 14),
-                Text(_t('Pendapatan order'),
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                if (_orders.isEmpty)
-                  Text(_t('Belum ada pendapatan.'),
-                      style: TextStyle(color: scheme.onSurfaceVariant))
-                else
-                  ..._orders.map((order) => Card(
-                        child: ListTile(
-                          dense: true,
-                          title: Text('${order['label'] ?? ''}'),
-                          subtitle: Text(
-                              '${_t('Komisi platform')}: IDR ${_groupDigits((order['platform_fee'] as num?)?.toInt() ?? 0)}'),
-                          trailing: Text(
-                            'IDR ${_groupDigits((order['net'] as num?)?.toInt() ?? 0)}',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      )),
+                const SizedBox(height: 10),
+                Text(row(_t('Tanggal'),
+                    formatWhen(order['finished_at']))),
+                Text(row(_t('Akun'), '${order['account_name'] ?? ''}')),
+                Text(row(_t('Jarak'),
+                    '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km')),
+                Text(row(_t('Kotor'),
+                    formatMoney('IDR', (order['amount'] as num?)?.toInt() ?? 0))),
+                Text(row(_t('Komisi'),
+                    formatMoney('IDR', (order['platform_fee'] as num?)?.toInt() ?? 0))),
+                Text(row(_t('Bersih'),
+                    formatMoney('IDR', (order['net'] as num?)?.toInt() ?? 0))),
+                Text(row(_t('Status'),
+                    _orderPayoutLabel('${order['payout_status'] ?? ''}'))),
               ],
             ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _field(TextEditingController controller, String label,
-      {TextInputType? keyboard}) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      decoration: InputDecoration(
-        labelText: _t(label),
-        isDense: true,
+  String _orderPayoutLabel(String status) {
+    switch (status) {
+      case 'pending':
+        return _t('Tersedia');
+      case 'requested':
+        return _t('Diproses');
+      case 'paid':
+        return _t('Dibayar');
+      default:
+        return status;
+    }
+  }
+
+  String _dateText(dynamic iso) {
+    if ('${iso ?? ''}'.isEmpty) return '';
+    return '${chatDateLabel(iso)} ${chatMessageTime(iso)}';
+  }
+
+  String _maskedAccount(String number) {
+    if (!_hideAccount || number.length < 5) return number;
+    return '•••• ${number.substring(number.length - 4)}';
+  }
+
+  Widget _balanceCard(ColorScheme scheme) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_t('Gabungan semua akun driver/kurir'),
+                style: TextStyle(
+                    fontSize: 12, color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 4),
+            Text(_t('Saldo siap cair'),
+                style: const TextStyle(fontSize: 12)),
+            Text(
+              formatMoney('IDR', _available),
+              style:
+                  const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${_t('Sedang diproses')}: '
+                    '${formatMoney('IDR', (_summary['processing'] as num?)?.toInt() ?? 0)}',
+                    style: TextStyle(
+                        fontSize: 11, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                Text(
+                  '${_t('Sudah dicairkan')}: '
+                  '${formatMoney('IDR', (_summary['paid'] as num?)?.toInt() ?? 0)}',
+                  style: TextStyle(
+                      fontSize: 11, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            if (_accounts.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              for (final account in _accounts)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text('${account['display_name'] ?? ''}',
+                            style: const TextStyle(fontSize: 12)),
+                      ),
+                      Text(
+                        formatMoney('IDR',
+                            (account['available'] as num?)?.toInt() ?? 0),
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _bankCard(ColorScheme scheme) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_t('Rekening bank'),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              value: _bankCode,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: _t('Bank / e-wallet'),
+                isDense: true,
+              ),
+              items: _banks
+                  .map((bank) => DropdownMenuItem<String>(
+                        value: bank['code'],
+                        child: Text(bank['name'] ?? '',
+                            overflow: TextOverflow.ellipsis),
+                      ))
+                  .toList(),
+              onChanged:
+                  _busy ? null : (value) => setState(() => _bankCode = value),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _accountNumber,
+              keyboardType: TextInputType.number,
+              obscureText: _hideAccount,
+              decoration: InputDecoration(
+                labelText: _t('Nomor rekening / e-wallet'),
+                isDense: true,
+                suffixIcon: IconButton(
+                  tooltip: _t('Tampilkan'),
+                  icon: Icon(
+                      _hideAccount ? Icons.visibility : Icons.visibility_off,
+                      size: 18),
+                  onPressed: () =>
+                      setState(() => _hideAccount = !_hideAccount),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _accountName,
+              decoration: InputDecoration(
+                labelText: _t('Nama pemilik rekening'),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : _saveBank,
+                    child: Text(_t('Simpan rekening'),
+                        style: const TextStyle(fontSize: 12)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _busy || _available < 10000
+                        ? null
+                        : _requestPayout,
+                    child: _busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(_t('Tarik saldo'),
+                            style: const TextStyle(fontSize: 12)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _t('Minimal pencairan Rp10.000.'),
+              style:
+                  TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _payoutCard(Map<String, dynamic> payout, ColorScheme scheme) {
+    final status = '${payout['status'] ?? ''}';
+    final amount = (payout['amount'] as num?)?.toInt() ?? 0;
+    final fee = (payout['fee'] as num?)?.toInt() ?? 0;
+    final number = '${payout['account_number'] ?? ''}';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        formatMoney('IDR', amount),
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w800),
+                      ),
+                      if (fee > 0) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '· ${_t('Biaya admin')} ${formatMoney('IDR', fee)}',
+                          style: TextStyle(
+                              fontSize: 9.5,
+                              color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${_dateText(payout['requested_at'])} · '
+                    '${payout['bank_name'] ?? ''} ${_maskedAccount(number)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 10.5, color: scheme.onSurfaceVariant),
+                  ),
+                  if (status == 'pending')
+                    Text(
+                      '${_t('Estimasi')}: ${_t('1–3 hari kerja')}',
+                      style: TextStyle(
+                          fontSize: 9.5, color: scheme.onSurfaceVariant),
+                    ),
+                  if ('${payout['processed_at'] ?? ''}'.isNotEmpty &&
+                      status != 'pending')
+                    Text(
+                      _dateText(payout['processed_at']),
+                      style: TextStyle(
+                          fontSize: 9.5, color: scheme.onSurfaceVariant),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _statusChip(status),
+                if (status == 'pending')
+                  TextButton(
+                    onPressed: _busy ? null : () => _cancelPayout(payout),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      minimumSize: const Size(0, 26),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      UiText.t(context, 'Batal'),
+                      style: TextStyle(
+                          fontSize: 10, color: scheme.error),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _orderCard(Map<String, dynamic> order, ColorScheme scheme) {
+    final net = (order['net'] as num?)?.toInt() ?? 0;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: ListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        onTap: () => _showOrderDetail(order),
+        title: Text(
+          '${order['label'] ?? ''}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12.5),
+        ),
+        subtitle: Text(
+          '${_dateText(order['finished_at'])} · '
+          '${order['account_name'] ?? ''}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+        ),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              formatMoney('IDR', net),
+              style:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              _orderPayoutLabel('${order['payout_status'] ?? ''}'),
+              style: TextStyle(
+                  fontSize: 9, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final payouts = _payouts.where((payout) {
+      if (_payoutFilter == 'all') return true;
+      return '${payout['status']}' == _payoutFilter;
+    }).toList();
+    final left = <Widget>[
+      if (_error != null)
+        Card(
+          color: scheme.errorContainer,
+          child: ListTile(
+            leading:
+                Icon(Icons.error_outline, color: scheme.onErrorContainer),
+            title: Text(_error!),
+            trailing: TextButton(
+                onPressed: _load, child: Text(_t('Coba lagi'))),
+          ),
+        ),
+      if (_error != null) const SizedBox(height: 10),
+      _balanceCard(scheme),
+      const SizedBox(height: 10),
+      _bankCard(scheme),
+    ];
+    final right = <Widget>[
+      Row(
+        children: [
+          Expanded(
+            child: Text(_t('Riwayat pencairan'),
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+          IconButton(
+            tooltip: _t('Segarkan'),
+            visualDensity: VisualDensity.compact,
+            onPressed: _load,
+            icon: const Icon(Icons.refresh, size: 18),
+          ),
+        ],
+      ),
+      Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final entry in [
+            ('all', UiText.t(context, 'Semua')),
+            ('pending', _t('Menunggu')),
+            ('paid', _t('Dibayar')),
+            ('cancelled', _t('Dibatalkan')),
+          ])
+            ChoiceChip(
+              label: Text(entry.$2,
+                  style: const TextStyle(fontSize: 10)),
+              selected: _payoutFilter == entry.$1,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              onSelected: (_) =>
+                  setState(() => _payoutFilter = entry.$1),
+            ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      if (payouts.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(
+            _t('Belum ada pencairan.'),
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+        )
+      else
+        for (final payout in payouts) _payoutCard(payout, scheme),
+      const SizedBox(height: 14),
+      Text(_t('Pendapatan order'),
+          style: const TextStyle(
+              fontSize: 13, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 6),
+      if (_orders.isEmpty)
+        Text(_t('Belum ada pendapatan.'),
+            style: TextStyle(color: scheme.onSurfaceVariant))
+      else
+        for (final order in _orders) _orderCard(order, scheme),
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_t('Saldo & pencairan')),
+        actions: [
+          IconButton(
+            tooltip: _t('Ekspor'),
+            onPressed: _loading ? null : _exportStatement,
+            icon: const Icon(Icons.ios_share),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 900) {
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints:
+                              const BoxConstraints(maxWidth: 1100),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 420,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: left,
+                                ),
+                              ),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: right,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                  children: [
+                    ...left,
+                    const SizedBox(height: 14),
+                    ...right,
+                  ],
+                );
+              },
+            ),
     );
   }
 
@@ -351,18 +843,9 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final (label, color) = switch (status) {
       'paid' => (_t('Dibayar'), const Color(0xFF16A34A)),
       'failed' => (_t('Gagal'), const Color(0xFFDC2626)),
+      'cancelled' => (_t('Dibatalkan'), const Color(0xFF6B7280)),
       _ => (_t('Menunggu'), const Color(0xFFB45309)),
     };
     return Text(label, style: TextStyle(fontSize: 12, color: color));
   }
-}
-
-String _groupDigits(int value) {
-  final text = value.abs().toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < text.length; i++) {
-    if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
-    buffer.write(text[i]);
-  }
-  return '${value < 0 ? '-' : ''}$buffer';
 }
