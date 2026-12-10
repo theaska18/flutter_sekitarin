@@ -2166,7 +2166,11 @@ class _BusinessReportState extends State<_BusinessReport> {
               children: [
                 for (final entry in entries)
                   Expanded(
-                    child: Tooltip(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _showDayDetail(
+                          context, entry.day, grouped, currency),
+                      child: Tooltip(
                       message:
                           '${chatDateLabel(entry.day.toIso8601String())} · '
                           '${formatMoney(currency, entry.revenue)} · '
@@ -2192,6 +2196,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                             ),
                           ),
                         ),
+                      ),
                       ),
                     ),
                   ),
@@ -2227,6 +2232,216 @@ class _BusinessReportState extends State<_BusinessReport> {
         ],
       ),
     );
+  }
+
+  String _customerOf(Map<String, dynamic> order) {
+    for (final key in ['requester_name', 'customer_name', 'driver_name']) {
+      final value = '${order[key] ?? ''}'.trim();
+      if (value.isNotEmpty) return value;
+    }
+    return '-';
+  }
+
+  bool _inPeriod(Map<String, dynamic> order, List<DateTime> daysNow) {
+    final date = DateTime.tryParse('${order['created_at'] ?? ''}')?.toLocal();
+    if (date == null) return false;
+    return daysNow.any((day) =>
+        day.year == date.year &&
+        day.month == date.month &&
+        day.day == date.day);
+  }
+
+  Future<void> _showDayDetail(
+    BuildContext context,
+    DateTime day,
+    Map<DateTime, List<Map<String, dynamic>>> grouped,
+    String currency,
+  ) async {
+    final rows = grouped[day] ?? const <Map<String, dynamic>>[];
+    final completed =
+        rows.where((row) => '${row['status']}' == 'selesai').toList();
+    var gross = 0;
+    var fee = 0;
+    var cash = 0;
+    var transfer = 0;
+    var unpaid = 0;
+    for (final row in completed) {
+      gross += currentOrderPrice(row) ?? 0;
+      fee += (row['platform_fee'] as num?)?.toInt() ?? 0;
+      final paid =
+          '${row['payment_status'] ?? row['payment_record_status'] ?? ''}' ==
+              'paid';
+      if (!paid) {
+        unpaid++;
+      } else if ('${row['payment_channel'] ?? ''}'.trim().isNotEmpty) {
+        transfer++;
+      } else {
+        cash++;
+      }
+    }
+    final net = gross - fee;
+    final customers = {
+      for (final row in rows)
+        if (_customerOf(row) != '-') _customerOf(row),
+    };
+    final scheme = Theme.of(context).colorScheme;
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                chatDateLabel(day.toIso8601String()),
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              Text(
+                '${rows.length} ${UiText.t(sheetContext, 'Order')} · '
+                '${customers.length} ${UiText.t(sheetContext, 'Pelanggan')}',
+                style: TextStyle(
+                    fontSize: 11, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _dayStat(sheetContext, 'Kotor',
+                        formatMoney(currency, gross), scheme.onSurface),
+                  ),
+                  Expanded(
+                    child: _dayStat(sheetContext, 'Komisi',
+                        formatMoney(currency, fee), scheme.error),
+                  ),
+                  Expanded(
+                    child: _dayStat(sheetContext, 'Bersih',
+                        formatMoney(currency, net), const Color(0xFF16A34A)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _statusPill(sheetContext, UiText.t(sheetContext, 'Tunai'),
+                      cash, const Color(0xFF15803D)),
+                  _statusPill(sheetContext,
+                      UiText.t(sheetContext, 'Transfer'), transfer, scheme.primary),
+                  _statusPill(sheetContext,
+                      UiText.t(sheetContext, 'Belum dibayar'), unpaid,
+                      const Color(0xFFB45309)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dayStat(
+      BuildContext context, String label, String value, Color color) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style:
+              TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _downloadCsv(BuildContext context) async {
+    final daysNow = _periodDays;
+    final rows = orders.where((order) => _inPeriod(order, daysNow)).toList()
+      ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
+    String esc(String value) => '"${value.replaceAll('"', '""')}"';
+    final buffer = StringBuffer();
+    String channelName(String code) {
+      switch (code) {
+        case 'BC':
+          return 'BCA VA';
+        case 'BN':
+          return 'BNI VA';
+        case 'BR':
+          return 'BRI VA';
+        case 'M2':
+          return 'Mandiri VA';
+        case 'QR':
+        case 'NQ':
+          return 'QRIS';
+        case 'OV':
+          return 'OVO';
+        case 'DA':
+          return 'DANA';
+        case 'SP':
+          return 'ShopeePay';
+        case 'LA':
+          return 'LinkAja';
+        default:
+          return code;
+      }
+    }
+
+    buffer.writeln([
+      UiText.t(context, 'Tanggal'),
+      'ID',
+      UiText.t(context, 'Pemesan'),
+      UiText.t(context, 'Status'),
+      UiText.t(context, 'Bayar'),
+      UiText.t(context, 'Kotor'),
+      UiText.t(context, 'Komisi'),
+      UiText.t(context, 'Bersih'),
+    ].map(esc).join(','));
+    for (final order in rows) {
+      final gross = currentOrderPrice(order) ?? 0;
+      final fee = (order['platform_fee'] as num?)?.toInt() ?? 0;
+      final channel = '${order['payment_channel'] ?? ''}'.trim();
+      final paid =
+          '${order['payment_status'] ?? order['payment_record_status'] ?? ''}' ==
+              'paid';
+      buffer.writeln([
+        '${chatDateLabel(order['created_at'])} ${_pdfTime(order['created_at'])}',
+        '${order['order_id'] ?? order['job_id'] ?? order['chat_order_id'] ?? '-'}',
+        _customerOf(order),
+        _statusText(
+            (key, [args]) => UiText.t(context, key, args), '${order['status'] ?? ''}'),
+        paid
+            ? (channel.isEmpty
+                ? UiText.t(context, 'Tunai')
+                : '${UiText.t(context, 'Transfer')} ${channelName(channel)}')
+            : UiText.t(context, 'Belum dibayar'),
+        '$gross',
+        '$fee',
+        '${gross - fee}',
+      ].map(esc).join(','));
+    }
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/laporan-bisnis-${DateTime.now().millisecondsSinceEpoch}.csv',
+      );
+      await file.writeAsString(buffer.toString(), flush: true);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'text/csv')],
+        subject: UiText.t(context, 'Laporan Bisnis'),
+      );
+    } catch (error) {
+      if (context.mounted) showErrorSnack(context, error);
+    }
   }
 
   Widget _accountSelector(BuildContext context, ColorScheme scheme) {
@@ -2391,6 +2606,29 @@ class _BusinessReportState extends State<_BusinessReport> {
     final revenueDelta = previousRevenue == 0
         ? null
         : ((netRevenue - previousRevenue) / previousRevenue * 100).round();
+    final hourCounts = <int, int>{};
+    for (final row in periodRows) {
+      final date = createdAt(row);
+      if (date == null) continue;
+      hourCounts[date.hour] = (hourCounts[date.hour] ?? 0) + 1;
+    }
+    final peakHours = hourCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final currentCustomers = <String>{
+      for (final row in periodRows)
+        if (_customerOf(row) != '-') _customerOf(row),
+    };
+    final oldestDay = days.last;
+    final previousCustomers = <String>{
+      for (final row in rows)
+        if ((createdAt(row)?.isBefore(oldestDay) ?? false) &&
+            _customerOf(row) != '-')
+          _customerOf(row),
+    };
+    final newCustomers =
+        currentCustomers.difference(previousCustomers).length;
+    final returningCustomers =
+        currentCustomers.intersection(previousCustomers).length;
     final topItems = <String, int>{};
     for (final row in periodCompleted) {
       final items = row['items'];
@@ -2609,7 +2847,70 @@ class _BusinessReportState extends State<_BusinessReport> {
                   unpaidCount, const Color(0xFFB45309)),
             ],
           ),
+          const SizedBox(height: 6),
+          Text(
+            UiText.t(context, '{0} baru · {1} berulang',
+                ['$newCustomers', '$returningCustomers']),
+            style:
+                TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
+          ),
         ],
+      ),
+    );
+    final peakCard = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: peakHours.isEmpty
+            ? Text(
+                UiText.t(context, 'Belum ada order pada periode ini.'),
+                style:
+                    TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              )
+            : Column(
+                children: [
+                  for (final entry in peakHours.take(3))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 44,
+                            child: Text(
+                              '${entry.key.toString().padLeft(2, '0')}:00',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: LinearProgressIndicator(
+                                value: entry.value /
+                                    (peakHours.first.value == 0
+                                        ? 1
+                                        : peakHours.first.value),
+                                minHeight: 6,
+                                backgroundColor: scheme.onSurfaceVariant
+                                    .withValues(alpha: 0.15),
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 24,
+                            child: Text(
+                              '${entry.value}',
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
       ),
     );
     final topProducts = Card(
@@ -2754,6 +3055,31 @@ class _BusinessReportState extends State<_BusinessReport> {
                                     onTap: () => _downloadPdf(context),
                                   ),
                                 ),
+                                const SizedBox(height: 8),
+                                Card(
+                                  margin: EdgeInsets.zero,
+                                  child: ListTile(
+                                    dense: true,
+                                    visualDensity: VisualDensity.compact,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 12),
+                                    leading:
+                                        const Icon(Icons.table_view_outlined),
+                                    title: Text(
+                                      UiText.t(context, 'Unduh CSV'),
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                    subtitle: Text(
+                                      UiText.t(context, 'Data order (CSV)'),
+                                      style: const TextStyle(fontSize: 10.5),
+                                    ),
+                                    trailing:
+                                        const Icon(Icons.download, size: 18),
+                                    onTap: () => _downloadCsv(context),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -2769,6 +3095,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                                 chart,
                                 const SizedBox(height: 8),
                                 financeCard,
+                                sectionTitle(UiText.t(context, 'Jam sibuk')),
+                                peakCard,
                                 sectionTitle(
                                     UiText.t(context, 'Produk terlaris')),
                                 topProducts,
@@ -2804,6 +3132,15 @@ class _BusinessReportState extends State<_BusinessReport> {
                         ),
                       ),
                     ),
+                    IconButton(
+                      tooltip: UiText.t(context, 'Unduh CSV'),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 32, minHeight: 32),
+                      icon: const Icon(Icons.table_view_outlined, size: 17),
+                      onPressed: () => _downloadCsv(context),
+                    ),
                     TextButton.icon(
                       onPressed: () => _downloadPdf(context),
                       style: TextButton.styleFrom(
@@ -2831,6 +3168,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                 chart,
                 const SizedBox(height: 8),
                 financeCard,
+                sectionTitle(UiText.t(context, 'Jam sibuk')),
+                peakCard,
                 sectionTitle(UiText.t(context, 'Produk terlaris')),
                 topProducts,
                 sectionTitle(tableTitle),
