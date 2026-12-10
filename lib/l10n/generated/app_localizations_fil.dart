@@ -727,4 +727,104 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get searchItems => 'Maghanap ng item/serbisyo…';
+
+  @override
+  String get catalogAll => 'Lahat';
+
+  @override
+  String get catalogActive => 'Aktibo';
+
+  @override
+  String get catalogOutOfStock => 'Wala nang stock';
+
+  @override
+  String get catalogSort => 'Isaayos';
+
+  @override
+  String get catalogSortNewest => 'Pinakabago';
+
+  @override
+  String get catalogSortCheapest => 'Pinakamababang presyo';
+
+  @override
+  String get catalogSortName => 'Pangalan (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'I-duplicate';
+
+  @override
+  String get catalogExportCsv => 'I-export ang CSV';
+
+  @override
+  String get catalogImportCsv => 'I-import ang CSV';
+
+  @override
+  String get catalogExported => 'Handa nang i-share ang CSV ng katalogo.';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count item ang na-import.';
+  }
+
+  @override
+  String get catalogImportError => 'Hindi mabasa ang CSV file.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count item';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return '$count ang natitira';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'Magdagdag ng unang produkto o serbisyo para makapag-order ang mga customer.';
+
+  @override
+  String get catalogNoMatch => 'Walang item na tumutugma sa filter na ito.';
+
+  @override
+  String get catalogSectionInfo => 'Pangunahing impormasyon';
+
+  @override
+  String get catalogSectionPricing => 'Presyo at stock';
+
+  @override
+  String get catalogSectionMedia => 'Larawan';
+
+  @override
+  String get catalogPreview => 'Preview ng customer';
+
+  @override
+  String get catalogPreviewName => 'Pangalan ng item';
+
+  @override
+  String get catalogSaveAndAdd => 'I-save at magdagdag pa';
+
+  @override
+  String get catalogDiscardTitle => 'Itapon ang mga pagbabago?';
+
+  @override
+  String get catalogDiscardBody => 'Mawawala ang mga pagbabago sa item na ito.';
+
+  @override
+  String get catalogDiscardConfirm => 'Itapon';
+
+  @override
+  String get catalogNameRequired => 'Maglagay ng pangalan.';
+
+  @override
+  String get catalogPriceRequired => 'Maglagay ng valid na presyo.';
+
+  @override
+  String get catalogDiscountShort => 'Diskwento (opsyonal)';
+
+  @override
+  String get catalogPriceInvalid => 'Hindi valid ang presyo.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'Diskwento ≥ presyo.';
 }

@@ -720,4 +720,104 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get searchItems => 'आइटम/सेवाएँ खोजें…';
+
+  @override
+  String get catalogAll => 'सभी';
+
+  @override
+  String get catalogActive => 'सक्रिय';
+
+  @override
+  String get catalogOutOfStock => 'स्टॉक ख़त्म';
+
+  @override
+  String get catalogSort => 'क्रमबद्ध करें';
+
+  @override
+  String get catalogSortNewest => 'नवीनतम';
+
+  @override
+  String get catalogSortCheapest => 'सबसे कम कीमत';
+
+  @override
+  String get catalogSortName => 'नाम (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'डुप्लिकेट';
+
+  @override
+  String get catalogExportCsv => 'CSV निर्यात करें';
+
+  @override
+  String get catalogImportCsv => 'CSV आयात करें';
+
+  @override
+  String get catalogExported => 'कैटलॉग CSV साझा करने के लिए तैयार है।';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count आइटम आयात किए गए।';
+  }
+
+  @override
+  String get catalogImportError => 'CSV फ़ाइल पढ़ी नहीं जा सकी।';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count आइटम';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return '$count बचे';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'पहला उत्पाद या सेवा जोड़ें ताकि ग्राहक ऑर्डर कर सकें।';
+
+  @override
+  String get catalogNoMatch => 'इस फ़िल्टर से कोई आइटम मेल नहीं खाता।';
+
+  @override
+  String get catalogSectionInfo => 'बुनियादी जानकारी';
+
+  @override
+  String get catalogSectionPricing => 'कीमत और स्टॉक';
+
+  @override
+  String get catalogSectionMedia => 'फ़ोटो';
+
+  @override
+  String get catalogPreview => 'ग्राहक पूर्वावलोकन';
+
+  @override
+  String get catalogPreviewName => 'आइटम का नाम';
+
+  @override
+  String get catalogSaveAndAdd => 'सहेजें और और जोड़ें';
+
+  @override
+  String get catalogDiscardTitle => 'परिवर्तन छोड़ें?';
+
+  @override
+  String get catalogDiscardBody => 'इस आइटम के परिवर्तन खो जाएंगे।';
+
+  @override
+  String get catalogDiscardConfirm => 'छोड़ें';
+
+  @override
+  String get catalogNameRequired => 'नाम दर्ज करें।';
+
+  @override
+  String get catalogPriceRequired => 'मान्य कीमत दर्ज करें।';
+
+  @override
+  String get catalogDiscountShort => 'छूट (वैकल्पिक)';
+
+  @override
+  String get catalogPriceInvalid => 'अमान्य कीमत';
+
+  @override
+  String get catalogDiscountTooHighShort => 'छूट ≥ कीमत';
 }

@@ -728,4 +728,104 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get searchItems => 'Buscar productos/servicios…';
+
+  @override
+  String get catalogAll => 'Todos';
+
+  @override
+  String get catalogActive => 'Activos';
+
+  @override
+  String get catalogOutOfStock => 'Agotado';
+
+  @override
+  String get catalogSort => 'Ordenar';
+
+  @override
+  String get catalogSortNewest => 'Más recientes';
+
+  @override
+  String get catalogSortCheapest => 'Precio más bajo';
+
+  @override
+  String get catalogSortName => 'Nombre (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'Duplicar';
+
+  @override
+  String get catalogExportCsv => 'Exportar CSV';
+
+  @override
+  String get catalogImportCsv => 'Importar CSV';
+
+  @override
+  String get catalogExported => 'CSV del catálogo listo para compartir.';
+
+  @override
+  String catalogImportDone(int count) {
+    return 'Se importaron $count artículos.';
+  }
+
+  @override
+  String get catalogImportError => 'No se pudo leer el archivo CSV.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count artículos';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return 'Quedan $count';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'Añade tu primer producto o servicio para que los clientes puedan pedir.';
+
+  @override
+  String get catalogNoMatch => 'Ningún artículo coincide con este filtro.';
+
+  @override
+  String get catalogSectionInfo => 'Información básica';
+
+  @override
+  String get catalogSectionPricing => 'Precio y stock';
+
+  @override
+  String get catalogSectionMedia => 'Foto';
+
+  @override
+  String get catalogPreview => 'Vista previa del cliente';
+
+  @override
+  String get catalogPreviewName => 'Nombre del artículo';
+
+  @override
+  String get catalogSaveAndAdd => 'Guardar y añadir otro';
+
+  @override
+  String get catalogDiscardTitle => '¿Descartar cambios?';
+
+  @override
+  String get catalogDiscardBody => 'Los cambios de este artículo se perderán.';
+
+  @override
+  String get catalogDiscardConfirm => 'Descartar';
+
+  @override
+  String get catalogNameRequired => 'Introduce un nombre.';
+
+  @override
+  String get catalogPriceRequired => 'Introduce un precio válido.';
+
+  @override
+  String get catalogDiscountShort => 'Descuento (opcional)';
+
+  @override
+  String get catalogPriceInvalid => 'Precio no válido.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'Descuento ≥ precio.';
 }

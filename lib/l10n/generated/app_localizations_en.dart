@@ -724,4 +724,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchItems => 'Search items/services…';
+
+  @override
+  String get catalogAll => 'All';
+
+  @override
+  String get catalogActive => 'Active';
+
+  @override
+  String get catalogOutOfStock => 'Out of stock';
+
+  @override
+  String get catalogSort => 'Sort';
+
+  @override
+  String get catalogSortNewest => 'Newest';
+
+  @override
+  String get catalogSortCheapest => 'Lowest price';
+
+  @override
+  String get catalogSortName => 'Name (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'Duplicate';
+
+  @override
+  String get catalogExportCsv => 'Export CSV';
+
+  @override
+  String get catalogImportCsv => 'Import CSV';
+
+  @override
+  String get catalogExported => 'Catalog CSV ready to share.';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count items imported.';
+  }
+
+  @override
+  String get catalogImportError => 'Could not read the CSV file.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return '$count left';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'Add your first product or service so customers can order.';
+
+  @override
+  String get catalogNoMatch => 'No items match this filter.';
+
+  @override
+  String get catalogSectionInfo => 'Basic information';
+
+  @override
+  String get catalogSectionPricing => 'Price & stock';
+
+  @override
+  String get catalogSectionMedia => 'Photo';
+
+  @override
+  String get catalogPreview => 'Customer preview';
+
+  @override
+  String get catalogPreviewName => 'Item name';
+
+  @override
+  String get catalogSaveAndAdd => 'Save & add another';
+
+  @override
+  String get catalogDiscardTitle => 'Discard changes?';
+
+  @override
+  String get catalogDiscardBody => 'Your changes to this item will be lost.';
+
+  @override
+  String get catalogDiscardConfirm => 'Discard';
+
+  @override
+  String get catalogNameRequired => 'Enter a name.';
+
+  @override
+  String get catalogPriceRequired => 'Enter a valid price.';
+
+  @override
+  String get catalogDiscountShort => 'Discount (optional)';
+
+  @override
+  String get catalogPriceInvalid => 'Invalid price.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'Discount ≥ price.';
 }

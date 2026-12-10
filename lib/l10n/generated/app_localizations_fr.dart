@@ -731,4 +731,105 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get searchItems => 'Rechercher articles/services…';
+
+  @override
+  String get catalogAll => 'Tous';
+
+  @override
+  String get catalogActive => 'Actifs';
+
+  @override
+  String get catalogOutOfStock => 'En rupture';
+
+  @override
+  String get catalogSort => 'Trier';
+
+  @override
+  String get catalogSortNewest => 'Plus récents';
+
+  @override
+  String get catalogSortCheapest => 'Prix le plus bas';
+
+  @override
+  String get catalogSortName => 'Nom (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'Dupliquer';
+
+  @override
+  String get catalogExportCsv => 'Exporter CSV';
+
+  @override
+  String get catalogImportCsv => 'Importer CSV';
+
+  @override
+  String get catalogExported => 'Le CSV du catalogue est prêt à être partagé.';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count articles importés.';
+  }
+
+  @override
+  String get catalogImportError => 'Impossible de lire le fichier CSV.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count articles';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return 'Restant : $count';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'Ajoutez votre premier produit ou service pour que les clients puissent commander.';
+
+  @override
+  String get catalogNoMatch => 'Aucun article ne correspond à ce filtre.';
+
+  @override
+  String get catalogSectionInfo => 'Informations de base';
+
+  @override
+  String get catalogSectionPricing => 'Prix et stock';
+
+  @override
+  String get catalogSectionMedia => 'Photo';
+
+  @override
+  String get catalogPreview => 'Aperçu client';
+
+  @override
+  String get catalogPreviewName => 'Nom de l\'article';
+
+  @override
+  String get catalogSaveAndAdd => 'Enregistrer et ajouter un autre';
+
+  @override
+  String get catalogDiscardTitle => 'Abandonner les modifications ?';
+
+  @override
+  String get catalogDiscardBody =>
+      'Les modifications de cet article seront perdues.';
+
+  @override
+  String get catalogDiscardConfirm => 'Abandonner';
+
+  @override
+  String get catalogNameRequired => 'Saisissez un nom.';
+
+  @override
+  String get catalogPriceRequired => 'Saisissez un prix valide.';
+
+  @override
+  String get catalogDiscountShort => 'Remise (facultatif)';
+
+  @override
+  String get catalogPriceInvalid => 'Prix invalide.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'Remise ≥ prix.';
 }

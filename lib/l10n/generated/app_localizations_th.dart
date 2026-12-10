@@ -718,4 +718,104 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get searchItems => 'ค้นหาสินค้า/บริการ…';
+
+  @override
+  String get catalogAll => 'ทั้งหมด';
+
+  @override
+  String get catalogActive => 'ใช้งานอยู่';
+
+  @override
+  String get catalogOutOfStock => 'สินค้าหมด';
+
+  @override
+  String get catalogSort => 'เรียงลำดับ';
+
+  @override
+  String get catalogSortNewest => 'ใหม่ที่สุด';
+
+  @override
+  String get catalogSortCheapest => 'ราคาต่ำสุด';
+
+  @override
+  String get catalogSortName => 'ชื่อ (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'ทำสำเนา';
+
+  @override
+  String get catalogExportCsv => 'ส่งออก CSV';
+
+  @override
+  String get catalogImportCsv => 'นำเข้า CSV';
+
+  @override
+  String get catalogExported => 'ไฟล์ CSV พร้อมแชร์';
+
+  @override
+  String catalogImportDone(int count) {
+    return 'นำเข้าแล้ว $count รายการ';
+  }
+
+  @override
+  String get catalogImportError => 'ไม่สามารถอ่านไฟล์ CSV';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count รายการ';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return 'เหลือ $count';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'เพิ่มสินค้าหรือบริการรายการแรกเพื่อให้ลูกค้าสั่งซื้อได้';
+
+  @override
+  String get catalogNoMatch => 'ไม่มีรายการที่ตรงกับตัวกรองนี้';
+
+  @override
+  String get catalogSectionInfo => 'ข้อมูลพื้นฐาน';
+
+  @override
+  String get catalogSectionPricing => 'ราคาและสต็อก';
+
+  @override
+  String get catalogSectionMedia => 'รูปภาพ';
+
+  @override
+  String get catalogPreview => 'ตัวอย่างที่ลูกค้าเห็น';
+
+  @override
+  String get catalogPreviewName => 'ชื่อสินค้า';
+
+  @override
+  String get catalogSaveAndAdd => 'บันทึกและเพิ่มอีก';
+
+  @override
+  String get catalogDiscardTitle => 'ทิ้งการเปลี่ยนแปลง?';
+
+  @override
+  String get catalogDiscardBody => 'การเปลี่ยนแปลงสินค้านี้จะหายไป';
+
+  @override
+  String get catalogDiscardConfirm => 'ทิ้ง';
+
+  @override
+  String get catalogNameRequired => 'กรอกชื่อ';
+
+  @override
+  String get catalogPriceRequired => 'กรอกราคาที่ถูกต้อง';
+
+  @override
+  String get catalogDiscountShort => 'ส่วนลด (ไม่บังคับ)';
+
+  @override
+  String get catalogPriceInvalid => 'ราคาไม่ถูกต้อง';
+
+  @override
+  String get catalogDiscountTooHighShort => 'ส่วนลด ≥ ราคา';
 }

@@ -724,4 +724,104 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get searchItems => 'Zoek artikelen/diensten…';
+
+  @override
+  String get catalogAll => 'Alle';
+
+  @override
+  String get catalogActive => 'Actief';
+
+  @override
+  String get catalogOutOfStock => 'Uitverkocht';
+
+  @override
+  String get catalogSort => 'Sorteren';
+
+  @override
+  String get catalogSortNewest => 'Nieuwste';
+
+  @override
+  String get catalogSortCheapest => 'Laagste prijs';
+
+  @override
+  String get catalogSortName => 'Naam (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'Dupliceren';
+
+  @override
+  String get catalogExportCsv => 'CSV exporteren';
+
+  @override
+  String get catalogImportCsv => 'CSV importeren';
+
+  @override
+  String get catalogExported => 'Catalogus-CSV is klaar om te delen.';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count items geïmporteerd.';
+  }
+
+  @override
+  String get catalogImportError => 'CSV-bestand kon niet worden gelezen.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return 'Nog $count';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'Voeg je eerste product of dienst toe zodat klanten kunnen bestellen.';
+
+  @override
+  String get catalogNoMatch => 'Geen items voldoen aan dit filter.';
+
+  @override
+  String get catalogSectionInfo => 'Basisinformatie';
+
+  @override
+  String get catalogSectionPricing => 'Prijs & voorraad';
+
+  @override
+  String get catalogSectionMedia => 'Foto';
+
+  @override
+  String get catalogPreview => 'Klantvoorbeeld';
+
+  @override
+  String get catalogPreviewName => 'Artikelnaam';
+
+  @override
+  String get catalogSaveAndAdd => 'Opslaan en nog een toevoegen';
+
+  @override
+  String get catalogDiscardTitle => 'Wijzigingen negeren?';
+
+  @override
+  String get catalogDiscardBody => 'Wijzigingen aan dit artikel gaan verloren.';
+
+  @override
+  String get catalogDiscardConfirm => 'Negeren';
+
+  @override
+  String get catalogNameRequired => 'Voer een naam in.';
+
+  @override
+  String get catalogPriceRequired => 'Voer een geldige prijs in.';
+
+  @override
+  String get catalogDiscountShort => 'Korting (optioneel)';
+
+  @override
+  String get catalogPriceInvalid => 'Ongeldige prijs.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'Korting ≥ prijs.';
 }

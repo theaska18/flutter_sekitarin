@@ -1481,6 +1481,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search items/services…'**
   String get searchItems;
+
+  /// No description provided for @catalogAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get catalogAll;
+
+  /// No description provided for @catalogActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get catalogActive;
+
+  /// No description provided for @catalogOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get catalogOutOfStock;
+
+  /// No description provided for @catalogSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get catalogSort;
+
+  /// No description provided for @catalogSortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get catalogSortNewest;
+
+  /// No description provided for @catalogSortCheapest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest price'**
+  String get catalogSortCheapest;
+
+  /// No description provided for @catalogSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A–Z)'**
+  String get catalogSortName;
+
+  /// No description provided for @catalogDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get catalogDuplicate;
+
+  /// No description provided for @catalogExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get catalogExportCsv;
+
+  /// No description provided for @catalogImportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CSV'**
+  String get catalogImportCsv;
+
+  /// No description provided for @catalogExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog CSV ready to share.'**
+  String get catalogExported;
+
+  /// No description provided for @catalogImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items imported.'**
+  String catalogImportDone(int count);
+
+  /// No description provided for @catalogImportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the CSV file.'**
+  String get catalogImportError;
+
+  /// No description provided for @catalogItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String catalogItemCount(int count);
+
+  /// No description provided for @catalogLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left'**
+  String catalogLowStock(int count);
+
+  /// No description provided for @catalogEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first product or service so customers can order.'**
+  String get catalogEmptyHint;
+
+  /// No description provided for @catalogNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No items match this filter.'**
+  String get catalogNoMatch;
+
+  /// No description provided for @catalogSectionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic information'**
+  String get catalogSectionInfo;
+
+  /// No description provided for @catalogSectionPricing.
+  ///
+  /// In en, this message translates to:
+  /// **'Price & stock'**
+  String get catalogSectionPricing;
+
+  /// No description provided for @catalogSectionMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get catalogSectionMedia;
+
+  /// No description provided for @catalogPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer preview'**
+  String get catalogPreview;
+
+  /// No description provided for @catalogPreviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name'**
+  String get catalogPreviewName;
+
+  /// No description provided for @catalogSaveAndAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & add another'**
+  String get catalogSaveAndAdd;
+
+  /// No description provided for @catalogDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get catalogDiscardTitle;
+
+  /// No description provided for @catalogDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to this item will be lost.'**
+  String get catalogDiscardBody;
+
+  /// No description provided for @catalogDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get catalogDiscardConfirm;
+
+  /// No description provided for @catalogNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get catalogNameRequired;
+
+  /// No description provided for @catalogPriceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid price.'**
+  String get catalogPriceRequired;
+
+  /// No description provided for @catalogDiscountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount (optional)'**
+  String get catalogDiscountShort;
+
+  /// No description provided for @catalogPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid price.'**
+  String get catalogPriceInvalid;
+
+  /// No description provided for @catalogDiscountTooHighShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount ≥ price.'**
+  String get catalogDiscountTooHighShort;
 }
 
 class _AppLocalizationsDelegate

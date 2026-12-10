@@ -702,4 +702,103 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get searchItems => '상품/서비스 검색…';
+
+  @override
+  String get catalogAll => '전체';
+
+  @override
+  String get catalogActive => '판매 중';
+
+  @override
+  String get catalogOutOfStock => '품절';
+
+  @override
+  String get catalogSort => '정렬';
+
+  @override
+  String get catalogSortNewest => '최신순';
+
+  @override
+  String get catalogSortCheapest => '낮은 가격순';
+
+  @override
+  String get catalogSortName => '이름(A–Z)';
+
+  @override
+  String get catalogDuplicate => '복제';
+
+  @override
+  String get catalogExportCsv => 'CSV 내보내기';
+
+  @override
+  String get catalogImportCsv => 'CSV 가져오기';
+
+  @override
+  String get catalogExported => '카탈로그 CSV를 공유할 수 있습니다.';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count개 항목을 가져왔습니다.';
+  }
+
+  @override
+  String get catalogImportError => 'CSV 파일을 읽을 수 없습니다.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count개 항목';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return '$count개 남음';
+  }
+
+  @override
+  String get catalogEmptyHint => '첫 상품이나 서비스를 추가하면 고객이 주문할 수 있습니다.';
+
+  @override
+  String get catalogNoMatch => '이 필터에 맞는 항목이 없습니다.';
+
+  @override
+  String get catalogSectionInfo => '기본 정보';
+
+  @override
+  String get catalogSectionPricing => '가격 및 재고';
+
+  @override
+  String get catalogSectionMedia => '사진';
+
+  @override
+  String get catalogPreview => '고객 미리보기';
+
+  @override
+  String get catalogPreviewName => '상품명';
+
+  @override
+  String get catalogSaveAndAdd => '저장 후 계속 추가';
+
+  @override
+  String get catalogDiscardTitle => '변경 사항을 버릴까요?';
+
+  @override
+  String get catalogDiscardBody => '이 항목의 변경 사항이 사라집니다.';
+
+  @override
+  String get catalogDiscardConfirm => '버리기';
+
+  @override
+  String get catalogNameRequired => '이름을 입력하세요.';
+
+  @override
+  String get catalogPriceRequired => '올바른 가격을 입력하세요.';
+
+  @override
+  String get catalogDiscountShort => '할인 (선택)';
+
+  @override
+  String get catalogPriceInvalid => '가격이 올바르지 않습니다';
+
+  @override
+  String get catalogDiscountTooHighShort => '할인 ≥ 가격';
 }

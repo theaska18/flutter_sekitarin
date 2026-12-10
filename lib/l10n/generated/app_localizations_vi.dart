@@ -721,4 +721,104 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get searchItems => 'Tìm hàng hóa/dịch vụ…';
+
+  @override
+  String get catalogAll => 'Tất cả';
+
+  @override
+  String get catalogActive => 'Đang bán';
+
+  @override
+  String get catalogOutOfStock => 'Hết hàng';
+
+  @override
+  String get catalogSort => 'Sắp xếp';
+
+  @override
+  String get catalogSortNewest => 'Mới nhất';
+
+  @override
+  String get catalogSortCheapest => 'Giá thấp nhất';
+
+  @override
+  String get catalogSortName => 'Tên (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'Nhân bản';
+
+  @override
+  String get catalogExportCsv => 'Xuất CSV';
+
+  @override
+  String get catalogImportCsv => 'Nhập CSV';
+
+  @override
+  String get catalogExported => 'CSV danh mục sẵn sàng để chia sẻ.';
+
+  @override
+  String catalogImportDone(int count) {
+    return 'Đã nhập $count mục.';
+  }
+
+  @override
+  String get catalogImportError => 'Không thể đọc tệp CSV.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count mục';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return 'Còn $count';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'Thêm sản phẩm hoặc dịch vụ đầu tiên để khách có thể đặt hàng.';
+
+  @override
+  String get catalogNoMatch => 'Không có mục nào khớp với bộ lọc này.';
+
+  @override
+  String get catalogSectionInfo => 'Thông tin cơ bản';
+
+  @override
+  String get catalogSectionPricing => 'Giá & tồn kho';
+
+  @override
+  String get catalogSectionMedia => 'Ảnh';
+
+  @override
+  String get catalogPreview => 'Xem trước của khách';
+
+  @override
+  String get catalogPreviewName => 'Tên mục';
+
+  @override
+  String get catalogSaveAndAdd => 'Lưu & thêm mục khác';
+
+  @override
+  String get catalogDiscardTitle => 'Bỏ thay đổi?';
+
+  @override
+  String get catalogDiscardBody => 'Các thay đổi cho mục này sẽ bị mất.';
+
+  @override
+  String get catalogDiscardConfirm => 'Bỏ';
+
+  @override
+  String get catalogNameRequired => 'Nhập tên.';
+
+  @override
+  String get catalogPriceRequired => 'Nhập giá hợp lệ.';
+
+  @override
+  String get catalogDiscountShort => 'Giảm giá (tùy chọn)';
+
+  @override
+  String get catalogPriceInvalid => 'Giá không hợp lệ.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'Giảm giá ≥ giá.';
 }

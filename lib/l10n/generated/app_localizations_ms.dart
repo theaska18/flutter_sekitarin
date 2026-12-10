@@ -724,4 +724,104 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get searchItems => 'Cari barang/perkhidmatan…';
+
+  @override
+  String get catalogAll => 'Semua';
+
+  @override
+  String get catalogActive => 'Aktif';
+
+  @override
+  String get catalogOutOfStock => 'Kehabisan stok';
+
+  @override
+  String get catalogSort => 'Isih';
+
+  @override
+  String get catalogSortNewest => 'Terbaharu';
+
+  @override
+  String get catalogSortCheapest => 'Harga terendah';
+
+  @override
+  String get catalogSortName => 'Nama (A–Z)';
+
+  @override
+  String get catalogDuplicate => 'Duplikasi';
+
+  @override
+  String get catalogExportCsv => 'Eksport CSV';
+
+  @override
+  String get catalogImportCsv => 'Import CSV';
+
+  @override
+  String get catalogExported => 'CSV katalog sedia untuk dikongsi.';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count item diimport.';
+  }
+
+  @override
+  String get catalogImportError => 'Fail CSV tidak dapat dibaca.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count item';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return 'Tinggal $count';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'Tambah produk atau perkhidmatan pertama supaya pelanggan boleh membuat pesanan.';
+
+  @override
+  String get catalogNoMatch => 'Tiada item sepadan dengan penapis ini.';
+
+  @override
+  String get catalogSectionInfo => 'Maklumat asas';
+
+  @override
+  String get catalogSectionPricing => 'Harga & stok';
+
+  @override
+  String get catalogSectionMedia => 'Foto';
+
+  @override
+  String get catalogPreview => 'Pratonton pelanggan';
+
+  @override
+  String get catalogPreviewName => 'Nama item';
+
+  @override
+  String get catalogSaveAndAdd => 'Simpan & tambah lagi';
+
+  @override
+  String get catalogDiscardTitle => 'Buang perubahan?';
+
+  @override
+  String get catalogDiscardBody => 'Perubahan pada item ini akan hilang.';
+
+  @override
+  String get catalogDiscardConfirm => 'Buang';
+
+  @override
+  String get catalogNameRequired => 'Masukkan nama.';
+
+  @override
+  String get catalogPriceRequired => 'Masukkan harga yang sah.';
+
+  @override
+  String get catalogDiscountShort => 'Diskaun (pilihan)';
+
+  @override
+  String get catalogPriceInvalid => 'Harga tidak sah.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'Diskaun ≥ harga.';
 }

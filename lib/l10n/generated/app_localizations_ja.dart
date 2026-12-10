@@ -703,4 +703,103 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get searchItems => '商品/サービスを検索…';
+
+  @override
+  String get catalogAll => 'すべて';
+
+  @override
+  String get catalogActive => '有効';
+
+  @override
+  String get catalogOutOfStock => '在庫切れ';
+
+  @override
+  String get catalogSort => '並べ替え';
+
+  @override
+  String get catalogSortNewest => '新着順';
+
+  @override
+  String get catalogSortCheapest => '価格が安い順';
+
+  @override
+  String get catalogSortName => '名前（A–Z）';
+
+  @override
+  String get catalogDuplicate => '複製';
+
+  @override
+  String get catalogExportCsv => 'CSVをエクスポート';
+
+  @override
+  String get catalogImportCsv => 'CSVをインポート';
+
+  @override
+  String get catalogExported => 'カタログCSVを共有できます。';
+
+  @override
+  String catalogImportDone(int count) {
+    return '$count件をインポートしました。';
+  }
+
+  @override
+  String get catalogImportError => 'CSVファイルを読み込めませんでした。';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count件';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return '残り$count';
+  }
+
+  @override
+  String get catalogEmptyHint => '最初の商品やサービスを追加すると、お客様が注文できます。';
+
+  @override
+  String get catalogNoMatch => 'このフィルターに一致する項目はありません。';
+
+  @override
+  String get catalogSectionInfo => '基本情報';
+
+  @override
+  String get catalogSectionPricing => '価格と在庫';
+
+  @override
+  String get catalogSectionMedia => '写真';
+
+  @override
+  String get catalogPreview => 'お客様のプレビュー';
+
+  @override
+  String get catalogPreviewName => '商品名';
+
+  @override
+  String get catalogSaveAndAdd => '保存して続けて追加';
+
+  @override
+  String get catalogDiscardTitle => '変更を破棄しますか？';
+
+  @override
+  String get catalogDiscardBody => 'この商品への変更は失われます。';
+
+  @override
+  String get catalogDiscardConfirm => '破棄';
+
+  @override
+  String get catalogNameRequired => '名前を入力してください。';
+
+  @override
+  String get catalogPriceRequired => '有効な価格を入力してください。';
+
+  @override
+  String get catalogDiscountShort => '割引（任意）';
+
+  @override
+  String get catalogPriceInvalid => '価格が無効です';
+
+  @override
+  String get catalogDiscountTooHighShort => '割引 ≥ 価格';
 }

@@ -716,4 +716,104 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get searchItems => 'ابحث عن المنتجات/الخدمات…';
+
+  @override
+  String get catalogAll => 'الكل';
+
+  @override
+  String get catalogActive => 'نشط';
+
+  @override
+  String get catalogOutOfStock => 'نفد المخزون';
+
+  @override
+  String get catalogSort => 'ترتيب';
+
+  @override
+  String get catalogSortNewest => 'الأحدث';
+
+  @override
+  String get catalogSortCheapest => 'أقل سعر';
+
+  @override
+  String get catalogSortName => 'الاسم (أ–ي)';
+
+  @override
+  String get catalogDuplicate => 'تكرار';
+
+  @override
+  String get catalogExportCsv => 'تصدير CSV';
+
+  @override
+  String get catalogImportCsv => 'استيراد CSV';
+
+  @override
+  String get catalogExported => 'ملف CSV للكتالوج جاهز للمشاركة.';
+
+  @override
+  String catalogImportDone(int count) {
+    return 'تم استيراد $count عنصرًا.';
+  }
+
+  @override
+  String get catalogImportError => 'تعذر قراءة ملف CSV.';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count عنصر';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return 'متبقي $count';
+  }
+
+  @override
+  String get catalogEmptyHint =>
+      'أضف أول منتج أو خدمة ليتمكن العملاء من الطلب.';
+
+  @override
+  String get catalogNoMatch => 'لا توجد عناصر تطابق هذا الفلتر.';
+
+  @override
+  String get catalogSectionInfo => 'المعلومات الأساسية';
+
+  @override
+  String get catalogSectionPricing => 'السعر والمخزون';
+
+  @override
+  String get catalogSectionMedia => 'الصورة';
+
+  @override
+  String get catalogPreview => 'معاينة العميل';
+
+  @override
+  String get catalogPreviewName => 'اسم العنصر';
+
+  @override
+  String get catalogSaveAndAdd => 'حفظ وإضافة آخر';
+
+  @override
+  String get catalogDiscardTitle => 'تجاهل التغييرات؟';
+
+  @override
+  String get catalogDiscardBody => 'ستفقد تغييرات هذا العنصر.';
+
+  @override
+  String get catalogDiscardConfirm => 'تجاهل';
+
+  @override
+  String get catalogNameRequired => 'أدخل اسمًا.';
+
+  @override
+  String get catalogPriceRequired => 'أدخل سعرًا صالحًا.';
+
+  @override
+  String get catalogDiscountShort => 'خصم (اختياري)';
+
+  @override
+  String get catalogPriceInvalid => 'سعر غير صالح.';
+
+  @override
+  String get catalogDiscountTooHighShort => 'الخصم ≥ السعر.';
 }

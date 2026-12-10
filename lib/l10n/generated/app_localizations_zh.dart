@@ -696,4 +696,103 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchItems => '搜索商品/服务…';
+
+  @override
+  String get catalogAll => '全部';
+
+  @override
+  String get catalogActive => '已上架';
+
+  @override
+  String get catalogOutOfStock => '缺货';
+
+  @override
+  String get catalogSort => '排序';
+
+  @override
+  String get catalogSortNewest => '最新';
+
+  @override
+  String get catalogSortCheapest => '价格最低';
+
+  @override
+  String get catalogSortName => '名称（A–Z）';
+
+  @override
+  String get catalogDuplicate => '复制';
+
+  @override
+  String get catalogExportCsv => '导出 CSV';
+
+  @override
+  String get catalogImportCsv => '导入 CSV';
+
+  @override
+  String get catalogExported => '目录 CSV 已可分享。';
+
+  @override
+  String catalogImportDone(int count) {
+    return '已导入 $count 个项目。';
+  }
+
+  @override
+  String get catalogImportError => '无法读取 CSV 文件。';
+
+  @override
+  String catalogItemCount(int count) {
+    return '$count 个项目';
+  }
+
+  @override
+  String catalogLowStock(int count) {
+    return '仅剩 $count';
+  }
+
+  @override
+  String get catalogEmptyHint => '添加第一个商品或服务，让顾客可以下单。';
+
+  @override
+  String get catalogNoMatch => '没有符合此筛选条件的项目。';
+
+  @override
+  String get catalogSectionInfo => '基本信息';
+
+  @override
+  String get catalogSectionPricing => '价格与库存';
+
+  @override
+  String get catalogSectionMedia => '照片';
+
+  @override
+  String get catalogPreview => '顾客预览';
+
+  @override
+  String get catalogPreviewName => '商品名称';
+
+  @override
+  String get catalogSaveAndAdd => '保存并再添加';
+
+  @override
+  String get catalogDiscardTitle => '放弃更改？';
+
+  @override
+  String get catalogDiscardBody => '此商品的更改将丢失。';
+
+  @override
+  String get catalogDiscardConfirm => '放弃';
+
+  @override
+  String get catalogNameRequired => '请输入名称。';
+
+  @override
+  String get catalogPriceRequired => '请输入有效的价格。';
+
+  @override
+  String get catalogDiscountShort => '折扣（可选）';
+
+  @override
+  String get catalogPriceInvalid => '价格无效。';
+
+  @override
+  String get catalogDiscountTooHighShort => '折扣 ≥ 价格。';
 }

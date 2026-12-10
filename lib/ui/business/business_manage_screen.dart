@@ -1,5 +1,13 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -31,6 +39,9 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   String _query = '';
   bool _searching = false;
   bool _loading = true;
+  String _kindFilter = 'all';
+  String _statusFilter = 'all';
+  String _sort = 'newest';
 
   String get _currency => '${_account?['currency_code'] ?? 'IDR'}';
 
@@ -44,15 +55,73 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     super.dispose();
   }
 
+  num _priceOf(Map<String, dynamic> service) {
+    final price = service['price'] as num? ?? 0;
+    final discount = service['discount_price'] as num?;
+    if (discount != null && discount > 0 && discount < price) return discount;
+    return price;
+  }
+
   List<Map<String, dynamic>> get _filteredServices {
     final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return _services;
-    return _services.where((service) {
-      final kind = '${service['kind'] ?? ''}';
+    final list = _services.where((service) {
+      final kind = '${service['kind'] ?? 'service'}';
+      if (_kindFilter != 'all' && kind != _kindFilter) return false;
+      final track = service['track_stock'] == true;
+      final stock = (service['stock_quantity'] as num?)?.toInt() ?? 0;
+      if (_statusFilter == 'out' && !(track && stock <= 0)) return false;
+      if (_statusFilter == 'active' && service['is_active'] == false) {
+        return false;
+      }
+      if (query.isEmpty) return true;
       return '${service['name'] ?? ''}'.toLowerCase().contains(query) ||
           '${service['description'] ?? ''}'.toLowerCase().contains(query) ||
           kind.contains(query);
     }).toList();
+    switch (_sort) {
+      case 'cheapest':
+        list.sort((a, b) => _priceOf(a).compareTo(_priceOf(b)));
+      case 'name':
+        list.sort(
+          (a, b) => '${a['name'] ?? ''}'
+              .toLowerCase()
+              .compareTo('${b['name'] ?? ''}'.toLowerCase()),
+        );
+      default:
+        list.sort(
+          (a, b) => ((b['service_id'] as num?) ?? 0)
+              .compareTo((a['service_id'] as num?) ?? 0),
+        );
+    }
+    return list;
+  }
+
+  void _selectChip(String value) {
+    setState(() {
+      switch (value) {
+        case 'product':
+        case 'service':
+          _kindFilter = value;
+          _statusFilter = 'all';
+        case 'active':
+        case 'out':
+          _statusFilter = value;
+          _kindFilter = 'all';
+        default:
+          _kindFilter = 'all';
+          _statusFilter = 'all';
+      }
+    });
+  }
+
+  bool _chipSelected(String value) {
+    if (value == 'all') {
+      return _kindFilter == 'all' && _statusFilter == 'all';
+    }
+    if (value == 'product' || value == 'service') {
+      return _kindFilter == value;
+    }
+    return _statusFilter == value;
   }
 
   /// Splits [text] into spans, highlighting every match of [query].
@@ -104,6 +173,16 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     return '${start > 0 ? '…' : ''}$cut${end < text.length ? '…' : ''}';
   }
 
+  static bool _descriptionMatches(
+    Map<String, dynamic> service,
+    String query,
+  ) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return false;
+    final description = '${service['description'] ?? ''}'.trim();
+    return description.toLowerCase().contains(needle);
+  }
+
   TextEditingController _stockController(Map<String, dynamic> service) {
     final id = (service['service_id'] as num).toInt();
     return _stockControllers.putIfAbsent(
@@ -137,7 +216,25 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }
   }
 
-  Widget _serviceSubtitle(
+  Widget _miniChip(String text, Color color, Color background) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _serviceMeta(
     AppLocalizations l10n,
     Map<String, dynamic> service,
     ColorScheme scheme,
@@ -147,38 +244,23 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final unit = '${service['unit'] ?? ''}';
     final price = service['price'] as num? ?? 0;
     final discount = service['discount_price'] as num?;
+    final hasDiscount = discount != null && discount > 0 && discount < price;
     final unitSuffix =
         kind != 'service' && unit.isNotEmpty ? ' / $unit' : '';
-    final extra = [
-      if ((service['min_order'] as num? ?? 1) > 1)
-        '${l10n.minOrder}: ${service['min_order']}',
-      if (service['is_active'] == false) l10n.inactive,
-    ].join(' · ');
+    final track = service['track_stock'] == true;
+    final stock = (service['stock_quantity'] as num?)?.toInt() ?? 0;
+    final stockMin = (service['stock_min'] as num?)?.toInt() ?? 0;
+    final outOfStock = track && stock <= 0;
+    final lowStock = track && stock > 0 && stockMin > 0 && stock <= stockMin;
+    final active = service['is_active'] != false;
+    final amber = const Color(0xFFD97706);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
-            Flexible(
-              child: Text(
-                _kindLabel(l10n, kind),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            Text(
-              ' · ',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            if (discount != null) ...[
+            if (hasDiscount) ...[
               Text(
                 formatMoney(_currency, price),
                 style: TextStyle(
@@ -188,37 +270,68 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                 ),
               ),
               const SizedBox(width: 5),
-              Text(
-                formatMoney(_currency, discount),
+            ],
+            Flexible(
+              child: Text(
+                '${formatMoney(_currency, hasDiscount ? discount : price)}'
+                '$unitSuffix',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: scheme.primary,
+                  color: hasDiscount ? scheme.primary : scheme.onSurface,
                 ),
               ),
-              Text(
-                unitSuffix,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ] else
-              Text(
-                '${formatMoney(_currency, price)}$unitSuffix',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
+            ),
           ],
         ),
-        if (extra.isNotEmpty)
-          Text(
-            extra,
-            style: TextStyle(
-              fontSize: 10.5,
-              color: scheme.onSurfaceVariant,
+        if (track || hasDiscount || !active) ...[
+          const SizedBox(height: 3),
+          Wrap(
+            spacing: 4,
+            runSpacing: 3,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (hasDiscount)
+                _miniChip(
+                  '-${(((price - discount) / price) * 100).round()}%',
+                  scheme.onPrimary,
+                  scheme.primary,
+                ),
+              if (track && outOfStock)
+                _miniChip(
+                  l10n.catalogOutOfStock,
+                  scheme.error,
+                  scheme.error.withValues(alpha: 0.12),
+                )
+              else if (track && lowStock)
+                _miniChip(
+                  l10n.catalogLowStock(stock),
+                  amber,
+                  amber.withValues(alpha: 0.14),
+                )
+              else if (track)
+                _miniChip(
+                  '${l10n.stockLabel} · $stock',
+                  scheme.onSurfaceVariant,
+                  scheme.surfaceContainerHighest,
+                ),
+              if (!active)
+                _miniChip(
+                  l10n.inactive,
+                  scheme.error,
+                  scheme.error.withValues(alpha: 0.12),
+                ),
+            ],
+          ),
+        ],
+        if ((service['min_order'] as num? ?? 1) > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              '${l10n.minOrder}: ${service['min_order']}',
+              style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
             ),
           ),
         if (_descriptionMatches(service, query))
@@ -243,16 +356,6 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           ),
       ],
     );
-  }
-
-  static bool _descriptionMatches(
-    Map<String, dynamic> service,
-    String query,
-  ) {
-    final needle = query.trim().toLowerCase();
-    if (needle.isEmpty) return false;
-    final description = '${service['description'] ?? ''}'.trim();
-    return description.toLowerCase().contains(needle);
   }
 
   @override
@@ -306,7 +409,10 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     if (mounted) await _load();
   }
 
-  Future<void> _editService([Map<String, dynamic>? service]) async {
+  Future<void> _editService([
+    Map<String, dynamic>? service,
+    bool duplicate = false,
+  ]) async {
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final Map<String, dynamic>? payload;
     if (wide) {
@@ -315,7 +421,11 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         barrierDismissible: false,
         builder: (_) => ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: _ServiceDialog(service: service),
+          child: _ServiceDialog(
+            service: service,
+            duplicate: duplicate,
+            currency: _currency,
+          ),
         ),
       );
     } else {
@@ -324,6 +434,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           fullscreenDialog: true,
           builder: (_) => _ServiceDialog(
             service: service,
+            duplicate: duplicate,
+            currency: _currency,
             fullScreen: true,
           ),
         ),
@@ -331,14 +443,16 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }
     if (payload == null || !mounted) return;
     final saved = payload;
+    final again = saved['__again__'] == true;
+    final body = Map<String, dynamic>.from(saved)..remove('__again__');
     final api = context.read<AuthStore>().api;
     try {
-      if (service == null) {
-        await api.post('accounts/${widget.accountId}/services', saved);
+      if (service == null || duplicate) {
+        await api.post('accounts/${widget.accountId}/services', body);
         await _load();
       } else {
         final response =
-            await api.patch('services/${service['service_id']}', saved);
+            await api.patch('services/${service['service_id']}', body);
         // Trust the server's fresh record when it is returned: the list and
         // the next edit dialog then always show what was really persisted.
         final stored = response['service'];
@@ -366,6 +480,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           SnackBar(content: Text(AppLocalizations.of(context).serviceSaved)),
         );
       }
+      if (again && mounted) await _editService();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -379,13 +494,27 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         title: Text(l10n.delete),
         content: Text('${service['name'] ?? ''}'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.delete),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              const SizedBox(width: 6),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.delete),
+              ),
+            ],
           ),
         ],
       ),
@@ -406,12 +535,449 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }
   }
 
-  String _kindLabel(AppLocalizations l10n, String kind) {
-    return switch (kind) {
-      'product' => l10n.serviceProduct,
-      'ride' => l10n.serviceRide,
-      _ => l10n.serviceService,
+  static String _csvCell(Object? value) {
+    final text = '${value ?? ''}';
+    if (text.contains(',') || text.contains('"') || text.contains('\n')) {
+      return '"${text.replaceAll('"', '""')}"';
+    }
+    return text;
+  }
+
+  static List<String> _csvRow(String line) {
+    final cells = <String>[];
+    final buffer = StringBuffer();
+    var quoted = false;
+    for (var i = 0; i < line.length; i++) {
+      final char = line[i];
+      if (char == '"') {
+        if (quoted && i + 1 < line.length && line[i + 1] == '"') {
+          buffer.write('"');
+          i++;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (char == ',' && !quoted) {
+        cells.add(buffer.toString());
+        buffer.clear();
+      } else {
+        buffer.write(char);
+      }
+    }
+    cells.add(buffer.toString());
+    return cells;
+  }
+
+  Future<void> _exportCsv() async {
+    final l10n = AppLocalizations.of(context);
+    final rows = <List<Object?>>[
+      [
+        'name',
+        'kind',
+        'unit',
+        'price',
+        'discount_price',
+        'stock_quantity',
+        'stock_min',
+        'min_order',
+        'is_active',
+      ],
+      for (final service in _services)
+        [
+          service['name'],
+          service['kind'] ?? 'product',
+          service['unit'] ?? '',
+          service['price'] ?? 0,
+          service['discount_price'] ?? '',
+          service['stock_quantity'] ?? '',
+          service['stock_min'] ?? '',
+          service['min_order'] ?? 1,
+          service['is_active'] != false,
+        ],
+    ];
+    final csv = rows.map((row) => row.map(_csvCell).join(',')).join('\n');
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/catalog-${widget.accountId}.csv');
+      await file.writeAsString(csv);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'text/csv')],
+        subject: '${l10n.businessServices} CSV',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.catalogExported)),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  List<Map<String, dynamic>> _parseCsv(String text) {
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .where((line) => line.trim().isNotEmpty)
+        .toList();
+    if (lines.isEmpty) return [];
+    var header = _csvRow(lines.first)
+        .map((cell) => cell.trim().toLowerCase())
+        .toList();
+    var hasHeader = header.contains('name');
+    if (!hasHeader) {
+      header = const [
+        'name',
+        'price',
+        'kind',
+        'unit',
+        'stock_quantity',
+        'discount_price',
+        'min_order',
+        'is_active',
+      ];
+    }
+    final index = <String, int>{
+      for (var i = 0; i < header.length; i++) header[i]: i,
     };
+    final start = hasHeader ? 1 : 0;
+    final parsed = <Map<String, dynamic>>[];
+    for (var i = start; i < lines.length; i++) {
+      final cells = _csvRow(lines[i]);
+      String value(String key, int fallback) {
+        final at = index[key];
+        if (at != null && at < cells.length) return cells[at].trim();
+        if (!hasHeader && fallback < cells.length) return cells[fallback].trim();
+        return '';
+      }
+
+      final name = value('name', 0);
+      final price = double.tryParse(
+        value('price', 1).replaceAll(RegExp(r'[^0-9.]'), ''),
+      );
+      if (name.isEmpty || price == null || price < 0) continue;
+      final kind = value('kind', 2).toLowerCase() == 'service'
+          ? 'service'
+          : 'product';
+      final stock = int.tryParse(value('stock_quantity', 4));
+      final discount = double.tryParse(
+        value('discount_price', 5).replaceAll(RegExp(r'[^0-9.]'), ''),
+      );
+      parsed.add({
+        'name': name,
+        'kind': kind,
+        'unit': kind == 'service' ? '' : value('unit', 3),
+        'price': price,
+        'discount_price':
+            discount != null && discount > 0 && discount < price
+                ? discount
+                : null,
+        'track_stock': kind == 'product' && stock != null,
+        'stock_quantity': kind == 'product' && stock != null ? stock : null,
+        'stock_min': int.tryParse(value('stock_min', 6)),
+        'min_order': kind == 'service'
+            ? 1
+            : (int.tryParse(value('min_order', 6)) ?? 1),
+        'is_active': value('is_active', 7).toLowerCase() != 'false',
+      });
+    }
+    return parsed;
+  }
+
+  Future<void> _importCsv() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['csv', 'txt'],
+      withData: true,
+    );
+    if (picked == null || picked.files.isEmpty) return;
+    final file = picked.files.single;
+    try {
+      final bytes = file.bytes ??
+          (file.path == null ? null : await File(file.path!).readAsBytes());
+      if (bytes == null) throw const FormatException('empty');
+      final rows = _parseCsv(utf8.decode(bytes, allowMalformed: true));
+      if (rows.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.catalogImportError)),
+          );
+        }
+        return;
+      }
+      final api = context.read<AuthStore>().api;
+      var imported = 0;
+      for (final row in rows) {
+        await api.post('accounts/${widget.accountId}/services', row);
+        imported++;
+      }
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.catalogImportDone(imported))),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      showErrorSnack(context, error);
+    }
+  }
+
+  Widget _filterBar(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    int count,
+  ) {
+    final items = <({String value, String label})>[
+      (value: 'all', label: l10n.catalogAll),
+      (value: 'product', label: l10n.serviceProduct),
+      (value: 'service', label: l10n.serviceService),
+      (value: 'active', label: l10n.catalogActive),
+      (value: 'out', label: l10n.catalogOutOfStock),
+    ];
+    final sortLabel = switch (_sort) {
+      'cheapest' => l10n.catalogSortCheapest,
+      'name' => l10n.catalogSortName,
+      _ => l10n.catalogSortNewest,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 14, end: 6),
+          child: Row(
+            children: [
+              Text(
+                l10n.catalogItemCount(count),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const Spacer(),
+              PopupMenuButton<String>(
+                tooltip: l10n.catalogSort,
+                initialValue: _sort,
+                onSelected: (value) => setState(() => _sort = value),
+                itemBuilder: (_) => [
+                  for (final entry in <({String value, String label})>[
+                    (value: 'newest', label: l10n.catalogSortNewest),
+                    (value: 'cheapest', label: l10n.catalogSortCheapest),
+                    (value: 'name', label: l10n.catalogSortName),
+                  ])
+                    PopupMenuItem<String>(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      value: entry.value,
+                      child: Row(
+                        children: [
+                          Icon(
+                            _sort == entry.value
+                                ? Icons.check
+                                : Icons.sort_outlined,
+                            size: 17,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(entry.label),
+                        ],
+                      ),
+                    ),
+                ],
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.swap_vert,
+                        size: 17,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        sortLabel,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 32,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 6),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return FilterChip(
+                label: Text(item.label),
+                selected: _chipSelected(item.value),
+                onSelected: (_) => _selectChip(item.value),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelStyle: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                showCheckmark: false,
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 4),
+      ],
+    );
+  }
+
+  Widget _serviceRow(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    Map<String, dynamic> service,
+  ) {
+    final imageId = service['image_media_id'];
+    final track = service['track_stock'] == true;
+    return InkWell(
+      onTap: () => _editService(service),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 12, end: 0),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: imageId is int
+                  ? AppNetworkImage(
+                      url: AppConfig.absoluteUrl(
+                        '/api/v1/media/$imageId',
+                      ),
+                      headers: {
+                        'Authorization':
+                            'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                      },
+                      width: 50,
+                      height: 50,
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 120,
+                    )
+                  : Container(
+                      width: 50,
+                      height: 50,
+                      color: scheme.primary.withValues(alpha: 0.10),
+                      child: Icon(
+                        '${service['kind']}' == 'product'
+                            ? Icons.inventory_2_outlined
+                            : Icons.handyman_outlined,
+                        size: 22,
+                        color: scheme.primary,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: _markSpans(
+                        '${service['name'] ?? ''}',
+                        _query,
+                        TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  _serviceMeta(l10n, service, scheme, _query),
+                ],
+              ),
+            ),
+            if (track)
+              SizedBox(
+                width: 66,
+                child: TextField(
+                  controller: _stockController(service),
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: l10n.stockLabel,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 8,
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                  onSubmitted: (value) => _updateStock(service, value),
+                ),
+              ),
+            PopupMenuButton<String>(
+              padding: EdgeInsets.zero,
+              onSelected: (value) {
+                if (value == 'edit') {
+                  _editService(service);
+                } else if (value == 'duplicate') {
+                  _editService(service, true);
+                } else if (value == 'delete') {
+                  _deleteService(service);
+                }
+              },
+              itemBuilder: (_) => [
+                for (final entry in <({String value, IconData icon, String label})>[
+                  (
+                    value: 'edit',
+                    icon: Icons.edit_outlined,
+                    label: l10n.editService
+                  ),
+                  (
+                    value: 'duplicate',
+                    icon: Icons.copy_all_outlined,
+                    label: l10n.catalogDuplicate
+                  ),
+                  (
+                    value: 'delete',
+                    icon: Icons.delete_outline,
+                    label: l10n.delete
+                  ),
+                ])
+                  PopupMenuItem(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    value: entry.value,
+                    child: Row(
+                      children: [
+                        Icon(entry.icon, size: 18),
+                        const SizedBox(width: 8),
+                        Text(entry.label),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -423,6 +989,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final isDriver =
         typeCode.startsWith('driver_') || typeCode == 'courier';
     final services = _filteredServices;
+    final wide = MediaQuery.sizeOf(context).width >= 700;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: _searching
@@ -430,6 +997,45 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           : AppBar(
               title: Text(name.isEmpty ? l10n.sectionAccount : name),
               actions: [
+                if (!isDriver)
+                  PopupMenuButton<String>(
+                    tooltip: l10n.catalogExportCsv,
+                    onSelected: (value) {
+                      if (value == 'export') {
+                        _exportCsv();
+                      } else if (value == 'import') {
+                        _importCsv();
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        height: 40,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'export',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.upload_file_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(l10n.catalogExportCsv),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'import',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.download_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(l10n.catalogImportCsv),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 IconButton(
                   tooltip: l10n.businessSettings,
                   onPressed: _openSettings,
@@ -468,27 +1074,42 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             )
           : Column(
               children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    12,
-                    _searching
-                        ? MediaQuery.paddingOf(context).top + 8
-                        : 6,
-                    12,
-                    8,
-                  ),
-                  child: AppSearchField(
-                    controller: _filterController,
-                    focusNode: _filterFocus,
-                    hint: '${l10n.businessServices}…',
-                    onChanged: (value) => setState(() => _query = value),
-                    onFocusChange: (focused) =>
-                        setState(() => _searching = focused),
-                    showClear: _query.isNotEmpty,
-                    onClear: () {
-                      _filterController.clear();
-                      setState(() => _query = '');
-                    },
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: wide ? 900 : double.infinity,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            12,
+                            _searching
+                                ? MediaQuery.paddingOf(context).top + 8
+                                : 6,
+                            12,
+                            6,
+                          ),
+                          child: AppSearchField(
+                            controller: _filterController,
+                            focusNode: _filterFocus,
+                            hint: '${l10n.businessServices}…',
+                            onChanged: (value) =>
+                                setState(() => _query = value),
+                            onFocusChange: (focused) =>
+                                setState(() => _searching = focused),
+                            showClear: _query.isNotEmpty,
+                            onClear: () {
+                              _filterController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                        ),
+                        if (!_loading && _services.isNotEmpty)
+                          _filterBar(l10n, scheme, services.length),
+                      ],
+                    ),
                   ),
                 ),
                 Expanded(
@@ -496,149 +1117,82 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                       ? const Center(child: CircularProgressIndicator())
                       : RefreshIndicator(
                           onRefresh: _load,
-                          child: ListView(
-                            padding: const EdgeInsets.only(bottom: 110),
-                            children: [
-                              if (services.isEmpty)
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 40),
-                                  child: Center(
-                                    child: Text(l10n.emptyServices),
-                                  ),
-                                ),
-                              for (final service in services) ...[
-                                ListTile(
-                                  contentPadding:
-                                      const EdgeInsetsDirectional.only(
-                                    start: 14,
-                                    end: 0,
-                                  ),
-                                  tileColor: scheme.surface,
-                                  leading: service['image_media_id'] is int
-                                      ? ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          child: AppNetworkImage(
-                                            url: AppConfig.absoluteUrl(
-                                              '/api/v1/media/${service['image_media_id']}',
-                                            ),
-                                            headers: {
-                                              'Authorization':
-                                                  'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                                            },
-                                            width: 46,
-                                            height: 46,
-                                            fit: BoxFit.cover,
-                                            lowQuality: true,
-                                            thumbnailWidth: 120,
-                                          ),
-                                        )
-                                      : Icon(
-                                          '${service['kind']}' == 'product'
-                                              ? Icons.inventory_2_outlined
-                                              : Icons.handyman_outlined,
-                                          color: scheme.primary,
-                                        ),
-                                  title: Text.rich(
-                                    TextSpan(
-                                      children: _markSpans(
-                                        '${service['name'] ?? ''}',
-                                        _query,
-                                        TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          color: scheme.primary,
-                                        ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: wide ? 900 : double.infinity,
+                              ),
+                              child: ListView(
+                                padding: const EdgeInsets.only(bottom: 110),
+                                children: [
+                                  if (_services.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        28,
+                                        48,
+                                        28,
+                                        24,
                                       ),
-                                    ),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  subtitle: _serviceSubtitle(
-                                    l10n,
-                                    service,
-                                    scheme,
-                                    _query,
-                                  ),
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (service['track_stock'] == true)
-                                        SizedBox(
-                                          width: 76,
-                                          child: TextField(
-                                            controller:
-                                                _stockController(service),
-                                            keyboardType:
-                                                TextInputType.number,
+                                      child: Column(
+                                        children: [
+                                          Icon(
+                                            Icons.inventory_2_outlined,
+                                            size: 46,
+                                            color: scheme.primary,
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            l10n.emptyServices,
                                             textAlign: TextAlign.center,
                                             style: const TextStyle(
-                                              fontSize: 12,
-                                            ),
-                                            decoration: InputDecoration(
-                                              isDense: true,
-                                              labelText: l10n.stockLabel,
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 6,
-                                                vertical: 8,
-                                              ),
-                                              border:
-                                                  const OutlineInputBorder(),
-                                            ),
-                                            onSubmitted: (value) =>
-                                                _updateStock(service, value),
-                                          ),
-                                        ),
-                                      PopupMenuButton<String>(
-                                        padding: EdgeInsets.zero,
-                                        onSelected: (value) {
-                                          if (value == 'edit') {
-                                            _editService(service);
-                                          } else if (value == 'delete') {
-                                            _deleteService(service);
-                                          }
-                                        },
-                                        itemBuilder: (_) => [
-                                          PopupMenuItem(
-                                            height: 40,
-                                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                                            value: 'edit',
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.edit_outlined,
-                                                  size: 18,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(l10n.editService),
-                                              ],
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                           ),
-                                          PopupMenuItem(
-                                            height: 40,
-                                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                                            value: 'delete',
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.delete_outline,
-                                                  size: 18,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(l10n.delete),
-                                              ],
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            l10n.catalogEmptyHint,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              height: 1.4,
+                                              color: scheme.onSurfaceVariant,
                                             ),
+                                          ),
+                                          const SizedBox(height: 16),
+                                          FilledButton.icon(
+                                            onPressed: () => _editService(),
+                                            icon: const Icon(
+                                              Icons.add,
+                                              size: 18,
+                                            ),
+                                            label: Text(l10n.addService),
                                           ),
                                         ],
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                const Divider(height: 1),
-                              ],
-                            ],
+                                    )
+                                  else if (services.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 44,
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          l10n.catalogNoMatch,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  for (final service in services) ...[
+                                    _serviceRow(l10n, scheme, service),
+                                    const Divider(height: 1),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                 ),
@@ -646,13 +1200,19 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ),
     );
   }
-
 }
 
 class _ServiceDialog extends StatefulWidget {
-  const _ServiceDialog({this.service, this.fullScreen = false});
+  const _ServiceDialog({
+    this.service,
+    this.duplicate = false,
+    this.currency = 'IDR',
+    this.fullScreen = false,
+  });
 
   final Map<String, dynamic>? service;
+  final bool duplicate;
+  final String currency;
   final bool fullScreen;
 
   @override
@@ -665,7 +1225,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   late final TextEditingController _price = TextEditingController(
     text: widget.service == null
         ? ''
-        : '${(widget.service?['price'] as num? ?? 0).toStringAsFixed(0)}',
+        : _money(widget.service?['price'] as num? ?? 0),
   );
   late final TextEditingController _description = TextEditingController(
     text: '${widget.service?['description'] ?? ''}',
@@ -691,7 +1251,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   late final TextEditingController _discount = TextEditingController(
     text: widget.service?['discount_price'] == null
         ? ''
-        : '${(widget.service?['discount_price'] as num? ?? 0).toStringAsFixed(0)}',
+        : _money(widget.service?['discount_price'] as num? ?? 0),
   );
   late final TextEditingController _duration = TextEditingController(
     text: widget.service?['duration_minutes'] == null
@@ -700,7 +1260,71 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   );
   late int? _imageMediaId = widget.service?['image_media_id'] as int?;
   bool _imageBusy = false;
-  String? _error;
+  bool _dirty = false;
+  bool _showErrors = false;
+  String? _nameError;
+  String? _priceError;
+  String? _discountError;
+
+  bool get _isIdr => widget.currency.toUpperCase() == 'IDR';
+  bool get _isNew => widget.service == null || widget.duplicate;
+
+  String _money(num value) {
+    if (_isIdr) return NumberFormat.decimalPattern('id_ID').format(value);
+    return value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(2);
+  }
+
+  double? _parseAmount(String text) {
+    final cleaned = text.replaceAll(RegExp(r'[^0-9.,]'), '').trim();
+    if (cleaned.isEmpty) return null;
+    if (_isIdr) {
+      return double.tryParse(cleaned.replaceAll('.', '').replaceAll(',', ''));
+    }
+    return double.tryParse(cleaned.replaceAll(',', '.'));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    for (final controller in [
+      _name,
+      _price,
+      _discount,
+      _description,
+      _unit,
+      _stock,
+      _stockMin,
+      _minOrder,
+      _duration,
+    ]) {
+      controller.addListener(_onChanged);
+    }
+  }
+
+  void _onChanged() {
+    if (!mounted) return;
+    setState(() {
+      _dirty = true;
+      if (_showErrors) _validateErrors();
+    });
+  }
+
+  void _validateErrors() {
+    final l10n = AppLocalizations.of(context);
+    final price = _parseAmount(_price.text);
+    final discount = _parseAmount(_discount.text);
+    _nameError =
+        _name.text.trim().isEmpty ? l10n.catalogNameRequired : null;
+    _priceError =
+        price == null || price < 0 ? l10n.catalogPriceInvalid : null;
+    _discountError = discount != null && discount > 0
+        ? (price == null || discount >= price
+            ? l10n.catalogDiscountTooHighShort
+            : null)
+        : null;
+  }
 
   @override
   void dispose() {
@@ -716,6 +1340,50 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     super.dispose();
   }
 
+  Future<bool?> _confirmDiscard() {
+    final l10n = AppLocalizations.of(context);
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.catalogDiscardTitle),
+        content: Text(l10n.catalogDiscardBody),
+        actions: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              const SizedBox(width: 6),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.catalogDiscardConfirm),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _close() async {
+    if (!_dirty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final discard = await _confirmDiscard();
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
+
   Future<void> _pickImage() async {
     if (_imageBusy) return;
     final picked = await ImagePicker().pickImage(
@@ -724,7 +1392,10 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       maxWidth: 1200,
     );
     if (picked == null || !mounted) return;
-    setState(() => _imageBusy = true);
+    setState(() {
+      _imageBusy = true;
+      _dirty = true;
+    });
     try {
       final media = await context.read<AuthStore>().api.uploadFile(
             'media',
@@ -742,30 +1413,24 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     }
   }
 
-  void _save() {
-    final name = _name.text.trim();
-    final price = double.tryParse(_price.text.replaceAll('.', ''));
-    if (name.isEmpty) {
-      setState(() => _error = AppLocalizations.of(context).serviceName);
+  void _save({bool again = false}) {
+    setState(() {
+      _showErrors = true;
+      _validateErrors();
+    });
+    if (_nameError != null ||
+        _priceError != null ||
+        _discountError != null) {
       return;
     }
-    if (price == null || price < 0) {
-      setState(() => _error = AppLocalizations.of(context).servicePrice);
-      return;
-    }
-    final discountText = _discount.text.replaceAll('.', '');
-    final parsedDiscount = double.tryParse(discountText);
+    final price = _parseAmount(_price.text)!;
+    final parsedDiscount = _parseAmount(_discount.text);
     final discount = parsedDiscount != null && parsedDiscount > 0
         ? parsedDiscount
         : null;
-    if (discount != null && discount >= price) {
-      setState(
-        () => _error = AppLocalizations.of(context).discountTooHigh,
-      );
-      return;
-    }
+    _dirty = false;
     Navigator.of(context).pop({
-      'name': name,
+      'name': _name.text.trim(),
       'price': price,
       'discount_price': discount,
       'kind': _kind,
@@ -786,208 +1451,149 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           : null,
       'is_active': _active,
       'image_media_id': _imageMediaId,
+      if (again) '__again__': true,
     });
   }
 
-  Widget _formFields(AppLocalizations l10n) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-                    TextField(
-                      controller: _name,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration:
-                          InputDecoration(labelText: l10n.serviceName),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _price,
-                      keyboardType: TextInputType.number,
-                      decoration:
-                          InputDecoration(labelText: l10n.servicePrice),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _discount,
-                      keyboardType: TextInputType.number,
-                      decoration:
-                          InputDecoration(labelText: l10n.discountPrice),
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: _kind,
-                      decoration:
-                          InputDecoration(labelText: l10n.serviceKind),
-                      items: [
-                        DropdownMenuItem(
-                          value: 'product',
-                          child: Text(l10n.serviceProduct),
-                        ),
-                        DropdownMenuItem(
-                          value: 'service',
-                          child: Text(l10n.serviceService),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) setState(() => _kind = value);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    if (_kind != 'service')
-                      TextField(
-                        controller: _unit,
-                        decoration:
-                            InputDecoration(labelText: l10n.serviceUnit),
-                      ),
-                    if (_kind == 'service')
-                      TextField(
-                        controller: _duration,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            InputDecoration(labelText: l10n.serviceDuration),
-                      ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      value: _active,
-                      onChanged: (value) =>
-                          setState(() => _active = value),
-                      title: Text(
-                        l10n.itemActive,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    if (_kind != 'service')
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        value: _trackStock,
-                        onChanged: (value) =>
-                            setState(() => _trackStock = value),
-                        title: Text(
-                          l10n.enableStock,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ),
-                    if (_kind != 'service' && _trackStock)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _stock,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                  labelText: l10n.stockQuantity),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: _stockMin,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                  labelText: l10n.stockMinimum),
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (_kind != 'service') ...[
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _minOrder,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            InputDecoration(labelText: l10n.minOrder),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Text(
-                          l10n.serviceImage,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        const Spacer(),
-                        if (_imageMediaId != null)
-                          IconButton(
-                            tooltip: l10n.removeImage,
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () =>
-                                setState(() => _imageMediaId = null),
-                            icon:
-                                const Icon(Icons.delete_outline, size: 19),
-                          ),
-                        TextButton.icon(
-                          onPressed: _imageBusy ? null : _pickImage,
-                          icon: _imageBusy
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2),
-                                )
-                              : const Icon(Icons.image_outlined, size: 18),
-                          label: Text(l10n.chooseImage),
-                        ),
-                      ],
-                    ),
-                    if (_imageMediaId != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: AppNetworkImage(
-                            url: AppConfig.absoluteUrl(
-                              '/api/v1/media/$_imageMediaId',
-                            ),
-                            headers: {
-                              'Authorization':
-                                  'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                            },
-                            width: double.infinity,
-                            height: 160,
-                            fit: BoxFit.cover,
-                            lowQuality: true,
-                            thumbnailWidth: 480,
-                          ),
-                        ),
-                      ),
-                    TextField(
-                      controller: _description,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                          labelText: l10n.serviceDescription),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-      ],
+  Widget _sectionTitle(String label, ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 6),
+      child: Text(
+        label.toUpperCase(),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+          color: scheme.primary,
+        ),
+      ),
     );
   }
 
-  Widget _actions(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+  Widget _previewCard(AppLocalizations l10n, ColorScheme scheme) {
+    final name = _name.text.trim();
+    final priceText = _price.text.trim();
+    final price = _parseAmount(priceText) ?? 0;
+    final discount = _parseAmount(_discount.text);
+    final hasDiscount = discount != null && discount > 0 && discount < price;
+    final shown = hasDiscount ? discount : price;
+    final percent =
+        hasDiscount ? (((price - discount) / price) * 100).round() : null;
+    return Container(
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
       child: Row(
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.cancel),
-            ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: _imageMediaId == null
+                ? Container(
+                    width: 44,
+                    height: 44,
+                    color: scheme.primary.withValues(alpha: 0.10),
+                    child: Icon(
+                      _kind == 'product'
+                          ? Icons.inventory_2_outlined
+                          : Icons.handyman_outlined,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
+                  )
+                : AppNetworkImage(
+                    url: AppConfig.absoluteUrl(
+                      '/api/v1/media/$_imageMediaId',
+                    ),
+                    headers: {
+                      'Authorization':
+                          'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                    },
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                    lowQuality: true,
+                    thumbnailWidth: 120,
+                  ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: FilledButton(
-              onPressed: _save,
-              child: Text(l10n.save),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.catalogPreview.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  name.isEmpty ? l10n.catalogPreviewName : name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: name.isEmpty
+                        ? scheme.onSurfaceVariant
+                        : scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Row(
+                  children: [
+                    if (hasDiscount) ...[
+                      Text(
+                        formatMoney(widget.currency, price),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: scheme.onSurfaceVariant,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(
+                      priceText.isEmpty
+                          ? '—'
+                          : formatMoney(widget.currency, shown),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: hasDiscount ? scheme.primary : scheme.onSurface,
+                      ),
+                    ),
+                    if (percent != null) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          '-$percent%',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: scheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -995,43 +1601,391 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     );
   }
 
+  Widget _leftFields(AppLocalizations l10n, ColorScheme scheme) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle(l10n.catalogSectionInfo, scheme),
+        TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: l10n.serviceName,
+            errorText: _nameError,
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _kind,
+          decoration: InputDecoration(labelText: l10n.serviceKind),
+          items: [
+            DropdownMenuItem(
+              value: 'product',
+              child: Text(l10n.serviceProduct),
+            ),
+            DropdownMenuItem(
+              value: 'service',
+              child: Text(l10n.serviceService),
+            ),
+          ],
+          onChanged: (value) {
+            if (value != null) {
+              setState(() {
+                _kind = value;
+                _dirty = true;
+              });
+            }
+          },
+        ),
+        const SizedBox(height: 8),
+        if (_kind != 'service')
+          TextField(
+            controller: _unit,
+            decoration: InputDecoration(labelText: l10n.serviceUnit),
+          ),
+        if (_kind == 'service')
+          TextField(
+            controller: _duration,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: l10n.serviceDuration),
+          ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _description,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: l10n.serviceDescription),
+        ),
+      ],
+    );
+  }
+
+  Widget _priceField(AppLocalizations l10n) {
+    return TextField(
+      controller: _price,
+      keyboardType: TextInputType.numberWithOptions(decimal: !_isIdr),
+      inputFormatters: _isIdr
+          ? [
+              FilteringTextInputFormatter.digitsOnly,
+              _ThousandsFormatter(),
+            ]
+          : [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      decoration: InputDecoration(
+        labelText: l10n.servicePrice,
+        suffixText: widget.currency.toUpperCase(),
+        errorText: _priceError,
+      ),
+    );
+  }
+
+  Widget _discountField(AppLocalizations l10n) {
+    return TextField(
+      controller: _discount,
+      keyboardType: TextInputType.numberWithOptions(decimal: !_isIdr),
+      inputFormatters: _isIdr
+          ? [
+              FilteringTextInputFormatter.digitsOnly,
+              _ThousandsFormatter(),
+            ]
+          : [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      decoration: InputDecoration(
+        labelText: l10n.catalogDiscountShort,
+        suffixText: widget.currency.toUpperCase(),
+        errorText: _discountError,
+      ),
+    );
+  }
+
+  Widget _rightFields(AppLocalizations l10n, ColorScheme scheme) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle(l10n.catalogSectionPricing, scheme),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _priceField(l10n)),
+            const SizedBox(width: 8),
+            Expanded(child: _discountField(l10n)),
+          ],
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: _active,
+          onChanged: (value) => setState(() {
+            _active = value;
+            _dirty = true;
+          }),
+          title: Text(
+            l10n.itemActive,
+            style: const TextStyle(fontSize: 13),
+          ),
+        ),
+        if (_kind != 'service')
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: _trackStock,
+            onChanged: (value) => setState(() {
+              _trackStock = value;
+              _dirty = true;
+            }),
+            title: Text(
+              l10n.enableStock,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+        if (_kind != 'service' && _trackStock)
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _stock,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l10n.stockQuantity,
+                    suffixText: l10n.stockLabel,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _stockMin,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      InputDecoration(labelText: l10n.stockMinimum),
+                ),
+              ),
+            ],
+          ),
+        if (_kind != 'service')
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TextField(
+              controller: _minOrder,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: l10n.minOrder),
+            ),
+          ),
+        const SizedBox(height: 4),
+        _sectionTitle(l10n.catalogSectionMedia, scheme),
+        Row(
+          children: [
+            Text(
+              l10n.serviceImage,
+              style: const TextStyle(fontSize: 13),
+            ),
+            const Spacer(),
+            if (_imageMediaId != null)
+              IconButton(
+                tooltip: l10n.removeImage,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => setState(() {
+                  _imageMediaId = null;
+                  _dirty = true;
+                }),
+                icon: const Icon(Icons.delete_outline, size: 19),
+              ),
+            TextButton.icon(
+              onPressed: _imageBusy ? null : _pickImage,
+              icon: _imageBusy
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.image_outlined, size: 18),
+              label: Text(l10n.chooseImage),
+            ),
+          ],
+        ),
+        if (_imageMediaId != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AppNetworkImage(
+                url: AppConfig.absoluteUrl(
+                  '/api/v1/media/$_imageMediaId',
+                ),
+                headers: {
+                  'Authorization':
+                      'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                },
+                width: double.infinity,
+                height: 150,
+                fit: BoxFit.cover,
+                lowQuality: true,
+                thumbnailWidth: 480,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _formFields(
+    AppLocalizations l10n,
+    ColorScheme scheme, {
+    bool twoColumn = false,
+  }) {
+    final preview = _previewCard(l10n, scheme);
+    if (twoColumn) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          preview,
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _leftFields(l10n, scheme)),
+              const SizedBox(width: 20),
+              Expanded(child: _rightFields(l10n, scheme)),
+            ],
+          ),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        preview,
+        const SizedBox(height: 8),
+        _leftFields(l10n, scheme),
+        const SizedBox(height: 4),
+        _rightFields(l10n, scheme),
+      ],
+    );
+  }
+
+  Widget _actions(AppLocalizations l10n, {bool compact = false}) {
+    final cancel = OutlinedButton(
+      onPressed: _close,
+      child: Text(l10n.cancel),
+    );
+    final save = FilledButton(
+      onPressed: _save,
+      child: Text(l10n.save),
+    );
+    final saveAndAdd = OutlinedButton.icon(
+      onPressed: () => _save(again: true),
+      icon: const Icon(Icons.playlist_add, size: 18),
+      label: Text(l10n.catalogSaveAndAdd),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      child: compact
+          ? Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(width: 112, child: cancel),
+                  const SizedBox(width: 8),
+                  if (_isNew) ...[
+                    SizedBox(width: 208, child: saveAndAdd),
+                    const SizedBox(width: 8),
+                  ],
+                  SizedBox(width: 112, child: save),
+                ],
+              ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_isNew)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => _save(again: true),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                      ),
+                      icon: const Icon(Icons.playlist_add, size: 18),
+                      label: Text(
+                        l10n.catalogSaveAndAdd,
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                  ),
+                Row(
+                  children: [
+                    Expanded(child: cancel),
+                    const SizedBox(width: 10),
+                    Expanded(child: save),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    final title =
-        widget.service == null ? l10n.addService : l10n.editService;
+    final title = widget.duplicate
+        ? l10n.catalogDuplicate
+        : widget.service == null
+            ? l10n.addService
+            : l10n.editService;
     if (widget.fullScreen) {
       final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-      return Scaffold(
-        // Keep the page and footer fixed when the keyboard opens; only the
-        // scrollable content gets extra bottom room so inputs stay reachable.
-        resizeToAvoidBottomInset: false,
-        appBar: AppBar(
-          title: Text(title),
-          leading: const CloseButton(),
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  8,
-                  16,
-                  24 + keyboardInset,
+      return PopScope(
+        canPop: !_dirty,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
+          final discard = await _confirmDiscard();
+          if (discard == true && context.mounted) {
+            Navigator.of(context).pop();
+          }
+        },
+        child: Scaffold(
+          // Keep the page and footer fixed when the keyboard opens; only the
+          // scrollable content gets extra bottom room so inputs stay reachable.
+          resizeToAvoidBottomInset: false,
+          appBar: AppBar(
+            title: Text(title),
+            leading: IconButton(
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: _close,
+              icon: const Icon(Icons.close),
+            ),
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    24 + keyboardInset,
+                  ),
+                  child: _formFields(l10n, scheme),
                 ),
-                child: _formFields(l10n),
               ),
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: keyboardInset),
-                child: _actions(l10n),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboardInset),
+                  child: _actions(l10n),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -1042,44 +1996,89 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     return MediaQuery.removeViewInsets(
       context: context,
       removeBottom: true,
-      child: Dialog(
-      insetPadding: EdgeInsets.fromLTRB(wide ? 64 : 6, 20, wide ? 64 : 6, 20),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: wide ? 640 : double.infinity,
-          maxHeight: screen.height - 48,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+      child: PopScope(
+        canPop: !_dirty,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
+          final discard = await _confirmDiscard();
+          if (discard == true && context.mounted) {
+            Navigator.of(context).pop();
+          }
+        },
+        child: Dialog(
+          insetPadding:
+              EdgeInsets.fromLTRB(wide ? 64 : 6, 20, wide ? 64 : 6, 20),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: wide ? 760 : double.infinity,
+              maxHeight: screen.height - 48,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip:
+                            MaterialLocalizations.of(context).closeButtonTooltip,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _close,
+                        icon: const Icon(Icons.close, size: 20),
+                      ),
+                    ],
                   ),
                 ),
-              ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: _formFields(
+                      l10n,
+                      scheme,
+                      twoColumn: wide,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: _actions(l10n, compact: wide),
+                ),
+              ],
             ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: _formFields(l10n),
-              ),
-            ),
-            const Divider(height: 1),
-            Padding(
-              padding: EdgeInsets.only(bottom: keyboard),
-              child: _actions(l10n),
-            ),
-          ],
+          ),
         ),
       ),
-      ),
+    );
+  }
+}
+
+class _ThousandsFormatter extends TextInputFormatter {
+  static final NumberFormat _format = NumberFormat.decimalPattern('id_ID');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final number = int.tryParse(digits);
+    if (number == null) return oldValue;
+    final text = _format.format(number);
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }
