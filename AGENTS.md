@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.539+555 | **Ikon balas/teruskan dibedakan**: **Balas** memakai panah kiri (`Icons.reply`), **Teruskan** memakai panah kanan (`Icons.forward`) — sebelumnya keduanya memakai ikon yang sama. |
 | 2026-12-10 | 0.12.538+554 | **Balas pesan**: menu tekan-lama mendapat **Balas**; muncul strip kutipan di atas kolom input (nama + cuplikan, tombol tutup), pesan terkirim membawa `reply_to_message_id` dan bubble menampilkan blok kutipan kecil di atas teks. Ketuk-area-pesan untuk menutup keyboard kini memakai `GestureDetector.onTap` (tidak mengganggu tekan-lama). |
 | 2026-12-10 | 0.12.537+553 | **Menu pesan lebih hemat ruang**: baris emoji diperkecil (22 px, padding 5) dan opsi **Teruskan/Salin/Hapus** memakai list tile dense (tinggi ~40, font 13,5, padding 16) — sheet menu pesan jauh lebih pendek. |
 | 2026-12-10 | 0.12.536+552 | **Poll sungguhan**: halaman **Buat poll** (pertanyaan, opsi dinamis 2–10, **Izinkan lebih dari satu jawaban**), pesan tipe `poll` disimpan sebagai JSON + tabel `sek_poll_vote`, kartu poll di chat menampilkan opsi, jumlah suara, bar, total, dan bisa **dipilih/diubah** (single/multiple) lewat `POST /messages/{id}/vote`; update live via WS `message.poll`, preview chat list "📊 pertanyaan". |
