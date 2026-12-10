@@ -36,6 +36,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
+  bool _railCompact = false;
   int? _lastActiveAccountId;
   Map<String, dynamic>? _selectedConversation;
   DateTime _callsSeenAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -879,19 +880,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await auth.refresh();
   }
 
+  /// Unread notifications are an "exists" signal, so the profile tab shows a
+  /// dot. Chat and order counts keep their numeric badges.
   Widget _badgeWrap(Widget child, int count) {
     if (count <= 0) return child;
     return Badge(
-      label: Text(count > 9 ? '9+' : '$count'),
+      smallSize: 8,
+      backgroundColor: Theme.of(context).colorScheme.error,
       child: child,
     );
   }
 
-  Widget _navProfileAvatar() {
+  Widget _navProfileAvatar({double radius = 16}) {
     final auth = context.read<AuthStore>();
     return AccountTypeAvatar(
       account: auth.activeAccount,
-      radius: 16,
+      radius: radius,
       token: auth.api.accessToken,
       showStatusDot: false,
     );
@@ -950,48 +954,71 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  Widget _railTip(String label, Widget child) =>
+      Tooltip(message: label, child: child);
+
   List<NavigationRailDestination> _railDestinations(
     int chatBadge,
     AppLocalizations l10n,
   ) {
+    final businessLabel = UiText.t(context, 'Bisnis');
+    final profileLabel = UiText.t(context, 'Profil');
     return [
       NavigationRailDestination(
-        icon: _railScale(_badgedIcon(Icons.chat_bubble_outline, chatBadge), _index == 0),
-        selectedIcon: _railScale(_badgedIcon(Icons.chat_bubble, chatBadge), _index == 0),
+        icon: _railTip(l10n.navChat,
+            _railScale(_badgedIcon(Icons.chat_bubble_outline, chatBadge), _index == 0)),
+        selectedIcon: _railTip(l10n.navChat,
+            _railScale(_badgedIcon(Icons.chat_bubble, chatBadge), _index == 0)),
         label: Text(l10n.navChat),
       ),
       NavigationRailDestination(
-        icon: _railScale(const Icon(Icons.public_outlined), _index == 1),
-        selectedIcon: _railScale(const Icon(Icons.public), _index == 1),
+        icon: _railTip(
+            l10n.navMap, _railScale(const Icon(Icons.public_outlined), _index == 1)),
+        selectedIcon: _railTip(
+            l10n.navMap, _railScale(const Icon(Icons.public), _index == 1)),
         label: Text(l10n.navMap),
       ),
       if (_businessActive)
         NavigationRailDestination(
-          icon: _railScale(_businessIcon(Icons.storefront_outlined), _index == 2),
-          selectedIcon: _railScale(_businessIcon(Icons.storefront), _index == 2),
-          label: Text(UiText.t(context, 'Bisnis')),
+          icon: _railTip(businessLabel,
+              _railScale(_businessIcon(Icons.storefront_outlined), _index == 2)),
+          selectedIcon: _railTip(businessLabel,
+              _railScale(_businessIcon(Icons.storefront), _index == 2)),
+          label: Text(businessLabel),
         ),
       NavigationRailDestination(
-        icon: _railScale(const Icon(Icons.photo_library_outlined), _index == (_businessActive ? 3 : 2)),
-        selectedIcon: _railScale(const Icon(Icons.photo_library), _index == (_businessActive ? 3 : 2)),
+        icon: _railTip(
+            l10n.navPost,
+            _railScale(const Icon(Icons.photo_library_outlined),
+                _index == (_businessActive ? 3 : 2))),
+        selectedIcon: _railTip(
+            l10n.navPost,
+            _railScale(const Icon(Icons.photo_library),
+                _index == (_businessActive ? 3 : 2))),
         label: Text(l10n.navPost),
       ),
       NavigationRailDestination(
-        icon: _railScale(
-          _badgeWrap(
-            _navProfileAvatar(),
-            context.read<AuthStore>().unreadNotifications,
+        icon: _railTip(
+          profileLabel,
+          _railScale(
+            _badgeWrap(
+              _navProfileAvatar(),
+              context.read<AuthStore>().unreadNotifications,
+            ),
+            _index == _profileIndex,
           ),
-          _index == _profileIndex,
         ),
-        selectedIcon: _railScale(
-          _badgeWrap(
-            _navProfileAvatar(),
-            context.read<AuthStore>().unreadNotifications,
+        selectedIcon: _railTip(
+          profileLabel,
+          _railScale(
+            _badgeWrap(
+              _navProfileAvatar(),
+              context.read<AuthStore>().unreadNotifications,
+            ),
+            _index == _profileIndex,
           ),
-          _index == _profileIndex,
         ),
-        label: Text(UiText.t(context, 'Profil')),
+        label: Text(profileLabel),
       ),
     ];
   }
@@ -1130,16 +1157,46 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   color: scheme.surface,
                   child: SafeArea(
                     right: false,
-                    child: NavigationRail(
-                      selectedIndex: _index,
-                      onDestinationSelected: _selectTab,
-                      labelType: NavigationRailLabelType.all,
-                      groupAlignment: -0.92,
-                      minWidth: 76,
-                      destinations: _railDestinations(
-                        _index == 0 ? 0 : auth.unreadChatNotifications,
-                        l10n,
-                      ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: IconButton(
+                            tooltip: UiText.t(
+                              context,
+                              _railCompact ? 'Perluas menu' : 'Ciutkan menu',
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 18,
+                            onPressed: () =>
+                                setState(() => _railCompact = !_railCompact),
+                            icon: Icon(
+                              _railCompact
+                                  ? Icons.chevron_right
+                                  : Icons.chevron_left,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: NavigationRail(
+                            selectedIndex: _index,
+                            onDestinationSelected: _selectTab,
+                            labelType: _railCompact
+                                ? NavigationRailLabelType.none
+                                : NavigationRailLabelType.all,
+                            groupAlignment: -0.92,
+                            minWidth: _railCompact ? 64 : 88,
+                            selectedIconTheme:
+                                const IconThemeData(size: 24),
+                            unselectedIconTheme:
+                                const IconThemeData(size: 22),
+                            destinations: _railDestinations(
+                              _index == 0 ? 0 : auth.unreadChatNotifications,
+                              l10n,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1185,10 +1242,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       label: l10n.navPost,
                     ),
                     NavigationDestination(
-                      icon: _badgeWrap(
-                          _navProfileAvatar(), auth.unreadNotifications),
-                      selectedIcon: _badgeWrap(
-                          _navProfileAvatar(), auth.unreadNotifications),
+                      icon: _badgeWrap(_navProfileAvatar(radius: 13),
+                          auth.unreadNotifications),
+                      selectedIcon: _badgeWrap(_navProfileAvatar(radius: 13),
+                          auth.unreadNotifications),
                       label: UiText.t(context, 'Profil'),
                     ),
                   ],
@@ -1222,7 +1279,7 @@ class _BottomNavigation extends StatelessWidget {
       top: false,
       minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: Container(
-        height: 52,
+        height: 58,
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(32),
@@ -1271,42 +1328,68 @@ class _NavItem extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = selected ? scheme.primary : scheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
       child: SizedBox.expand(
         child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected
-                  ? scheme.primary.withValues(alpha: 0.14)
-                  : Colors.transparent,
+          color: Colors.transparent,
+          child: Tooltip(
+            message: destination.label,
+            waitDuration: const Duration(milliseconds: 500),
+            child: InkWell(
               borderRadius: BorderRadius.circular(24),
-            ),
-            child: Semantics(
-              label: destination.label,
-              button: true,
-              selected: selected,
-              child: AnimatedScale(
-                scale: selected ? 1.22 : 1.0,
+              onTap: onTap,
+              child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
-                child: IconTheme(
-                  data: IconThemeData(size: 24, color: color),
-                  child: selected
-                      ? (destination.selectedIcon ?? destination.icon)
-                      : destination.icon,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? scheme.primary.withValues(alpha: 0.14)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Semantics(
+                  label: destination.label,
+                  button: true,
+                  selected: selected,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedScale(
+                        scale: selected ? 1.12 : 1.0,
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        child: IconTheme(
+                          data: IconThemeData(size: 21, color: color),
+                          child: selected
+                              ? (destination.selectedIcon ?? destination.icon)
+                              : destination.icon,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Text(
+                          destination.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 9,
+                            height: 1.1,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
