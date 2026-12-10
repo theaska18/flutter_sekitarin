@@ -43,6 +43,26 @@ IconData typeIcon(String? type) {
       return Icons.home_repair_service;
     case 'jasa_umum':
       return Icons.handyman;
+    case 'apotek':
+      return Icons.local_pharmacy;
+    case 'klinik':
+      return Icons.medical_services;
+    case 'laundry':
+      return Icons.local_laundry_service;
+    case 'salon':
+      return Icons.content_cut;
+    case 'katering':
+      return Icons.cake;
+    case 'teknisi':
+      return Icons.electrical_services;
+    case 'cuci_kendaraan':
+      return Icons.local_car_wash;
+    case 'bengkel':
+      return Icons.car_repair;
+    case 'petshop':
+      return Icons.pets;
+    case 'kurir_barang':
+      return Icons.local_shipping;
     default:
       return Icons.person;
   }
@@ -64,7 +84,22 @@ Color typeColor(String? type) {
     case 'jasa_panggilan':
       return const Color(0xFF0F766E);
     case 'kurir_makanan':
+    case 'kurir_barang':
       return const Color(0xFF047857);
+    case 'apotek':
+    case 'klinik':
+      return const Color(0xFFDC2626);
+    case 'laundry':
+    case 'cuci_kendaraan':
+      return const Color(0xFF0284C7);
+    case 'salon':
+    case 'petshop':
+      return const Color(0xFFDB2777);
+    case 'katering':
+      return const Color(0xFFB45309);
+    case 'teknisi':
+    case 'bengkel':
+      return const Color(0xFF7C3AED);
     default:
       return const Color(0xFF0F766E);
   }

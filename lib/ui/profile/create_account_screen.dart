@@ -175,6 +175,99 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     }
   }
 
+  List<DropdownMenuItem<String>> _typeItems(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final byCode = <String, Map<String, dynamic>>{
+      for (final type in _types) '${type['type_code']}': type,
+    };
+    DropdownMenuItem<String> header(String label, String key) {
+      return DropdownMenuItem<String>(
+        enabled: false,
+        value: '__group_$key',
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+
+    DropdownMenuItem<String> entry(Map<String, dynamic> type) {
+      final code = '${type['type_code']}';
+      return DropdownMenuItem<String>(
+        value: code,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(typeIcon(code), size: 18),
+            const SizedBox(width: 8),
+            Text(
+              businessTypeName(context, code, '${type['label'] ?? ''}'),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final groups = <(String, String, List<String>)>[
+      (
+        UiText.t(context, 'Makanan & minuman'),
+        'food',
+        ['restoran', 'katering'],
+      ),
+      (
+        UiText.t(context, 'Toko'),
+        'shop',
+        ['warung', 'apotek', 'petshop'],
+      ),
+      (
+        UiText.t(context, 'Jasa'),
+        'service',
+        [
+          'tambal_ban',
+          'bengkel',
+          'cuci_kendaraan',
+          'teknisi',
+          'laundry',
+          'salon',
+          'terapis',
+          'jasa_panggilan',
+          'jasa_umum',
+        ],
+      ),
+      (UiText.t(context, 'Kesehatan'), 'health', ['klinik']),
+      (
+        UiText.t(context, 'Transportasi'),
+        'transport',
+        ['driver_motor', 'driver_mobil', 'kurir_makanan', 'kurir_barang'],
+      ),
+    ];
+    final items = <DropdownMenuItem<String>>[];
+    final used = <String>{};
+    for (final group in groups) {
+      final codes = group.$3.where(byCode.containsKey).toList();
+      if (codes.isEmpty) continue;
+      items.add(header(group.$1, group.$2));
+      for (final code in codes) {
+        items.add(entry(byCode[code]!));
+        used.add(code);
+      }
+    }
+    for (final type in _types) {
+      final code = '${type['type_code']}';
+      if (used.add(code)) items.add(entry(type));
+    }
+    return items;
+  }
+
   Widget _sectionTitle(BuildContext context, String text) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
@@ -278,27 +371,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         decoration: InputDecoration(
           labelText: UiText.t(context, 'Tipe akun'),
         ),
-        items: [
-          for (final type in _types)
-            DropdownMenuItem(
-              value: '${type['type_code']}',
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(typeIcon('${type['type_code']}'), size: 18),
-                  const SizedBox(width: 8),
-                  Text(
-                    businessTypeName(
-                      context,
-                      '${type['type_code']}',
-                      '${type['label'] ?? ''}',
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-        ],
+        isExpanded: true,
+        items: _typeItems(context),
         onChanged: (value) => setState(() => _type = value),
       ),
       const SizedBox(height: 10),
