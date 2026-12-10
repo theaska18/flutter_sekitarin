@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.532+548 | **Rilis APK navigasi**: arm64 signed (~39,8 MB), `latest.json` build **2548**, sha256 `498472b…1e76`, endpoint `available: true`; memuat stabilisasi navigasi, lingkaran akurasi, dan pemilih rute alternatif. |
 | 2026-12-10 | 0.12.531+547 | **Fitur navigasi gratis**: lingkaran akurasi GPS biru di sekitar panah, tombol **Rute alternatif** (ikon `alt_route`) membuka daftar rute OSRM (jarak · waktu · nama jalan) dan memilihnya, serta reroute otomatis berbasis jarak tegak lurus >50 m; semuanya memakai layanan gratis (OSRM/Google tiles/TTS). |
 | 2026-12-10 | 0.12.530+546 | **Reroute berbasis off-route**: rute dihitung ulang hanya saat pengguna **>50 m dari garis rute** (jarak tegak lurus), bukan karena sudah 120 m dari titik awal — tidak lagi reroute berulang di jalan lurus. |
 | 2026-12-10 | 0.12.529+545 | **Navigasi lebih stabil**: rotasi memakai bearing rute saat di jalur (GPS course hanya saat off-route, kecepatan ≥3 m/s, akurasi ≤35 m), deadband 1,2° + low-pass 0,7 s, kamera memakai `moveAndRotate` atomik, zoom dihaluskan, pusat layar memakai arah rotasi (bukan bearing rute) agar tidak goyang kiri-kanan, sampel akurasi >50 m diabaikan, dan **garis rute dipangkas di belakang panah** sehingga tidak tertinggal setelah berbelok. |
