@@ -422,7 +422,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
           top: 6,
           left: 12,
           right: 12,
-          child: ValueListenableBuilder<bool>(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 780),
+              child: ValueListenableBuilder<bool>(
             valueListenable: businessListScrolled,
             builder: (context, scrolled, _) => Container(
               decoration: BoxDecoration(
@@ -499,6 +503,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     ],
                   );
                 },
+              ),
+            ),
               ),
             ),
           ),
@@ -4087,12 +4093,17 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
               ),
               const VerticalDivider(width: 1),
               Expanded(
-                child: RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    controller: _scroll,
-                    padding: const EdgeInsets.only(top: 62, bottom: 120),
-                    children: rows,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 860),
+                    child: RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        controller: _scroll,
+                        padding: const EdgeInsets.only(top: 62, bottom: 120),
+                        children: rows,
+                      ),
+                    ),
                   ),
                 ),
               ),

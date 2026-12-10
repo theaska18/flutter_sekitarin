@@ -19,6 +19,12 @@ flutter build apk --debug --split-per-abi
 - Defaults: `API_BASE_URL=https://byderr.com/api/v1`,
   `WS_URL=wss://ws.byderr.com`; override with `--dart-define` for local
   development.
+- Local testing on a USB device: run
+  `adb reverse tcp:8089 tcp:8089 && adb reverse tcp:8090 tcp:8090`, then
+  `flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8089/api/v1
+  --dart-define=WS_URL=ws://127.0.0.1:8090`. USB reverse mappings are dropped
+  after a device reboot/reconnect: without them the app sits on the loading
+  spinner forever (looks like a network/internet problem).
 
 ## Release signing
 
@@ -75,7 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
-| 2026-12-10 | 0.12.551+567 | **Tab Rating dirombak & siap tablet**: kartu ringkasan baru (rata-rata, bintang, jumlah) dengan **distribusi bintang 5→1** (bar bisa diketuk untuk filter), chip **Semua / Belum dibalas (n) / ★n / Semua bisnis**, baris ulasan padat (avatar, chip bisnis, bintang kecil, waktu, **Balas/Ubah balasan** inline, teks balasan), dan layout **dua kolom** di layar ≥900 dp. Backend `me/business-reviews` kini mengirim `distribution`, `unreplied`, `reviewer_avatar_media_id`/`reviewer_handle` serta filter `account_id`, `rating`, `replied`. Perbaikan crash: `TextEditingController` dialog balasan tidak lagi di-dispose sebelum animasi tutup selesai. |
+| 2026-12-10 | 0.12.551+567 | **Tab Rating dirombak & siap tablet**: kartu ringkasan baru (rata-rata, bintang, jumlah) dengan **distribusi bintang 5→1** (bar bisa diketuk untuk filter), chip **Semua / Belum dibalas (n) / ★n / Semua bisnis**, baris ulasan padat (avatar, chip bisnis, bintang kecil, waktu, **Balas/Ubah balasan** inline, teks balasan), dan layout **dua kolom** di layar ≥900 dp (tab bar dibatasi 780 dp, daftar ulasan maks 860 dp). Backend `me/business-reviews` kini mengirim `distribution`, `unreplied`, `reviewer_avatar_media_id`/`reviewer_handle` serta filter `account_id`, `rating`, `replied`. Perbaikan crash: `TextEditingController` dialog balasan tidak lagi di-dispose sebelum animasi tutup selesai. |
 | 2026-12-10 | 0.12.550+566 | **Filter akun bisnis & kontak lebih padat**: tab Akun mendapat chip **Semua / Aktif / Nonaktif** (empty state "Tidak ada usaha yang cocok."), sedangkan daftar **Kontak** dan hasil **Tambah kontak** dipadatkan (avatar 20, nama 13,5, @username 11, padding 7, tombol tambah 34). |
 | 2026-12-10 | 0.12.549+565 | **Tab Akun bisnis hemat ruang**: baris akun dipadatkan ±55 dp (dari ±114), status jadi chip **Aktif · ⏱ 21 j** (hitungan tanpa detik), tipe/lokasi sejajar @handle, **saklar + menu ⋮** (Kelola barang/jasa, Pengaturan usaha, Verifikasi bisnis) di kanan, dan **seluruh baris bisa diketuk** menuju kelola. Tab bar Bisnis dirapatkan sehingga **Pesanan · Tawaran · Akun · Laporan · Rating** muat tanpa digeser, plus header **Akun (n)** dengan tombol **Tambah akun usaha**. |
 | 2026-12-10 | 0.12.548+564 | **Kartu order Bisnis lebih padat & mudah dipindai**: label bisnis pindah jadi **chip** di samping status, status kini **chip berwarna** (hijau/primary/amber/merah), rating diringkas jadi **chip ★5**, harga di kanan atas baris chip, chip pembayaran sejajar jarak/waktu, dan padding kartu dipadatkan (±25% lebih pendek). Format uang diseragamkan lewat helper `formatMoney` → **Rp 42.000** (bukan lagi campuran `Rp 42000`/`IDR 42000`) di kartu order, header, riwayat, chat, dan laporan. |
