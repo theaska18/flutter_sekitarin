@@ -1094,7 +1094,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             if (message['deleted_at'] == null)
               _menuTile(
                 sheetContext,
-                icon: Icons.reply,
+                icon: Icons.forward,
                 label: UiText.t(sheetContext, 'Teruskan'),
                 onTap: () => Navigator.of(sheetContext).pop('forward'),
               ),
