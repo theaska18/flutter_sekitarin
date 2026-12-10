@@ -594,8 +594,9 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
   Widget _accountRow(
     BuildContext context,
     Map<String, dynamic> account,
-    String? token,
-  ) {
+    String? token, {
+    bool card = false,
+  }) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final active = account['is_active'] != false;
@@ -611,200 +612,134 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
       account['type_code'] as String?,
       '${account['type_label'] ?? ''}',
     );
+    final address = '${account['address'] ?? ''}'.trim();
+    final modeLabel =
+        fixed ? UiText.t(context, 'Tetap') : UiText.t(context, 'Realtime');
     final metaStyle = TextStyle(
       fontSize: 10.5,
       color: scheme.onSurfaceVariant,
     );
-    return Column(
-      children: [
-        InkWell(
-          onTap: accountId is int ? () => _openManage(accountId) : null,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 7, 2, 7),
-            child: Row(
+    final content = Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+          card ? 12 : 14, card ? 9 : 7, card ? 4 : 2, card ? 9 : 7),
+      child: Row(
+        children: [
+          AccountTypeAvatar(
+            account: account,
+            radius: 19,
+            token: token,
+            showBadge: true,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AccountTypeAvatar(
-                  account: account,
-                  radius: 19,
-                  token: token,
-                  showBadge: true,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '${account['display_name'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          if (verified) ...[
-                            const SizedBox(width: 3),
-                            const Icon(Icons.verified,
-                                size: 13, color: Color(0xFF16A34A)),
-                          ],
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: statusColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  active ? l10n.active : l10n.inactive,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: statusColor,
-                                  ),
-                                ),
-                                if (active && activeUntil != null) ...[
-                                  Text(
-                                    ' · ',
-                                    style: TextStyle(
-                                        fontSize: 9.5, color: statusColor),
-                                  ),
-                                  Icon(Icons.schedule,
-                                      size: 10, color: statusColor),
-                                  const SizedBox(width: 2),
-                                  LiveTimeRemaining(
-                                    expiresAt: activeUntil,
-                                    compact: true,
-                                    prefix: false,
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: statusColor,
-                                    ),
-                                    onExpired: () =>
-                                        context.read<AuthStore>().refresh(),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${account['display_name'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      const SizedBox(height: 3),
-                      Wrap(
-                        spacing: 7,
-                        runSpacing: 1,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text('@${account['handle'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: metaStyle),
-                          Text(typeLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: metaStyle),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                fixed
-                                    ? Icons.place_outlined
-                                    : Icons.my_location_outlined,
-                                size: 11,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                fixed
-                                    ? l10n.fixedLocation
-                                    : l10n.realtimeLocation,
-                                style: metaStyle,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    ),
+                    if (verified) ...[
+                      const SizedBox(width: 3),
+                      const Icon(Icons.verified,
+                          size: 13, color: Color(0xFF16A34A)),
                     ],
-                  ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            active ? l10n.active : l10n.inactive,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: statusColor,
+                            ),
+                          ),
+                          if (active && activeUntil != null) ...[
+                            Text(
+                              ' · ',
+                              style: TextStyle(
+                                  fontSize: 9.5, color: statusColor),
+                            ),
+                            Icon(Icons.schedule, size: 10, color: statusColor),
+                            const SizedBox(width: 2),
+                            LiveTimeRemaining(
+                              expiresAt: activeUntil,
+                              compact: true,
+                              prefix: false,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
+                              ),
+                              onExpired: () =>
+                                  context.read<AuthStore>().refresh(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                if (busy)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10),
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                else
-                  Transform.scale(
-                    scale: 0.8,
-                    child: Switch(
-                      value: active,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      onChanged: accountId is int
-                          ? (value) => _confirmToggle(account, value)
-                          : null,
-                    ),
-                  ),
-                PopupMenuButton<String>(
-                  tooltip: l10n.businessSettings,
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.more_vert, size: 20),
-                  onSelected: (value) {
-                    if (accountId is! int) return;
-                    switch (value) {
-                      case 'manage':
-                        _openManage(accountId);
-                        break;
-                      case 'settings':
-                        _openSettings(accountId);
-                        break;
-                      case 'verify':
-                        _openVerification(accountId);
-                        break;
-                    }
-                  },
-                  itemBuilder: (menuContext) => [
-                    PopupMenuItem(
-                      value: 'manage',
-                      height: 40,
+                const SizedBox(height: 3),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 1,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('@${account['handle'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: metaStyle),
+                    if (address.isEmpty)
+                      Text(typeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: metaStyle),
+                    Tooltip(
+                      message: address.isEmpty
+                          ? typeLabel
+                          : '$typeLabel · '
+                              '${fixed ? l10n.fixedLocation : l10n.realtimeLocation}'
+                              ' · $address',
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.inventory_2_outlined, size: 18),
-                          const SizedBox(width: 10),
-                          Text(l10n.manageCatalog),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'settings',
-                      height: 40,
-                      child: Row(
-                        children: [
-                          const Icon(Icons.place_outlined, size: 18),
-                          const SizedBox(width: 10),
-                          Text(l10n.businessSettings),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'verify',
-                      height: 40,
-                      child: Row(
-                        children: [
-                          const Icon(Icons.verified_user_outlined, size: 18),
-                          const SizedBox(width: 10),
-                          Text(UiText.t(menuContext, 'Verifikasi bisnis')),
+                          Icon(
+                            fixed
+                                ? Icons.place_outlined
+                                : Icons.my_location_outlined,
+                            size: 11,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 2),
+                          ConstrainedBox(
+                            constraints:
+                                BoxConstraints(maxWidth: address.isEmpty ? 90 : 140),
+                            child: Text(
+                              address.isEmpty ? modeLabel : address,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: metaStyle,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -813,6 +748,108 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
               ],
             ),
           ),
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            Transform.scale(
+              scale: 0.75,
+              child: Switch(
+                value: active,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: accountId is int
+                    ? (value) => _confirmToggle(account, value)
+                    : null,
+              ),
+            ),
+          PopupMenuButton<String>(
+            tooltip: l10n.businessSettings,
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.more_vert, size: 20),
+            onSelected: (value) {
+              if (accountId is! int) return;
+              switch (value) {
+                case 'manage':
+                  _openManage(accountId);
+                  break;
+                case 'settings':
+                  _openSettings(accountId);
+                  break;
+                case 'verify':
+                  _openVerification(accountId);
+                  break;
+              }
+            },
+            itemBuilder: (menuContext) => [
+              PopupMenuItem(
+                value: 'manage',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.inventory_2_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(l10n.manageCatalog),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'settings',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.place_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(l10n.businessSettings),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'verify',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.verified_user_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Verifikasi bisnis')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Icon(
+            Icons.chevron_right,
+            size: 15,
+            color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+          ),
+        ],
+      ),
+    );
+    if (card) {
+      return Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(14),
+          border:
+              Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: accountId is int ? () => _openManage(accountId) : null,
+          child: content,
+        ),
+      );
+    }
+    return Column(
+      children: [
+        InkWell(
+          onTap: accountId is int ? () => _openManage(accountId) : null,
+          child: content,
         ),
         const Divider(height: 1),
       ],
@@ -868,6 +905,8 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
       if (_filter == 'inactive') return !active;
       return true;
     }).toList();
+    final activeCount =
+        businesses.where((account) => account['is_active'] != false).length;
     Widget filterChip(String value, String label) {
       return ChoiceChip(
         label: Text(label, style: const TextStyle(fontSize: 11)),
@@ -881,69 +920,116 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
       );
     }
 
-    return ListView(
-      // The Akun tab has no floating filter row, so the list starts just below
-      // the tab bar instead of using the 102 dp order-list inset.
-      padding: const EdgeInsets.only(top: 56, bottom: 150),
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 6, 2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${l10n.sectionAccount} (${businesses.length})',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _addBusiness,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: const Icon(Icons.add_business_outlined, size: 17),
-                label: Text(
-                  l10n.addBusiness,
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 14, 6),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              filterChip('all', UiText.t(context, 'Semua')),
-              filterChip('active', l10n.active),
-              filterChip('inactive', l10n.inactive),
-            ],
-          ),
-        ),
-        if (visible.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
-            child: Center(
-              child: Text(
-                businesses.isEmpty
-                    ? UiText.t(context, 'Belum ada akun bisnis')
-                    : UiText.t(context, 'Tidak ada usaha yang cocok.'),
-                textAlign: TextAlign.center,
+    final header = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 6, 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${l10n.sectionAccount} (${businesses.length}) · '
+              '$activeCount ${l10n.active}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),
-        for (final account in visible)
-          _accountRow(context, account, token),
-      ],
+          TextButton.icon(
+            onPressed: _addBusiness,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.add_business_outlined, size: 17),
+            label: Text(
+              l10n.addBusiness,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+    final filters = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 14, 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          filterChip('all', UiText.t(context, 'Semua')),
+          filterChip('active', l10n.active),
+          filterChip('inactive', l10n.inactive),
+        ],
+      ),
+    );
+    final empty = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
+      child: Center(
+        child: Text(
+          businesses.isEmpty
+              ? UiText.t(context, 'Belum ada akun bisnis')
+              : UiText.t(context, 'Tidak ada usaha yang cocok.'),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 900;
+        return ListView(
+          // The Akun tab has no floating filter row, so the list starts just
+          // below the tab bar instead of using the 102 dp order-list inset.
+          padding: EdgeInsets.only(top: wide ? 62 : 56, bottom: 150),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header,
+                    filters,
+                    if (visible.isEmpty) empty,
+                    if (wide)
+                      LayoutBuilder(
+                        builder: (context, gridConstraints) {
+                          const gap = 12.0;
+                          final width =
+                              (gridConstraints.maxWidth - 28 - gap) / 2;
+                          return Padding(
+                            padding:
+                                const EdgeInsets.fromLTRB(14, 4, 14, 0),
+                            child: Wrap(
+                              spacing: gap,
+                              runSpacing: gap,
+                              children: [
+                                for (final account in visible)
+                                  SizedBox(
+                                    width: width,
+                                    child: _accountRow(
+                                      context,
+                                      account,
+                                      token,
+                                      card: true,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      )
+                    else
+                      for (final account in visible)
+                        _accountRow(context, account, token),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
