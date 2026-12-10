@@ -1209,13 +1209,55 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   /// Route polyline trimmed behind the current position so the line never
   /// keeps trailing behind the arrow after a turn or a late reroute.
+  LatLng _projectOnSegment(LatLng p, LatLng a, LatLng b) {
+    final latRad = p.latitude * math.pi / 180;
+    final kx = math.cos(latRad) * 111320.0;
+    const ky = 110540.0;
+    final ax = (a.longitude - p.longitude) * kx;
+    final ay = (a.latitude - p.latitude) * ky;
+    final bx = (b.longitude - p.longitude) * kx;
+    final by = (b.latitude - p.latitude) * ky;
+    final dx = bx - ax;
+    final dy = by - ay;
+    final length2 = dx * dx + dy * dy;
+    if (length2 == 0) return a;
+    var t = -(ax * dx + ay * dy) / length2;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    return LatLng(
+      p.latitude + (ay + dy * t) / ky,
+      p.longitude + (ax + dx * t) / kx,
+    );
+  }
+
+  /// Route polyline from the user's exact (smoothed) position onwards, so the
+  /// line always touches the arrow and never keeps old segments behind it.
   List<LatLng> get _displayRoute {
     if (_route.length < 2) return _route;
     final user = _displayUser ?? _user;
     if (user == null) return _route;
-    final index = _nearestIndex(_route, user);
-    if (index <= 0) return _route;
-    return _route.sublist(index);
+    var bestIndex = 0;
+    var bestPoint = _route.first;
+    var bestDist = double.infinity;
+    for (var i = 0; i < _route.length - 1; i++) {
+      final projected = _projectOnSegment(user, _route[i], _route[i + 1]);
+      final d = _distance.as(LengthUnit.Meter, user, projected);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIndex = i;
+        bestPoint = projected;
+      }
+    }
+    // Far off the line: keep the full route until the reroute lands.
+    if (bestDist > 80) return _route;
+    final points = <LatLng>[user];
+    if (_distance.as(LengthUnit.Meter, user, bestPoint) > 3) {
+      points.add(bestPoint);
+    }
+    for (var i = bestIndex + 1; i < _route.length; i++) {
+      points.add(_route[i]);
+    }
+    return points;
   }
 
   LatLng? _lookAhead(LatLng user) {

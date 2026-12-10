@@ -34,6 +34,9 @@ class ThemeMapTileLayer extends StatelessWidget {
     final tiles = TileLayer(
       urlTemplate: _url,
       subdomains: _subdomains,
+      // Some Google tiles intermittently fail (grey blocks). Fall back to the
+      // free OpenStreetMap tiles so navigation never shows an empty area.
+      fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       maxZoom: 20,
       // Fewer off-screen tiles kept in memory (default 2/1 keeps a wide ring
       // of decoded 256 px tiles alive after panning).
