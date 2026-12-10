@@ -1071,7 +1071,8 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                 ],
               ),
             ),
-            TextButton(
+
+            FilledButton.tonalIcon(
               onPressed: () async {
                 await Navigator.of(context).push<void>(
                   MaterialPageRoute(
@@ -1080,8 +1081,15 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                 );
                 if (mounted) _load();
               },
-              child: Text(UiText.t(context, 'Tarik saldo'),
-                  style: const TextStyle(fontSize: 12)),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                minimumSize: const Size(0, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle: const TextStyle(
+                    fontSize: 11.5, fontWeight: FontWeight.w600),
+              ),
+              icon: const Icon(Icons.arrow_forward, size: 15),
+              label: Text(UiText.t(context, 'Tarik saldo')),
             ),
           ],
         ),
@@ -1091,7 +1099,7 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
 }
 
 /// Business report tab: order/revenue summary, breakdown and PDF export.
-class _BusinessReport extends StatelessWidget {
+class _BusinessReport extends StatefulWidget {
   const _BusinessReport({
     required this.summary,
     required this.orders,
@@ -1101,6 +1109,17 @@ class _BusinessReport extends StatelessWidget {
   final Map<String, dynamic> summary;
   final List<Map<String, dynamic>> orders;
   final Future<void> Function() onRefresh;
+
+  @override
+  State<_BusinessReport> createState() => _BusinessReportState();
+}
+
+class _BusinessReportState extends State<_BusinessReport> {
+  int _days = 7;
+
+  Map<String, dynamic> get summary => widget.summary;
+  List<Map<String, dynamic>> get orders => widget.orders;
+  Future<void> Function() get onRefresh => widget.onRefresh;
 
   static DateTime? _dayOf(dynamic iso) {
     final parsed = DateTime.tryParse('${iso ?? ''}')?.toLocal();
@@ -1301,6 +1320,222 @@ class _BusinessReport extends StatelessWidget {
     return t(labels[status] ?? 'Order');
   }
 
+  Widget _statusPill(
+    BuildContext context,
+    String label,
+    int count,
+    Color color,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _periodChip(BuildContext context, int days) {
+    final scheme = Theme.of(context).colorScheme;
+    final selected = _days == days;
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: () => setState(() => _days = days),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          UiText.t(context, '{0} h', ['$days']),
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _revenueChart(
+    BuildContext context,
+    ColorScheme scheme,
+    List<DateTime> days,
+    Map<DateTime, List<Map<String, dynamic>>> grouped,
+    String currency,
+  ) {
+    final weekdays = [
+      UiText.t(context, 'Min'),
+      UiText.t(context, 'Sen'),
+      UiText.t(context, 'Sel'),
+      UiText.t(context, 'Rab'),
+      UiText.t(context, 'Kam'),
+      UiText.t(context, 'Jum'),
+      UiText.t(context, 'Sab'),
+    ];
+    final today = DateTime.now();
+    final entries = <({DateTime day, int count, int revenue})>[];
+    for (final day in days.reversed) {
+      final rows = grouped[day] ?? const <Map<String, dynamic>>[];
+      entries.add((day: day, count: rows.length, revenue: _revenueOf(rows)));
+    }
+    final maxRevenue =
+        entries.fold<int>(0, (m, e) => e.revenue > m ? e.revenue : m);
+    final totalRevenue = entries.fold<int>(0, (s, e) => s + e.revenue);
+    final totalOrders = entries.fold<int>(0, (s, e) => s + e.count);
+    final customers = <int>{
+      for (final entry in entries)
+        for (final order in (grouped[entry.day] ?? const []))
+          if (order['requester_account_id'] is int)
+            order['requester_account_id'] as int,
+    }.length;
+    final average =
+        totalOrders == 0 ? 0 : (totalRevenue / totalOrders).round();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 9),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  formatMoney(currency, totalRevenue),
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${UiText.t(context, 'Rata-rata/order')} '
+                    '${formatMoney(currency, average)}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    '${UiText.t(context, '{0} pelanggan', ['$customers'])} · '
+                    '$totalOrders ${UiText.t(context, 'Order')}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 84,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final entry in entries)
+                  Expanded(
+                    child: Tooltip(
+                      message:
+                          '${chatDateLabel(entry.day.toIso8601String())} · '
+                          '${formatMoney(currency, entry.revenue)} · '
+                          '${entry.count} ${UiText.t(context, 'Order')}',
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: _days > 7 ? 0.8 : 3),
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Container(
+                            height: maxRevenue == 0
+                                ? 2
+                                : (entry.revenue / maxRevenue * 70)
+                                    .clamp(2.0, 70.0),
+                            decoration: BoxDecoration(
+                              color: entry.day.year == today.year &&
+                                      entry.day.month == today.month &&
+                                      entry.day.day == today.day
+                                  ? scheme.primary
+                                  : scheme.primary.withValues(alpha: 0.45),
+                              borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(3)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Container(
+            height: 1,
+            color: scheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              for (var i = 0; i < entries.length; i++)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      _days <= 7
+                          ? weekdays[entries[i].day.weekday % 7]
+                          : (i % 5 == 0 || i == entries.length - 1
+                              ? '${entries[i].day.day}'
+                              : ''),
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -1308,7 +1543,7 @@ class _BusinessReport extends StatelessWidget {
     final grouped = _groupByDay();
     final now = DateTime.now();
     final days = <DateTime>[];
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < _days; i++) {
       days.add(
           DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
     }
@@ -1338,35 +1573,27 @@ class _BusinessReport extends StatelessWidget {
             ? UiText.t(context, '{0} orang', ['$ratingCount'])
             : null,
       ),
-      _SummaryCard(
-        icon: Icons.receipt_long_outlined,
-        label: UiText.t(context, 'Total order'),
-        value: '${summary['total'] ?? 0}',
-      ),
-      _SummaryCard(
-        icon: Icons.check_circle_outline,
-        label: UiText.t(context, 'Selesai'),
-        value: '${summary['done'] ?? 0}',
-      ),
-      _SummaryCard(
-        icon: Icons.cancel_outlined,
-        label: UiText.t(context, 'Batal'),
-        value: '${summary['cancel'] ?? 0}',
-      ),
     ];
-    Widget sectionTitle(String text) => Padding(
-          padding: const EdgeInsets.only(left: 2, top: 14, bottom: 6),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
-            ),
+    Widget sectionTitle(String text, {Widget? trailing}) => Padding(
+          padding: const EdgeInsets.only(left: 2, top: 12, bottom: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing,
+            ],
           ),
         );
     Widget rowLine(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             children: [
               Expanded(
@@ -1377,6 +1604,90 @@ class _BusinessReport extends StatelessWidget {
             ],
           ),
         );
+    Widget summaryGrid(int columns) => LayoutBuilder(
+          builder: (context, constraints) {
+            const spacing = 8.0;
+            final width =
+                (constraints.maxWidth - spacing * (columns - 1)) / columns;
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (final card in cards)
+                  SizedBox(width: width, child: card),
+              ],
+            );
+          },
+        );
+    final statusCard = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            _statusPill(
+              context,
+              UiText.t(context, 'Total'),
+              summary['total'] as int? ?? 0,
+              scheme.onSurfaceVariant,
+            ),
+            _statusPill(
+              context,
+              UiText.t(context, 'Baru'),
+              _countStatus('terkirim') + _countStatus('ditawar'),
+              const Color(0xFFB45309),
+            ),
+            _statusPill(
+              context,
+              UiText.t(context, 'Aktif'),
+              _countStatus('disetujui') + _countStatus('batal_diminta'),
+              scheme.primary,
+            ),
+            _statusPill(
+              context,
+              UiText.t(context, 'Selesai'),
+              _countStatus('selesai'),
+              const Color(0xFF16A34A),
+            ),
+            _statusPill(
+              context,
+              UiText.t(context, 'Batal'),
+              _countStatus('dibatalkan'),
+              scheme.error,
+            ),
+          ],
+        ),
+      ),
+    );
+    final chart = _revenueChart(context, scheme, days, grouped, currency);
+    final tableTitle = _days == 7
+        ? UiText.t(context, '7 hari terakhir')
+        : UiText.t(context, '30 hari terakhir');
+    final tableCard = Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var index = 0; index < days.length; index++) ...[
+            rowLine(
+              chatDateLabel(days[index].toIso8601String()),
+              '${grouped[days[index]]?.length ?? 0} · '
+              '${formatMoney(currency, _revenueOf(grouped[days[index]] ?? const []))}',
+            ),
+            if (index < days.length - 1) const Divider(height: 1),
+          ],
+        ],
+      ),
+    );
+    final periodChips = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _periodChip(context, 7),
+        const SizedBox(width: 4),
+        _periodChip(context, 30),
+      ],
+    );
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.depth != 0) return false;
@@ -1385,84 +1696,129 @@ class _BusinessReport extends StatelessWidget {
       },
       child: RefreshIndicator(
         onRefresh: onRefresh,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
-          children: [
-            const _PayoutBalanceCard(),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: Text(
-                      UiText.t(context, 'Ringkasan'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurfaceVariant,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 900) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 52, 16, 150),
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 420,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const _PayoutBalanceCard(),
+                                const SizedBox(height: 8),
+                                summaryGrid(2),
+                                sectionTitle(
+                                    UiText.t(context, 'Rincian status')),
+                                statusCard,
+                                const SizedBox(height: 10),
+                                Card(
+                                  margin: EdgeInsets.zero,
+                                  child: ListTile(
+                                    dense: true,
+                                    visualDensity: VisualDensity.compact,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 12),
+                                    leading: const Icon(
+                                        Icons.picture_as_pdf_outlined),
+                                    title: Text(
+                                      UiText.t(context, 'Unduh PDF'),
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                    subtitle: Text(
+                                      UiText.t(
+                                          context, 'Laporan lengkap (PDF)'),
+                                      style: const TextStyle(fontSize: 10.5),
+                                    ),
+                                    trailing:
+                                        const Icon(Icons.download, size: 18),
+                                    onTap: () => _downloadPdf(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                sectionTitle(
+                                  UiText.t(context, 'Pendapatan'),
+                                  trailing: periodChips,
+                                ),
+                                chart,
+                                sectionTitle(tableTitle),
+                                tableCard,
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: () => _downloadPdf(context),
-                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                  label: Text(UiText.t(context, 'Unduh PDF')),
-                ),
-              ],
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final width = (constraints.maxWidth - 8) / 2;
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                ],
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
+              children: [
+                const _PayoutBalanceCard(),
+                Row(
                   children: [
-                    for (final card in cards)
-                      SizedBox(width: width, child: card),
-                  ],
-                );
-              },
-            ),
-            sectionTitle(UiText.t(context, 'Rincian status')),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  rowLine(
-                    UiText.t(context, 'Baru'),
-                    '${_countStatus('terkirim') + _countStatus('ditawar')}',
-                  ),
-                  const Divider(height: 1),
-                  rowLine(UiText.t(context, 'Aktif'),
-                      '${_countStatus('disetujui') + _countStatus('batal_diminta')}'),
-                  const Divider(height: 1),
-                  rowLine(UiText.t(context, 'Selesai'),
-                      '${_countStatus('selesai')}'),
-                  const Divider(height: 1),
-                  rowLine(UiText.t(context, 'Batal'),
-                      '${_countStatus('dibatalkan')}'),
-                ],
-              ),
-            ),
-            sectionTitle(UiText.t(context, '7 hari terakhir')),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var index = 0; index < days.length; index++) ...[
-                    rowLine(
-                      chatDateLabel(days[index].toIso8601String()),
-                      '${grouped[days[index]]?.length ?? 0} · '
-                      '${formatMoney(currency, _revenueOf(grouped[days[index]] ?? const []))}',
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 2),
+                        child: Text(
+                          UiText.t(context, 'Ringkasan'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     ),
-                    if (index < days.length - 1) const Divider(height: 1),
+                    TextButton.icon(
+                      onPressed: () => _downloadPdf(context),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 17),
+                      label: Text(
+                        UiText.t(context, 'Unduh PDF'),
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                    ),
                   ],
-                ],
-              ),
-            ),
-          ],
+                ),
+                const SizedBox(height: 4),
+                summaryGrid(2),
+                sectionTitle(UiText.t(context, 'Rincian status')),
+                statusCard,
+                sectionTitle(
+                  UiText.t(context, 'Pendapatan'),
+                  trailing: periodChips,
+                ),
+                chart,
+                sectionTitle(tableTitle),
+                tableCard,
+              ],
+            );
+          },
         ),
       ),
     );
