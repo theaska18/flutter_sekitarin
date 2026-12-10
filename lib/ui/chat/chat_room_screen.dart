@@ -3517,7 +3517,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 10.5,
+                                      fontSize: 11,
                                       height: 1.15,
                                       fontWeight: FontWeight.w700,
                                       color: Theme.of(context)
@@ -3530,7 +3530,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                        fontSize: 10, height: 1.15),
+                                        fontSize: 11, height: 1.15),
                                   ),
                                 ],
                               ),
@@ -3922,7 +3922,7 @@ class _MessageBubble extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     height: 1.2,
                     color: bubbleTextColor.withValues(alpha: 0.85),
                   ),
