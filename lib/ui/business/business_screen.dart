@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -1243,6 +1244,87 @@ class _BusinessReportState extends State<_BusinessReport> {
   String _period = '7d';
   int? _accountFilter;
   Map<String, dynamic> _accountRating = {};
+  int _target = 0;
+  int _expense = 0;
+
+  String get _prefScope {
+    final user = context.read<AuthStore>().user;
+    final userId = user?['user_id'] ?? user?['id'] ?? 0;
+    return '${userId}_${_accountFilter ?? 'all'}';
+  }
+
+  String get _monthKey {
+    final now = DateTime.now();
+    return '${now.year}${now.month.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPrefs());
+  }
+
+  Future<void> _loadPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _target = prefs.getInt('sek_report_target_$_prefScope') ?? 0;
+      _expense =
+          prefs.getInt('sek_report_expense_${_prefScope}_$_monthKey') ?? 0;
+    });
+  }
+
+  Future<int?> _askAmount(String title, int current) async {
+    final controller = TextEditingController(
+      text: current > 0 ? '$current' : '',
+    );
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(prefixText: 'Rp '),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text),
+            child: Text(UiText.t(dialogContext, 'Simpan')),
+          ),
+        ],
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    controller.dispose();
+    if (result == null) return null;
+    final digits = result.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digits) ?? 0;
+  }
+
+  Future<void> _editTarget() async {
+    final value = await _askAmount(
+        UiText.t(context, 'Target bulan ini'), _target);
+    if (value == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('sek_report_target_$_prefScope', value);
+    if (mounted) setState(() => _target = value);
+  }
+
+  Future<void> _editExpense() async {
+    final value = await _askAmount(
+        UiText.t(context, 'Biaya bulan ini'), _expense);
+    if (value == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('sek_report_expense_${_prefScope}_$_monthKey', value);
+    if (mounted) setState(() => _expense = value);
+  }
 
   Map<String, dynamic> get summary => widget.summary;
 
@@ -1298,6 +1380,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       _accountFilter = id;
       _accountRating = {};
     });
+    _loadPrefs();
     if (id == null) return;
     try {
       final data =
@@ -2629,6 +2712,72 @@ class _BusinessReportState extends State<_BusinessReport> {
         currentCustomers.difference(previousCustomers).length;
     final returningCustomers =
         currentCustomers.intersection(previousCustomers).length;
+    final heat = List.generate(7, (_) => List<int>.filled(24, 0));
+    for (final row in periodRows) {
+      final date = createdAt(row);
+      if (date == null) continue;
+      heat[(date.weekday - 1) % 7][date.hour]++;
+    }
+    final heatMax = heat
+        .expand((row) => row)
+        .fold<int>(0, (max, value) => value > max ? value : max);
+    final weekdayShort = [
+      UiText.t(context, 'Sen'),
+      UiText.t(context, 'Sel'),
+      UiText.t(context, 'Rab'),
+      UiText.t(context, 'Kam'),
+      UiText.t(context, 'Jum'),
+      UiText.t(context, 'Sab'),
+      UiText.t(context, 'Min'),
+    ];
+    final heatmapCard = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        child: Column(
+          children: [
+            for (var day = 0; day < 7; day++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 26,
+                      child: Text(
+                        weekdayShort[day],
+                        style: TextStyle(
+                            fontSize: 9, color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                    for (var hour = 0; hour < 24; hour++)
+                      Expanded(
+                        child: Tooltip(
+                          message: '${weekdayShort[day]} ${hour.toString().padLeft(2, '0')}:00 · ${heat[day][hour]}',
+                          child: Container(
+                            height: 9,
+                            margin:
+                                const EdgeInsets.symmetric(horizontal: 0.6),
+                            decoration: BoxDecoration(
+                              color: heat[day][hour] == 0 || heatMax == 0
+                                  ? scheme.onSurfaceVariant
+                                      .withValues(alpha: 0.08)
+                                  : scheme.primary.withValues(
+                                      alpha: 0.2 +
+                                          0.8 *
+                                              (heat[day][hour] / heatMax),
+                                    ),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
     final topItems = <String, int>{};
     for (final row in periodCompleted) {
       final items = row['items'];
@@ -2795,6 +2944,135 @@ class _BusinessReportState extends State<_BusinessReport> {
       );
     }
 
+    final monthNet = rows
+        .where((row) {
+          final date = createdAt(row);
+          return date != null &&
+              date.month == now.month &&
+              date.year == now.year &&
+              '${row['status']}' == 'selesai';
+        })
+        .fold<int>(
+          0,
+          (sum, row) =>
+              sum +
+              (currentOrderPrice(row) ?? 0) -
+              ((row['platform_fee'] as num?)?.toInt() ?? 0),
+        );
+    final profit = monthNet - _expense;
+    final targetProgress =
+        _target <= 0 ? 0.0 : (monthNet / _target).clamp(0.0, 1.0);
+    final monthlyCard = Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  UiText.t(context, 'Bulan ini'),
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                tooltip: UiText.t(context, 'Atur target'),
+                visualDensity: VisualDensity.compact,
+                constraints:
+                    const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.flag_outlined, size: 17),
+                onPressed: _editTarget,
+              ),
+              IconButton(
+                tooltip: UiText.t(context, 'Atur biaya'),
+                visualDensity: VisualDensity.compact,
+                constraints:
+                    const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                onPressed: _editExpense,
+              ),
+            ],
+          ),
+          if (_target > 0) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${formatMoney(currency, monthNet)} / '
+                    '${formatMoney(currency, _target)}',
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Text(
+                  UiText.t(context, '{0}% dari target',
+                      ['${(targetProgress * 100).round()}']),
+                  style: TextStyle(
+                      fontSize: 10, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: targetProgress,
+                minHeight: 7,
+                backgroundColor:
+                    scheme.onSurfaceVariant.withValues(alpha: 0.15),
+                color: scheme.primary,
+              ),
+            ),
+          ] else
+            TextButton.icon(
+              onPressed: _editTarget,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                minimumSize: const Size(0, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Icon(Icons.add, size: 15),
+              label: Text(
+                UiText.t(context, 'Belum ada target'),
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${UiText.t(context, 'Biaya bulan ini')}: '
+                  '${formatMoney(currency, _expense)}',
+                  style: TextStyle(
+                      fontSize: 10, color: scheme.onSurfaceVariant),
+                ),
+              ),
+              Text(
+                '${UiText.t(context, 'Laba bulan ini')}: '
+                '${formatMoney(currency, profit)}',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: profit >= 0
+                      ? const Color(0xFF16A34A)
+                      : scheme.error,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
     final financeCard = Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
@@ -3025,6 +3303,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                                 accountSelector,
                                 balanceCard,
                                 const SizedBox(height: 8),
+                                monthlyCard,
+                                const SizedBox(height: 8),
                                 summaryGrid(2),
                                 sectionTitle(
                                     UiText.t(context, 'Rincian status')),
@@ -3097,6 +3377,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                                 financeCard,
                                 sectionTitle(UiText.t(context, 'Jam sibuk')),
                                 peakCard,
+                                sectionTitle(UiText.t(context, 'Peta jam')),
+                                heatmapCard,
                                 sectionTitle(
                                     UiText.t(context, 'Produk terlaris')),
                                 topProducts,
@@ -3117,6 +3399,8 @@ class _BusinessReportState extends State<_BusinessReport> {
               children: [
                 accountSelector,
                 balanceCard,
+                const SizedBox(height: 8),
+                monthlyCard,
                 Row(
                   children: [
                     Expanded(
@@ -3170,6 +3454,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                 financeCard,
                 sectionTitle(UiText.t(context, 'Jam sibuk')),
                 peakCard,
+                sectionTitle(UiText.t(context, 'Peta jam')),
+                heatmapCard,
                 sectionTitle(UiText.t(context, 'Produk terlaris')),
                 topProducts,
                 sectionTitle(tableTitle),
