@@ -673,11 +673,14 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Future<void> _performDelete(Map<String, dynamic> service) async {
     final l10n = AppLocalizations.of(context);
+    final id = service['service_id'];
+    setState(() {
+      _services.removeWhere((item) => item['service_id'] == id);
+    });
     try {
       await context.read<AuthStore>().api.delete(
-            'services/${service['service_id']}',
+            'services/$id',
           );
-      await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -690,7 +693,10 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         );
       }
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (mounted) {
+        await _load();
+        showErrorSnack(context, error);
+      }
     }
   }
 
@@ -1187,7 +1193,13 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         }
         return _confirmDelete(service);
       },
-      onDismissed: (_) => _performDelete(service),
+      onDismissed: (_) {
+        final id = service['service_id'];
+        setState(() {
+          _services.removeWhere((item) => item['service_id'] == id);
+        });
+        _performDelete(service);
+      },
       child: child,
     );
   }
