@@ -905,4 +905,41 @@ class AppLocalizationsHi extends AppLocalizations {
   String soldCount(int count) {
     return 'बिके $count';
   }
+
+  @override
+  String get postPreview => 'पूर्वावलोकन';
+
+  @override
+  String get postAudiencePublic => 'सार्वजनिक';
+
+  @override
+  String get postAudienceNearby => 'आस-पास (2 किमी)';
+
+  @override
+  String get postAudienceContacts => 'केवल संपर्क';
+
+  @override
+  String get postAudiencePublicHint =>
+      'ऐप का कोई भी उपयोगकर्ता यह पोस्ट देख सकता है।';
+
+  @override
+  String get postAudienceNearbyHint => 'संपर्क और 2 किमी के भीतर के खाते।';
+
+  @override
+  String get postAudienceContactsHint => 'केवल आपके सहेजे गए संपर्क।';
+
+  @override
+  String get postCover => 'कवर';
+
+  @override
+  String get postDiscardTitle => 'पोस्ट छोड़ें?';
+
+  @override
+  String get postDiscardBody => 'ड्राफ़्ट खो जाएगा।';
+
+  @override
+  String get postNow => 'अभी';
+
+  @override
+  String get postAudience => 'दर्शक';
 }

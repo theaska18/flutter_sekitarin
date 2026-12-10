@@ -880,4 +880,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String soldCount(int count) {
     return '已售 $count';
   }
+
+  @override
+  String get postPreview => '预览';
+
+  @override
+  String get postAudiencePublic => '公开';
+
+  @override
+  String get postAudienceNearby => '附近（2 公里）';
+
+  @override
+  String get postAudienceContacts => '仅联系人';
+
+  @override
+  String get postAudiencePublicHint => '所有应用用户都能看到此动态。';
+
+  @override
+  String get postAudienceNearbyHint => '联系人和 2 公里内的账户。';
+
+  @override
+  String get postAudienceContactsHint => '仅限您保存的联系人。';
+
+  @override
+  String get postCover => '封面';
+
+  @override
+  String get postDiscardTitle => '放弃动态？';
+
+  @override
+  String get postDiscardBody => '草稿将丢失。';
+
+  @override
+  String get postNow => '刚刚';
+
+  @override
+  String get postAudience => '受众';
 }

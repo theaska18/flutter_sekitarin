@@ -909,4 +909,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String soldCount(int count) {
     return 'Sold $count';
   }
+
+  @override
+  String get postPreview => 'Preview';
+
+  @override
+  String get postAudiencePublic => 'Public';
+
+  @override
+  String get postAudienceNearby => 'Nearby (2 km)';
+
+  @override
+  String get postAudienceContacts => 'Contacts only';
+
+  @override
+  String get postAudiencePublicHint =>
+      'Anyone using the app can see this post.';
+
+  @override
+  String get postAudienceNearbyHint => 'Contacts and accounts within 2 km.';
+
+  @override
+  String get postAudienceContactsHint => 'Only your saved contacts.';
+
+  @override
+  String get postCover => 'Cover';
+
+  @override
+  String get postDiscardTitle => 'Discard post?';
+
+  @override
+  String get postDiscardBody => 'Your draft will be lost.';
+
+  @override
+  String get postNow => 'Now';
+
+  @override
+  String get postAudience => 'Audience';
 }

@@ -283,5 +283,17 @@
   "undo": "تراجع",
   "catalogAllCategories": "كل الفئات",
   "catalogSummary": "{items} عنصر · {active} نشط · {closed} مغلق",
-  "soldCount": "تم بيع {count}"
+  "soldCount": "تم بيع {count}",
+  "postPreview": "معاينة",
+  "postAudiencePublic": "عام",
+  "postAudienceNearby": "قريب (2 كم)",
+  "postAudienceContacts": "جهات الاتصال فقط",
+  "postAudiencePublicHint": "يمكن لأي مستخدم للتطبيق رؤية هذا المنشور.",
+  "postAudienceNearbyHint": "جهات الاتصال والحسابات ضمن 2 كم.",
+  "postAudienceContactsHint": "فقط جهات الاتصال المحفوظة.",
+  "postCover": "الغلاف",
+  "postDiscardTitle": "تجاهل المنشور؟",
+  "postDiscardBody": "ستفقد المسودة.",
+  "postNow": "الآن",
+  "postAudience": "الجمهور"
 }

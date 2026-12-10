@@ -323,5 +323,17 @@
   "catalogSummary": "{items} items · {active} active · {closed} closed",
   "@catalogSummary": {"placeholders": {"items": {"type": "int"}, "active": {"type": "int"}, "closed": {"type": "int"}}},
   "soldCount": "Sold {count}",
-  "@soldCount": {"placeholders": {"count": {"type": "int"}}}
+  "@soldCount": {"placeholders": {"count": {"type": "int"}}},
+  "postPreview": "Preview",
+  "postAudiencePublic": "Public",
+  "postAudienceNearby": "Nearby (2 km)",
+  "postAudienceContacts": "Contacts only",
+  "postAudiencePublicHint": "Anyone using the app can see this post.",
+  "postAudienceNearbyHint": "Contacts and accounts within 2 km.",
+  "postAudienceContactsHint": "Only your saved contacts.",
+  "postCover": "Cover",
+  "postDiscardTitle": "Discard post?",
+  "postDiscardBody": "Your draft will be lost.",
+  "postNow": "Now",
+  "postAudience": "Audience"
 }

@@ -283,5 +283,17 @@
   "undo": "Urungkan",
   "catalogAllCategories": "Semua kategori",
   "catalogSummary": "{items} barang · {active} aktif · {closed} tutup",
-  "soldCount": "Terjual {count}"
+  "soldCount": "Terjual {count}",
+  "postPreview": "Pratinjau",
+  "postAudiencePublic": "Publik",
+  "postAudienceNearby": "Sekitar (2 km)",
+  "postAudienceContacts": "Hanya kontak",
+  "postAudiencePublicHint": "Siapa pun pengguna aplikasi dapat melihat post ini.",
+  "postAudienceNearbyHint": "Kontak dan akun dalam radius 2 km.",
+  "postAudienceContactsHint": "Hanya kontak yang Anda simpan.",
+  "postCover": "Sampul",
+  "postDiscardTitle": "Buang post?",
+  "postDiscardBody": "Draft akan hilang.",
+  "postNow": "Sekarang",
+  "postAudience": "Audiens"
 }

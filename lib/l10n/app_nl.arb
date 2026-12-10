@@ -283,5 +283,17 @@
   "undo": "Ongedaan maken",
   "catalogAllCategories": "Alle categorieën",
   "catalogSummary": "{items} items · {active} actief · {closed} gesloten",
-  "soldCount": "Verkocht {count}"
+  "soldCount": "Verkocht {count}",
+  "postPreview": "Voorbeeld",
+  "postAudiencePublic": "Openbaar",
+  "postAudienceNearby": "In de buurt (2 km)",
+  "postAudienceContacts": "Alleen contacten",
+  "postAudiencePublicHint": "Iedereen die de app gebruikt kan dit bericht zien.",
+  "postAudienceNearbyHint": "Contacten en accounts binnen 2 km.",
+  "postAudienceContactsHint": "Alleen je opgeslagen contacten.",
+  "postCover": "Omslag",
+  "postDiscardTitle": "Bericht negeren?",
+  "postDiscardBody": "De concepttekst gaat verloren.",
+  "postNow": "Nu",
+  "postAudience": "Doelgroep"
 }

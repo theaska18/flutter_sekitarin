@@ -283,5 +283,17 @@
   "undo": "Annuler",
   "catalogAllCategories": "Toutes les catégories",
   "catalogSummary": "{items} articles · {active} actifs · {closed} fermés",
-  "soldCount": "Vendus {count}"
+  "soldCount": "Vendus {count}",
+  "postPreview": "Aperçu",
+  "postAudiencePublic": "Public",
+  "postAudienceNearby": "À proximité (2 km)",
+  "postAudienceContacts": "Contacts uniquement",
+  "postAudiencePublicHint": "Tous les utilisateurs de l'application peuvent voir cette publication.",
+  "postAudienceNearbyHint": "Contacts et comptes dans un rayon de 2 km.",
+  "postAudienceContactsHint": "Uniquement vos contacts enregistrés.",
+  "postCover": "Couverture",
+  "postDiscardTitle": "Abandonner la publication ?",
+  "postDiscardBody": "Le brouillon sera perdu.",
+  "postNow": "À l'instant",
+  "postAudience": "Audience"
 }

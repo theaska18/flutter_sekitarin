@@ -283,5 +283,17 @@
   "undo": "पूर्ववत करें",
   "catalogAllCategories": "सभी श्रेणियाँ",
   "catalogSummary": "{items} आइटम · {active} सक्रिय · {closed} बंद",
-  "soldCount": "बिके {count}"
+  "soldCount": "बिके {count}",
+  "postPreview": "पूर्वावलोकन",
+  "postAudiencePublic": "सार्वजनिक",
+  "postAudienceNearby": "आस-पास (2 किमी)",
+  "postAudienceContacts": "केवल संपर्क",
+  "postAudiencePublicHint": "ऐप का कोई भी उपयोगकर्ता यह पोस्ट देख सकता है।",
+  "postAudienceNearbyHint": "संपर्क और 2 किमी के भीतर के खाते।",
+  "postAudienceContactsHint": "केवल आपके सहेजे गए संपर्क।",
+  "postCover": "कवर",
+  "postDiscardTitle": "पोस्ट छोड़ें?",
+  "postDiscardBody": "ड्राफ़्ट खो जाएगा।",
+  "postNow": "अभी",
+  "postAudience": "दर्शक"
 }

@@ -913,4 +913,42 @@ class AppLocalizationsFil extends AppLocalizations {
   String soldCount(int count) {
     return 'Naibenta $count';
   }
+
+  @override
+  String get postPreview => 'Preview';
+
+  @override
+  String get postAudiencePublic => 'Pampubliko';
+
+  @override
+  String get postAudienceNearby => 'Malapit (2 km)';
+
+  @override
+  String get postAudienceContacts => 'Mga contact lang';
+
+  @override
+  String get postAudiencePublicHint =>
+      'Makikita ito ng sinumang gumagamit ng app.';
+
+  @override
+  String get postAudienceNearbyHint =>
+      'Mga contact at account sa loob ng 2 km.';
+
+  @override
+  String get postAudienceContactsHint => 'Mga naka-save mong contact lang.';
+
+  @override
+  String get postCover => 'Cover';
+
+  @override
+  String get postDiscardTitle => 'Itapon ang post?';
+
+  @override
+  String get postDiscardBody => 'Mawawala ang draft.';
+
+  @override
+  String get postNow => 'Ngayon';
+
+  @override
+  String get postAudience => 'Audience';
 }

@@ -283,5 +283,17 @@
   "undo": "Deshacer",
   "catalogAllCategories": "Todas las categorías",
   "catalogSummary": "{items} artículos · {active} activos · {closed} cerrados",
-  "soldCount": "Vendidos {count}"
+  "soldCount": "Vendidos {count}",
+  "postPreview": "Vista previa",
+  "postAudiencePublic": "Público",
+  "postAudienceNearby": "Cerca (2 km)",
+  "postAudienceContacts": "Solo contactos",
+  "postAudiencePublicHint": "Cualquier usuario de la app puede ver esta publicación.",
+  "postAudienceNearbyHint": "Contactos y cuentas en un radio de 2 km.",
+  "postAudienceContactsHint": "Solo tus contactos guardados.",
+  "postCover": "Portada",
+  "postDiscardTitle": "¿Descartar publicación?",
+  "postDiscardBody": "Se perderá el borrador.",
+  "postNow": "Ahora",
+  "postAudience": "Audiencia"
 }

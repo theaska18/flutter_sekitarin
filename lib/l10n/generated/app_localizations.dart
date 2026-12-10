@@ -1829,6 +1829,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sold {count}'**
   String soldCount(int count);
+
+  /// No description provided for @postPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get postPreview;
+
+  /// No description provided for @postAudiencePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get postAudiencePublic;
+
+  /// No description provided for @postAudienceNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby (2 km)'**
+  String get postAudienceNearby;
+
+  /// No description provided for @postAudienceContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts only'**
+  String get postAudienceContacts;
+
+  /// No description provided for @postAudiencePublicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone using the app can see this post.'**
+  String get postAudiencePublicHint;
+
+  /// No description provided for @postAudienceNearbyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts and accounts within 2 km.'**
+  String get postAudienceNearbyHint;
+
+  /// No description provided for @postAudienceContactsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your saved contacts.'**
+  String get postAudienceContactsHint;
+
+  /// No description provided for @postCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get postCover;
+
+  /// No description provided for @postDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard post?'**
+  String get postDiscardTitle;
+
+  /// No description provided for @postDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your draft will be lost.'**
+  String get postDiscardBody;
+
+  /// No description provided for @postNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get postNow;
+
+  /// No description provided for @postAudience.
+  ///
+  /// In en, this message translates to:
+  /// **'Audience'**
+  String get postAudience;
 }
 
 class _AppLocalizationsDelegate

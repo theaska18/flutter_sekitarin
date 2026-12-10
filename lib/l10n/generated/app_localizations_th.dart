@@ -903,4 +903,40 @@ class AppLocalizationsTh extends AppLocalizations {
   String soldCount(int count) {
     return 'ขายแล้ว $count';
   }
+
+  @override
+  String get postPreview => 'ตัวอย่าง';
+
+  @override
+  String get postAudiencePublic => 'สาธารณะ';
+
+  @override
+  String get postAudienceNearby => 'ใกล้เคียง (2 กม.)';
+
+  @override
+  String get postAudienceContacts => 'เฉพาะผู้ติดต่อ';
+
+  @override
+  String get postAudiencePublicHint => 'ผู้ใช้แอปทุกคนสามารถเห็นโพสต์นี้';
+
+  @override
+  String get postAudienceNearbyHint => 'ผู้ติดต่อและบัญชีในรัศมี 2 กม.';
+
+  @override
+  String get postAudienceContactsHint => 'เฉพาะผู้ติดต่อที่คุณบันทึกไว้';
+
+  @override
+  String get postCover => 'ปก';
+
+  @override
+  String get postDiscardTitle => 'ทิ้งโพสต์?';
+
+  @override
+  String get postDiscardBody => 'ฉบับร่างจะหายไป';
+
+  @override
+  String get postNow => 'เมื่อสักครู่';
+
+  @override
+  String get postAudience => 'ผู้ชม';
 }

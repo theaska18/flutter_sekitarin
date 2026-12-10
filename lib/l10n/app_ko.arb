@@ -283,5 +283,17 @@
   "undo": "실행 취소",
   "catalogAllCategories": "모든 카테고리",
   "catalogSummary": "{items}개 · 판매 중 {active} · 휴무 {closed}",
-  "soldCount": "판매 {count}"
+  "soldCount": "판매 {count}",
+  "postPreview": "미리보기",
+  "postAudiencePublic": "전체 공개",
+  "postAudienceNearby": "주변 (2km)",
+  "postAudienceContacts": "연락처만",
+  "postAudiencePublicHint": "앱을 사용하는 모든 사람이 이 게시물을 볼 수 있습니다.",
+  "postAudienceNearbyHint": "연락처와 2km 내 계정.",
+  "postAudienceContactsHint": "저장한 연락처만.",
+  "postCover": "커버",
+  "postDiscardTitle": "게시물을 버릴까요?",
+  "postDiscardBody": "초안이 사라집니다.",
+  "postNow": "방금",
+  "postAudience": "공개 범위"
 }

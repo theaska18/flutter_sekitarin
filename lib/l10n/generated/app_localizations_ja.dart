@@ -887,4 +887,40 @@ class AppLocalizationsJa extends AppLocalizations {
   String soldCount(int count) {
     return '販売数 $count';
   }
+
+  @override
+  String get postPreview => 'プレビュー';
+
+  @override
+  String get postAudiencePublic => '公開';
+
+  @override
+  String get postAudienceNearby => '近く（2 km）';
+
+  @override
+  String get postAudienceContacts => '連絡先のみ';
+
+  @override
+  String get postAudiencePublicHint => 'アプリのすべてのユーザーがこの投稿を見られます。';
+
+  @override
+  String get postAudienceNearbyHint => '連絡先と2km以内のアカウント。';
+
+  @override
+  String get postAudienceContactsHint => '保存した連絡先のみ。';
+
+  @override
+  String get postCover => 'カバー';
+
+  @override
+  String get postDiscardTitle => '投稿を破棄しますか？';
+
+  @override
+  String get postDiscardBody => '下書きは失われます。';
+
+  @override
+  String get postNow => 'たった今';
+
+  @override
+  String get postAudience => '公開範囲';
 }

@@ -910,4 +910,41 @@ class AppLocalizationsMs extends AppLocalizations {
   String soldCount(int count) {
     return 'Terjual $count';
   }
+
+  @override
+  String get postPreview => 'Pratonton';
+
+  @override
+  String get postAudiencePublic => 'Awam';
+
+  @override
+  String get postAudienceNearby => 'Berdekatan (2 km)';
+
+  @override
+  String get postAudienceContacts => 'Kenalan sahaja';
+
+  @override
+  String get postAudiencePublicHint =>
+      'Sesiapa pengguna aplikasi boleh melihat pos ini.';
+
+  @override
+  String get postAudienceNearbyHint => 'Kenalan dan akaun dalam 2 km.';
+
+  @override
+  String get postAudienceContactsHint => 'Hanya kenalan yang anda simpan.';
+
+  @override
+  String get postCover => 'Kulit';
+
+  @override
+  String get postDiscardTitle => 'Buang pos?';
+
+  @override
+  String get postDiscardBody => 'Draf akan hilang.';
+
+  @override
+  String get postNow => 'Sekarang';
+
+  @override
+  String get postAudience => 'Audiens';
 }

@@ -886,4 +886,40 @@ class AppLocalizationsKo extends AppLocalizations {
   String soldCount(int count) {
     return '판매 $count';
   }
+
+  @override
+  String get postPreview => '미리보기';
+
+  @override
+  String get postAudiencePublic => '전체 공개';
+
+  @override
+  String get postAudienceNearby => '주변 (2km)';
+
+  @override
+  String get postAudienceContacts => '연락처만';
+
+  @override
+  String get postAudiencePublicHint => '앱을 사용하는 모든 사람이 이 게시물을 볼 수 있습니다.';
+
+  @override
+  String get postAudienceNearbyHint => '연락처와 2km 내 계정.';
+
+  @override
+  String get postAudienceContactsHint => '저장한 연락처만.';
+
+  @override
+  String get postCover => '커버';
+
+  @override
+  String get postDiscardTitle => '게시물을 버릴까요?';
+
+  @override
+  String get postDiscardBody => '초안이 사라집니다.';
+
+  @override
+  String get postNow => '방금';
+
+  @override
+  String get postAudience => '공개 범위';
 }

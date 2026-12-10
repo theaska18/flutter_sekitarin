@@ -914,4 +914,42 @@ class AppLocalizationsEs extends AppLocalizations {
   String soldCount(int count) {
     return 'Vendidos $count';
   }
+
+  @override
+  String get postPreview => 'Vista previa';
+
+  @override
+  String get postAudiencePublic => 'Público';
+
+  @override
+  String get postAudienceNearby => 'Cerca (2 km)';
+
+  @override
+  String get postAudienceContacts => 'Solo contactos';
+
+  @override
+  String get postAudiencePublicHint =>
+      'Cualquier usuario de la app puede ver esta publicación.';
+
+  @override
+  String get postAudienceNearbyHint =>
+      'Contactos y cuentas en un radio de 2 km.';
+
+  @override
+  String get postAudienceContactsHint => 'Solo tus contactos guardados.';
+
+  @override
+  String get postCover => 'Portada';
+
+  @override
+  String get postDiscardTitle => '¿Descartar publicación?';
+
+  @override
+  String get postDiscardBody => 'Se perderá el borrador.';
+
+  @override
+  String get postNow => 'Ahora';
+
+  @override
+  String get postAudience => 'Audiencia';
 }

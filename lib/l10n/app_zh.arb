@@ -283,5 +283,17 @@
   "undo": "撤销",
   "catalogAllCategories": "全部分类",
   "catalogSummary": "{items} 项 · {active} 上架 · {closed} 休息",
-  "soldCount": "已售 {count}"
+  "soldCount": "已售 {count}",
+  "postPreview": "预览",
+  "postAudiencePublic": "公开",
+  "postAudienceNearby": "附近（2 公里）",
+  "postAudienceContacts": "仅联系人",
+  "postAudiencePublicHint": "所有应用用户都能看到此动态。",
+  "postAudienceNearbyHint": "联系人和 2 公里内的账户。",
+  "postAudienceContactsHint": "仅限您保存的联系人。",
+  "postCover": "封面",
+  "postDiscardTitle": "放弃动态？",
+  "postDiscardBody": "草稿将丢失。",
+  "postNow": "刚刚",
+  "postAudience": "受众"
 }

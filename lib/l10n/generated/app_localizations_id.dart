@@ -907,4 +907,41 @@ class AppLocalizationsId extends AppLocalizations {
   String soldCount(int count) {
     return 'Terjual $count';
   }
+
+  @override
+  String get postPreview => 'Pratinjau';
+
+  @override
+  String get postAudiencePublic => 'Publik';
+
+  @override
+  String get postAudienceNearby => 'Sekitar (2 km)';
+
+  @override
+  String get postAudienceContacts => 'Hanya kontak';
+
+  @override
+  String get postAudiencePublicHint =>
+      'Siapa pun pengguna aplikasi dapat melihat post ini.';
+
+  @override
+  String get postAudienceNearbyHint => 'Kontak dan akun dalam radius 2 km.';
+
+  @override
+  String get postAudienceContactsHint => 'Hanya kontak yang Anda simpan.';
+
+  @override
+  String get postCover => 'Sampul';
+
+  @override
+  String get postDiscardTitle => 'Buang post?';
+
+  @override
+  String get postDiscardBody => 'Draft akan hilang.';
+
+  @override
+  String get postNow => 'Sekarang';
+
+  @override
+  String get postAudience => 'Audiens';
 }

@@ -906,4 +906,42 @@ class AppLocalizationsVi extends AppLocalizations {
   String soldCount(int count) {
     return 'Đã bán $count';
   }
+
+  @override
+  String get postPreview => 'Xem trước';
+
+  @override
+  String get postAudiencePublic => 'Công khai';
+
+  @override
+  String get postAudienceNearby => 'Gần đây (2 km)';
+
+  @override
+  String get postAudienceContacts => 'Chỉ liên hệ';
+
+  @override
+  String get postAudiencePublicHint =>
+      'Mọi người dùng ứng dụng đều có thể thấy bài này.';
+
+  @override
+  String get postAudienceNearbyHint =>
+      'Liên hệ và tài khoản trong bán kính 2 km.';
+
+  @override
+  String get postAudienceContactsHint => 'Chỉ những liên hệ bạn đã lưu.';
+
+  @override
+  String get postCover => 'Ảnh bìa';
+
+  @override
+  String get postDiscardTitle => 'Bỏ bài đăng?';
+
+  @override
+  String get postDiscardBody => 'Bản nháp sẽ mất.';
+
+  @override
+  String get postNow => 'Vừa xong';
+
+  @override
+  String get postAudience => 'Đối tượng';
 }

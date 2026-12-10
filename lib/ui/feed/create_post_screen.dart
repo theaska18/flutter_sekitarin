@@ -1,12 +1,18 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/business_types.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/account_type_avatar.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -16,45 +22,252 @@ class CreatePostScreen extends StatefulWidget {
 }
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
+  static const _draftKey = 'sekitar_post_draft';
+
   final _caption = TextEditingController();
   final _promo = TextEditingController();
   final List<XFile> _images = [];
   bool _busy = false;
   bool _isPromo = false;
+  int? _accountId;
+  String _visibility = 'nearby';
+  bool _dirty = false;
+  Timer? _draftTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _caption.addListener(_onChanged);
+    _promo.addListener(_onChanged);
+    _loadDraft();
+  }
 
   @override
   void dispose() {
+    _draftTimer?.cancel();
+    _caption.removeListener(_onChanged);
+    _promo.removeListener(_onChanged);
     _caption.dispose();
     _promo.dispose();
     super.dispose();
   }
 
-  /// Promo only exists for business accounts; personal posts never show it.
-  bool get _businessAccount {
-    final account = context.read<AuthStore>().activeAccount;
+  void _onChanged() {
+    if (!mounted) return;
+    setState(() {
+      _dirty = true;
+    });
+    _scheduleDraft();
+  }
+
+  void _markDirty() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
+
+  void _scheduleDraft() {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 500), _persistDraft);
+  }
+
+  Future<void> _persistDraft() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _draftKey,
+      jsonEncode({
+        'caption': _caption.text,
+        'promo': _promo.text,
+        'visibility': _visibility,
+        'account_id': _accountId,
+        'is_promo': _isPromo,
+      }),
+    );
+  }
+
+  Future<void> _clearDraft() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_draftKey);
+  }
+
+  Future<void> _loadDraft() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_draftKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final data = jsonDecode(raw);
+      if (data is! Map) return;
+      if (!mounted) return;
+      setState(() {
+        _caption.text = '${data['caption'] ?? ''}';
+        _promo.text = '${data['promo'] ?? ''}';
+        _visibility = '${data['visibility'] ?? 'nearby'}';
+        _accountId = data['account_id'] is int
+            ? data['account_id'] as int
+            : int.tryParse('${data['account_id'] ?? ''}');
+        _isPromo = data['is_promo'] == true;
+        _dirty = false;
+      });
+    } catch (_) {
+      // Ignore a corrupted draft.
+    }
+  }
+
+  Map<String, dynamic>? _selectedAccount(AuthStore auth) {
+    final id = _accountId ?? auth.activeAccountId;
+    for (final account in auth.accounts) {
+      if (account['account_id'] == id) return account;
+    }
+    return auth.activeAccount;
+  }
+
+  bool _isBusinessAccount(Map<String, dynamic>? account) {
     final type = account?['type_code'];
     return type != null && '$type' != 'personal';
   }
 
-  Future<void> _pick() async {
+  String _typeLabel(
+    BuildContext context,
+    Map<String, dynamic>? account,
+  ) {
+    final type = '${account?['type_code'] ?? 'personal'}';
+    if (type == 'personal') return UiText.t(context, 'Personal');
+    return businessTypeName(context, type, type);
+  }
+
+  bool get _canShare =>
+      _caption.text.trim().isNotEmpty || _images.isNotEmpty;
+
+  Future<void> _pickGallery() async {
     if (_images.length >= 5) return;
     final picked = await ImagePicker().pickMultiImage(
       imageQuality: 85,
       maxWidth: 1600,
     );
-    if (picked.isEmpty) return;
+    if (picked.isEmpty || !mounted) return;
     setState(() {
       _images.addAll(picked.take(5 - _images.length));
+      _dirty = true;
     });
+    _scheduleDraft();
+  }
+
+  Future<void> _pickCamera() async {
+    if (_images.length >= 5) return;
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      imageQuality: 85,
+      maxWidth: 1600,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _images.add(picked);
+      _dirty = true;
+    });
+    _scheduleDraft();
+  }
+
+  Future<void> _pickAccount(AuthStore auth) async {
+    if (auth.accounts.isEmpty) return;
+    final id = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final account in auth.accounts)
+              ListTile(
+                leading: AccountTypeAvatar(
+                  account: account,
+                  radius: 18,
+                  token: auth.api.accessToken,
+                ),
+                title: Text(
+                  accountName(account),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  '@${account['handle'] ?? ''} · '
+                  '${_typeLabel(sheetContext, account)}',
+                  style: const TextStyle(fontSize: 11),
+                ),
+                trailing: (account['account_id'] ==
+                        (_accountId ?? auth.activeAccountId))
+                    ? Icon(Icons.check,
+                        color: Theme.of(sheetContext).colorScheme.primary)
+                    : null,
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(account['account_id'] as int),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (id == null || !mounted) return;
+    Map<String, dynamic>? selected;
+    for (final item in auth.accounts) {
+      if (item['account_id'] == id) selected = item;
+    }
+    setState(() {
+      _accountId = id;
+      if (!_isBusinessAccount(selected)) _isPromo = false;
+      _dirty = true;
+    });
+    _scheduleDraft();
+  }
+
+  Future<bool> _confirmDiscard() async {
+    final l10n = AppLocalizations.of(context);
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.postDiscardTitle),
+        content: Text(l10n.postDiscardBody),
+        actions: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              const SizedBox(width: 6),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.catalogDiscardConfirm),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    return discard == true;
+  }
+
+  Future<void> _handleBack() async {
+    if (!_dirty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (await _confirmDiscard() && mounted) {
+      await _clearDraft();
+      if (!mounted) return;
+      setState(() => _dirty = false);
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _submit() async {
-    final caption = _caption.text.trim();
-    if (caption.isEmpty && _images.isEmpty) {
-      showErrorSnack(
-          context, UiText.t(context, 'Isi caption atau pilih foto.'));
-      return;
-    }
+    if (!_canShare) return;
+    final account = _selectedAccount(context.read<AuthStore>());
+    final business = _isBusinessAccount(account);
     setState(() => _busy = true);
     final api = context.read<AuthStore>().api;
     try {
@@ -70,13 +283,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           mediaIds.add(payload['media_id'] as int);
         }
       }
-      final business = _businessAccount;
-      await api.post('posts', {
-        'caption': caption,
-        'media_ids': mediaIds,
-        'is_promo': business && _isPromo,
-        'promo_text': business && _isPromo ? _promo.text.trim() : '',
-      });
+      await api.post(
+        'posts',
+        {
+          'caption': _caption.text.trim(),
+          'media_ids': mediaIds,
+          'visibility': _visibility,
+          'is_promo': business && _isPromo,
+          'promo_text': business && _isPromo ? _promo.text.trim() : '',
+        },
+        account?['account_id']?.toString(),
+      );
+      await _clearDraft();
+      _dirty = false;
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -85,168 +304,559 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final account = context.watch<AuthStore>().activeAccount;
-    final business = account?['type_code'] != null &&
-        '${account!['type_code']}' != 'personal';
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(UiText.t(context, 'Buat Post')),
-        actions: [
-          TextButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(UiText.t(context, 'Bagikan')),
+  String _audienceHint(AppLocalizations l10n) {
+    return switch (_visibility) {
+      'public' => l10n.postAudiencePublicHint,
+      'contacts' => l10n.postAudienceContactsHint,
+      _ => l10n.postAudienceNearbyHint,
+    };
+  }
+
+  String _audienceLabel(AppLocalizations l10n) {
+    return switch (_visibility) {
+      'public' => l10n.postAudiencePublic,
+      'contacts' => l10n.postAudienceContacts,
+      _ => l10n.postAudienceNearby,
+    };
+  }
+
+  Widget _accountCard(
+    AppLocalizations l10n,
+    AuthStore auth,
+    Map<String, dynamic>? account,
+  ) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: _busy ? null : () => _pickAccount(auth),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Theme.of(context)
+                .colorScheme
+                .outlineVariant
+                .withValues(alpha: 0.45),
           ),
-        ],
+        ),
+        child: Row(
+          children: [
+            AccountTypeAvatar(
+              account: account,
+              radius: 18,
+              token: auth.api.accessToken,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    UiText.t(context, 'Posting sebagai {0}', [
+                      accountName(account),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey,
+                    ),
+                  ),
+                  Text(
+                    '${_typeLabel(context, account)} · @${account?['handle'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.unfold_more, size: 18),
+          ],
+        ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(UiText.t(context, 'Posting sebagai {0}', [accountName(account)]),
-              style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _caption,
-            minLines: 4,
-            maxLines: 8,
-            maxLength: 2200,
-            decoration: InputDecoration(
-              hintText: UiText.t(context, 'Apa yang terjadi di sekitar?'),
-              alignLabelWithHint: true,
-            ),
+    );
+  }
+
+  Widget _editor(
+    AppLocalizations l10n,
+    AuthStore auth,
+    Map<String, dynamic>? account,
+    bool business,
+    ColorScheme scheme,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _accountCard(l10n, auth, account),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _caption,
+          minLines: 5,
+          maxLines: 10,
+          maxLength: 2200,
+          decoration: InputDecoration(
+            hintText: UiText.t(context, 'Apa yang terjadi di sekitar?'),
+            alignLabelWithHint: true,
           ),
-          if (business) ...[
-            const SizedBox(height: 4),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _isPromo,
-              onChanged: (value) => setState(() => _isPromo = value),
-              title: Text(UiText.t(context, 'Promo')),
-              subtitle: const Text(''),
+        ),
+        if (business) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: _isPromo,
+            onChanged: _busy
+                ? null
+                : (value) {
+                    setState(() => _isPromo = value);
+                    _markDirty();
+                    _scheduleDraft();
+                  },
+            title: Text(UiText.t(context, 'Promo')),
+            subtitle: const Text(''),
+          ),
+          if (_isPromo)
+            TextField(
+              controller: _promo,
+              maxLength: 80,
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Teks promo (opsional)'),
+              ),
             ),
-            if (_isPromo)
-              TextField(
-                controller: _promo,
-                maxLength: 80,
-                decoration: InputDecoration(
-                  labelText: UiText.t(context, 'Teks promo (opsional)'),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          l10n.postAudience,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final entry in <({String value, IconData icon, String label})>[
+              (
+                value: 'public',
+                icon: Icons.public,
+                label: l10n.postAudiencePublic
+              ),
+              (
+                value: 'nearby',
+                icon: Icons.place_outlined,
+                label: l10n.postAudienceNearby
+              ),
+              (
+                value: 'contacts',
+                icon: Icons.people_outline,
+                label: l10n.postAudienceContacts
+              ),
+            ])
+              ChoiceChip(
+                avatar: Icon(entry.icon, size: 15),
+                label: Text(entry.label),
+                selected: _visibility == entry.value,
+                onSelected: (_) {
+                  setState(() => _visibility = entry.value);
+                  _markDirty();
+                  _scheduleDraft();
+                },
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
+                showCheckmark: false,
               ),
           ],
-          const SizedBox(height: 12),
-          if (_images.isNotEmpty)
-            SizedBox(
-              height: 118,
-              child: ReorderableListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: _images.length,
-                onReorder: (oldIndex, newIndex) {
-                  setState(() {
-                    if (newIndex > oldIndex) newIndex--;
-                    final image = _images.removeAt(oldIndex);
-                    _images.insert(newIndex, image);
-                  });
-                },
-                itemBuilder: (context, index) {
-                  final image = _images[index];
-                  return Padding(
-                    key: ValueKey(image.path),
-                    padding: const EdgeInsets.only(right: 8, top: 8),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.file(
-                            File(image.path),
-                            width: 100,
-                            height: 110,
-                            fit: BoxFit.cover,
-                            frameBuilder: (context, child, frame, sync) {
-                              if (sync || frame != null) return child;
-                              return const SizedBox(
-                                width: 100,
-                                height: 110,
-                                child: ColoredBox(
-                                  color: Colors.black12,
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _audienceHint(l10n),
+          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 12),
+        if (_images.isNotEmpty)
+          SizedBox(
+            height: 118,
+            child: ReorderableListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: _images.length,
+              onReorder: (oldIndex, newIndex) {
+                setState(() {
+                  if (newIndex > oldIndex) newIndex--;
+                  final image = _images.removeAt(oldIndex);
+                  _images.insert(newIndex, image);
+                  _dirty = true;
+                });
+              },
+              itemBuilder: (context, index) {
+                final image = _images[index];
+                return Padding(
+                  key: ValueKey(image.path),
+                  padding: const EdgeInsets.only(right: 8, top: 8),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.file(
+                          File(image.path),
+                          width: 100,
+                          height: 110,
+                          fit: BoxFit.cover,
+                          frameBuilder: (context, child, frame, sync) {
+                            if (sync || frame != null) return child;
+                            return const SizedBox(
+                              width: 100,
+                              height: 110,
+                              child: ColoredBox(
+                                color: Colors.black12,
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                     ),
                                   ),
                                 ),
-                              );
-                            },
-                          ),
-                        ),
-                        Positioned(
-                          left: 4,
-                          top: 4,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '${index + 1}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
                               ),
+                            );
+                          },
+                        ),
+                      ),
+                      Positioned(
+                        left: 4,
+                        top: 4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            index == 0 ? l10n.postCover : '${index + 1}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        Positioned(
-                          right: -6,
-                          top: -6,
-                          child: IconButton(
-                            visualDensity: VisualDensity.compact,
-                            iconSize: 18,
-                            icon: const Icon(Icons.cancel, color: Colors.red),
-                            tooltip: UiText.t(context, 'Hapus foto'),
-                            onPressed: _busy
-                                ? null
-                                : () => setState(() => _images.removeAt(index)),
+                      ),
+                      Positioned(
+                        right: -6,
+                        top: -6,
+                        child: IconButton(
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 18,
+                          icon: const Icon(Icons.cancel, color: Colors.red),
+                          tooltip: UiText.t(context, 'Hapus foto'),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                    _images.removeAt(index);
+                                    _dirty = true;
+                                  }),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _pickGallery,
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: Text(
+                  UiText.t(
+                    context,
+                    _images.isEmpty ? 'Pilih foto' : 'Tambah foto',
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _pickCamera,
+                icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                label: Text(UiText.t(context, 'Kamera')),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          UiText.t(
+            context,
+            'Maksimal 5 foto. Tahan & geser thumbnail untuk mengatur urutan. '
+            'Foto pertama menjadi sampul.',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _preview(
+    AppLocalizations l10n,
+    Map<String, dynamic>? account,
+    bool business,
+    ColorScheme scheme,
+  ) {
+    final caption = _caption.text.trim();
+    final promo = _promo.text.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.postPreview,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AccountTypeAvatar(
+                    account: account,
+                    radius: 16,
+                    token: context.read<AuthStore>().api.accessToken,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          accountName(account),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          '${_audienceLabel(l10n)} · ${l10n.postNow}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
+                  ),
+                  if (business && _isPromo)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        UiText.t(context, 'Promo'),
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _pick,
-            icon: const Icon(Icons.photo_library_outlined),
-            label: Text(
-              UiText.t(context, _images.isEmpty ? 'Pilih foto' : 'Tambah foto'),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                caption.isEmpty
+                    ? UiText.t(context, 'Apa yang terjadi di sekitar?')
+                    : caption,
+                maxLines: 6,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: caption.isEmpty
+                      ? scheme.onSurfaceVariant
+                      : scheme.onSurface,
+                ),
+              ),
+              if (business && _isPromo && promo.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  promo,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
+                ),
+              ],
+              if (_images.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                if (_images.length == 1)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: Image.file(
+                        File(_images.first.path),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final image in _images.take(4))
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            File(image.path),
+                            width: 78,
+                            height: 78,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      if (_images.length > 4)
+                        Container(
+                          width: 78,
+                          height: 78,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '+${_images.length - 4}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            UiText.t(
-              context,
-              'Maksimal 5 foto. Tahan & geser thumbnail untuk mengatur urutan. '
-              'Post tampil untuk kontak dan akun dalam radius 2 km.',
-            ),
-            style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final auth = context.watch<AuthStore>();
+    final account = _selectedAccount(auth);
+    final business = _isBusinessAccount(account);
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await _handleBack();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(UiText.t(context, 'Buat Post')),
+          leading: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: _busy ? null : _handleBack,
+            icon: const Icon(Icons.arrow_back),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: _busy || !_canShare ? null : _submit,
+              child: _busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(UiText.t(context, 'Bagikan')),
+            ),
+          ],
+        ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            final editor = _editor(l10n, auth, account, business, scheme);
+            final preview = _preview(l10n, account, business, scheme);
+            final content = wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: editor),
+                      const SizedBox(width: 20),
+                      Expanded(flex: 2, child: preview),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      editor,
+                      const SizedBox(height: 20),
+                      preview,
+                    ],
+                  );
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                24 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: wide ? 1100 : 760,
+                  ),
+                  child: content,
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

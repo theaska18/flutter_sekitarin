@@ -283,5 +283,17 @@
   "undo": "元に戻す",
   "catalogAllCategories": "すべてのカテゴリ",
   "catalogSummary": "{items}点 · 販売中{active} · 休業{closed}",
-  "soldCount": "販売数 {count}"
+  "soldCount": "販売数 {count}",
+  "postPreview": "プレビュー",
+  "postAudiencePublic": "公開",
+  "postAudienceNearby": "近く（2 km）",
+  "postAudienceContacts": "連絡先のみ",
+  "postAudiencePublicHint": "アプリのすべてのユーザーがこの投稿を見られます。",
+  "postAudienceNearbyHint": "連絡先と2km以内のアカウント。",
+  "postAudienceContactsHint": "保存した連絡先のみ。",
+  "postCover": "カバー",
+  "postDiscardTitle": "投稿を破棄しますか？",
+  "postDiscardBody": "下書きは失われます。",
+  "postNow": "たった今",
+  "postAudience": "公開範囲"
 }

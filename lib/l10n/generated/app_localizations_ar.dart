@@ -901,4 +901,41 @@ class AppLocalizationsAr extends AppLocalizations {
   String soldCount(int count) {
     return 'تم بيع $count';
   }
+
+  @override
+  String get postPreview => 'معاينة';
+
+  @override
+  String get postAudiencePublic => 'عام';
+
+  @override
+  String get postAudienceNearby => 'قريب (2 كم)';
+
+  @override
+  String get postAudienceContacts => 'جهات الاتصال فقط';
+
+  @override
+  String get postAudiencePublicHint =>
+      'يمكن لأي مستخدم للتطبيق رؤية هذا المنشور.';
+
+  @override
+  String get postAudienceNearbyHint => 'جهات الاتصال والحسابات ضمن 2 كم.';
+
+  @override
+  String get postAudienceContactsHint => 'فقط جهات الاتصال المحفوظة.';
+
+  @override
+  String get postCover => 'الغلاف';
+
+  @override
+  String get postDiscardTitle => 'تجاهل المنشور؟';
+
+  @override
+  String get postDiscardBody => 'ستفقد المسودة.';
+
+  @override
+  String get postNow => 'الآن';
+
+  @override
+  String get postAudience => 'الجمهور';
 }

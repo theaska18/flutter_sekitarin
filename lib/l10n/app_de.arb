@@ -283,5 +283,17 @@
   "undo": "Rückgängig",
   "catalogAllCategories": "Alle Kategorien",
   "catalogSummary": "{items} Artikel · {active} aktiv · {closed} geschlossen",
-  "soldCount": "Verkauft {count}"
+  "soldCount": "Verkauft {count}",
+  "postPreview": "Vorschau",
+  "postAudiencePublic": "Öffentlich",
+  "postAudienceNearby": "In der Nähe (2 km)",
+  "postAudienceContacts": "Nur Kontakte",
+  "postAudiencePublicHint": "Jeder App-Nutzer kann diesen Beitrag sehen.",
+  "postAudienceNearbyHint": "Kontakte und Konten im Umkreis von 2 km.",
+  "postAudienceContactsHint": "Nur deine gespeicherten Kontakte.",
+  "postCover": "Titelbild",
+  "postDiscardTitle": "Beitrag verwerfen?",
+  "postDiscardBody": "Der Entwurf geht verloren.",
+  "postNow": "Jetzt",
+  "postAudience": "Zielgruppe"
 }

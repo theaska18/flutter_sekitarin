@@ -283,5 +283,17 @@
   "undo": "Hoàn tác",
   "catalogAllCategories": "Tất cả danh mục",
   "catalogSummary": "{items} mục · {active} đang bán · {closed} đóng",
-  "soldCount": "Đã bán {count}"
+  "soldCount": "Đã bán {count}",
+  "postPreview": "Xem trước",
+  "postAudiencePublic": "Công khai",
+  "postAudienceNearby": "Gần đây (2 km)",
+  "postAudienceContacts": "Chỉ liên hệ",
+  "postAudiencePublicHint": "Mọi người dùng ứng dụng đều có thể thấy bài này.",
+  "postAudienceNearbyHint": "Liên hệ và tài khoản trong bán kính 2 km.",
+  "postAudienceContactsHint": "Chỉ những liên hệ bạn đã lưu.",
+  "postCover": "Ảnh bìa",
+  "postDiscardTitle": "Bỏ bài đăng?",
+  "postDiscardBody": "Bản nháp sẽ mất.",
+  "postNow": "Vừa xong",
+  "postAudience": "Đối tượng"
 }

@@ -283,5 +283,17 @@
   "undo": "เลิกทำ",
   "catalogAllCategories": "ทุกหมวดหมู่",
   "catalogSummary": "{items} รายการ · {active} ใช้งาน · {closed} ปิด",
-  "soldCount": "ขายแล้ว {count}"
+  "soldCount": "ขายแล้ว {count}",
+  "postPreview": "ตัวอย่าง",
+  "postAudiencePublic": "สาธารณะ",
+  "postAudienceNearby": "ใกล้เคียง (2 กม.)",
+  "postAudienceContacts": "เฉพาะผู้ติดต่อ",
+  "postAudiencePublicHint": "ผู้ใช้แอปทุกคนสามารถเห็นโพสต์นี้",
+  "postAudienceNearbyHint": "ผู้ติดต่อและบัญชีในรัศมี 2 กม.",
+  "postAudienceContactsHint": "เฉพาะผู้ติดต่อที่คุณบันทึกไว้",
+  "postCover": "ปก",
+  "postDiscardTitle": "ทิ้งโพสต์?",
+  "postDiscardBody": "ฉบับร่างจะหายไป",
+  "postNow": "เมื่อสักครู่",
+  "postAudience": "ผู้ชม"
 }

@@ -283,5 +283,17 @@
   "undo": "I-undo",
   "catalogAllCategories": "Lahat ng kategorya",
   "catalogSummary": "{items} item · {active} aktibo · {closed} sarado",
-  "soldCount": "Naibenta {count}"
+  "soldCount": "Naibenta {count}",
+  "postPreview": "Preview",
+  "postAudiencePublic": "Pampubliko",
+  "postAudienceNearby": "Malapit (2 km)",
+  "postAudienceContacts": "Mga contact lang",
+  "postAudiencePublicHint": "Makikita ito ng sinumang gumagamit ng app.",
+  "postAudienceNearbyHint": "Mga contact at account sa loob ng 2 km.",
+  "postAudienceContactsHint": "Mga naka-save mong contact lang.",
+  "postCover": "Cover",
+  "postDiscardTitle": "Itapon ang post?",
+  "postDiscardBody": "Mawawala ang draft.",
+  "postNow": "Ngayon",
+  "postAudience": "Audience"
 }
