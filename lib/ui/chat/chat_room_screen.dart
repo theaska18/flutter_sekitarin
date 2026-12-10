@@ -76,6 +76,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   late final int _conversationId =
       widget.conversation['conversation_id'] as int;
   final _message = TextEditingController();
+  Map<String, dynamic>? _replyTo;
   final _inputFocus = FocusNode();
   final _scroll = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
@@ -1005,10 +1006,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     try {
       final data = await context.read<AuthStore>().api.post(
             'conversations/$_conversationId/messages',
-            {'type': 'text', 'body': text},
+            {
+              'type': 'text',
+              'body': text,
+              if (_replyTo?['message_id'] is int)
+                'reply_to_message_id': _replyTo!['message_id'],
+            },
             _sendAccountId?.toString(),
           );
       _removePending(localId);
+      if (mounted) setState(() => _replyTo = null);
       if (data['message'] is Map) {
         final message = Map<String, dynamic>.from(data['message'] as Map);
         _upsert(message, playSound: false);
@@ -1081,6 +1088,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               _menuTile(
                 sheetContext,
                 icon: Icons.reply,
+                label: UiText.t(sheetContext, 'Balas'),
+                onTap: () => Navigator.of(sheetContext).pop('reply'),
+              ),
+            if (message['deleted_at'] == null)
+              _menuTile(
+                sheetContext,
+                icon: Icons.reply,
                 label: UiText.t(sheetContext, 'Teruskan'),
                 onTap: () => Navigator.of(sheetContext).pop('forward'),
               ),
@@ -1107,6 +1121,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (action == null || !mounted) return;
     if (action.startsWith('react:')) {
       await _reactMessage(message, action.substring(6));
+      return;
+    }
+    if (action == 'reply') {
+      setState(() => _replyTo = message);
+      _inputFocus.requestFocus();
       return;
     }
     if (action == 'forward') {
@@ -2616,6 +2635,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   senderName: mine
                       ? null
                       : _memberNames[message['sender_user_id'] as int?],
+                  quoted: message['reply_to_message_id'] is int
+                      ? _messages.firstWhere(
+                          (item) =>
+                              item['message_id'] ==
+                              message['reply_to_message_id'],
+                          orElse: () => <String, dynamic>{},
+                        )
+                      : null,
                 );
               },
               childCount: _groupImageMessages(messages).length,
@@ -3331,9 +3358,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             _buildLiveLocationBar(context),
           Expanded(
             // Tapping anywhere in the message area dismisses the keyboard.
-            child: Listener(
+            child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onPointerDown: (_) => FocusScope.of(context).unfocus(),
+              onTap: () => FocusScope.of(context).unfocus(),
               child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : (_messages.isEmpty && _orderHistory.isEmpty)
@@ -3450,8 +3477,70 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_replyTo != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(8, 5, 4, 5),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border(
+                            left: BorderSide(
+                              color: Theme.of(context).colorScheme.primary,
+                              width: 3,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _replyTo!['sender_name'] != null
+                                        ? '${_replyTo!['sender_name']}'
+                                        : UiText.t(context, 'Balas'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_replyTo!['type'] == 'text' ? (_replyTo!['body'] ?? '') : messagePreview(_replyTo)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(
+                                  minWidth: 30, minHeight: 30),
+                              onPressed: () =>
+                                  setState(() => _replyTo = null),
+                              icon: const Icon(Icons.close, size: 16),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (_peerBusiness &&
                       MediaQuery.viewInsetsOf(context).bottom == 0)
@@ -3529,6 +3618,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ),
                   ),
                 ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -3545,6 +3636,7 @@ class _MessageBubble extends StatelessWidget {
     required this.mine,
     required this.token,
     this.senderName,
+    this.quoted,
     this.animate = false,
     this.onLongPress,
     this.onReact,
@@ -3557,6 +3649,7 @@ class _MessageBubble extends StatelessWidget {
   final bool mine;
   final String? token;
   final String? senderName;
+  final Map<String, dynamic>? quoted;
   final bool animate;
   final VoidCallback? onLongPress;
   final ValueChanged<String>? onReact;
@@ -3800,6 +3893,46 @@ class _MessageBubble extends StatelessWidget {
           crossAxisAlignment:
               mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
+            if (quoted != null && quoted!.isNotEmpty) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.fromLTRB(7, 4, 7, 4),
+                decoration: BoxDecoration(
+                  color: bubbleTextColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border(
+                    left: BorderSide(
+                      color: bubbleTextColor.withValues(alpha: 0.7),
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${quoted!['sender_name'] ?? (mine ? '' : '')}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: bubbleTextColor,
+                      ),
+                    ),
+                    Text(
+                      '${quoted!['type'] == 'text' ? (quoted!['body'] ?? '') : messagePreview(quoted)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: bubbleTextColor.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (senderName != null && senderName!.isNotEmpty) ...[
               Text(
                 senderName!,
