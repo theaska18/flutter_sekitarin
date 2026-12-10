@@ -9,6 +9,7 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../orders/location_picker_screen.dart';
 import '../widgets/account_avatar.dart';
+import 'business_verification_screen.dart';
 
 class BusinessLocationScreen extends StatefulWidget {
   const BusinessLocationScreen({
@@ -39,11 +40,28 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   String? _activeUntil;
   bool _loading = true;
   bool _busy = false;
+  bool _dirty = false;
+  bool _verified = false;
 
   @override
   void initState() {
     super.initState();
+    for (final controller in [
+      _addressController,
+      _nameController,
+      _handleController,
+      _descriptionController,
+      _unitController,
+      _plateController,
+    ]) {
+      controller.addListener(_markDirty);
+    }
     _load();
+  }
+
+  void _markDirty() {
+    if (_loading || _dirty) return;
+    setState(() => _dirty = true);
   }
 
   @override
@@ -71,6 +89,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           _active = account['is_active'] != false;
           _activeUntil = account['active_until'] as String?;
           _typeCode = '${account['type_code'] ?? 'warung'}';
+          _verified = account['verified'] == true;
           _avatarMediaId = account['avatar_media_id'] as int?;
           _nameController.text = '${account['display_name'] ?? ''}';
           _handleController.text = '${account['handle'] ?? ''}';
@@ -84,6 +103,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
               (location['lng'] as num).toDouble(),
             );
           }
+          _dirty = false;
         });
       }
     } catch (error) {
@@ -110,7 +130,10 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           );
       final payload = media['media'];
       if (payload is Map && payload['media_id'] is int) {
-        setState(() => _avatarMediaId = payload['media_id'] as int);
+        setState(() {
+          _avatarMediaId = payload['media_id'] as int;
+          _dirty = true;
+        });
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -125,7 +148,12 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         builder: (_) => LocationPickerScreen(initial: _location),
       ),
     );
-    if (picked != null && mounted) setState(() => _location = picked);
+    if (picked != null && mounted) {
+      setState(() {
+        _location = picked;
+        _dirty = true;
+      });
+    }
   }
 
   Future<void> _toggleActive(bool value) async {
@@ -154,7 +182,10 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       );
       if (confirmed != true || !mounted) return;
     }
-    setState(() => _active = value);
+    setState(() {
+      _active = value;
+      _dirty = true;
+    });
   }
 
   Future<void> _save() async {
@@ -212,6 +243,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       await auth.api.patch('accounts/${widget.accountId}', body);
       await auth.refresh();
       if (!mounted) return;
+      setState(() => _dirty = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(UiText.t(context, 'Pengaturan usaha disimpan.'))),
@@ -224,249 +256,450 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     }
   }
 
+  Widget _fieldHint(BuildContext context, String text) {
+    final scheme = Theme.of(context).colorScheme;
+    return Text(
+      text,
+      style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+    );
+  }
+
+  Widget _sectionTitle(BuildContext context, String text) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openVerification() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            BusinessVerificationScreen(accountId: widget.accountId),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final realtime = _mode == 'realtime';
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(UiText.t(context, 'Pengaturan usaha')),
-        actions: [
-          TextButton(
-            onPressed: _loading || _busy ? null : _save,
-            child: _busy
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(UiText.t(context, 'Simpan')),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
+    final scheme = Theme.of(context).colorScheme;
+    final token = context.read<AuthStore>().api.accessToken;
+    final isDriver =
+        _typeCode.startsWith('driver_') || _typeCode == 'courier';
+    final address = _addressController.text.trim();
+    final profile = <Widget>[
+      Row(
+        children: [
+          GestureDetector(
+            onTap: _avatarBusy ? null : _pickAvatar,
+            child: Stack(
+              alignment: Alignment.bottomRight,
               children: [
-                Center(
-                  child: GestureDetector(
-                    onTap: _pickAvatar,
-                    child: Stack(
-                      alignment: Alignment.bottomRight,
-                      children: [
-                        AccountAvatar(
-                          account: {'avatar_media_id': _avatarMediaId},
-                          radius: 42,
-                          token: context.read<AuthStore>().api.accessToken,
-                          fallbackIcon: typeIcon(_typeCode),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
+                AccountAvatar(
+                  account: {'avatar_media_id': _avatarMediaId},
+                  radius: 30,
+                  token: token,
+                  fallbackIcon: typeIcon(_typeCode),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: scheme.surface, width: 2),
+                  ),
+                  child: _avatarBusy
+                      ? SizedBox(
+                          width: 11,
+                          height: 11,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: scheme.onPrimary,
                           ),
-                          child: _avatarBusy
-                              ? const SizedBox(
-                                  width: 12,
-                                  height: 12,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.photo_camera,
-                                  size: 14, color: Colors.white),
-                        ),
-                      ],
-                    ),
+                        )
+                      : Icon(Icons.photo_camera,
+                          size: 12, color: scheme.onPrimary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedBuilder(
+                  animation: _nameController,
+                  builder: (context, _) => Text(
+                    _nameController.text.trim().isEmpty
+                        ? UiText.t(context, 'Nama usaha')
+                        : _nameController.text.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: TextButton(
-                    onPressed: _avatarBusy ? null : _pickAvatar,
-                    child: Text(UiText.t(context, 'Ganti foto usaha')),
-                  ),
-                ),
-                TextField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Nama usaha'),
-                    prefixIcon: const Icon(Icons.storefront_outlined),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _handleController,
-                  autocorrect: false,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Username bisnis'),
-                    prefixText: '@',
-                    helperText: UiText.t(context,
-                        'Terpisah dari username personal dan tidak bisa dipakai login.'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _descriptionController,
-                  maxLines: 3,
-                  maxLength: 500,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Deskripsi usaha'),
-                    helperText: UiText.t(
-                        context,
-                        'Bisa diisi kata kunci (mis. bakso, servis AC, antar '
-                        'jemput) agar usaha mudah ditemukan lewat pencarian di peta.'),
-                    helperMaxLines: 3,
-                    alignLabelWithHint: true,
-                    prefixIcon: const Icon(Icons.description_outlined),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _unitController,
-                  maxLength: 60,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Lantai / unit (opsional)'),
-                    helperText: UiText.t(context,
-                        'Membantu driver menemukan usaha di dalam gedung.'),
-                    prefixIcon: const Icon(Icons.meeting_room_outlined),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _active,
-                  onChanged: _toggleActive,
-                  title: Text(UiText.t(context, 'Akun aktif')),
-                  subtitle: Text(
-                    _active
-                        ? UiText.t(
-                            context,
-                            'Aktif 24 jam{0}. Setelah itu mati otomatis dan harus diaktifkan lagi dari Setelan.',
-                            [
-                              _activeUntil == null
-                                  ? ''
-                                  : UiText.t(context, ' hingga {0}', [
-                                      formatWhen(_activeUntil),
-                                    ]),
-                            ],
-                          )
-                        : UiText.t(context,
-                            'Tampil sebagai tutup/nonaktif. Aktifkan untuk tampil 24 jam.'),
-                  ),
-                  secondary: Icon(
-                    _active ? Icons.storefront : Icons.storefront_outlined,
-                    color: _active
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.outline,
-                  ),
-                ),
-                const Divider(height: 24),
-                Text(
-                  UiText.t(context,
-                      'Pilih bagaimana akun usaha ini tampil di peta.'),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment(
-                      value: 'fixed',
-                      icon: const Icon(Icons.push_pin_outlined),
-                      label: Text(UiText.t(context, 'Freeze')),
-                    ),
-                    ButtonSegment(
-                      value: 'realtime',
-                      icon: const Icon(Icons.gps_fixed),
-                      label: Text(UiText.t(context, 'Realtime')),
-                    ),
-                  ],
-                  selected: {_mode},
-                  onSelectionChanged: (value) =>
-                      setState(() => _mode = value.first),
-                ),
-                const SizedBox(height: 16),
-                if (realtime)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.gps_fixed,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(UiText.t(context, 'Realtime GPS'),
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700)),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _allowsPresence
-                                ? UiText.t(context,
-                                    'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.')
-                                : UiText.t(context,
-                                    'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.'),
-                          ),
-                          if (_location != null) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              UiText.t(context, 'Posisi terakhir: {0}, {1}', [
-                                _location!.latitude.toStringAsFixed(5),
-                                _location!.longitude.toStringAsFixed(5),
-                              ]),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  Card(
-                    child: ListTile(
-                      onTap: _busy ? null : _pickLocation,
-                      leading: const Icon(Icons.place_outlined),
-                      title: Text(UiText.t(context, 'Titik lokasi tetap')),
-                      subtitle: Text(
-                        _location == null
-                            ? UiText.t(context, 'Ketuk untuk memilih di peta')
-                            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                    ),
-                  ),
-                if (_typeCode.startsWith('driver_') || _typeCode == 'courier') ...[
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _plateController,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: InputDecoration(
-                      labelText: UiText.t(context, 'Plat nomor'),
-                      hintText: 'B 1234 XYZ',
-                      prefixIcon: const Icon(Icons.directions_car_outlined),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _addressController,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Alamat tampilan (opsional)'),
-                    prefixIcon: const Icon(Icons.home_outlined),
+                AnimatedBuilder(
+                  animation: _handleController,
+                  builder: (context, _) => Text(
+                    '@${_handleController.text.trim()}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11, color: scheme.onSurfaceVariant),
                   ),
                 ),
               ],
             ),
+          ),
+          IconButton.filledTonal(
+            tooltip: UiText.t(context, 'Ganti foto usaha'),
+            visualDensity: VisualDensity.compact,
+            onPressed: _avatarBusy ? null : _pickAvatar,
+            icon: const Icon(Icons.photo_camera_outlined, size: 18),
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      _sectionTitle(context, UiText.t(context, 'Profil usaha')),
+      TextField(
+        controller: _nameController,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(
+          labelText: UiText.t(context, 'Nama usaha'),
+          prefixIcon: const Icon(Icons.storefront_outlined),
+        ),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _handleController,
+        autocorrect: false,
+        decoration: InputDecoration(
+          labelText: UiText.t(context, 'Username bisnis'),
+          prefixText: '@',
+          helperText: UiText.t(
+              context, 'Username khusus bisnis, tidak bisa dipakai login.'),
+          helperMaxLines: 1,
+          suffixIcon: Tooltip(
+            message: UiText.t(
+              context,
+              'Terpisah dari username personal dan tidak bisa dipakai login.',
+            ),
+            child: const Icon(Icons.info_outline, size: 17),
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _descriptionController,
+        maxLines: 3,
+        maxLength: 500,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          labelText: UiText.t(context, 'Deskripsi usaha'),
+          helperText: UiText.t(
+              context, 'Kata kunci agar mudah ditemukan di peta.'),
+          helperMaxLines: 1,
+          alignLabelWithHint: true,
+          prefixIcon: const Icon(Icons.description_outlined),
+        ),
+      ),
+      const SizedBox(height: 6),
+      TextField(
+        controller: _unitController,
+        maxLength: 60,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(
+          labelText: UiText.t(context, 'Lantai / unit (opsional)'),
+          helperText: UiText.t(
+              context, 'Membantu driver menemukan unit.'),
+          helperMaxLines: 1,
+          prefixIcon: const Icon(Icons.meeting_room_outlined),
+        ),
+      ),
+    ];
+    final status = <Widget>[
+      _sectionTitle(context, UiText.t(context, 'Status & lokasi')),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        value: _active,
+        onChanged: _toggleActive,
+        title: Text(
+          UiText.t(context, 'Akun aktif'),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          _active
+              ? UiText.t(
+                  context,
+                  'Aktif 24 jam{0}. Setelah itu mati otomatis dan harus diaktifkan lagi dari Setelan.',
+                  [
+                    _activeUntil == null
+                        ? ''
+                        : UiText.t(context, ' hingga {0}', [
+                            formatWhen(_activeUntil),
+                          ]),
+                  ],
+                )
+              : UiText.t(context,
+                  'Tampil sebagai tutup/nonaktif. Aktifkan untuk tampil 24 jam.'),
+          style: const TextStyle(fontSize: 10.5),
+        ),
+        secondary: Icon(
+          _active ? Icons.storefront : Icons.storefront_outlined,
+          color: _active ? scheme.primary : scheme.outline,
+        ),
+      ),
+      const SizedBox(height: 10),
+      SegmentedButton<String>(
+        expandedInsets: EdgeInsets.zero,
+        segments: [
+          ButtonSegment(
+            value: 'fixed',
+            icon: const Icon(Icons.push_pin_outlined, size: 16),
+            label: Text(UiText.t(context, 'Lokasi tetap'),
+                style: const TextStyle(fontSize: 11.5)),
+          ),
+          ButtonSegment(
+            value: 'realtime',
+            icon: const Icon(Icons.gps_fixed, size: 16),
+            label: Text(UiText.t(context, 'Realtime GPS'),
+                style: const TextStyle(fontSize: 11.5)),
+          ),
+        ],
+        selected: {_mode},
+        onSelectionChanged: (value) => setState(() {
+          _mode = value.first;
+          _dirty = true;
+        }),
+      ),
+      const SizedBox(height: 6),
+      _fieldHint(
+        context,
+        realtime
+            ? UiText.t(
+                context, 'Posisi mengikuti GPS selama aplikasi aktif.')
+            : UiText.t(context,
+                'Pin tetap di titik yang dipilih; usaha tidak bergerak di peta.'),
+      ),
+      const SizedBox(height: 12),
+      if (realtime)
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.gps_fixed, color: scheme.primary, size: 18),
+                    const SizedBox(width: 8),
+                    Text(UiText.t(context, 'Realtime GPS'),
+                        style: const TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _allowsPresence
+                      ? UiText.t(context,
+                          'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.')
+                      : UiText.t(context,
+                          'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.'),
+                  style: const TextStyle(fontSize: 11, height: 1.3),
+                ),
+                if (_location != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    UiText.t(context, 'Posisi terakhir: {0}, {1}', [
+                      _location!.latitude.toStringAsFixed(5),
+                      _location!.longitude.toStringAsFixed(5),
+                    ]),
+                    style: TextStyle(
+                        fontSize: 10.5, color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        )
+      else
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            dense: true,
+            onTap: _busy ? null : _pickLocation,
+            leading: const Icon(Icons.place_outlined),
+            title: Text(UiText.t(context, 'Titik lokasi tetap'),
+                style: const TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w600)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (address.isNotEmpty)
+                  Text(address,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10.5)),
+                Text(
+                  _location == null
+                      ? UiText.t(context, 'Ketuk untuk memilih di peta')
+                      : '${_location!.latitude.toStringAsFixed(5)}, '
+                          '${_location!.longitude.toStringAsFixed(5)}',
+                  style: TextStyle(
+                      fontSize: 10, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            trailing: const Icon(Icons.chevron_right),
+          ),
+        ),
+      if (isDriver) ...[
+        const SizedBox(height: 10),
+        TextField(
+          controller: _plateController,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Plat nomor'),
+            hintText: 'B 1234 XYZ',
+            prefixIcon: const Icon(Icons.directions_car_outlined),
+          ),
+        ),
+      ],
+      const SizedBox(height: 10),
+      TextField(
+        controller: _addressController,
+        decoration: InputDecoration(
+          labelText: UiText.t(context, 'Alamat tampilan (opsional)'),
+          prefixIcon: const Icon(Icons.home_outlined),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          dense: true,
+          onTap: _openVerification,
+          leading: Icon(
+            _verified ? Icons.verified : Icons.verified_user_outlined,
+            color: _verified ? const Color(0xFF16A34A) : scheme.onSurfaceVariant,
+          ),
+          title: Text(
+            UiText.t(context, 'Verifikasi bisnis'),
+            style:
+                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            _verified
+                ? UiText.t(context, 'Terverifikasi')
+                : UiText.t(context, 'Lengkapi dokumen untuk badge hijau.'),
+            style: const TextStyle(fontSize: 10.5),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+        ),
+      ),
+    ];
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(UiText.t(dialogContext, 'Buang perubahan?')),
+            content: Text(UiText.t(dialogContext,
+                'Perubahan belum disimpan. Keluar tanpa menyimpan?')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(UiText.t(dialogContext, 'Batal')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(UiText.t(dialogContext, 'Ya, buang')),
+              ),
+            ],
+          ),
+        );
+        if (leave == true && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(UiText.t(context, 'Pengaturan usaha')),
+          actions: [
+            TextButton(
+              onPressed: (_loading || _busy || !_dirty) ? null : _save,
+              child: _busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(UiText.t(context, 'Simpan')),
+            ),
+          ],
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 900) {
+                        return Center(
+                          child: ConstrainedBox(
+                            constraints:
+                                const BoxConstraints(maxWidth: 1100),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: profile,
+                                  ),
+                                ),
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: status,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ...profile,
+                          const SizedBox(height: 16),
+                          ...status,
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }
