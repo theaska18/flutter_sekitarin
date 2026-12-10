@@ -75,7 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
-| 2026-12-10 | 0.12.530+546 | **Reroute lebih cepat**: rute dihitung ulang saat pengguna bergerak >**60 m** dari titik awal rute (sebelumnya 120 m), mendekati perilaku Google Maps. |
+| 2026-12-10 | 0.12.530+546 | **Reroute berbasis off-route**: rute dihitung ulang hanya saat pengguna **>50 m dari garis rute** (jarak tegak lurus), bukan karena sudah 120 m dari titik awal — tidak lagi reroute berulang di jalan lurus. |
 | 2026-12-10 | 0.12.529+545 | **Navigasi lebih stabil**: rotasi memakai bearing rute saat di jalur (GPS course hanya saat off-route, kecepatan ≥3 m/s, akurasi ≤35 m), deadband 1,2° + low-pass 0,7 s, kamera memakai `moveAndRotate` atomik, zoom dihaluskan, pusat layar memakai arah rotasi (bukan bearing rute) agar tidak goyang kiri-kanan, sampel akurasi >50 m diabaikan, dan **garis rute dipangkas di belakang panah** sehingga tidak tertinggal setelah berbelok. |
 | 2026-12-09 | 0.12.528+544 | **Rilis APK**: build arm64 signed `sekitar-release.jks` (~39,8 MB), `latest.json` build **2544**, `byderr.apk` diperbarui (sha256 `3aa9a3f…9cd0`), endpoint `/api/v1/app/latest` `available: true`. |
 | 2026-12-09 | 0.12.527+543 | **Foto tanpa bubble hijau + kolase**: pesan gambar tunggal tampil sebagai foto bersudut bulat tanpa panel bubble, dengan waktu **HH:mm** + centang di pojok kanan bawah; beberapa foto berurutan dari pengirim sama (≤60 detik) digabung menjadi **kolase 2×2** dengan overlay **+N** dan pemilih multi-foto (Tutup/Kirim). |
