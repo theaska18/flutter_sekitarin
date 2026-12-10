@@ -927,10 +927,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (_index == 0 && value != 0) {
       context.read<AuthStore>().markChatNotificationsRead(force: true);
     }
-    if (value == _profileIndex) {
-      _openProfile();
-      return;
-    }
     setState(() => _index = value);
     if (value == 0) _openChatTab();
   }
@@ -942,13 +938,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       curve: Curves.easeOut,
       child: child,
     );
-  }
-
-  Future<void> _openProfile() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
-    );
-    if (mounted) await context.read<AuthStore>().refresh();
   }
 
   Future<void> _openActiveRoute() async {
@@ -1112,6 +1101,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   MapScreen(active: _index == 1),
                   if (_businessActive) BusinessScreen(active: _index == 2),
                   const FeedScreen(),
+                  const ProfileScreen(),
                 ],
                 ),
                 Positioned.fill(
