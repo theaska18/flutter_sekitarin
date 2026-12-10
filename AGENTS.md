@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.567+583 | **Desimal payout**: backend `me/earnings`/`me/payouts` mengirim nominal sebagai float (DB sudah `numeric(18,2)`), dan layar Saldo & pencairan memakai `num` (bukan `toInt`) sehingga sen tidak terpotong. |
 | 2026-12-10 | 0.12.566+582 | **Negara / format angka**: Setelan → Tampilan punya pilihan **Otomatis / Indonesia / Amerika Serikat / Inggris / Jerman**; locale uang (`UiText.moneyLocale`) dipakai `formatMoney` untuk mata uang non-IDR (IDR tetap `Rp 42.000`), disimpan di `sekitar_region`. Harga pada notifikasi order di header memakai mata uang order. |
 | 2026-12-10 | 0.12.565+581 | **Sisa format uang**: layar pembayaran order dan dialog target/biaya laporan kini memakai `formatMoney` (mata uang order/akun), bukan `IDR`/`Rp` yang di-hardcode. |
 | 2026-12-10 | 0.12.564+580 | **Format uang multinegara**: `formatMoney` kini mengikuti bahasa aplikasi untuk mata uang non-IDR (`en` + USD → `$1,234.50`, `de` + EUR → `1.234,50 €`), sedangkan **IDR selalu `Rp 42.000`** (0 desimal); `rupiah()` dialihkan ke helper yang sama agar tidak ada lagi campuran `Rp 25,000`/`Rp 25.000`. Ditambah tes `format_test.dart` untuk id/en/de dan JPY. |

@@ -108,7 +108,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     }
   }
 
-  int get _available => (_summary['available'] as num?)?.toInt() ?? 0;
+  num get _available => (_summary['available'] as num?) ?? 0;
 
   Future<void> _requestPayout() async {
     if (_available < 10000) {
@@ -122,7 +122,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
       return;
     }
-    String money(int value) => formatMoney('IDR', value);
+    String money(num value) => formatMoney('IDR', value);
     final scheme = Theme.of(context).colorScheme;
     Widget row(String label, String value, {bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
@@ -269,7 +269,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       builder: (dialogContext) => AlertDialog(
         title: Text(_t('Batalkan pencairan?')),
         content: Text(
-          formatMoney('IDR', (payout['amount'] as num?)?.toInt() ?? 0),
+          formatMoney('IDR', (payout['amount'] as num?) ?? 0),
         ),
         actions: [
           TextButton(
@@ -325,7 +325,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         '${payout['account_name'] ?? ''}',
         '${payout['amount'] ?? 0}',
         '${payout['fee'] ?? 0}',
-        '${(payout['amount'] as num? ?? 0).toInt() - (payout['fee'] as num? ?? 0).toInt()}',
+        '${(payout['amount'] as num? ?? 0) - (payout['fee'] as num? ?? 0)}',
         '${payout['status'] ?? ''}',
       ].map(esc).join(','));
     }
@@ -369,11 +369,11 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 Text(row(_t('Jarak'),
                     '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km')),
                 Text(row(_t('Kotor'),
-                    formatMoney('IDR', (order['amount'] as num?)?.toInt() ?? 0))),
+                    formatMoney('IDR', (order['amount'] as num?) ?? 0))),
                 Text(row(_t('Komisi'),
-                    formatMoney('IDR', (order['platform_fee'] as num?)?.toInt() ?? 0))),
+                    formatMoney('IDR', (order['platform_fee'] as num?) ?? 0))),
                 Text(row(_t('Bersih'),
-                    formatMoney('IDR', (order['net'] as num?)?.toInt() ?? 0))),
+                    formatMoney('IDR', (order['net'] as num?) ?? 0))),
                 Text(row(_t('Status'),
                     _orderPayoutLabel('${order['payout_status'] ?? ''}'))),
               ],
@@ -431,14 +431,14 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 Expanded(
                   child: Text(
                     '${_t('Sedang diproses')}: '
-                    '${formatMoney('IDR', (_summary['processing'] as num?)?.toInt() ?? 0)}',
+                    '${formatMoney('IDR', (_summary['processing'] as num?) ?? 0)}',
                     style: TextStyle(
                         fontSize: 11, color: scheme.onSurfaceVariant),
                   ),
                 ),
                 Text(
                   '${_t('Sudah dicairkan')}: '
-                  '${formatMoney('IDR', (_summary['paid'] as num?)?.toInt() ?? 0)}',
+                  '${formatMoney('IDR', (_summary['paid'] as num?) ?? 0)}',
                   style: TextStyle(
                       fontSize: 11, color: scheme.onSurfaceVariant),
                 ),
@@ -457,7 +457,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                       ),
                       Text(
                         formatMoney('IDR',
-                            (account['available'] as num?)?.toInt() ?? 0),
+                            (account['available'] as num?) ?? 0),
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w600),
                       ),
@@ -566,8 +566,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
 
   Widget _payoutCard(Map<String, dynamic> payout, ColorScheme scheme) {
     final status = '${payout['status'] ?? ''}';
-    final amount = (payout['amount'] as num?)?.toInt() ?? 0;
-    final fee = (payout['fee'] as num?)?.toInt() ?? 0;
+    final amount = (payout['amount'] as num?) ?? 0;
+    final fee = (payout['fee'] as num?) ?? 0;
     final number = '${payout['account_number'] ?? ''}';
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
@@ -651,7 +651,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   }
 
   Widget _orderCard(Map<String, dynamic> order, ColorScheme scheme) {
-    final net = (order['net'] as num?)?.toInt() ?? 0;
+    final net = (order['net'] as num?) ?? 0;
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
