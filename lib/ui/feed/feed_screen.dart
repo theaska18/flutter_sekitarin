@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
@@ -34,12 +39,41 @@ class _FeedScreenState extends State<FeedScreen> {
   bool _loading = true;
   bool _filterElevated = false;
   String _scopeFilter = 'all';
+  final Set<int> _savedIds = {};
+  final Set<int> _hiddenIds = {};
+  List<Map<String, dynamic>> _newPosts = [];
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadPrefs();
     _scroll.addListener(_onScroll);
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (!mounted || _newPosts.isNotEmpty) return;
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      _load(silent: true);
+    });
+  }
+
+  Future<void> _loadPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _savedIds
+        ..clear()
+        ..addAll((prefs.getStringList('saved_posts') ?? const <String>[])
+            .map(int.tryParse)
+            .whereType<int>());
+      _hiddenIds
+        ..clear()
+        ..addAll((prefs.getStringList('hidden_posts') ?? const <String>[])
+            .map(int.tryParse)
+            .whereType<int>());
+    });
   }
 
   void _onScroll() {
@@ -52,12 +86,13 @@ class _FeedScreenState extends State<FeedScreen> {
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
     _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
     final auth = context.read<AuthStore>();
     final api = auth.api;
     try {
@@ -72,18 +107,138 @@ class _FeedScreenState extends State<FeedScreen> {
       }
       final data = await api.get('feed', query: query);
       if (!mounted) return;
+      final fetched = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (silent && _posts.isNotEmpty) {
+        final known = _posts.map((item) => item['post_id']).toSet();
+        final fresh = fetched
+            .where((item) => !known.contains(item['post_id']))
+            .toList();
+        if (fresh.isNotEmpty) {
+          setState(() => _newPosts = fresh);
+        }
+        return;
+      }
       setState(() {
-        _posts = data is Map && data['data'] is List
-            ? (data['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
-            : [];
+        _posts = fetched;
+        _newPosts = [];
       });
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (mounted && !silent) showErrorSnack(context, error);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !silent) setState(() => _loading = false);
+    }
+  }
+
+  void _showNewPosts() {
+    if (_newPosts.isEmpty) return;
+    setState(() {
+      _posts = [..._newPosts, ..._posts];
+      _newPosts = [];
+    });
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  Future<void> _toggleSaved(Map<String, dynamic> post) async {
+    final id = post['post_id'] as int;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = {...(prefs.getStringList('saved_posts') ?? const <String>[])};
+    final isSaved = _savedIds.contains(id);
+    if (isSaved) {
+      saved.remove('$id');
+    } else {
+      saved.add('$id');
+    }
+    await prefs.setStringList('saved_posts', saved.toList());
+    if (!mounted) return;
+    setState(() {
+      if (isSaved) {
+        _savedIds.remove(id);
+      } else {
+        _savedIds.add(id);
+      }
+    });
+  }
+
+  String _postLink(Map<String, dynamic> post) =>
+      'https://byderr.com/post/${post['post_id']}';
+
+  Future<void> _sharePost(Map<String, dynamic> post) async {
+    final account = post['account'] is Map
+        ? Map<String, dynamic>.from(post['account'] as Map)
+        : <String, dynamic>{};
+    final caption = '${post['caption'] ?? ''}'.trim();
+    final handle = '${account['handle'] ?? ''}';
+    await Share.share(
+      [
+        if (caption.isNotEmpty) caption,
+        if (handle.isNotEmpty) '@$handle',
+        _postLink(post),
+      ].join('\n'),
+    );
+  }
+
+  Future<void> _copyLink(Map<String, dynamic> post) async {
+    await Clipboard.setData(ClipboardData(text: _postLink(post)));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(UiText.t(context, 'Tautan disalin.'))),
+    );
+  }
+
+  Future<void> _hidePost(Map<String, dynamic> post) async {
+    final id = post['post_id'] as int;
+    final prefs = await SharedPreferences.getInstance();
+    final hidden = {...(prefs.getStringList('hidden_posts') ?? const <String>[])};
+    hidden.add('$id');
+    await prefs.setStringList('hidden_posts', hidden.toList());
+    if (!mounted) return;
+    setState(() => _hiddenIds.add(id));
+  }
+
+  Future<void> _reportPost(Map<String, dynamic> post) async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(UiText.t(dialogContext, 'Laporkan post')),
+        children: [
+          for (final entry in <String, String>{
+            'spam': UiText.t(dialogContext, 'Spam'),
+            'abuse': UiText.t(dialogContext, 'Pelecehan'),
+            'fraud': UiText.t(dialogContext, 'Penipuan'),
+            'inappropriate': UiText.t(dialogContext, 'Tidak pantas'),
+            'other': UiText.t(dialogContext, 'Lainnya'),
+          }.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(entry.key),
+              child: Text(entry.value),
+            ),
+        ],
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await context
+          .read<AuthStore>()
+          .api
+          .post('posts/${post['post_id']}/report', {'category': reason});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Laporan terkirim.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
     }
   }
 
@@ -331,6 +486,12 @@ class _FeedScreenState extends State<FeedScreen> {
       own: own,
       onLike: () => _toggleLike(post),
       onComments: () => _openComments(post),
+      saved: _savedIds.contains(post['post_id']),
+      onSave: () => _toggleSaved(post),
+      onShare: () => _sharePost(post),
+      onCopyLink: () => _copyLink(post),
+      onReport: own ? null : () => _reportPost(post),
+      onHide: own ? null : () => _hidePost(post),
       onOpen: () => _openDetail(post),
       onChat: post['account'] is Map
           ? () =>
@@ -377,8 +538,10 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   List<Map<String, dynamic>> get _visiblePosts {
-    if (_scopeFilter == 'all') return _posts;
-    return _posts
+    final posts =
+        _posts.where((post) => !_hiddenIds.contains(post['post_id'])).toList();
+    if (_scopeFilter == 'all') return posts;
+    return posts
         .where((post) => '${post['feed_source'] ?? ''}' == _scopeFilter)
         .toList();
   }
@@ -484,6 +647,50 @@ class _FeedScreenState extends State<FeedScreen> {
               },
             ),
           ),
+          if (_newPosts.isNotEmpty)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: _filterHeight + 4,
+              child: Center(
+                child: Material(
+                  color: Theme.of(context).colorScheme.primary,
+                  borderRadius: BorderRadius.circular(20),
+                  elevation: 3,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: _showNewPosts,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.arrow_upward,
+                            size: 15,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            UiText.t(context, '{0} post baru', [
+                              '${_newPosts.length}',
+                            ]),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
@@ -492,7 +699,60 @@ class _FeedScreenState extends State<FeedScreen> {
               key: _filterKey,
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               decoration: const BoxDecoration(color: Colors.transparent),
-              child: _scopeChips(context),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: _scopeChips(context),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String visibilityLabel(BuildContext context, Object? visibility) {
+  final value = '${visibility ?? 'nearby'}';
+  if (value == 'public') return UiText.t(context, 'Publik');
+  if (value == 'contacts') return UiText.t(context, 'Kontak');
+  return UiText.t(context, 'Sekitar');
+}
+
+IconData visibilityIcon(Object? visibility) {
+  final value = '${visibility ?? 'nearby'}';
+  if (value == 'public') return Icons.public;
+  if (value == 'contacts') return Icons.people_outline;
+  return Icons.place_outlined;
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 10, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -515,6 +775,12 @@ class _PostCard extends StatelessWidget {
     this.onRoute,
     this.onEdit,
     this.onDelete,
+    this.saved = false,
+    this.onSave,
+    this.onShare,
+    this.onCopyLink,
+    this.onReport,
+    this.onHide,
   });
 
   final Map<String, dynamic> post;
@@ -529,6 +795,12 @@ class _PostCard extends StatelessWidget {
   final VoidCallback? onRoute;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final bool saved;
+  final VoidCallback? onSave;
+  final VoidCallback? onShare;
+  final VoidCallback? onCopyLink;
+  final VoidCallback? onReport;
+  final VoidCallback? onHide;
 
   String _metaLine(
     BuildContext context,
@@ -538,8 +810,6 @@ class _PostCard extends StatelessWidget {
   ) {
     final parts = <String>[
       '@${account['handle'] ?? ''}',
-      if (showDistance && distanceLabel.isNotEmpty)
-        UiText.t(context, '{0} dari kamu', [distanceLabel]),
       timeAgo(post['created_at']),
     ];
     return parts.join(' · ');
@@ -623,9 +893,27 @@ class _PostCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 11.5,
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Wrap(
+                            spacing: 4,
+                            runSpacing: 2,
+                            children: [
+                              _MetaChip(
+                                icon: visibilityIcon(post['visibility']),
+                                label: visibilityLabel(context, post['visibility']),
+                              ),
+                              if (showDistance && distanceLabel.isNotEmpty)
+                                _MetaChip(
+                                  icon: Icons.near_me_outlined,
+                                  label: distanceLabel,
+                                ),
+                            ],
                           ),
                         ),
                         if (post['is_promo'] == true)
@@ -673,35 +961,84 @@ class _PostCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (onEdit != null || onDelete != null)
-                  Transform.translate(
-                    offset: const Offset(6, 0),
-                    child: PopupMenuButton<String>(
-                      padding: EdgeInsets.zero,
-                      iconSize: 18,
-                      tooltip: UiText.t(context, 'Aksi post'),
-                      onSelected: (value) {
-                        if (value == 'edit') onEdit?.call();
-                        if (value == 'delete') onDelete?.call();
-                      },
-                      itemBuilder: (context) => [
-                        if (onEdit != null)
-                          PopupMenuItem(
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            value: 'edit',
-                            child: Text(UiText.t(context, 'Edit caption')),
-                          ),
-                        if (onDelete != null)
-                          PopupMenuItem(
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            value: 'delete',
-                            child: Text(UiText.t(context, 'Hapus post')),
-                          ),
-                      ],
-                    ),
+                Transform.translate(
+                  offset: const Offset(6, 0),
+                  child: PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
+                    iconSize: 18,
+                    tooltip: UiText.t(context, 'Aksi post'),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'edit':
+                          onEdit?.call();
+                        case 'delete':
+                          onDelete?.call();
+                        case 'save':
+                          onSave?.call();
+                        case 'share':
+                          onShare?.call();
+                        case 'copy':
+                          onCopyLink?.call();
+                        case 'report':
+                          onReport?.call();
+                        case 'hide':
+                          onHide?.call();
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      if (onEdit != null)
+                        PopupMenuItem(
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          value: 'edit',
+                          child: Text(UiText.t(context, 'Edit caption')),
+                        ),
+                      if (onDelete != null)
+                        PopupMenuItem(
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          value: 'delete',
+                          child: Text(UiText.t(context, 'Hapus post')),
+                        ),
+                      if (onEdit != null || onDelete != null)
+                        const PopupMenuDivider(),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'save',
+                        child: Text(
+                          UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'share',
+                        child: Text(UiText.t(context, 'Bagikan')),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'copy',
+                        child: Text(UiText.t(context, 'Salin tautan')),
+                      ),
+                      if (onReport != null)
+                        PopupMenuItem(
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          value: 'report',
+                          child: Text(UiText.t(context, 'Laporkan post')),
+                        ),
+                      if (onHide != null)
+                        PopupMenuItem(
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          value: 'hide',
+                          child: Text(UiText.t(context, 'Sembunyikan post')),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -713,14 +1050,54 @@ class _PostCard extends StatelessWidget {
                 onTap: onOpen,
                 child: Text(
                   '${post['caption']}',
+                  maxLines: 6,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 14, height: 1.35),
                 ),
               ),
             ),
+            if ('${post['caption']}'.length > 220)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: bleed ? 6 : 0),
+                child: TextButton(
+                  onPressed: onOpen,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(0, 28),
+                  ),
+                  child: Text(
+                    UiText.t(context, 'Selengkapnya'),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ),
+              ),
           ],
+          if ((post['comment_count'] as num? ?? 0) > 0)
+            Padding(
+              padding: EdgeInsets.fromLTRB(bleed ? 10 : 0, 4, 0, 0),
+              child: GestureDetector(
+                onTap: onComments,
+                child: Text(
+                  UiText.t(context, 'Lihat {0} komentar', [
+                    '${post['comment_count']}',
+                  ]),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           if (media.isNotEmpty) ...[
             const SizedBox(height: 8),
-            _PostMediaCarousel(media: media, headers: headers),
+            _PostMediaCarousel(
+              media: media,
+              headers: headers,
+              maxHeight: grid ? 230 : 390,
+              onDoubleTap: liked ? null : onLike,
+            ),
           ],
           const SizedBox(height: 2),
           Padding(
@@ -738,6 +1115,20 @@ class _PostCard extends StatelessWidget {
                   icon: Icons.mode_comment_outlined,
                   count: '${post['comment_count'] ?? 0}',
                   onTap: onComments,
+                ),
+                const SizedBox(width: 6),
+                _IconButton(
+                  icon: saved ? Icons.bookmark : Icons.bookmark_border,
+                  color: saved
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                  onTap: onSave,
+                  tooltip: UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
+                ),
+                _IconButton(
+                  icon: Icons.share_outlined,
+                  onTap: onShare,
+                  tooltip: UiText.t(context, 'Bagikan'),
                 ),
                 if (!own && type != null && type != 'personal') ...[
                   const Spacer(),
@@ -796,10 +1187,17 @@ class _PostCard extends StatelessWidget {
 }
 
 class _PostMediaCarousel extends StatefulWidget {
-  const _PostMediaCarousel({required this.media, required this.headers});
+  const _PostMediaCarousel({
+    required this.media,
+    required this.headers,
+    this.maxHeight = 390,
+    this.onDoubleTap,
+  });
 
   final List media;
   final Map<String, String>? headers;
+  final double maxHeight;
+  final VoidCallback? onDoubleTap;
 
   @override
   State<_PostMediaCarousel> createState() => _PostMediaCarouselState();
@@ -821,8 +1219,9 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
-        AspectRatio(
-          aspectRatio: 4 / 3,
+        SizedBox(
+          height: widget.maxHeight,
+          width: double.infinity,
           child: PageView.builder(
             controller: _controller,
             itemCount: media.length,
@@ -836,6 +1235,7 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
                   url: AppConfig.absoluteUrl(url),
                   headers: widget.headers,
                 ),
+                onDoubleTap: widget.onDoubleTap,
                 child: AppNetworkImage(
                   url: AppConfig.absoluteUrl(url),
                   headers: widget.headers,
@@ -917,6 +1317,40 @@ class _FeedSkeleton extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _IconButton extends StatelessWidget {
+  const _IconButton({
+    required this.icon,
+    required this.onTap,
+    this.color,
+    this.tooltip,
+  });
+
+  final IconData icon;
+  final VoidCallback? onTap;
+  final Color? color;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip ?? '',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          child: Icon(
+            icon,
+            size: 19,
+            color: color ??
+                Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 }
