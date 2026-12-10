@@ -127,6 +127,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   double _smoothedRotation = 0;
   double _smoothedZoom = 18;
   bool _rotationReady = false;
+  int? _accuracyM;
+  List<Map<String, dynamic>> _routeChoices = const [];
+  int _choiceIndex = 0;
   DateTime _lastMotionAt = DateTime.now();
   LatLng? _animFromCenter;
   LatLng? _animToCenter;
@@ -243,6 +246,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _navTarget = position;
     _displayUser ??= position;
     _speedMps = sample.speedMps ?? _speedMps;
+    _accuracyM = accuracy;
     if (sample.heading != null &&
         _speedMps >= 3 &&
         (accuracy == null || accuracy <= 35)) {
@@ -541,8 +545,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       _maybeSpeak();
     }
     final origin = _routeOrigin;
-    final routeStale = origin != null &&
-        _distance.as(LengthUnit.Meter, origin, position) > 120;
+    final nearest =
+        _route.isEmpty ? null : _route[_nearestIndex(_route, position)];
+    final offRoute = nearest != null &&
+        _distance.as(LengthUnit.Meter, nearest, position) > 50;
+    final routeStale = origin != null && (_route.isEmpty || offRoute);
     final canRetry = DateTime.now().difference(_lastRouteAttempt) >
         const Duration(seconds: 8);
     if (_route.isEmpty || (_navigating && routeStale && canRetry)) {
@@ -688,6 +695,106 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return candidates.first;
   }
 
+  void _applyRouteMap(Map first, LatLng from) {
+    final geometry = first['geometry'];
+    final coordinates = geometry is Map ? geometry['coordinates'] : null;
+    if (coordinates is! List || coordinates.isEmpty) throw Exception('route');
+    final points = <LatLng>[
+      for (final item in coordinates)
+        if (item is List && item.length >= 2)
+          LatLng(
+            (item[1] as num).toDouble(),
+            (item[0] as num).toDouble(),
+          ),
+    ];
+    if (points.isEmpty) throw Exception('route');
+    final steps = _parseSteps(first);
+    _routeOrigin = from;
+    setState(() {
+      _route = points;
+      _steps = steps;
+      _stepIndexes = [
+        for (final step in steps) _nearestIndex(points, step.point),
+      ];
+      _meters = (first['distance'] as num?)?.toDouble() ?? 0;
+      _seconds = (first['duration'] as num?)?.toDouble() ?? 0;
+      _error = null;
+    });
+    _rememberRoute();
+    if (!_navigating) _fitRoute();
+  }
+
+  /// Switches to another OSRM alternative (kept for the route picker).
+  void _selectChoice(int index) {
+    if (index < 0 || index >= _routeChoices.length) return;
+    final from = _routeOrigin ?? _user ?? _route.first;
+    try {
+      _applyRouteMap(_routeChoices[index], from);
+      setState(() => _choiceIndex = index);
+    } catch (_) {}
+  }
+
+  String _choiceLabel(Map<String, dynamic> route) {
+    final legs = route['legs'];
+    if (legs is List) {
+      for (final leg in legs) {
+        if (leg is! Map) continue;
+        final steps = leg['steps'];
+        if (steps is! List) continue;
+        for (final step in steps) {
+          if (step is! Map) continue;
+          final name = '${step['name'] ?? ''}'.trim();
+          final ref = '${step['ref'] ?? ''}'.trim();
+          if (name.isNotEmpty || ref.isNotEmpty) {
+            return name.isNotEmpty && ref.isNotEmpty
+                ? '$name ($ref)'
+                : (name.isNotEmpty ? name : ref);
+          }
+        }
+      }
+    }
+    return UiText.t(context, 'Rute alternatif');
+  }
+
+  Future<void> _showRouteChoices() async {
+    if (_routeChoices.length < 2) return;
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          children: [
+            for (var i = 0; i < _routeChoices.length; i++)
+              ListTile(
+                dense: true,
+                leading: Icon(
+                  i == _choiceIndex
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: i == _choiceIndex
+                      ? Theme.of(sheetContext).colorScheme.primary
+                      : null,
+                ),
+                title: Text(
+                  _choiceLabel(_routeChoices[i]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  '${_shortDistance((_routeChoices[i]['distance'] as num?)?.toDouble() ?? 0)}'
+                  ' · ${_shortDuration((_routeChoices[i]['duration'] as num?)?.toDouble() ?? 0)}',
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(i),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected is int && mounted) _selectChoice(selected);
+  }
+
   Future<void> _fetchRoute(LatLng from) async {
     if (_routing) return;
     _routing = true;
@@ -703,35 +810,17 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       if (data is! Map) throw Exception('route');
       final routes = data['routes'];
       if (routes is! List || routes.isEmpty) throw Exception('route');
-      final first = _preferredRoute(routes);
-      final geometry = first['geometry'];
-      final coordinates = geometry is Map ? geometry['coordinates'] : null;
-      if (coordinates is! List || coordinates.isEmpty) throw Exception('route');
-      final points = <LatLng>[
-        for (final item in coordinates)
-          if (item is List && item.length >= 2)
-            LatLng(
-              (item[1] as num).toDouble(),
-              (item[0] as num).toDouble(),
-            ),
-      ];
-      if (points.isEmpty) throw Exception('route');
+      final choices = routes
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+      final first = Map<String, dynamic>.from(_preferredRoute(routes));
       if (!mounted) return;
-      final steps = _parseSteps(first);
-      if (!mounted) return;
-      _routeOrigin = from;
+      _applyRouteMap(first, from);
       setState(() {
-        _route = points;
-        _steps = steps;
-        _stepIndexes = [
-          for (final step in steps) _nearestIndex(points, step.point),
-        ];
-        _meters = (first['distance'] as num?)?.toDouble() ?? 0;
-        _seconds = (first['duration'] as num?)?.toDouble() ?? 0;
-        _error = null;
+        _routeChoices = choices;
+        _choiceIndex = choices.indexOf(first);
       });
-      _rememberRoute();
-      if (!_navigating) _fitRoute();
     } catch (_) {
       if (!mounted) return;
       _routeOrigin = from;
@@ -742,6 +831,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         _meters = _distance.as(LengthUnit.Meter, from, _target);
         _seconds = 0;
         _error = null;
+        _routeChoices = const [];
+        _choiceIndex = 0;
       });
       _rememberRoute();
       if (!_navigating) _fitRoute();
@@ -1123,6 +1214,15 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     );
   }
 
+  String _shortDuration(double seconds) {
+    final minutes = (seconds / 60).round();
+    if (minutes >= 60) {
+      final hours = minutes ~/ 60;
+      return UiText.t(context, '{0} jam {1} mnt', ['$hours', '${minutes % 60}']);
+    }
+    return UiText.t(context, '{0} mnt', ['${math.max(1, minutes)}']);
+  }
+
   String _shortDistance(double meters) {
     if (meters >= 1000) return '${(meters / 1000).toStringAsFixed(1)} km';
     return '${math.max(1, meters.round())} m';
@@ -1207,6 +1307,20 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             ),
             children: [
               const ThemeMapTileLayer(),
+              if (_user != null && (_accuracyM ?? 0) > 3)
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: _user!,
+                      radius: math.max(6, _accuracyM!.toDouble()),
+                      useRadiusInMeter: true,
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                      borderColor:
+                          const Color(0xFF2563EB).withValues(alpha: 0.35),
+                      borderStrokeWidth: 1,
+                    ),
+                  ],
+                ),
               if (_route.length >= 2)
                 PolylineLayer(
                   polylines: [
@@ -1339,6 +1453,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                               ],
                             ),
                           ),
+                          if (_routeChoices.length > 1)
+                            IconButton(
+                              tooltip: UiText.t(context, 'Rute alternatif'),
+                              onPressed: _showRouteChoices,
+                              icon: const Icon(Icons.alt_route),
+                            ),
                           IconButton(
                             tooltip: UiText.t(context, 'Fokus rute'),
                             onPressed: _recenter,
