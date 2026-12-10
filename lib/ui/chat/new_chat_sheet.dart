@@ -231,9 +231,9 @@ class _NewChatSheetState extends State<NewChatSheet> {
     // Keep the sheet fully on screen when the keyboard is open so the search
     // results are not pushed below it.
     final available = media.size.height - media.padding.top - bottom - 24;
-    final height = available.clamp(280.0, 480.0);
+    final height = available.clamp(210.0, 360.0);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom + 16),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 10),
       child: SizedBox(
         height: height,
         child: Column(
@@ -256,9 +256,15 @@ class _NewChatSheetState extends State<NewChatSheet> {
                 Expanded(
                   child: Text(UiText.t(context, widget.title),
                       style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w700)),
+                          fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
                 TextButton.icon(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    visualDensity: VisualDensity.compact,
+                    textStyle: const TextStyle(fontSize: 12.5),
+                  ),
                   onPressed: () async {
                     final conversation =
                         await Navigator.of(context).push<Map<String, dynamic>>(
@@ -270,17 +276,24 @@ class _NewChatSheetState extends State<NewChatSheet> {
                       Navigator.of(context).pop(conversation);
                     }
                   },
-                  icon: const Icon(Icons.group_add_outlined, size: 18),
+                  icon: const Icon(Icons.group_add_outlined, size: 17),
                   label: Text(UiText.t(context, 'Buat grup')),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             TextField(
               controller: _search,
+              style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: UiText.t(context, 'Cari kontak atau @username…'),
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: const TextStyle(fontSize: 13),
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIconConstraints:
+                    const BoxConstraints(minWidth: 36, minHeight: 36),
               ),
               onChanged: _onQueryChanged,
               onSubmitted: (value) {
@@ -288,7 +301,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
                 if (value.trim().startsWith('@')) _lookupExact();
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             if (_loading || _searching)
               const Center(child: CircularProgressIndicator())
             else if (visible.isEmpty)
@@ -367,13 +380,17 @@ class _NewChatSheetState extends State<NewChatSheet> {
                     final type = account['type_code'] as String?;
                     final online = _isOnline(account);
                     return ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding:
+                          const EdgeInsets.only(left: 10, right: 2),
                       onTap: () {
                         FocusScope.of(context).unfocus();
                         _start(item);
                       },
                       leading: AccountTypeAvatar(
                         account: account,
-                        radius: 22,
+                        radius: 19,
                         token: context.read<AuthStore>().api.accessToken,
                         showStatusDot: online,
                         backgroundColor:
@@ -384,24 +401,34 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         '${item['alias'] ?? account['display_name'] ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13.5),
                       ),
                       subtitle: Text(
                         '@${account['handle'] ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                                minWidth: 32, minHeight: 32),
                             tooltip: UiText.t(context, 'Panggilan suara'),
-                            icon: const Icon(Icons.call_outlined, size: 20),
+                            icon: const Icon(Icons.call_outlined, size: 19),
                             onPressed:
                                 _calling ? null : () => _call(item, 'voice'),
                           ),
                           IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                                minWidth: 32, minHeight: 32),
                             tooltip: UiText.t(context, 'Panggilan video'),
-                            icon: const Icon(Icons.videocam_outlined, size: 22),
+                            icon: const Icon(Icons.videocam_outlined, size: 20),
                             onPressed:
                                 _calling ? null : () => _call(item, 'video'),
                           ),

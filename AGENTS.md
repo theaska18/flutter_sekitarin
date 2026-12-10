@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.544+560 | **Sheet Chat baru hemat ruang**: tinggi maksimum 360 (dari 480), judul 16, tombol **Buat grup** kompak, kolom cari `isDense` 13 px, dan baris kontak dense (avatar 19, font 13,5/11, tombol panggilan 32). |
 | 2026-12-10 | 0.12.543+559 | **Konfirmasi hapus jadi sheet ringkas**: dialog besar diganti bottom sheet berisi judul + dua baris kompak **Hapus untuk saya** dan **Hapus untuk semua** (tile dense, ~40 px), sehingga jauh lebih hemat ruang. |
 | 2026-12-10 | 0.12.542+558 | **Dialog hapus pesan hemat ruang**: padding judul/isi/aksi dipadatkan, judul 17, isi 13, tombol **Batal / Hapus untuk saya / Hapus untuk semua** kompak (11,5 px, tinggi 36, padding 8–10) sehingga tidak menumpuk selebar dialog. |
 | 2026-12-10 | 0.12.541+557 | **Font kutipan disamakan**: teks kutipan di bubble dan strip balasan sama-sama **11 px** (height 1,2) sehingga konsisten. |
