@@ -478,8 +478,8 @@ class ReadableWidth extends StatelessWidget {
 /// whether the requester or driver price is the active one.
 int? currentOrderPrice(Object? order) {
   if (order is! Map) return null;
-  final driver = order['driver_price'] as int?;
-  final requester = order['requester_price'] as int?;
+  final driver = (order['driver_price'] as num?)?.toInt();
+  final requester = (order['requester_price'] as num?)?.toInt();
   final lastBy = '${order['last_offer_by'] ?? ''}';
   if (lastBy == 'driver') return driver ?? requester;
   if (lastBy == 'requester') return requester ?? driver;

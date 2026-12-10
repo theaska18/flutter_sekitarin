@@ -4060,7 +4060,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         context,
         title: UiText.t(context, 'Tawar harga'),
         initial: currentOrderPrice(order),
-        reference: order['requester_price'] as int?,
+        reference: (order['requester_price'] as num?)?.toInt(),
         currency: '${order['currency'] ?? 'IDR'}',
         allowLock: true,
       );
