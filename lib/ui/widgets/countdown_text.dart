@@ -181,11 +181,19 @@ class LiveTimeRemaining extends StatefulWidget {
     required this.expiresAt,
     this.style,
     this.onExpired,
+    this.compact = false,
+    this.prefix = true,
   });
 
   final dynamic expiresAt;
   final TextStyle? style;
   final VoidCallback? onExpired;
+
+  /// Coarse label without ticking seconds ("Sisa 21 j"), for long windows.
+  final bool compact;
+
+  /// Whether the compact label keeps the "Sisa" prefix.
+  final bool prefix;
 
   @override
   State<LiveTimeRemaining> createState() => _LiveTimeRemainingState();
@@ -226,7 +234,11 @@ class _LiveTimeRemainingState extends State<LiveTimeRemaining> {
     return ValueListenableBuilder<int>(
       valueListenable: _CountdownClock.tick,
       builder: (context, _, __) {
-        final label = timeRemaining(widget.expiresAt);
+        final label = !widget.compact
+            ? timeRemaining(widget.expiresAt)
+            : widget.prefix
+                ? timeRemainingShort(widget.expiresAt)
+                : timeRemainingValue(widget.expiresAt);
         if (label.isEmpty) return const SizedBox.shrink();
         if (_expired && !_notified) {
           _notified = true;

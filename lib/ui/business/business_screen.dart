@@ -15,6 +15,9 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
+import '../profile/business_location_screen.dart';
+import '../profile/business_verification_screen.dart';
+import '../profile/create_account_screen.dart';
 import '../common.dart';
 import '../orders/driver_earnings_screen.dart';
 import '../../services/direction_service.dart';
@@ -490,21 +493,10 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       },
                     ),
                   ];
-                  if (!hasBroadcast) {
-                    return Row(
-                      children: [
-                        for (final tab in tabs) Expanded(child: tab),
-                      ],
-                    );
-                  }
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final tab in tabs)
-                          SizedBox(width: 118, child: tab),
-                      ],
-                    ),
+                  return Row(
+                    children: [
+                      for (final tab in tabs) Expanded(child: tab),
+                    ],
                   );
                 },
               ),
@@ -603,155 +595,246 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     final accountId = account['account_id'];
     final busy = accountId is int && _busy.contains(accountId);
     final activeUntil = account['active_until'];
+    final verified = account['verified'] == true;
+    final fixed = '${account['location_mode']}' == 'fixed';
+    final statusColor =
+        active ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+    final typeLabel = businessTypeName(
+      context,
+      account['type_code'] as String?,
+      '${account['type_label'] ?? ''}',
+    );
+    final metaStyle = TextStyle(
+      fontSize: 10.5,
+      color: scheme.onSurfaceVariant,
+    );
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 8, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AccountTypeAvatar(
-                account: account,
-                radius: 22,
-                token: token,
-                showBadge: true,
-                showStatusDot: true,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${account['display_name'] ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '@${account['handle'] ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      businessTypeName(
-                        context,
-                        account['type_code'] as String?,
-                        '${account['type_label'] ?? ''}',
-                      ),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: (active
-                                    ? const Color(0xFF16A34A)
-                                    : const Color(0xFFDC2626))
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            active ? l10n.active : l10n.inactive,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: active
-                                  ? const Color(0xFF16A34A)
-                                  : const Color(0xFFDC2626),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${account['location_mode']}' == 'fixed'
-                                ? l10n.fixedLocation
-                                : l10n.realtimeLocation,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (active && activeUntil != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: LiveTimeRemaining(
-                          expiresAt: activeUntil,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary,
-                          ),
-                          onExpired: () =>
-                              context.read<AuthStore>().refresh(),
-                        ),
-                      ),
-                  ],
+        InkWell(
+          onTap: accountId is int ? () => _openManage(accountId) : null,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 7, 2, 7),
+            child: Row(
+              children: [
+                AccountTypeAvatar(
+                  account: account,
+                  radius: 19,
+                  token: token,
+                  showBadge: true,
                 ),
-              ),
-              const SizedBox(width: 4),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  IconButton(
-                    tooltip: l10n.manageCatalog,
-                    onPressed: accountId is int
-                        ? () => _openManage(accountId)
-                        : null,
-                    icon: const Icon(Icons.inventory_2_outlined, size: 21),
-                  ),
-                  if (busy)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${account['display_name'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (verified) ...[
+                            const SizedBox(width: 3),
+                            const Icon(Icons.verified,
+                                size: 13, color: Color(0xFF16A34A)),
+                          ],
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  active ? l10n.active : l10n.inactive,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: statusColor,
+                                  ),
+                                ),
+                                if (active && activeUntil != null) ...[
+                                  Text(
+                                    ' · ',
+                                    style: TextStyle(
+                                        fontSize: 9.5, color: statusColor),
+                                  ),
+                                  Icon(Icons.schedule,
+                                      size: 10, color: statusColor),
+                                  const SizedBox(width: 2),
+                                  LiveTimeRemaining(
+                                    expiresAt: activeUntil,
+                                    compact: true,
+                                    prefix: false,
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: statusColor,
+                                    ),
+                                    onExpired: () =>
+                                        context.read<AuthStore>().refresh(),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                  else
-                    Switch(
+                      const SizedBox(height: 3),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 1,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('@${account['handle'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: metaStyle),
+                          Text(typeLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: metaStyle),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                fixed
+                                    ? Icons.place_outlined
+                                    : Icons.my_location_outlined,
+                                size: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                fixed
+                                    ? l10n.fixedLocation
+                                    : l10n.realtimeLocation,
+                                style: metaStyle,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else
+                  Transform.scale(
+                    scale: 0.8,
+                    child: Switch(
                       value: active,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       onChanged: accountId is int
                           ? (value) => _confirmToggle(account, value)
                           : null,
                     ),
-                ],
-              ),
-            ],
+                  ),
+                PopupMenuButton<String>(
+                  tooltip: l10n.businessSettings,
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(Icons.more_vert, size: 20),
+                  onSelected: (value) {
+                    if (accountId is! int) return;
+                    switch (value) {
+                      case 'manage':
+                        _openManage(accountId);
+                        break;
+                      case 'settings':
+                        _openSettings(accountId);
+                        break;
+                      case 'verify':
+                        _openVerification(accountId);
+                        break;
+                    }
+                  },
+                  itemBuilder: (menuContext) => [
+                    PopupMenuItem(
+                      value: 'manage',
+                      height: 40,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.inventory_2_outlined, size: 18),
+                          const SizedBox(width: 10),
+                          Text(l10n.manageCatalog),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'settings',
+                      height: 40,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.place_outlined, size: 18),
+                          const SizedBox(width: 10),
+                          Text(l10n.businessSettings),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'verify',
+                      height: 40,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.verified_user_outlined, size: 18),
+                          const SizedBox(width: 10),
+                          Text(UiText.t(menuContext, 'Verifikasi bisnis')),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         const Divider(height: 1),
       ],
     );
+  }
+
+  Future<void> _openSettings(int accountId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BusinessLocationScreen(accountId: accountId),
+      ),
+    );
+    if (mounted) await context.read<AuthStore>().refresh();
+  }
+
+  Future<void> _openVerification(int accountId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BusinessVerificationScreen(accountId: accountId),
+      ),
+    );
+    if (mounted) await context.read<AuthStore>().refresh();
+  }
+
+  Future<void> _addBusiness() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const CreateAccountScreen()),
+    );
+    if (created == true && mounted) await context.read<AuthStore>().refresh();
   }
 
   Future<void> _openManage(int accountId) async {
@@ -766,15 +849,48 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final token = auth.api.accessToken;
     final businesses = auth.accounts
         .where((account) => '${account['type_code']}' != 'personal')
         .toList();
     return ListView(
-      // The Akun tab has no floating filter row, so the list can start just
-      // below the tab bar instead of using the 102 dp order-list inset.
-      padding: const EdgeInsets.only(top: 66, bottom: 150),
+      // The Akun tab has no floating filter row, so the list starts just below
+      // the tab bar instead of using the 102 dp order-list inset.
+      padding: const EdgeInsets.only(top: 56, bottom: 150),
       children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 6, 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l10n.sectionAccount} (${businesses.length})',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _addBusiness,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.add_business_outlined, size: 17),
+                label: Text(
+                  l10n.addBusiness,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
         if (businesses.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
@@ -813,23 +929,23 @@ class _BusinessTab extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
             decoration: BoxDecoration(
               color: selected ? scheme.secondaryContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 17),
-                const SizedBox(width: 6),
+                Icon(icon, size: 15),
+                const SizedBox(width: 3),
                 Flexible(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 10.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
@@ -2258,9 +2374,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _pillChip(label: statusLabel, color: statusColor),
+                    _tagChip(label: statusLabel, color: statusColor),
                     if (businessName.isNotEmpty)
-                      _pillChip(
+                      _tagChip(
                         label: businessName,
                         color: scheme.primary,
                         icon: Icons.storefront_outlined,
@@ -3070,24 +3186,24 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _pillChip(
+                    _tagChip(
                       label: displayStatus,
                       color: statusColor,
                     ),
                     if (driverName.isNotEmpty)
-                      _pillChip(
+                      _tagChip(
                         label: driverName,
                         color: scheme.primary,
                         icon: Icons.storefront_outlined,
                       ),
                     if (status == 'selesai')
                       (rating ?? 0) > 0
-                          ? _pillChip(
+                          ? _tagChip(
                               label: '$rating',
                               color: const Color(0xFFB45309),
                               icon: Icons.star,
                             )
-                          : _pillChip(
+                          : _tagChip(
                               label: UiText.t(context, 'Belum dinilai'),
                               color: scheme.onSurfaceVariant,
                               icon: Icons.star_border,
@@ -3182,37 +3298,38 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       ),
     );
   }
+}
 
-  Widget _pillChip({
-    required String label,
-    required Color color,
-    IconData? icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 11, color: color),
-            const SizedBox(width: 3),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
+Widget _tagChip({
+  required String label,
+  required Color color,
+  IconData? icon,
+  double fontSize = 10,
+}) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: fontSize + 1, color: color),
+          const SizedBox(width: 3),
         ],
-      ),
-    );
-  }
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _BusinessReviews extends StatefulWidget {

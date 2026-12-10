@@ -83,6 +83,52 @@ String timeRemaining(dynamic iso) {
   return UiText.global('Sisa {0}', ['$hours:$minutes:$seconds']);
 }
 
+/// Coarse remaining time without the "Sisa" prefix ("21 j", "43 mnt").
+String timeRemainingValue(dynamic iso) {
+  if (iso == null) return '';
+  final parsed = DateTime.tryParse('$iso')?.toLocal();
+  if (parsed == null) return '';
+  final diff = parsed.difference(DateTime.now());
+  if (diff.isNegative || diff.inMinutes < 1) {
+    return UiText.global('{0} mnt', ['1']);
+  }
+  if (diff.inHours < 1) {
+    return UiText.global('{0} mnt', ['${diff.inMinutes}']);
+  }
+  if (diff.inDays < 1) {
+    return UiText.global('{0} j', ['${diff.inHours}']);
+  }
+  return UiText.global('{0} h', ['${diff.inDays}']);
+}
+
+/// Coarse remaining time (no seconds) for long deadlines such as a business
+/// activation window: "Sisa 21 j", "Sisa 43 mnt", "Sisa 2 h".
+String timeRemainingShort(dynamic iso) {
+  if (iso == null) return '';
+  final parsed = DateTime.tryParse('$iso')?.toLocal();
+  if (parsed == null) return '';
+  final diff = parsed.difference(DateTime.now());
+  if (diff.isNegative || diff.inMinutes < 1) {
+    return UiText.global('Sisa {0}', [UiText.global('{0} mnt', ['1'])]);
+  }
+  if (diff.inHours < 1) {
+    return UiText.global(
+      'Sisa {0}',
+      [UiText.global('{0} mnt', ['${diff.inMinutes}'])],
+    );
+  }
+  if (diff.inDays < 1) {
+    return UiText.global(
+      'Sisa {0}',
+      [UiText.global('{0} j', ['${diff.inHours}'])],
+    );
+  }
+  return UiText.global(
+    'Sisa {0}',
+    [UiText.global('{0} h', ['${diff.inDays}'])],
+  );
+}
+
 String timeAgoShort(dynamic iso) {
   final parsed = DateTime.tryParse('$iso')?.toLocal();
   if (parsed == null) return '';
