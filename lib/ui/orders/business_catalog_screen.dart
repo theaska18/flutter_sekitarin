@@ -116,6 +116,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   }
 
   static bool _openNow(Map<String, dynamic> service) {
+    final server = service['is_available_now'];
+    if (server is bool) return server;
     final days = [
       for (final part in '${service['available_days'] ?? ''}'.split(','))
         if (int.tryParse(part.trim()) != null) int.parse(part.trim()),

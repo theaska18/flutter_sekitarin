@@ -276,5 +276,8 @@
   "addOption": "Adicionar opção",
   "removeOption": "Remover opção",
   "optionLabel": "Opção",
-  "optionExtraShort": "Extra"
+  "optionExtraShort": "Extra",
+  "timezone": "Fuso horário",
+  "timezoneHint": "Usado para os horários de disponibilidade.",
+  "optionGroup": "Grupo (ex.: Tamanho)"
 }

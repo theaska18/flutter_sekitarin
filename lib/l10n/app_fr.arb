@@ -276,5 +276,8 @@
   "addOption": "Ajouter une option",
   "removeOption": "Supprimer l'option",
   "optionLabel": "Option",
-  "optionExtraShort": "Supplément"
+  "optionExtraShort": "Supplément",
+  "timezone": "Fuseau horaire",
+  "timezoneHint": "Utilisé pour les horaires de disponibilité.",
+  "optionGroup": "Groupe (ex. Taille)"
 }

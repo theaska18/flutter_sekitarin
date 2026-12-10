@@ -276,5 +276,8 @@
   "addOption": "Tambah pilihan",
   "removeOption": "Hapus pilihan",
   "optionLabel": "Pilihan",
-  "optionExtraShort": "Tambahan"
+  "optionExtraShort": "Tambahan",
+  "timezone": "Zon waktu",
+  "timezoneHint": "Digunakan untuk waktu ketersediaan item.",
+  "optionGroup": "Kumpulan (cth. Saiz)"
 }

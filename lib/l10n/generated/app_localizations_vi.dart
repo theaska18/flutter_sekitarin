@@ -881,4 +881,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Thêm';
+
+  @override
+  String get timezone => 'Múi giờ';
+
+  @override
+  String get timezoneHint => 'Dùng cho giờ bán của mục.';
+
+  @override
+  String get optionGroup => 'Nhóm (ví dụ Kích cỡ)';
 }

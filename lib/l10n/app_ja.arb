@@ -276,5 +276,8 @@
   "addOption": "オプションを追加",
   "removeOption": "オプションを削除",
   "optionLabel": "オプション",
-  "optionExtraShort": "追加"
+  "optionExtraShort": "追加",
+  "timezone": "タイムゾーン",
+  "timezoneHint": "商品の販売時間に使用します。",
+  "optionGroup": "グループ（例：サイズ）"
 }

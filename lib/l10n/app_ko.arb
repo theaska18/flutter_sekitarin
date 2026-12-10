@@ -276,5 +276,8 @@
   "addOption": "옵션 추가",
   "removeOption": "옵션 삭제",
   "optionLabel": "옵션",
-  "optionExtraShort": "추가"
+  "optionExtraShort": "추가",
+  "timezone": "시간대",
+  "timezoneHint": "상품 판매 시간에 사용됩니다.",
+  "optionGroup": "그룹 (예: 크기)"
 }

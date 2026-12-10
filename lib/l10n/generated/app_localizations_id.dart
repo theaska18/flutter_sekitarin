@@ -882,4 +882,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Tambahan';
+
+  @override
+  String get timezone => 'Zona waktu';
+
+  @override
+  String get timezoneHint => 'Dipakai untuk jam ketersediaan barang.';
+
+  @override
+  String get optionGroup => 'Grup (mis. Ukuran)';
 }

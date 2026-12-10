@@ -276,5 +276,8 @@
   "addOption": "Tambah opsi",
   "removeOption": "Hapus opsi",
   "optionLabel": "Opsi",
-  "optionExtraShort": "Tambahan"
+  "optionExtraShort": "Tambahan",
+  "timezone": "Zona waktu",
+  "timezoneHint": "Dipakai untuk jam ketersediaan barang.",
+  "optionGroup": "Grup (mis. Ukuran)"
 }

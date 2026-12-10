@@ -855,4 +855,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get optionExtraShort => '加价';
+
+  @override
+  String get timezone => '时区';
+
+  @override
+  String get timezoneHint => '用于商品可售时间。';
+
+  @override
+  String get optionGroup => '分组（例如尺寸）';
 }

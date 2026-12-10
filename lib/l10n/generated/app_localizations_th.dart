@@ -878,4 +878,13 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'เพิ่ม';
+
+  @override
+  String get timezone => 'เขตเวลา';
+
+  @override
+  String get timezoneHint => 'ใช้สำหรับเวลาความพร้อมของสินค้า';
+
+  @override
+  String get optionGroup => 'กลุ่ม (เช่น ขนาด)';
 }

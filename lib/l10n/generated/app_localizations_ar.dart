@@ -876,4 +876,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'إضافة';
+
+  @override
+  String get timezone => 'المنطقة الزمنية';
+
+  @override
+  String get timezoneHint => 'تُستخدم لساعات توفر العنصر.';
+
+  @override
+  String get optionGroup => 'المجموعة (مثل المقاس)';
 }

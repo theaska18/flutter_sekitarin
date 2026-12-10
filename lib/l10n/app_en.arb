@@ -314,5 +314,8 @@
   "addOption": "Add option",
   "removeOption": "Remove option",
   "optionLabel": "Option",
-  "optionExtraShort": "Extra"
+  "optionExtraShort": "Extra",
+  "timezone": "Time zone",
+  "timezoneHint": "Used for item availability hours.",
+  "optionGroup": "Group (e.g. Size)"
 }

@@ -276,5 +276,8 @@
   "addOption": "添加选项",
   "removeOption": "删除选项",
   "optionLabel": "选项",
-  "optionExtraShort": "加价"
+  "optionExtraShort": "加价",
+  "timezone": "时区",
+  "timezoneHint": "用于商品可售时间。",
+  "optionGroup": "分组（例如尺寸）"
 }

@@ -276,5 +276,8 @@
   "addOption": "Thêm tùy chọn",
   "removeOption": "Xóa tùy chọn",
   "optionLabel": "Tùy chọn",
-  "optionExtraShort": "Thêm"
+  "optionExtraShort": "Thêm",
+  "timezone": "Múi giờ",
+  "timezoneHint": "Dùng cho giờ bán của mục.",
+  "optionGroup": "Nhóm (ví dụ Kích cỡ)"
 }

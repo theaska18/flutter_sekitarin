@@ -880,4 +880,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'अतिरिक्त';
+
+  @override
+  String get timezone => 'समय क्षेत्र';
+
+  @override
+  String get timezoneHint => 'आइटम उपलब्धता समय के लिए उपयोग होता है।';
+
+  @override
+  String get optionGroup => 'समूह (जैसे आकार)';
 }

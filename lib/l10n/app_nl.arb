@@ -276,5 +276,8 @@
   "addOption": "Optie toevoegen",
   "removeOption": "Optie verwijderen",
   "optionLabel": "Optie",
-  "optionExtraShort": "Extra"
+  "optionExtraShort": "Extra",
+  "timezone": "Tijdzone",
+  "timezoneHint": "Gebruikt voor beschikbaarheidstijden.",
+  "optionGroup": "Groep (bijv. Maat)"
 }

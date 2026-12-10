@@ -885,4 +885,13 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Tambahan';
+
+  @override
+  String get timezone => 'Zon waktu';
+
+  @override
+  String get timezoneHint => 'Digunakan untuk waktu ketersediaan item.';
+
+  @override
+  String get optionGroup => 'Kumpulan (cth. Saiz)';
 }

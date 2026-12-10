@@ -862,4 +862,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get optionExtraShort => '追加';
+
+  @override
+  String get timezone => 'タイムゾーン';
+
+  @override
+  String get timezoneHint => '商品の販売時間に使用します。';
+
+  @override
+  String get optionGroup => 'グループ（例：サイズ）';
 }

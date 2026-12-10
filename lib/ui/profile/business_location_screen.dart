@@ -34,6 +34,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   bool _avatarBusy = false;
   String _typeCode = 'warung';
   String _mode = 'fixed';
+  String _timezone = 'Asia/Jakarta';
   LatLng? _location;
   bool _allowsPresence = false;
   bool _active = true;
@@ -85,6 +86,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         final location = account['location'];
         setState(() {
           _mode = '${account['location_mode'] ?? 'fixed'}';
+          _timezone = '${account['timezone'] ?? 'Asia/Jakarta'}';
           _allowsPresence = account['allows_presence'] == true;
           _active = account['is_active'] != false;
           _activeUntil = account['active_until'] as String?;
@@ -188,6 +190,21 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     });
   }
 
+  Future<void> _pickTimezone() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _TimezoneSheet(current: _timezone),
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        _timezone = selected;
+        _dirty = true;
+      });
+    }
+  }
+
   Future<void> _save() async {
     if (_busy) return;
     final name = _nameController.text.trim();
@@ -218,6 +235,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       final isDriver = _typeCode.startsWith('driver_') || _typeCode == 'courier';
       final body = <String, dynamic>{
         'location_mode': _mode,
+        'timezone': _timezone,
         'is_active': _active,
         'display_name': name,
         'handle': handle,
@@ -567,6 +585,25 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
             trailing: const Icon(Icons.chevron_right),
           ),
         ),
+      const SizedBox(height: 10),
+      Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          dense: true,
+          onTap: _busy ? null : _pickTimezone,
+          leading: const Icon(Icons.public_outlined),
+          title: Text(
+            UiText.t(context, 'Zona waktu'),
+            style:
+                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            '$_timezone · ${UiText.t(context, 'Dipakai untuk jam ketersediaan barang.')}',
+            style: const TextStyle(fontSize: 10.5),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+        ),
+      ),
       if (isDriver) ...[
         const SizedBox(height: 10),
         TextField(
@@ -699,6 +736,127 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+class _TimezoneSheet extends StatefulWidget {
+  const _TimezoneSheet({required this.current});
+
+  final String current;
+
+  @override
+  State<_TimezoneSheet> createState() => _TimezoneSheetState();
+}
+
+class _TimezoneSheetState extends State<_TimezoneSheet> {
+  static const zones = <String>[
+    'UTC',
+    'Asia/Jakarta',
+    'Asia/Pontianak',
+    'Asia/Makassar',
+    'Asia/Jayapura',
+    'Asia/Singapore',
+    'Asia/Kuala_Lumpur',
+    'Asia/Bangkok',
+    'Asia/Ho_Chi_Minh',
+    'Asia/Manila',
+    'Asia/Hong_Kong',
+    'Asia/Shanghai',
+    'Asia/Taipei',
+    'Asia/Tokyo',
+    'Asia/Seoul',
+    'Asia/Kolkata',
+    'Asia/Karachi',
+    'Asia/Dhaka',
+    'Asia/Dubai',
+    'Asia/Riyadh',
+    'Asia/Jerusalem',
+    'Europe/London',
+    'Europe/Dublin',
+    'Europe/Paris',
+    'Europe/Berlin',
+    'Europe/Madrid',
+    'Europe/Rome',
+    'Europe/Amsterdam',
+    'Europe/Brussels',
+    'Europe/Vienna',
+    'Europe/Stockholm',
+    'Europe/Warsaw',
+    'Europe/Moscow',
+    'Europe/Istanbul',
+    'America/New_York',
+    'America/Chicago',
+    'America/Denver',
+    'America/Los_Angeles',
+    'America/Toronto',
+    'America/Mexico_City',
+    'America/Bogota',
+    'America/Lima',
+    'America/Sao_Paulo',
+    'America/Argentina/Buenos_Aires',
+    'Australia/Perth',
+    'Australia/Brisbane',
+    'Australia/Sydney',
+    'Australia/Melbourne',
+    'Pacific/Auckland',
+    'Africa/Cairo',
+    'Africa/Lagos',
+    'Africa/Nairobi',
+    'Africa/Johannesburg',
+  ];
+
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final filtered = zones
+        .where((zone) => zone.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
+    final height = MediaQuery.sizeOf(context).height * 0.72;
+    return SizedBox(
+      height: height,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              controller: _search,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: UiText.t(context, 'Cari zona waktu…'),
+                prefixIcon: const Icon(Icons.search, size: 20),
+              ),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              itemCount: filtered.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final zone = filtered[index];
+                return ListTile(
+                  dense: true,
+                  title: Text(zone, style: const TextStyle(fontSize: 13)),
+                  trailing: zone == widget.current
+                      ? Icon(Icons.check, color: scheme.primary, size: 20)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(zone),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

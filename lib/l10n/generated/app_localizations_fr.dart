@@ -893,4 +893,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Supplément';
+
+  @override
+  String get timezone => 'Fuseau horaire';
+
+  @override
+  String get timezoneHint => 'Utilisé pour les horaires de disponibilité.';
+
+  @override
+  String get optionGroup => 'Groupe (ex. Taille)';
 }

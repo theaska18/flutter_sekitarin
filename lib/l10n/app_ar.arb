@@ -276,5 +276,8 @@
   "addOption": "إضافة خيار",
   "removeOption": "حذف الخيار",
   "optionLabel": "خيار",
-  "optionExtraShort": "إضافة"
+  "optionExtraShort": "إضافة",
+  "timezone": "المنطقة الزمنية",
+  "timezoneHint": "تُستخدم لساعات توفر العنصر.",
+  "optionGroup": "المجموعة (مثل المقاس)"
 }

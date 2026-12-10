@@ -276,5 +276,8 @@
   "addOption": "Magdagdag ng opsyon",
   "removeOption": "Alisin ang opsyon",
   "optionLabel": "Opsyon",
-  "optionExtraShort": "Dagdag"
+  "optionExtraShort": "Dagdag",
+  "timezone": "Timezone",
+  "timezoneHint": "Ginagamit para sa oras ng availability.",
+  "optionGroup": "Grupo (hal. Sukat)"
 }

@@ -276,5 +276,8 @@
   "addOption": "Option hinzufügen",
   "removeOption": "Option entfernen",
   "optionLabel": "Option",
-  "optionExtraShort": "Aufpreis"
+  "optionExtraShort": "Aufpreis",
+  "timezone": "Zeitzone",
+  "timezoneHint": "Wird für die Verfügbarkeitszeiten verwendet.",
+  "optionGroup": "Gruppe (z. B. Größe)"
 }

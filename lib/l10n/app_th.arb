@@ -276,5 +276,8 @@
   "addOption": "เพิ่มตัวเลือก",
   "removeOption": "ลบตัวเลือก",
   "optionLabel": "ตัวเลือก",
-  "optionExtraShort": "เพิ่ม"
+  "optionExtraShort": "เพิ่ม",
+  "timezone": "เขตเวลา",
+  "timezoneHint": "ใช้สำหรับเวลาความพร้อมของสินค้า",
+  "optionGroup": "กลุ่ม (เช่น ขนาด)"
 }

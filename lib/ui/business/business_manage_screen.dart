@@ -82,6 +82,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   }
 
   static bool _openNow(Map<String, dynamic> service) {
+    final server = service['is_available_now'];
+    if (server is bool) return server;
     final days = _dayList(service['available_days']);
     final now = DateTime.now();
     if (days.isNotEmpty && !days.contains(now.weekday)) return false;
@@ -1373,6 +1375,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     for (final raw in (widget.service?['options'] as List? ?? const []))
       if (raw is Map)
         _OptionDraft(
+          group: '${raw['group_name'] ?? ''}',
           name: '${raw['name'] ?? ''}',
           delta: (raw['price_delta'] as num?) ?? 0,
         ),
@@ -1648,6 +1651,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         for (final option in _options)
           if (option.nameController.text.trim().isNotEmpty)
             {
+              'group_name': option.groupController.text.trim(),
               'name': option.nameController.text.trim(),
               'price_delta': _deltaOf(option.deltaController.text),
               'is_active': option.active,
@@ -1918,48 +1922,70 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         _sectionTitle(l10n.optionsTitle, scheme),
         for (var i = 0; i < _options.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _options[i].nameController,
-                    onChanged: (_) => _markDirty(),
-                    decoration:
-                        InputDecoration(labelText: l10n.optionName),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 118,
-                  child: TextField(
-                    controller: _options[i].deltaController,
-                    keyboardType:
-                        TextInputType.numberWithOptions(decimal: !_isIdr),
-                    inputFormatters: _isIdr
-                        ? [
-                            FilteringTextInputFormatter.digitsOnly,
-                            _ThousandsFormatter(),
-                          ]
-                        : [
-                            FilteringTextInputFormatter.allow(
-                                RegExp(r'[0-9.,]')),
-                          ],
-                    onChanged: (_) => _markDirty(),
-                    decoration: InputDecoration(
-                      labelText: l10n.optionExtraShort,
-                      suffixText: widget.currency.toUpperCase(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _options[i].groupController,
+                        onChanged: (_) => _markDirty(),
+                        decoration: InputDecoration(
+                          labelText: l10n.optionGroup,
+                          isDense: true,
+                        ),
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: l10n.removeOption,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() {
+                        _options.removeAt(i).dispose();
+                        _dirty = true;
+                      }),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: l10n.removeOption,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => setState(() {
-                    _options.removeAt(i).dispose();
-                    _dirty = true;
-                  }),
-                  icon: const Icon(Icons.delete_outline, size: 18),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _options[i].nameController,
+                        onChanged: (_) => _markDirty(),
+                        decoration: InputDecoration(
+                          labelText: l10n.optionName,
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 118,
+                      child: TextField(
+                        controller: _options[i].deltaController,
+                        keyboardType: TextInputType.numberWithOptions(
+                            decimal: !_isIdr),
+                        inputFormatters: _isIdr
+                            ? [
+                                FilteringTextInputFormatter.digitsOnly,
+                                _ThousandsFormatter(),
+                              ]
+                            : [
+                                FilteringTextInputFormatter.allow(
+                                    RegExp(r'[0-9.,]')),
+                              ],
+                        onChanged: (_) => _markDirty(),
+                        decoration: InputDecoration(
+                          labelText: l10n.optionExtraShort,
+                          suffixText: widget.currency.toUpperCase(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -2506,17 +2532,20 @@ class _ThousandsFormatter extends TextInputFormatter {
 }
 
 class _OptionDraft {
-  _OptionDraft({String name = '', num delta = 0})
-      : nameController = TextEditingController(text: name),
+  _OptionDraft({String group = '', String name = '', num delta = 0})
+      : groupController = TextEditingController(text: group),
+        nameController = TextEditingController(text: name),
         deltaController = TextEditingController(
           text: delta > 0 ? delta.toStringAsFixed(0) : '',
         );
 
+  final TextEditingController groupController;
   final TextEditingController nameController;
   final TextEditingController deltaController;
   bool active = true;
 
   void dispose() {
+    groupController.dispose();
     nameController.dispose();
     deltaController.dispose();
   }

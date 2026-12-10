@@ -1787,6 +1787,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Extra'**
   String get optionExtraShort;
+
+  /// No description provided for @timezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get timezone;
+
+  /// No description provided for @timezoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for item availability hours.'**
+  String get timezoneHint;
+
+  /// No description provided for @optionGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group (e.g. Size)'**
+  String get optionGroup;
 }
 
 class _AppLocalizationsDelegate

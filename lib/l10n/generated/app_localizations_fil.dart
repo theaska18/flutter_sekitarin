@@ -888,4 +888,13 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Dagdag';
+
+  @override
+  String get timezone => 'Timezone';
+
+  @override
+  String get timezoneHint => 'Ginagamit para sa oras ng availability.';
+
+  @override
+  String get optionGroup => 'Grupo (hal. Sukat)';
 }

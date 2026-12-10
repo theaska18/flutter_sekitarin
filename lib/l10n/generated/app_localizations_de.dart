@@ -889,4 +889,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Aufpreis';
+
+  @override
+  String get timezone => 'Zeitzone';
+
+  @override
+  String get timezoneHint => 'Wird für die Verfügbarkeitszeiten verwendet.';
+
+  @override
+  String get optionGroup => 'Gruppe (z. B. Größe)';
 }

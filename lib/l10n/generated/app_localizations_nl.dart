@@ -884,4 +884,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Extra';
+
+  @override
+  String get timezone => 'Tijdzone';
+
+  @override
+  String get timezoneHint => 'Gebruikt voor beschikbaarheidstijden.';
+
+  @override
+  String get optionGroup => 'Groep (bijv. Maat)';
 }

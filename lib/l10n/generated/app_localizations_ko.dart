@@ -861,4 +861,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get optionExtraShort => '추가';
+
+  @override
+  String get timezone => '시간대';
+
+  @override
+  String get timezoneHint => '상품 판매 시간에 사용됩니다.';
+
+  @override
+  String get optionGroup => '그룹 (예: 크기)';
 }

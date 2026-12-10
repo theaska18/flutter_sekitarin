@@ -889,4 +889,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get optionExtraShort => 'Extra';
+
+  @override
+  String get timezone => 'Zona horaria';
+
+  @override
+  String get timezoneHint => 'Se usa para los horarios de disponibilidad.';
+
+  @override
+  String get optionGroup => 'Grupo (p. ej. Tamaño)';
 }
