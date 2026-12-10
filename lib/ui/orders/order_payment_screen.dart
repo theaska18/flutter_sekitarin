@@ -9,6 +9,7 @@ import '../../l10n/ui_text.dart';
 import '../../config.dart';
 import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
+import '../common.dart';
 import 'payment_webview_screen.dart';
 
 /// Duitku checkout for an approved chat order: pick a channel, show the VA /
@@ -198,7 +199,10 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          'IDR ${_groupDigits(_amount)}',
+                          formatMoney(
+                            '${widget.order['currency'] ?? 'IDR'}',
+                            _amount,
+                          ),
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
@@ -413,14 +417,4 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       ),
     );
   }
-}
-
-String _groupDigits(int value) {
-  final text = value.abs().toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < text.length; i++) {
-    if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
-    buffer.write(text[i]);
-  }
-  return '${value < 0 ? '-' : ''}$buffer';
 }

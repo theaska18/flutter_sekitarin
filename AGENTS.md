@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.565+581 | **Sisa format uang**: layar pembayaran order dan dialog target/biaya laporan kini memakai `formatMoney` (mata uang order/akun), bukan `IDR`/`Rp` yang di-hardcode. |
 | 2026-12-10 | 0.12.564+580 | **Format uang multinegara**: `formatMoney` kini mengikuti bahasa aplikasi untuk mata uang non-IDR (`en` + USD → `$1,234.50`, `de` + EUR → `1.234,50 €`), sedangkan **IDR selalu `Rp 42.000`** (0 desimal); `rupiah()` dialihkan ke helper yang sama agar tidak ada lagi campuran `Rp 25,000`/`Rp 25.000`. Ditambah tes `format_test.dart` untuk id/en/de dan JPY. |
 | 2026-12-10 | 0.12.563+579 | **Saldo & pencairan dirombak**: format **Rp**, **Simpan rekening** eksplisit (endpoint `me/payout-account`), nomor bisa disembunyikan, riwayat dengan **tanggal · ETA 1–3 hari kerja · status · batal** (`me/payouts/{id}/cancel`), pendapatan order dengan **tanggal · akun · status** + detail saat diketuk, filter status, **ekspor CSV**, dan layout **dua kolom** di tablet. Penarikan memakai konfirmasi rincian (jumlah/biaya/diterima/estimasi) + **PIN** bila aktif. |
 | 2026-12-10 | 0.12.562+578 | **Laporan P3**: kartu **Bulan ini** dengan **target** & progres (tersimpan per pengguna/akun), **biaya** bulanan dan **laba** (bersih − biaya), serta **Peta jam** heatmap 7×24 (Sen–Min × jam) dengan tooltip. Dialog nominal memakai penundaan dispose agar tidak crash saat animasi tutup. |

@@ -1286,7 +1286,11 @@ class _BusinessReportState extends State<_BusinessReport> {
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(prefixText: 'Rp '),
+          decoration: InputDecoration(
+            prefixText: _currencyOf(null) == 'IDR'
+                ? 'Rp '
+                : '${_currencyOf(null)} ',
+          ),
         ),
         actions: [
           TextButton(
