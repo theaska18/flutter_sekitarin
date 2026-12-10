@@ -65,11 +65,17 @@ class _BusinessScreenState extends State<BusinessScreen> {
     super.initState();
     _loadSummary();
     chatOrdersRefreshTick.addListener(_loadSummary);
+    broadcastOffersCount.addListener(_onOffersChanged);
+  }
+
+  void _onOffersChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     chatOrdersRefreshTick.removeListener(_loadSummary);
+    broadcastOffersCount.removeListener(_onOffersChanged);
     super.dispose();
   }
 
@@ -450,6 +456,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     _BusinessTab(
                       icon: Icons.receipt_long_outlined,
                       label: UiText.t(context, 'Pesanan'),
+                      badge: (_summary['active'] as int?) ?? 0,
                       selected: _tab == 0,
                       onTap: () {
                         businessListScrolled.value = false;
@@ -461,6 +468,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       _BusinessTab(
                         icon: Icons.campaign_outlined,
                         label: AppLocalizations.of(context).broadcastTab,
+                        badge: broadcastOffersCount.value,
                         selected: _tab == 1,
                         onTap: () {
                           businessListScrolled.value = false;
@@ -1040,25 +1048,31 @@ class _BusinessTab extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.badge = 0,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final iconWidget = Icon(icon, size: 15);
     return Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: SizedBox(
+          height: 38,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+            margin: const EdgeInsets.symmetric(horizontal: 1),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
             decoration: BoxDecoration(
               color: selected ? scheme.secondaryContainer : Colors.transparent,
               borderRadius: BorderRadius.circular(20),
@@ -1066,7 +1080,13 @@ class _BusinessTab extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 15),
+                if (badge > 0)
+                  Badge(
+                    label: Text(badge > 99 ? '99+' : '$badge'),
+                    child: iconWidget,
+                  )
+                else
+                  iconWidget,
                 const SizedBox(width: 3),
                 Flexible(
                   child: Text(
@@ -1075,7 +1095,8 @@ class _BusinessTab extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight:
+                          selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -1083,6 +1104,7 @@ class _BusinessTab extends StatelessWidget {
             ),
           ),
         ),
+      ),
     );
   }
 }
@@ -2321,42 +2343,42 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return !['selesai', 'dibatalkan'].contains(status);
   }
 
-  List<Map<String, dynamic>> get _visible {
-    if (_filter == 'all') return _orders;
-    return _orders.where((order) {
-      final status = '${order['status']}';
-      if ('${order['_kind']}' == 'broadcast') {
-        if (_filter == 'new') return ['mencari', 'ditahan'].contains(status);
-        if (_filter == 'active') {
-          return ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
-              .contains(status);
-        }
-        if (_filter == 'done') return status == 'selesai';
-        if (_filter == 'cancel') {
-          return ['batal', 'kedaluwarsa'].contains(status);
-        }
-        return true;
+  bool _matchesFilter(Map<String, dynamic> order, String filter) {
+    if (filter == 'all') return true;
+    final status = '${order['status']}';
+    if ('${order['_kind']}' == 'broadcast') {
+      if (filter == 'new') return ['mencari', 'ditahan'].contains(status);
+      if (filter == 'active') {
+        return ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
+            .contains(status);
       }
-      if ('${order['_kind']}' == 'market') {
-        if (_filter == 'new') return status == 'pending';
-        if (_filter == 'active') {
-          return ['accepted', 'in_progress', 'delivering'].contains(status);
-        }
-        if (_filter == 'done') return status == 'completed';
-        if (_filter == 'cancel') return status == 'cancelled';
-        return true;
-      }
-      if (_filter == 'new') {
-        return status == 'terkirim' || status == 'ditawar';
-      }
-      if (_filter == 'active') {
-        return status == 'disetujui' || status == 'batal_diminta';
-      }
-      if (_filter == 'done') return status == 'selesai';
-      if (_filter == 'cancel') return status == 'dibatalkan';
+      if (filter == 'done') return status == 'selesai';
+      if (filter == 'cancel') return ['batal', 'kedaluwarsa'].contains(status);
       return true;
-    }).toList();
+    }
+    if ('${order['_kind']}' == 'market') {
+      if (filter == 'new') return status == 'pending';
+      if (filter == 'active') {
+        return ['accepted', 'in_progress', 'delivering'].contains(status);
+      }
+      if (filter == 'done') return status == 'completed';
+      if (filter == 'cancel') return status == 'cancelled';
+      return true;
+    }
+    if (filter == 'new') return status == 'terkirim' || status == 'ditawar';
+    if (filter == 'active') {
+      return status == 'disetujui' || status == 'batal_diminta';
+    }
+    if (filter == 'done') return status == 'selesai';
+    if (filter == 'cancel') return status == 'dibatalkan';
+    return true;
   }
+
+  List<Map<String, dynamic>> get _visible =>
+      _orders.where((order) => _matchesFilter(order, _filter)).toList();
+
+  int _countFor(String filter) =>
+      _orders.where((order) => _matchesFilter(order, filter)).length;
 
   String _statusLabel(String status) {
     const labels = {
@@ -2604,16 +2626,22 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   Widget _filterChips() {
+    String label(String key, String text) {
+      final count = _countFor(key);
+      return count > 0 ? '$text $count' : text;
+    }
+
     return FloatingFilterBar(
       items: {
-        'all': UiText.t(context, 'Semua'),
-        'new': UiText.t(context, 'Baru'),
-        'active': UiText.t(context, 'Aktif'),
-        'done': UiText.t(context, 'Selesai'),
-        'cancel': UiText.t(context, 'Batal'),
+        'all': label('all', UiText.t(context, 'Semua')),
+        'new': label('new', UiText.t(context, 'Baru')),
+        'active': label('active', UiText.t(context, 'Aktif')),
+        'done': label('done', UiText.t(context, 'Selesai')),
+        'cancel': label('cancel', UiText.t(context, 'Batal')),
       },
       selected: _filter,
       elevated: _filterElevated,
+      fontSize: 10,
       onChanged: (value) => setState(() => _filter = value),
     );
   }
@@ -2623,7 +2651,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       top: 56,
       left: 12,
       right: 12,
-      child: _filterChips(),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: _filterChips(),
+        ),
+      ),
     );
   }
 

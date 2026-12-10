@@ -11,6 +11,9 @@ import '../../state/order_navigation.dart';
 import '../common.dart';
 import '../widgets/countdown_text.dart';
 
+/// Number of open driver offers, surfaced on the Bisnis "Tawaran" tab.
+final ValueNotifier<int> broadcastOffersCount = ValueNotifier<int>(0);
+
 /// Driver offer board: nearby jobs (swipe right to hold) and the held job.
 /// Accepted jobs live in the Pesanan tab, so this screen shows offers only.
 class BroadcastTab extends StatefulWidget {
@@ -127,6 +130,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
     _seenOffers
       ..clear()
       ..addAll(ids);
+    broadcastOffersCount.value = offers.length;
     setState(() {
       _offers = offers;
       _held = heldJob;

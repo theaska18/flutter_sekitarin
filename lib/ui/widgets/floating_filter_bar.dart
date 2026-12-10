@@ -23,8 +23,10 @@ class FloatingFilterBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(20),
+        border:
+            Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
         boxShadow: elevated
             ? [
                 BoxShadow(
