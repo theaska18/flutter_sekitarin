@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config.dart';
 import '../../state/auth_store.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../feed/post_detail_screen.dart';
@@ -157,6 +158,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _editProfile() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+    );
+    if (changed == true && mounted) {
+      _loadedAccountId = null;
+      didChangeDependencies();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
@@ -213,46 +224,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.history),
-            visualDensity: VisualDensity.compact,
-            tooltip: UiText.t(context, 'Riwayat order'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const OrderHistoryScreen(),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.bookmark_border),
-            visualDensity: VisualDensity.compact,
-            tooltip: UiText.t(context, 'Post disimpan'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const SavedPostsScreen(),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.switch_account_outlined),
-            visualDensity: VisualDensity.compact,
-            tooltip: UiText.t(context, 'Ganti akun'),
-            onPressed: _switchAccount,
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            visualDensity: VisualDensity.compact,
-            tooltip: AppLocalizations.of(context).settingsTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(
-                    title: Text(AppLocalizations.of(context).settingsTitle),
-                  ),
-                  body: const SettingsScreen(),
+          PopupMenuButton<String>(
+            tooltip: UiText.t(context, 'Menu profil'),
+            onSelected: (value) {
+              switch (value) {
+                case 'history':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OrderHistoryScreen(),
+                    ),
+                  );
+                  break;
+                case 'saved':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SavedPostsScreen(),
+                    ),
+                  );
+                  break;
+                case 'switch':
+                  _switchAccount();
+                  break;
+                case 'edit':
+                  _editProfile();
+                  break;
+                case 'settings':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(
+                          title:
+                              Text(AppLocalizations.of(context).settingsTitle),
+                        ),
+                        body: const SettingsScreen(),
+                      ),
+                    ),
+                  );
+                  break;
+              }
+            },
+            itemBuilder: (menuContext) => [
+              PopupMenuItem(
+                value: 'history',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.history, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Riwayat order')),
+                  ],
                 ),
               ),
-            ),
+              PopupMenuItem(
+                value: 'saved',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.bookmark_border, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Post disimpan')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'switch',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.switch_account_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Ganti akun')),
+                  ],
+                ),
+              ),
+              if (type == 'personal')
+                PopupMenuItem(
+                  value: 'edit',
+                  height: 40,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.edit_outlined, size: 18),
+                      const SizedBox(width: 10),
+                      Text(UiText.t(menuContext, 'Edit profil')),
+                    ],
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'settings',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.settings_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Setelan')),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -271,7 +339,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 borderRadius: BorderRadius.zero,
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -282,7 +350,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onTap: () => _openProfilePhoto(account, token),
                           child: AccountTypeAvatar(
                             account: account,
-                            radius: 32,
+                            radius: 26,
                             token: token,
                             showBadge: true,
                             backgroundColor:
@@ -303,7 +371,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 18,
+                                        fontSize: 16,
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
@@ -321,7 +389,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Text(
                                 '@${account?['handle'] ?? ''}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 11,
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant,
@@ -330,33 +398,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ],
                           ),
                         ),
-                        if (type == 'personal')
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            tooltip: UiText.t(context, 'Edit profil'),
-                            onPressed: () async {
-                              final changed =
-                                  await Navigator.of(context).push<bool>(
-                                MaterialPageRoute(
-                                  builder: (_) => const EditProfileScreen(),
-                                ),
-                              );
-                              if (changed == true && mounted) {
-                                _loadedAccountId = null;
-                                didChangeDependencies();
-                              }
-                            },
-                            icon: const Icon(Icons.edit_outlined, size: 19),
-                          ),
                       ],
                     ),
                     if ('${account?['bio'] ?? ''}'.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
                         '${account?['bio']}',
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, height: 1.3),
+                        style: const TextStyle(fontSize: 12, height: 1.25),
                       ),
                     ],
                     const SizedBox(height: 10),
@@ -364,6 +414,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          avatar: const Icon(Icons.grid_on, size: 15),
+                          label: Text(
+                            '${_posts.length}',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                        if (type != null && type != 'personal')
+                          Chip(
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            avatar: Icon(typeIcon(type), size: 15),
+                            label: Text(
+                              businessTypeName(context, type),
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                          ),
+                        if (account?['verified'] == true)
+                          Chip(
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            avatar: const Icon(Icons.verified,
+                                size: 15, color: Color(0xFF16A34A)),
+                            label: Text(
+                              UiText.t(context, 'Terverifikasi'),
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                          ),
                         if (type != 'personal')
                           ActionChip(
                             visualDensity: VisualDensity.compact,
@@ -396,30 +479,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text(
-                        UiText.t(context, 'Post'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      const Spacer(),
-                      Text(
-                        UiText.t(context, '{0} post', ['${_posts.length}']),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
                   const SizedBox(height: 6),
                   if (_loading)
                     const Padding(
@@ -428,9 +491,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     )
                   else if (_posts.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Center(
-                        child: Text(UiText.t(context, 'Belum ada post')),
+                      padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.photo_library_outlined,
+                            size: 40,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            UiText.t(context, 'Belum ada post'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            UiText.t(context,
+                                'Post yang Anda buat akan tampil di sini.'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   else
