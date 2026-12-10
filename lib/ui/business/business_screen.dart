@@ -1267,12 +1267,108 @@ class _BusinessReportState extends State<_BusinessReport> {
     final grouped = _groupByDay();
     final now = DateTime.now();
     final currency = _currencyOf(null);
-    final doc = pw.Document();
+    const teal = PdfColor.fromInt(0xFF0F766E);
+    const tealLight = PdfColor.fromInt(0xFFE6F4F1);
     final days = <DateTime>[];
-    for (var i = 0; i < 7; i++) {
-      days.add(
-          DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
+    for (var i = _days - 1; i >= 0; i--) {
+      days.add(DateTime(now.year, now.month, now.day)
+          .subtract(Duration(days: i)));
     }
+    final periodStart = days.first;
+    final periodRevenue = days.fold<int>(
+      0,
+      (sum, day) => sum + _revenueOf(grouped[day] ?? const []),
+    );
+    final periodOrders =
+        days.fold<int>(0, (sum, day) => sum + (grouped[day]?.length ?? 0));
+    final periodAverage =
+        periodOrders == 0 ? 0 : (periodRevenue / periodOrders).round();
+    final customers = <String>{
+      for (final day in days)
+        for (final order in (grouped[day] ?? const []))
+          if ('${order['requester_name'] ?? order['customer_name'] ?? ''}'
+                  .trim()
+              .isNotEmpty)
+            '${order['requester_name'] ?? order['customer_name']}'.trim(),
+    }.length;
+    final businessNames = <int, String>{};
+    for (final account in context.read<AuthStore>().accounts) {
+      final id = account['account_id'];
+      if (id is int && '${account['type_code']}' != 'personal') {
+        businessNames[id] = '${account['display_name'] ?? ''}';
+      }
+    }
+    String customerOf(Map<String, dynamic> order) {
+      for (final key in ['requester_name', 'customer_name', 'driver_name']) {
+        final value = '${order[key] ?? ''}'.trim();
+        if (value.isNotEmpty) return value;
+      }
+      return '-';
+    }
+
+    String businessOf(Map<String, dynamic> order) {
+      final id = order['driver_account_id'] ?? order['provider_account_id'];
+      if (id is int && businessNames.containsKey(id)) {
+        return businessNames[id]!;
+      }
+      return '${order['driver_name'] ?? ''}';
+    }
+
+    String channelName(String code) {
+      switch (code) {
+        case 'BC':
+          return 'BCA VA';
+        case 'BN':
+          return 'BNI VA';
+        case 'BR':
+          return 'BRI VA';
+        case 'M2':
+          return 'Mandiri VA';
+        case 'QR':
+        case 'NQ':
+          return 'QRIS';
+        case 'OV':
+          return 'OVO';
+        case 'DA':
+          return 'DANA';
+        case 'SP':
+          return 'ShopeePay';
+        case 'LA':
+          return 'LinkAja';
+        default:
+          return code;
+      }
+    }
+
+    String paymentOf(Map<String, dynamic> order) {
+      final paymentStatus =
+          '${order['payment_status'] ?? order['payment_record_status'] ?? ''}';
+      final channel = '${order['payment_channel'] ?? ''}'.trim();
+      if (paymentStatus == 'paid') {
+        return '${t('Lunas')}${channel.isEmpty ? '' : ' · ${channelName(channel)}'}';
+      }
+      if (paymentStatus == 'failed') return t('Gagal');
+      if (channel.isNotEmpty) {
+        return '${t('Menunggu')} · ${channelName(channel)}';
+      }
+      return '${order['status']}' == 'selesai'
+          ? t('Tunai')
+          : t('Belum dibayar');
+    }
+
+    final sorted = [...orders]..sort(
+        (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
+      );
+    final recentOrders = sorted.take(100).toList();
+    final listedTotal = recentOrders.fold<int>(
+      0,
+      (sum, order) => sum + (currentOrderPrice(order) ?? 0),
+    );
+    final doc = pw.Document();
+    final periodLabel =
+        '${_days == 7 ? t('7 hari terakhir') : t('30 hari terakhir')} · '
+        '${chatDateLabel(periodStart.toIso8601String())} - '
+        '${chatDateLabel(now.toIso8601String())}';
     final statusRows = <List<String>>[
       [t('Baru'), '${_countStatus('terkirim') + _countStatus('ditawar')}'],
       [
@@ -1282,27 +1378,100 @@ class _BusinessReportState extends State<_BusinessReport> {
       [t('Selesai'), '${_countStatus('selesai')}'],
       [t('Batal'), '${_countStatus('dibatalkan')}'],
     ];
-    final recentOrders = orders.take(100).toList();
+    final maxRevenue = days.fold<int>(
+      0,
+      (max, day) =>
+          _revenueOf(grouped[day] ?? const []) > max
+              ? _revenueOf(grouped[day] ?? const [])
+              : max,
+    );
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
-        build: (context) => [
-          pw.Text(t('Laporan Bisnis'),
-              style:
-                  pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 4),
-          pw.Text(
-            '${t('Dibuat')} ${chatDateLabel(now.toIso8601String())} '
-            '${now.hour.toString().padLeft(2, '0')}:'
-            '${now.minute.toString().padLeft(2, '0')}',
-            style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+        margin: const pw.EdgeInsets.fromLTRB(28, 26, 28, 30),
+        footer: (context) => pw.Container(
+          alignment: pw.Alignment.center,
+          margin: const pw.EdgeInsets.only(top: 8),
+          child: pw.Text(
+            t('Halaman {0}/{1}', ['${context.pageNumber}', '${context.pagesCount}']),
+            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
           ),
-          pw.SizedBox(height: 14),
-          pw.Text(t('Ringkasan'),
-              style:
-                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 6),
+        ),
+        build: (context) => [
+          pw.Container(
+            padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: pw.BoxDecoration(
+              color: teal,
+              borderRadius: pw.BorderRadius.circular(6),
+            ),
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'ByDerr',
+                        style: pw.TextStyle(
+                          color: PdfColors.white,
+                          fontSize: 20,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                      pw.Text(
+                        t('Laporan Bisnis'),
+                        style: const pw.TextStyle(
+                          color: PdfColors.white,
+                          fontSize: 10,
+                        ),
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        businessNames.values.join(' · '),
+                        style: const pw.TextStyle(
+                          color: PdfColors.white,
+                          fontSize: 8.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text(
+                      periodLabel,
+                      style: const pw.TextStyle(
+                        color: PdfColors.white,
+                        fontSize: 8.5,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      '${t('Dibuat')} ${chatDateLabel(now.toIso8601String())} '
+                      '${now.hour.toString().padLeft(2, '0')}:'
+                      '${now.minute.toString().padLeft(2, '0')}',
+                      style: const pw.TextStyle(
+                        color: PdfColors.white,
+                        fontSize: 8,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            t('Ringkasan'),
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+          ),
+          pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
             headers: [t('Keterangan'), t('Nilai')],
             data: [
@@ -1313,78 +1482,266 @@ class _BusinessReportState extends State<_BusinessReport> {
                 formatMoney(currency, summary['revenue'] as num?)
               ],
               [
+                t('Pendapatan periode'),
+                formatMoney(currency, periodRevenue)
+              ],
+              [
+                t('Rata-rata/order'),
+                formatMoney(currency, periodAverage)
+              ],
+              [t('Pelanggan'), '$customers'],
+              [
                 t('Rating'),
                 '${((summary['rating'] as num?) ?? 0).toDouble().toStringAsFixed(1)}'
                     ' (${summary['ratingCount'] ?? 0} ${t('orang')})'
               ],
               [t('Total order'), '${summary['total'] ?? 0}'],
-              [t('Order selesai'), '${summary['done'] ?? 0}'],
-              [t('Order dibatalkan'), '${summary['cancel'] ?? 0}'],
             ],
-            headerStyle:
-                pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-            cellStyle: const pw.TextStyle(fontSize: 10),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            headerStyle: pw.TextStyle(
+              fontSize: 8.5,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+            cellStyle: const pw.TextStyle(fontSize: 8.5),
+            headerDecoration: const pw.BoxDecoration(color: tealLight),
+            oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            cellPadding:
+                const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.5),
+            headerAlignment: pw.Alignment.centerLeft,
+            headerAlignments: {1: pw.Alignment.centerRight},
+            cellAlignments: {1: pw.Alignment.centerRight},
+            columnWidths: {
+              0: const pw.FlexColumnWidth(3),
+              1: const pw.FlexColumnWidth(1.4),
+            },
           ),
-          pw.SizedBox(height: 14),
-          pw.Text(t('Rincian status'),
-              style:
-                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            t('Pendapatan'),
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Container(
+            padding: const pw.EdgeInsets.fromLTRB(8, 8, 8, 4),
+            decoration: pw.BoxDecoration(
+              color: PdfColors.grey100,
+              borderRadius: pw.BorderRadius.circular(4),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  formatMoney(currency, periodRevenue),
+                  style: pw.TextStyle(
+                    fontSize: 15,
+                    fontWeight: pw.FontWeight.bold,
+                    color: teal,
+                  ),
+                ),
+                pw.SizedBox(height: 6),
+                pw.SizedBox(
+                  height: 62,
+                  child: pw.Row(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      for (final day in days)
+                        pw.Expanded(
+                          child: pw.Padding(
+                            padding:
+                                const pw.EdgeInsets.symmetric(horizontal: 2),
+                            child: pw.Column(
+                              mainAxisAlignment: pw.MainAxisAlignment.end,
+                              children: [
+                                pw.Container(
+                                  height: maxRevenue == 0
+                                      ? 1
+                                      : (_revenueOf(grouped[day] ?? const []) /
+                                              maxRevenue *
+                                              46)
+                                          .clamp(1, 46),
+                                  decoration: pw.BoxDecoration(
+                                    color: teal,
+                                    borderRadius: const pw.BorderRadius
+                                        .vertical(top: pw.Radius.circular(2)),
+                                  ),
+                                ),
+                                pw.SizedBox(height: 2),
+                                pw.Text(
+                                  '${day.day}',
+                                  style: const pw.TextStyle(
+                                    fontSize: 6,
+                                    color: PdfColors.grey700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            t('Rincian status'),
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+          ),
+          pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
             headers: [t('Status'), t('Jumlah')],
             data: statusRows,
-            headerStyle:
-                pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-            cellStyle: const pw.TextStyle(fontSize: 10),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            headerStyle: pw.TextStyle(
+              fontSize: 8.5,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+            cellStyle: const pw.TextStyle(fontSize: 8.5),
+            headerDecoration: const pw.BoxDecoration(color: tealLight),
+            oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            cellPadding:
+                const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.5),
+            headerAlignment: pw.Alignment.centerLeft,
+            headerAlignments: {1: pw.Alignment.centerRight},
+            cellAlignments: {1: pw.Alignment.centerRight},
+            columnWidths: {
+              0: const pw.FlexColumnWidth(3),
+              1: const pw.FlexColumnWidth(1.4),
+            },
           ),
-          pw.SizedBox(height: 14),
-          pw.Text(t('7 hari terakhir'),
-              style:
-                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            '${_days == 7 ? t('7 hari terakhir') : t('30 hari terakhir')}',
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+          ),
+          pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
             headers: [t('Tanggal'), t('Order'), t('Pendapatan')],
             data: [
-              for (final day in days)
+              for (final day in days.reversed)
                 [
                   chatDateLabel(day.toIso8601String()),
                   '${grouped[day]?.length ?? 0}',
                   formatMoney(currency, _revenueOf(grouped[day] ?? const [])),
                 ],
             ],
-            headerStyle:
-                pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-            cellStyle: const pw.TextStyle(fontSize: 10),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            headerStyle: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+            cellStyle: const pw.TextStyle(fontSize: 8),
+            headerDecoration: const pw.BoxDecoration(color: tealLight),
+            oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            cellPadding:
+                const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            headerAlignment: pw.Alignment.centerLeft,
+            headerAlignments: {
+              1: pw.Alignment.centerRight,
+              2: pw.Alignment.centerRight,
+            },
+            cellAlignments: {
+              1: pw.Alignment.centerRight,
+              2: pw.Alignment.centerRight,
+            },
+            columnWidths: {
+              0: const pw.FlexColumnWidth(2.4),
+              1: const pw.FlexColumnWidth(1),
+              2: const pw.FlexColumnWidth(1.8),
+            },
           ),
-          pw.SizedBox(height: 14),
-          pw.Text(t('Daftar order'),
-              style:
-                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: 12),
+          pw.Row(
+            children: [
+              pw.Expanded(
+                child: pw.Text(
+                  t('Daftar order'),
+                  style: pw.TextStyle(
+                    fontSize: 12,
+                    fontWeight: pw.FontWeight.bold,
+                    color: teal,
+                  ),
+                ),
+              ),
+              pw.Text(
+                '${t('Total')} (${recentOrders.length} ${t('Order')}): '
+                '${formatMoney(currency, listedTotal)}',
+                style: pw.TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: pw.FontWeight.bold,
+                  color: teal,
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
-            headers: [t('Tanggal'), t('Pemesan'), t('Status'), t('Nilai')],
+            headers: [
+              t('Tanggal'),
+              '#',
+              t('Pemesan'),
+              t('Bisnis'),
+              t('Status'),
+              t('Bayar'),
+              t('Nilai'),
+            ],
             data: [
               for (final order in recentOrders)
                 [
                   '${chatDateLabel(order['created_at'])} '
                       '${_pdfTime(order['created_at'])}',
-                  '${order['requester_name'] ?? ''}',
+                  '${order['order_id'] ?? order['job_id'] ?? order['chat_order_id'] ?? '-'}',
+                  customerOf(order),
+                  businessOf(order),
                   _statusText(t, '${order['status'] ?? ''}'),
+                  paymentOf(order),
                   formatMoney(currency, currentOrderPrice(order)),
                 ],
             ],
-            headerStyle:
-                pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-            cellStyle: const pw.TextStyle(fontSize: 9),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
-            columnWidths: const {
-              0: pw.FlexColumnWidth(1.1),
-              1: pw.FlexColumnWidth(2),
-              2: pw.FlexColumnWidth(1.3),
-              3: pw.FlexColumnWidth(1.6),
+            headerStyle: pw.TextStyle(
+              fontSize: 7.5,
+              fontWeight: pw.FontWeight.bold,
+              color: teal,
+            ),
+            cellStyle: const pw.TextStyle(fontSize: 7.5),
+            headerDecoration: const pw.BoxDecoration(color: tealLight),
+            oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            cellPadding:
+                const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+            headerAlignment: pw.Alignment.centerLeft,
+            headerAlignments: {
+              1: pw.Alignment.centerRight,
+              6: pw.Alignment.centerRight,
+            },
+            cellAlignments: {
+              1: pw.Alignment.centerRight,
+              6: pw.Alignment.centerRight,
+            },
+            columnWidths: {
+              0: const pw.FlexColumnWidth(1.5),
+              1: const pw.FlexColumnWidth(0.7),
+              2: const pw.FlexColumnWidth(1.5),
+              3: const pw.FlexColumnWidth(1.5),
+              4: const pw.FlexColumnWidth(1.1),
+              5: const pw.FlexColumnWidth(1.6),
+              6: const pw.FlexColumnWidth(1.4),
             },
           ),
         ],
