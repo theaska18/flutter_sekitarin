@@ -312,7 +312,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 trailing:
                     currentOrderPrice(order) != null
                         ? Text(
-                            '${order['currency']} ${currentOrderPrice(order)}',
+                            formatMoney('${order['currency']}', currentOrderPrice(order)),
                           )
                         : null,
                 onTap: () {
@@ -605,7 +605,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final text = price == null
         ? UiText.t(context, 'Penawaran baru dari driver')
         : '${UiText.t(context, 'Penawaran baru dari driver')} · '
-            '$currency $price · $distance km';
+            '${formatMoney(currency, price)} · $distance km';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -679,7 +679,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final summary = [
       if (reason.isNotEmpty) reason,
       '$distance km',
-      if (price != null) '${alert['currency']} $price',
+      if (price != null) formatMoney('${alert['currency']}', price),
     ].join(' · ');
     _bannerVisible = true;
     final messenger = ScaffoldMessenger.of(context);
@@ -839,7 +839,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final subtitle = [
       UiText.t(context, 'Order selesai'),
       '$distance km',
-      if (price != null) '${order['currency']} $price',
+      if (price != null) formatMoney('${order['currency']}', price as num?),
     ].join(' · ');
     final result = await showRateOrderDialog(context, subtitle: subtitle);
     _ratingQueue.removeAt(0);

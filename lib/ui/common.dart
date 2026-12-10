@@ -231,6 +231,16 @@ String rupiah(num value) {
   }
 }
 
+/// One money format for every order UI: `Rp 42.000` for rupiah and
+/// `<CODE> 42.000` for other currencies, always grouped with dots.
+String formatMoney(String? currency, num? value) {
+  final code = (currency ?? 'IDR').trim().toUpperCase();
+  final amount = (value ?? 0).round();
+  final digits = NumberFormat.decimalPattern('id').format(amount.abs());
+  final symbol = code.isEmpty || code == 'IDR' || code == 'RP' ? 'Rp' : code;
+  return '$symbol ${amount < 0 ? '-' : ''}$digits';
+}
+
 String normalizeUsername(String value) {
   return value.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
 }

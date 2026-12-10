@@ -876,15 +876,7 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
     }
   }
 
-  String _money(int value) {
-    final text = value.abs().toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < text.length; i++) {
-      if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(text[i]);
-    }
-    return 'IDR ${value < 0 ? '-' : ''}$buffer';
-  }
+  String _money(int value) => formatMoney('IDR', value);
 
   @override
   Widget build(BuildContext context) {
@@ -1032,7 +1024,7 @@ class _BusinessReport extends StatelessWidget {
               [t('Order hari ini'), '${summary['today'] ?? 0}'],
               [
                 t('Pendapatan hari ini'),
-                '$currency ${summary['revenue'] ?? 0}'
+                formatMoney(currency, summary['revenue'] as num?)
               ],
               [
                 t('Rating'),
@@ -1073,7 +1065,7 @@ class _BusinessReport extends StatelessWidget {
                 [
                   chatDateLabel(day.toIso8601String()),
                   '${grouped[day]?.length ?? 0}',
-                  '$currency ${_revenueOf(grouped[day] ?? const [])}',
+                  formatMoney(currency, _revenueOf(grouped[day] ?? const [])),
                 ],
             ],
             headerStyle:
@@ -1095,7 +1087,7 @@ class _BusinessReport extends StatelessWidget {
                       '${_pdfTime(order['created_at'])}',
                   '${order['requester_name'] ?? ''}',
                   _statusText(t, '${order['status'] ?? ''}'),
-                  '$currency ${currentOrderPrice(order) ?? 0}',
+                  formatMoney(currency, currentOrderPrice(order)),
                 ],
             ],
             headerStyle:
@@ -1176,7 +1168,7 @@ class _BusinessReport extends StatelessWidget {
       _SummaryCard(
         icon: Icons.payments_outlined,
         label: UiText.t(context, 'Pendapatan'),
-        value: '$currency ${summary['revenue'] ?? 0}',
+        value: formatMoney(currency, summary['revenue'] as num?),
         hint: UiText.t(context, 'Hari ini'),
       ),
       _SummaryCard(
@@ -1304,7 +1296,7 @@ class _BusinessReport extends StatelessWidget {
                     rowLine(
                       chatDateLabel(days[index].toIso8601String()),
                       '${grouped[days[index]]?.length ?? 0} · '
-                      '$currency ${_revenueOf(grouped[days[index]] ?? const [])}',
+                      '${formatMoney(currency, _revenueOf(grouped[days[index]] ?? const []))}',
                     ),
                     if (index < days.length - 1) const Divider(height: 1),
                   ],
@@ -2155,8 +2147,17 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         darkCash ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
     final cashBg = const Color(0xFF16A34A)
         .withValues(alpha: darkCash ? 0.22 : 0.12);
+    final statusColor = switch (status) {
+      'selesai' => const Color(0xFF16A34A),
+      'dibatalkan' || 'kedaluwarsa' => scheme.error,
+      'ditugaskan' || 'menuju_pickup' || 'diambil' || 'mengantar' =>
+        scheme.primary,
+      'ditahan' => const Color(0xFFB45309),
+      _ => scheme.onSurfaceVariant,
+    };
     final distanceKm =
         ((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+    final minutes = ((job['duration_s'] as num? ?? 0) / 60).round();
     final time = chatMessageTime(job['created_at']);
     final driverAccountId = job['driver_account_id'];
     final businessName = context
@@ -2165,8 +2166,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         .where((account) => account['account_id'] == driverAccountId)
         .map((account) => '${account['display_name'] ?? ''}')
         .firstWhere((_) => true, orElse: () => '');
+    final meta = [
+      if (distanceKm != '0.0') '$distanceKm km',
+      if (minutes > 0) '$minutes ${UiText.t(context, 'mnt')}',
+      if (time.isNotEmpty) time,
+    ].join(' · ');
+    final paymentBadge = _paymentBadge(context, job, scheme);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2179,7 +2186,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   'type_code': 'personal',
                   'is_online': true,
                 },
-                radius: 17,
+                radius: 16,
                 showStatusDot: true,
                 token: context.read<AuthStore>().api.accessToken,
               ),
@@ -2241,119 +2248,32 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Text(
-              '${UiText.t(context, 'Bisnis')}: $businessName',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: scheme.primary,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              '$statusLabel · $distanceKm km${time.isEmpty ? '' : ' · $time'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
-            ),
-          ),
-          if (_paymentBadge(context, job, scheme) != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 2),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: _paymentBadge(context, job, scheme),
-              ),
-            ),
+          const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Wrap(
-                    spacing: 4,
-                    children: [
-                      if (active)
-                        TextButton.icon(
-                          onPressed: () => _broadcastStatus(job, 'done'),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            backgroundColor:
-                                scheme.primary.withValues(alpha: 0.10),
-                          ),
-                          icon: Icon(Icons.flag_outlined,
-                              size: 17, color: scheme.primary),
-                          label: Text(
-                            UiText.t(context, 'Selesai'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                      if (active)
-                        TextButton.icon(
-                          onPressed: () => _broadcastCancel(job),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: Icon(Icons.close,
-                              size: 17, color: scheme.error),
-                          label: Text(
-                            UiText.t(context, 'Batal'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.error,
-                            ),
-                          ),
-                        ),
-                      if (cashMarkable)
-                        TextButton.icon(
-                          onPressed: () => _broadcastMarkPaid(job),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            backgroundColor: cashBg,
-                          ),
-                          icon: Icon(Icons.payments_outlined,
-                              size: 17, color: cashColor),
-                          label: Text(
-                            UiText.t(context, 'Lunas tunai'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: cashColor,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _pillChip(label: statusLabel, color: statusColor),
+                    if (businessName.isNotEmpty)
+                      _pillChip(
+                        label: businessName,
+                        color: scheme.primary,
+                        icon: Icons.storefront_outlined,
+                      ),
+                  ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(left: 8, right: 8),
+                padding: const EdgeInsets.only(left: 6),
                 child: Text(
-                  rupiah((job['price'] as num?) ?? 0),
+                  formatMoney('${job['currency']}', job['price'] as num?),
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: scheme.primary,
                   ),
@@ -2361,6 +2281,102 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
               ),
             ],
           ),
+          if (meta.isNotEmpty || paymentBadge != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (paymentBadge != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: paymentBadge,
+                    ),
+                ],
+              ),
+            ),
+          if (active || cashMarkable)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 2,
+                children: [
+                  if (active)
+                    TextButton.icon(
+                      onPressed: () => _broadcastStatus(job, 'done'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        backgroundColor:
+                            scheme.primary.withValues(alpha: 0.10),
+                      ),
+                      icon: Icon(Icons.flag_outlined,
+                          size: 17, color: scheme.primary),
+                      label: Text(
+                        UiText.t(context, 'Selesai'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                  if (active)
+                    TextButton.icon(
+                      onPressed: () => _broadcastCancel(job),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: Icon(Icons.close, size: 17, color: scheme.error),
+                      label: Text(
+                        UiText.t(context, 'Batal'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.error,
+                        ),
+                      ),
+                    ),
+                  if (cashMarkable)
+                    TextButton.icon(
+                      onPressed: () => _broadcastMarkPaid(job),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        backgroundColor: cashBg,
+                      ),
+                      icon: Icon(Icons.payments_outlined,
+                          size: 17, color: cashColor),
+                      label: Text(
+                        UiText.t(context, 'Lunas tunai'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: cashColor,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -2921,13 +2937,33 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 : phase == 'pickup'
                     ? UiText.t(context, 'Sedang dijemput')
                     : _statusLabel(status);
+    final statusColor = switch (status) {
+      'selesai' => const Color(0xFF16A34A),
+      'dibatalkan' || 'batal_diminta' => scheme.error,
+      'disetujui' => scheme.primary,
+      'ditawar' => const Color(0xFFB45309),
+      _ => scheme.onSurfaceVariant,
+    };
     final paymentBadge = _paymentBadge(context, order, scheme);
+    final driverName = '${order['driver_name'] ?? ''}'.trim();
+    final ratingBody = '${order['rating_body'] ?? ''}'.trim();
+    final cancelReason = '${order['cancel_reason'] ?? ''}'.trim();
     final distanceKm =
         ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final minutes = ((order['duration_s'] as num? ?? 0) / 60).round();
     final time = chatMessageTime(order['created_at']);
+    final meta = [
+      if (distanceKm != '0.0') '$distanceKm km',
+      if (minutes > 0) '$minutes ${UiText.t(context, 'mnt')}',
+      if (time.isNotEmpty) time,
+      if (status == 'dibatalkan' && cancelReason.isNotEmpty) cancelReason,
+      if (ratingBody.isNotEmpty) ratingBody,
+    ].join(' · ');
+    final actions = _actionsFor(order);
+    final countdown = (status == 'terkirim' || status == 'ditawar') &&
+        '${order['expires_at'] ?? ''}'.isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2945,7 +2981,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   'is_active': order['requester_active'] == true,
                   'is_online': order['requester_online'] == true,
                 },
-                radius: 17,
+                radius: 16,
                 showStatusDot: true,
                 token: context.read<AuthStore>().api.accessToken,
               ),
@@ -3018,145 +3054,56 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 icon: const Icon(Icons.chat_bubble_outline, size: 17),
                 label: Text(
                   UiText.t(context, 'Chat'),
-                  style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w600),
+                  style:
+                      const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Text(
-              '${UiText.t(context, 'Bisnis')}: ${order['driver_name'] ?? ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: scheme.primary,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    '$displayStatus · $distanceKm km'
-                    '${minutes > 0 ? ' · $minutes ${UiText.t(context, 'mnt')}' : ''}'
-                    '${time.isEmpty ? '' : ' · $time'}'
-                    '${status == 'dibatalkan' && '${order['cancel_reason'] ?? ''}'.isNotEmpty ? ' · ${order['cancel_reason']}' : ''}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 11,
-                        ),
-                  ),
-                ),
-                if ((status == 'terkirim' || status == 'ditawar') &&
-                    '${order['expires_at'] ?? ''}'.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: CountdownText(
-                      expiresAt: order['expires_at'],
-                      onFinished: () {
-                        _load(force: true, silent: true);
-                        chatOrdersRefreshTick.value++;
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (paymentBadge != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 2),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: paymentBadge,
-              ),
-            ),
+          const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: status == 'selesai'
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (rating == null || rating <= 0)
-                            Text(
-                              UiText.t(context, 'Belum dinilai'),
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: scheme.onSurfaceVariant),
-                            )
-                          else
-                            Row(
-                              children: [
-                                for (var i = 1; i <= 5; i++)
-                                  Icon(
-                                    i <= rating
-                                        ? Icons.star
-                                        : Icons.star_border,
-                                    size: 14,
-                                    color: const Color(0xFFF59E0B),
-                                  ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    '${order['rating_body'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          if (_actionsFor(order).isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Wrap(
-                                spacing: 4,
-                                children: _actionsFor(order),
-                              ),
-                            ),
-                        ],
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          children: [
-                            Wrap(spacing: 4, children: _actionsFor(order)),
-                            if (waiting)
-                              Flexible(
-                                child: Text(
-                                  '· ${UiText.t(context, 'Menunggu penawaran pemesan')}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontStyle: FontStyle.italic,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _pillChip(
+                      label: displayStatus,
+                      color: statusColor,
+                    ),
+                    if (driverName.isNotEmpty)
+                      _pillChip(
+                        label: driverName,
+                        color: scheme.primary,
+                        icon: Icons.storefront_outlined,
                       ),
+                    if (status == 'selesai')
+                      (rating ?? 0) > 0
+                          ? _pillChip(
+                              label: '$rating',
+                              color: const Color(0xFFB45309),
+                              icon: Icons.star,
+                            )
+                          : _pillChip(
+                              label: UiText.t(context, 'Belum dinilai'),
+                              color: scheme.onSurfaceVariant,
+                              icon: Icons.star_border,
+                            ),
+                  ],
+                ),
               ),
               if (price != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: 8, right: 8),
+                  padding: const EdgeInsets.only(left: 6),
                   child: PulsePrice(
-                    text: '${order['currency']} $price',
+                    text: formatMoney('${order['currency']}', price),
                     active: status == 'ditawar' &&
                         '${order['last_offer_by'] ?? ''}' == 'requester',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       color: cancelled
                           ? scheme.error
@@ -3165,13 +3112,102 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                                       'requester'
                               ? const Color(0xFFB45309)
                               : scheme.primary,
-                      decoration: cancelled ? TextDecoration.lineThrough : null,
+                      decoration:
+                          cancelled ? TextDecoration.lineThrough : null,
                       decorationColor: scheme.error,
                       decorationThickness: 2.5,
                     ),
                   ),
                 ),
             ],
+          ),
+          if (meta.isNotEmpty || paymentBadge != null || countdown)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (countdown)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: CountdownText(
+                        expiresAt: order['expires_at'],
+                        onFinished: () {
+                          _load(force: true, silent: true);
+                          chatOrdersRefreshTick.value++;
+                        },
+                      ),
+                    ),
+                  if (paymentBadge != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: paymentBadge,
+                    ),
+                ],
+              ),
+            ),
+          if (actions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Wrap(spacing: 4, runSpacing: 2, children: actions),
+                  if (waiting)
+                    Flexible(
+                      child: Text(
+                        '· ${UiText.t(context, 'Menunggu penawaran pemesan')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontStyle: FontStyle.italic,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pillChip({
+    required String label,
+    required Color color,
+    IconData? icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 11, color: color),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
         ],
       ),

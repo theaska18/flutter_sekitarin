@@ -926,7 +926,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                               if (price != null) ...[
                                 const SizedBox(width: 8),
                                 Text(
-                                  '${order['currency']} $price',
+                                  formatMoney('${order['currency']}', price),
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,

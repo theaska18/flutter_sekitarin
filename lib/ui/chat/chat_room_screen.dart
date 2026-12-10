@@ -2704,16 +2704,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     return slivers;
   }
 
-  String _groupDigits(int value) {
-    final text = value.toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < text.length; i++) {
-      if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(text[i]);
-    }
-    return buffer.toString();
-  }
-
   Widget _chatOrderCard(
     BuildContext context, {
     required Map<String, dynamic> order,
@@ -2960,7 +2950,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               Align(
                 alignment: Alignment.centerRight,
                 child: PulsePrice(
-                  text: '$currency ${_groupDigits(price)}',
+                  text: formatMoney(currency, price),
                   active: status == 'ditawar' &&
                       (() {
                         final by = '${order['last_offer_by'] ?? ''}';
@@ -5088,7 +5078,7 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    '$currency ${_groupDigits(price.round())}',
+                    formatMoney(currency, price),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -5147,15 +5137,5 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
           ),
         ),
     );
-  }
-
-  String _groupDigits(int value) {
-    final text = value.toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < text.length; i++) {
-      if (i > 0 && (text.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(text[i]);
-    }
-    return buffer.toString();
   }
 }
