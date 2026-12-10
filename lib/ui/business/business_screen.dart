@@ -1111,7 +1111,9 @@ class _BusinessTab extends StatelessWidget {
 
 /// Compact payout balance shown at the top of the report tab.
 class _PayoutBalanceCard extends StatefulWidget {
-  const _PayoutBalanceCard();
+  const _PayoutBalanceCard({super.key, this.accountId});
+
+  final int? accountId;
 
   @override
   State<_PayoutBalanceCard> createState() => _PayoutBalanceCardState();
@@ -1120,6 +1122,7 @@ class _PayoutBalanceCard extends StatefulWidget {
 class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
   bool _loading = true;
   Map<String, dynamic> _summary = {};
+  List<Map<String, dynamic>> _accounts = [];
 
   @override
   void initState() {
@@ -1136,6 +1139,10 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
         _summary = data['summary'] is Map
             ? Map<String, dynamic>.from(data['summary'] as Map)
             : {};
+        _accounts = (data['accounts'] as List? ?? const [])
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
       });
     } catch (_) {
     } finally {
@@ -1148,7 +1155,15 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final available = (_summary['available'] as num?)?.toInt() ?? 0;
+    final filtered = widget.accountId == null
+        ? null
+        : _accounts.firstWhere(
+            (row) => row['account_id'] == widget.accountId,
+            orElse: () => const <String, dynamic>{},
+          );
+    final available = filtered != null
+        ? (filtered['available'] as num?)?.toInt() ?? 0
+        : (_summary['available'] as num?)?.toInt() ?? 0;
     final processing = (_summary['processing'] as num?)?.toInt() ?? 0;
     final paid = (_summary['paid'] as num?)?.toInt() ?? 0;
     return Card(
@@ -1168,14 +1183,16 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                     style: const TextStyle(
                         fontSize: 20, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${UiText.t(context, 'Sedang diproses')}: ${_money(processing)}'
-                    ' · ${UiText.t(context, 'Sudah dicairkan')}: ${_money(paid)}',
-                    maxLines: 2,
-                    style: TextStyle(
-                        fontSize: 10, color: scheme.onSurfaceVariant),
-                  ),
+                  if (filtered == null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '${UiText.t(context, 'Sedang diproses')}: ${_money(processing)}'
+                      ' · ${UiText.t(context, 'Sudah dicairkan')}: ${_money(paid)}',
+                      maxLines: 2,
+                      style: TextStyle(
+                          fontSize: 10, color: scheme.onSurfaceVariant),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1223,10 +1240,76 @@ class _BusinessReport extends StatefulWidget {
 }
 
 class _BusinessReportState extends State<_BusinessReport> {
-  int _days = 7;
+  String _period = '7d';
+  int? _accountFilter;
+  Map<String, dynamic> _accountRating = {};
 
   Map<String, dynamic> get summary => widget.summary;
-  List<Map<String, dynamic>> get orders => widget.orders;
+
+  int? _accountOf(Map<String, dynamic> order) {
+    final direct = order['driver_account_id'] ?? order['provider_account_id'];
+    if (direct is int) return direct;
+    final provider = order['provider'];
+    if (provider is Map && provider['account_id'] is int) {
+      return provider['account_id'] as int;
+    }
+    final account = order['account_id'];
+    if (account is int) return account;
+    return null;
+  }
+
+  List<Map<String, dynamic>> get orders {
+    final all = widget.orders;
+    if (_accountFilter == null) return all;
+    return all
+        .where((order) => _accountOf(order) == _accountFilter)
+        .toList();
+  }
+
+  List<DateTime> get _periodDays {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    switch (_period) {
+      case 'today':
+        return [today];
+      case '30d':
+        return [for (var i = 0; i < 30; i++) today.subtract(Duration(days: i))];
+      case 'month':
+        return [
+          for (var day = today;
+              day.month == today.month;
+              day = day.subtract(const Duration(days: 1)))
+            day,
+        ];
+      default:
+        return [for (var i = 0; i < 7; i++) today.subtract(Duration(days: i))];
+    }
+  }
+
+  String get _periodLabel => switch (_period) {
+        'today' => UiText.t(context, 'Hari ini'),
+        '30d' => UiText.t(context, '30 hari terakhir'),
+        'month' => UiText.t(context, 'Bulan ini'),
+        _ => UiText.t(context, '7 hari terakhir'),
+      };
+
+  Future<void> _selectAccount(int? id) async {
+    setState(() {
+      _accountFilter = id;
+      _accountRating = {};
+    });
+    if (id == null) return;
+    try {
+      final data =
+          await context.read<AuthStore>().api.get('accounts/$id/reviews');
+      if (!mounted) return;
+      setState(() {
+        _accountRating = data is Map && data['summary'] is Map
+            ? Map<String, dynamic>.from(data['summary'] as Map)
+            : {};
+      });
+    } catch (_) {}
+  }
   Future<void> Function() get onRefresh => widget.onRefresh;
 
   static DateTime? _dayOf(dynamic iso) {
@@ -1269,11 +1352,7 @@ class _BusinessReportState extends State<_BusinessReport> {
     final currency = _currencyOf(null);
     const teal = PdfColor.fromInt(0xFF0F766E);
     const tealLight = PdfColor.fromInt(0xFFE6F4F1);
-    final days = <DateTime>[];
-    for (var i = _days - 1; i >= 0; i--) {
-      days.add(DateTime(now.year, now.month, now.day)
-          .subtract(Duration(days: i)));
-    }
+    final days = _periodDays.reversed.toList();
     final periodStart = days.first;
     final periodRevenue = days.fold<int>(
       0,
@@ -1359,16 +1438,102 @@ class _BusinessReportState extends State<_BusinessReport> {
     final sorted = [...orders]..sort(
         (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
       );
-    final recentOrders = sorted.take(100).toList();
+    bool isInPeriod(Map<String, dynamic> order) {
+      final date = DateTime.tryParse('${order['created_at'] ?? ''}')?.toLocal();
+      if (date == null) return false;
+      return days.any((day) =>
+          day.year == date.year &&
+          day.month == date.month &&
+          day.day == date.day);
+    }
+
+    final periodRows = sorted.where(isInPeriod).toList();
+    final recentOrders = periodRows.take(100).toList();
     final listedTotal = recentOrders.fold<int>(
       0,
       (sum, order) => sum + (currentOrderPrice(order) ?? 0),
     );
+    final periodCompleted = periodRows
+        .where((order) => '${order['status']}' == 'selesai')
+        .toList();
+    var grossPdf = 0;
+    var commissionPdf = 0;
+    var cashPdf = 0;
+    var transferPdf = 0;
+    var unpaidPdf = 0;
+    for (final order in periodCompleted) {
+      grossPdf += currentOrderPrice(order) ?? 0;
+      commissionPdf += (order['platform_fee'] as num?)?.toInt() ?? 0;
+      final paid =
+          '${order['payment_status'] ?? order['payment_record_status'] ?? ''}' ==
+              'paid';
+      if (!paid) {
+        unpaidPdf++;
+      } else if ('${order['payment_channel'] ?? ''}'.trim().isNotEmpty) {
+        transferPdf++;
+      } else {
+        cashPdf++;
+      }
+    }
+    final netPdf = grossPdf - commissionPdf;
+    final today = DateTime.now();
+    final activePdf = orders
+        .where((order) =>
+            !['selesai', 'dibatalkan'].contains('${order['status']}'))
+        .length;
+    final todayPdf = orders.where((order) {
+      final date =
+          DateTime.tryParse('${order['created_at'] ?? ''}')?.toLocal();
+      return date != null &&
+          date.year == today.year &&
+          date.month == today.month &&
+          date.day == today.day;
+    }).length;
+    final todayRevenuePdf = orders
+        .where((order) {
+          final date =
+              DateTime.tryParse('${order['created_at'] ?? ''}')?.toLocal();
+          return date != null &&
+              date.year == today.year &&
+              date.month == today.month &&
+              date.day == today.day &&
+              '${order['status']}' == 'selesai';
+        })
+        .fold<int>(
+          0,
+          (sum, order) =>
+              sum +
+              (currentOrderPrice(order) ?? 0) -
+              ((order['platform_fee'] as num?)?.toInt() ?? 0),
+        );
+    final ratingPdf = _accountFilter == null
+        ? ((summary['rating'] as num?) ?? 0).toDouble()
+        : ((_accountRating['average'] as num?) ?? 0).toDouble();
+    final ratingCountPdf = _accountFilter == null
+        ? (summary['ratingCount'] as int? ?? 0)
+        : (_accountRating['count'] as int? ?? 0);
+    final topItemsPdf = <String, int>{};
+    for (final order in periodCompleted) {
+      final items = order['items'];
+      if (items is! List) continue;
+      for (final item in items.whereType<Map>()) {
+        final name = '${item['name'] ?? ''}'.trim();
+        if (name.isEmpty) continue;
+        topItemsPdf[name] = (topItemsPdf[name] ?? 0) +
+            ((item['quantity'] as num?)?.toInt() ?? 1);
+      }
+    }
+    final topPdf = topItemsPdf.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final headerBusiness = _accountFilter == null
+        ? businessNames.values.join(' · ')
+        : (businessNames[_accountFilter] ?? '');
     final doc = pw.Document();
-    final periodLabel =
-        '${_days == 7 ? t('7 hari terakhir') : t('30 hari terakhir')} · '
-        '${chatDateLabel(periodStart.toIso8601String())} - '
-        '${chatDateLabel(now.toIso8601String())}';
+    final periodLabel = _period == 'today'
+        ? '${_periodLabel} · ${chatDateLabel(now.toIso8601String())}'
+        : '${_periodLabel} · '
+            '${chatDateLabel(periodStart.toIso8601String())} - '
+            '${chatDateLabel(now.toIso8601String())}';
     final statusRows = <List<String>>[
       [t('Baru'), '${_countStatus('terkirim') + _countStatus('ditawar')}'],
       [
@@ -1428,7 +1593,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                       ),
                       pw.SizedBox(height: 2),
                       pw.Text(
-                        businessNames.values.join(' · '),
+                        headerBusiness,
                         style: const pw.TextStyle(
                           color: PdfColors.white,
                           fontSize: 8.5,
@@ -1475,16 +1640,19 @@ class _BusinessReportState extends State<_BusinessReport> {
           pw.TableHelper.fromTextArray(
             headers: [t('Keterangan'), t('Nilai')],
             data: [
-              [t('Order aktif'), '${summary['active'] ?? 0}'],
-              [t('Order hari ini'), '${summary['today'] ?? 0}'],
+              [t('Order aktif'), '$activePdf'],
+              [t('Order hari ini'), '$todayPdf'],
               [
                 t('Pendapatan hari ini'),
-                formatMoney(currency, summary['revenue'] as num?)
+                formatMoney(currency, todayRevenuePdf)
               ],
               [
                 t('Pendapatan periode'),
                 formatMoney(currency, periodRevenue)
               ],
+              [t('Kotor'), formatMoney(currency, grossPdf)],
+              [t('Komisi'), formatMoney(currency, commissionPdf)],
+              [t('Bersih'), formatMoney(currency, netPdf)],
               [
                 t('Rata-rata/order'),
                 formatMoney(currency, periodAverage)
@@ -1492,22 +1660,25 @@ class _BusinessReportState extends State<_BusinessReport> {
               [t('Pelanggan'), '$customers'],
               [
                 t('Rating'),
-                '${((summary['rating'] as num?) ?? 0).toDouble().toStringAsFixed(1)}'
-                    ' (${summary['ratingCount'] ?? 0} ${t('orang')})'
+                '${ratingPdf.toStringAsFixed(1)}'
+                    ' ($ratingCountPdf ${t('orang')})'
               ],
-              [t('Total order'), '${summary['total'] ?? 0}'],
+              [t('Total order'), '${orders.length}'],
+              [t('Tunai'), '$cashPdf'],
+              [t('Transfer'), '$transferPdf'],
+              [t('Belum dibayar'), '$unpaidPdf'],
             ],
             headerStyle: pw.TextStyle(
               fontSize: 8.5,
               fontWeight: pw.FontWeight.bold,
               color: teal,
             ),
-            cellStyle: const pw.TextStyle(fontSize: 8.5),
+            cellStyle: const pw.TextStyle(fontSize: 8),
             headerDecoration: const pw.BoxDecoration(color: tealLight),
             oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
             border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
             cellPadding:
-                const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.5),
+                const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
             headerAlignment: pw.Alignment.centerLeft,
             headerAlignments: {1: pw.Alignment.centerRight},
             cellAlignments: {1: pw.Alignment.centerRight},
@@ -1516,7 +1687,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               1: const pw.FlexColumnWidth(1.4),
             },
           ),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 10),
           pw.Text(
             t('Pendapatan'),
             style: pw.TextStyle(
@@ -1544,6 +1715,20 @@ class _BusinessReportState extends State<_BusinessReport> {
                   ),
                 ),
                 pw.SizedBox(height: 6),
+                if (periodRows.isEmpty)
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(vertical: 14),
+                    child: pw.Center(
+                      child: pw.Text(
+                        t('Belum ada pendapatan pada periode ini.'),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                    ),
+                  )
+                else
                 pw.SizedBox(
                   height: 62,
                   child: pw.Row(
@@ -1590,39 +1775,16 @@ class _BusinessReportState extends State<_BusinessReport> {
           ),
           pw.SizedBox(height: 12),
           pw.Text(
-            t('Rincian status'),
-            style: pw.TextStyle(
-              fontSize: 12,
-              fontWeight: pw.FontWeight.bold,
-              color: teal,
-            ),
-          ),
-          pw.SizedBox(height: 4),
-          pw.TableHelper.fromTextArray(
-            headers: [t('Status'), t('Jumlah')],
-            data: statusRows,
-            headerStyle: pw.TextStyle(
+            '${t('Rincian status')}: '
+            '${statusRows.map((row) => '${row[0]} ${row[1]}').join(' · ')}',
+            style: const pw.TextStyle(
               fontSize: 8.5,
-              fontWeight: pw.FontWeight.bold,
-              color: teal,
+              color: PdfColors.grey800,
             ),
-            cellStyle: const pw.TextStyle(fontSize: 8.5),
-            headerDecoration: const pw.BoxDecoration(color: tealLight),
-            oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
-            cellPadding:
-                const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.5),
-            headerAlignment: pw.Alignment.centerLeft,
-            headerAlignments: {1: pw.Alignment.centerRight},
-            cellAlignments: {1: pw.Alignment.centerRight},
-            columnWidths: {
-              0: const pw.FlexColumnWidth(3),
-              1: const pw.FlexColumnWidth(1.4),
-            },
           ),
           pw.SizedBox(height: 12),
           pw.Text(
-            '${_days == 7 ? t('7 hari terakhir') : t('30 hari terakhir')}',
+            _periodLabel,
             style: pw.TextStyle(
               fontSize: 12,
               fontWeight: pw.FontWeight.bold,
@@ -1667,6 +1829,39 @@ class _BusinessReportState extends State<_BusinessReport> {
             },
           ),
           pw.SizedBox(height: 12),
+          if (topPdf.isNotEmpty) ...[
+            pw.Text(
+              t('Produk terlaris'),
+              style: pw.TextStyle(
+                fontSize: 12,
+                fontWeight: pw.FontWeight.bold,
+                color: teal,
+              ),
+            ),
+            pw.SizedBox(height: 4),
+            for (final entry in topPdf.take(5))
+              pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(vertical: 1),
+                child: pw.Row(
+                  children: [
+                    pw.Expanded(
+                      child: pw.Text(
+                        entry.key,
+                        style: const pw.TextStyle(fontSize: 8.5),
+                      ),
+                    ),
+                    pw.Text(
+                      '${entry.value}x',
+                      style: pw.TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            pw.SizedBox(height: 12),
+          ],
           pw.Row(
             children: [
               pw.Expanded(
@@ -1744,6 +1939,17 @@ class _BusinessReportState extends State<_BusinessReport> {
               6: const pw.FlexColumnWidth(1.4),
             },
           ),
+          if (recentOrders.isEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 6),
+              child: pw.Text(
+                t('Tidak ada order pada periode ini.'),
+                style: const pw.TextStyle(
+                  fontSize: 8.5,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1828,12 +2034,12 @@ class _BusinessReportState extends State<_BusinessReport> {
     );
   }
 
-  Widget _periodChip(BuildContext context, int days) {
+  Widget _periodChip(BuildContext context, String value, String label) {
     final scheme = Theme.of(context).colorScheme;
-    final selected = _days == days;
+    final selected = _period == value;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
-      onTap: () => setState(() => _days = days),
+      onTap: () => setState(() => _period = value),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
@@ -1843,11 +2049,12 @@ class _BusinessReportState extends State<_BusinessReport> {
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
-          UiText.t(context, '{0} h', ['$days']),
+          label,
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+            color:
+                selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -1932,6 +2139,26 @@ class _BusinessReportState extends State<_BusinessReport> {
             ],
           ),
           const SizedBox(height: 8),
+          if (totalOrders == 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(Icons.bar_chart_outlined,
+                        size: 30, color: scheme.onSurfaceVariant),
+                    const SizedBox(height: 4),
+                    Text(
+                      UiText.t(
+                          context, 'Belum ada pendapatan pada periode ini.'),
+                      style: TextStyle(
+                          fontSize: 11, color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else ...[
           SizedBox(
             height: 84,
             child: Row(
@@ -1946,7 +2173,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                           '${entry.count} ${UiText.t(context, 'Order')}',
                       child: Padding(
                         padding: EdgeInsets.symmetric(
-                            horizontal: _days > 7 ? 0.8 : 3),
+                            horizontal: _periodDays.length > 7 ? 0.8 : 3),
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           child: Container(
@@ -1982,7 +2209,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                 Expanded(
                   child: Center(
                     child: Text(
-                      _days <= 7
+                      _periodDays.length <= 7
                           ? weekdays[entries[i].day.weekday % 7]
                           : (i % 5 == 0 || i == entries.length - 1
                               ? '${entries[i].day.day}'
@@ -1996,7 +2223,80 @@ class _BusinessReportState extends State<_BusinessReport> {
                 ),
             ],
           ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _accountSelector(BuildContext context, ColorScheme scheme) {
+    final accounts = context
+        .read<AuthStore>()
+        .accounts
+        .where((account) =>
+            '${account['type_code']}' != 'personal' &&
+            account['account_id'] is int)
+        .toList();
+    if (accounts.length < 2) return const SizedBox.shrink();
+    final selected = _accountFilter == null
+        ? null
+        : accounts.firstWhere(
+            (account) => account['account_id'] == _accountFilter,
+            orElse: () => const <String, dynamic>{},
+          );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: PopupMenuButton<int>(
+          tooltip: UiText.t(context, 'Bisnis'),
+          onSelected: (value) => _selectAccount(value == 0 ? null : value),
+          itemBuilder: (menuContext) => [
+            PopupMenuItem(
+              value: 0,
+              height: 40,
+              child: Text(UiText.t(menuContext, 'Semua bisnis')),
+            ),
+            for (final account in accounts)
+              PopupMenuItem(
+                value: account['account_id'] as int,
+                height: 40,
+                child: Text('${account['display_name'] ?? ''}'),
+              ),
+          ],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(
+              color: _accountFilter != null
+                  ? scheme.primaryContainer
+                  : scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.7)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.storefront_outlined,
+                    size: 14, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 5),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 180),
+                  child: Text(
+                    selected == null
+                        ? UiText.t(context, 'Semua bisnis')
+                        : '${selected['display_name'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down, size: 16),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -2004,36 +2304,127 @@ class _BusinessReportState extends State<_BusinessReport> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final ratingCount = summary['ratingCount'] as int? ?? 0;
+    final rows = orders;
     final grouped = _groupByDay();
     final now = DateTime.now();
-    final days = <DateTime>[];
-    for (var i = 0; i < _days; i++) {
-      days.add(
-          DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
-    }
+    final days = _periodDays;
     final currency = _currencyOf(null);
+    final ratingCount = _accountFilter == null
+        ? summary['ratingCount'] as int? ?? 0
+        : _accountRating['count'] as int? ?? 0;
+    final ratingValue = _accountFilter == null
+        ? ((summary['rating'] as num?) ?? 0).toDouble()
+        : ((_accountRating['average'] as num?) ?? 0).toDouble();
+    bool isToday(DateTime? date) =>
+        date != null &&
+        date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+    DateTime? createdAt(Map<String, dynamic> order) =>
+        DateTime.tryParse('${order['created_at'] ?? ''}')?.toLocal();
+    bool inPeriod(Map<String, dynamic> order) {
+      final date = createdAt(order);
+      if (date == null) return false;
+      return days.any((day) =>
+          day.year == date.year &&
+          day.month == date.month &&
+          day.day == date.day);
+    }
+
+    final activeCount = rows
+        .where((row) => !['selesai', 'dibatalkan'].contains('${row['status']}'))
+        .length;
+    final todayCount = rows.where((row) => isToday(createdAt(row))).length;
+    final todayRevenue = rows
+        .where((row) =>
+            isToday(createdAt(row)) && '${row['status']}' == 'selesai')
+        .fold<int>(
+          0,
+          (sum, row) =>
+              sum +
+              (currentOrderPrice(row) ?? 0) -
+              ((row['platform_fee'] as num?)?.toInt() ?? 0),
+        );
+    final periodRows = rows.where(inPeriod).toList();
+    final periodCompleted =
+        periodRows.where((row) => '${row['status']}' == 'selesai').toList();
+    var grossRevenue = 0;
+    var commission = 0;
+    var transferCount = 0;
+    var cashCount = 0;
+    var unpaidCount = 0;
+    for (final row in periodCompleted) {
+      final price = currentOrderPrice(row) ?? 0;
+      final fee = (row['platform_fee'] as num?)?.toInt() ?? 0;
+      grossRevenue += price;
+      commission += fee;
+      final paid = '${row['payment_status'] ?? row['payment_record_status'] ?? ''}' ==
+          'paid';
+      if (!paid) {
+        unpaidCount++;
+      } else if ('${row['payment_channel'] ?? ''}'.trim().isNotEmpty) {
+        transferCount++;
+      } else {
+        cashCount++;
+      }
+    }
+    final netRevenue = grossRevenue - commission;
+    final previousDays = days
+        .map((day) => day.subtract(Duration(days: days.length)))
+        .toSet();
+    final previousRevenue = rows
+        .where((row) {
+          final date = createdAt(row);
+          if (date == null || '${row['status']}' != 'selesai') return false;
+          return previousDays.any((day) =>
+              day.year == date.year &&
+              day.month == date.month &&
+              day.day == date.day);
+        })
+        .fold<int>(
+          0,
+          (sum, row) =>
+              sum +
+              (currentOrderPrice(row) ?? 0) -
+              ((row['platform_fee'] as num?)?.toInt() ?? 0),
+        );
+    final revenueDelta = previousRevenue == 0
+        ? null
+        : ((netRevenue - previousRevenue) / previousRevenue * 100).round();
+    final topItems = <String, int>{};
+    for (final row in periodCompleted) {
+      final items = row['items'];
+      if (items is! List) continue;
+      for (final item in items.whereType<Map>()) {
+        final name = '${item['name'] ?? ''}'.trim();
+        if (name.isEmpty) continue;
+        final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+        topItems[name] = (topItems[name] ?? 0) + qty;
+      }
+    }
+    final topList = topItems.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     final cards = <Widget>[
       _SummaryCard(
         icon: Icons.pending_actions_outlined,
         label: UiText.t(context, 'Order aktif'),
-        value: '${summary['active'] ?? 0}',
+        value: '$activeCount',
       ),
       _SummaryCard(
         icon: Icons.today_outlined,
         label: UiText.t(context, 'Hari ini'),
-        value: '${summary['today'] ?? 0}',
+        value: '$todayCount',
       ),
       _SummaryCard(
         icon: Icons.payments_outlined,
         label: UiText.t(context, 'Pendapatan'),
-        value: formatMoney(currency, summary['revenue'] as num?),
+        value: formatMoney(currency, todayRevenue),
         hint: UiText.t(context, 'Hari ini'),
       ),
       _SummaryCard(
         icon: Icons.star_outline,
         label: UiText.t(context, 'Rating'),
-        value: ((summary['rating'] as num?) ?? 0).toDouble().toStringAsFixed(1),
+        value: ratingValue.toStringAsFixed(1),
         hint: ratingCount > 0
             ? UiText.t(context, '{0} orang', ['$ratingCount'])
             : null,
@@ -2095,7 +2486,7 @@ class _BusinessReportState extends State<_BusinessReport> {
             _statusPill(
               context,
               UiText.t(context, 'Total'),
-              summary['total'] as int? ?? 0,
+              rows.length,
               scheme.onSurfaceVariant,
             ),
             _statusPill(
@@ -2127,9 +2518,159 @@ class _BusinessReportState extends State<_BusinessReport> {
       ),
     );
     final chart = _revenueChart(context, scheme, days, grouped, currency);
-    final tableTitle = _days == 7
-        ? UiText.t(context, '7 hari terakhir')
-        : UiText.t(context, '30 hari terakhir');
+    Widget financeCell(String label, String value, Color color) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 10, color: scheme.onSurfaceVariant)),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w800, color: color),
+              ),
+            ],
+          ),
+        );
+    Widget payChip(IconData icon, String label, int count, Color color) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 4),
+            Text(
+              '$label $count',
+              style:
+                  TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final financeCard = Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              financeCell(UiText.t(context, 'Kotor'),
+                  formatMoney(currency, grossRevenue), scheme.onSurface),
+              financeCell(UiText.t(context, 'Komisi'),
+                  formatMoney(currency, commission), scheme.error),
+              financeCell(UiText.t(context, 'Bersih'),
+                  formatMoney(currency, netRevenue), const Color(0xFF16A34A)),
+            ],
+          ),
+          if (revenueDelta != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${revenueDelta > 0 ? '+' : ''}$revenueDelta% '
+              '${UiText.t(context, 'vs periode lalu')}',
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                color: revenueDelta >= 0
+                    ? const Color(0xFF16A34A)
+                    : scheme.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            UiText.t(context, 'Metode pembayaran'),
+            style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              payChip(Icons.payments_outlined, UiText.t(context, 'Tunai'),
+                  cashCount, const Color(0xFF15803D)),
+              payChip(Icons.account_balance_outlined,
+                  UiText.t(context, 'Transfer'), transferCount, scheme.primary),
+              payChip(Icons.schedule, UiText.t(context, 'Belum dibayar'),
+                  unpaidCount, const Color(0xFFB45309)),
+            ],
+          ),
+        ],
+      ),
+    );
+    final topProducts = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: topList.isEmpty
+            ? Text(
+                UiText.t(context, 'Tidak ada data produk.'),
+                style: TextStyle(
+                    fontSize: 11, color: scheme.onSurfaceVariant),
+              )
+            : Column(
+                children: [
+                  for (final entry in topList.take(5))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              entry.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          Text(
+                            '${entry.value}×',
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+    final accountSelector = _accountSelector(context, scheme);
+    final driverAccounts = context
+        .read<AuthStore>()
+        .accounts
+        .where((account) {
+          final type = '${account['type_code'] ?? ''}';
+          return type.startsWith('driver_') ||
+              type == 'kurir_makanan' ||
+              type == 'kurir_barang' ||
+              type == 'courier';
+        })
+        .toList();
+    final showBalance = _accountFilter == null
+        ? driverAccounts.isNotEmpty
+        : driverAccounts.any((account) => account['account_id'] == _accountFilter);
+    final balanceCard = showBalance
+        ? _PayoutBalanceCard(
+            key: ValueKey(_accountFilter),
+            accountId: _accountFilter,
+          )
+        : const SizedBox.shrink();
+    final tableTitle = _periodLabel;
     final tableCard = Card(
       margin: EdgeInsets.zero,
       child: Column(
@@ -2145,12 +2686,14 @@ class _BusinessReportState extends State<_BusinessReport> {
         ],
       ),
     );
-    final periodChips = Row(
-      mainAxisSize: MainAxisSize.min,
+    final periodChips = Wrap(
+      spacing: 4,
+      runSpacing: 4,
       children: [
-        _periodChip(context, 7),
-        const SizedBox(width: 4),
-        _periodChip(context, 30),
+        _periodChip(context, 'today', UiText.t(context, 'Hari ini')),
+        _periodChip(context, '7d', UiText.t(context, '{0} h', ['7'])),
+        _periodChip(context, '30d', UiText.t(context, '{0} h', ['30'])),
+        _periodChip(context, 'month', UiText.t(context, 'Bulan ini')),
       ],
     );
     return NotificationListener<ScrollNotification>(
@@ -2178,7 +2721,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                const _PayoutBalanceCard(),
+                                accountSelector,
+                                balanceCard,
                                 const SizedBox(height: 8),
                                 summaryGrid(2),
                                 sectionTitle(
@@ -2223,6 +2767,11 @@ class _BusinessReportState extends State<_BusinessReport> {
                                   trailing: periodChips,
                                 ),
                                 chart,
+                                const SizedBox(height: 8),
+                                financeCard,
+                                sectionTitle(
+                                    UiText.t(context, 'Produk terlaris')),
+                                topProducts,
                                 sectionTitle(tableTitle),
                                 tableCard,
                               ],
@@ -2238,7 +2787,8 @@ class _BusinessReportState extends State<_BusinessReport> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
               children: [
-                const _PayoutBalanceCard(),
+                accountSelector,
+                balanceCard,
                 Row(
                   children: [
                     Expanded(
@@ -2279,6 +2829,10 @@ class _BusinessReportState extends State<_BusinessReport> {
                   trailing: periodChips,
                 ),
                 chart,
+                const SizedBox(height: 8),
+                financeCard,
+                sectionTitle(UiText.t(context, 'Produk terlaris')),
+                topProducts,
                 sectionTitle(tableTitle),
                 tableCard,
               ],
