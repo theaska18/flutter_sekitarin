@@ -125,6 +125,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   double _speedMps = 0;
   DateTime _lastRouteAttempt = DateTime.fromMillisecondsSinceEpoch(0);
   double _smoothedRotation = 0;
+  double _smoothedZoom = 18;
   bool _rotationReady = false;
   DateTime _lastMotionAt = DateTime.now();
   LatLng? _animFromCenter;
@@ -235,13 +236,18 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   void _handleNavigationSample(LocationSample sample) {
     if (!mounted) return;
     final accuracy = sample.accuracyM;
-    if (accuracy != null && accuracy > 60 && _navTarget != null) return;
+    // Poor fixes made the marker jump sideways. Keep the last good position.
+    if (accuracy != null && accuracy > 50 && _navTarget != null) return;
     final position = sample.point;
     _lastUserPosition = position;
     _navTarget = position;
     _displayUser ??= position;
     _speedMps = sample.speedMps ?? _speedMps;
-    _sensorHeading = sample.heading?.toDouble() ?? _sensorHeading;
+    if (sample.heading != null &&
+        _speedMps >= 3 &&
+        (accuracy == null || accuracy <= 35)) {
+      _sensorHeading = sample.heading!.toDouble();
+    }
     _markerPos.value = _displayUser;
     setState(() {
       _user = position;
@@ -283,35 +289,55 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
     var display = _displayUser ?? target;
     final gap = _distance.as(LengthUnit.Meter, display, target);
-    if (gap > 45) {
+    if (gap > 20) {
       display = target;
     } else {
-      final f = (1 - math.exp(-dt / 0.35)).clamp(0.0, 1.0);
+      // Short lag keeps the marker close to the true position while still
+      // hiding GPS jumps.
+      final f = (1 - math.exp(-dt / 0.2)).clamp(0.0, 1.0);
       display = _lerpLatLng(display, target, f);
     }
     _displayUser = display;
     _markerPos.value = display;
 
     final ahead = _lookAhead(display);
-    final usingHeading = _speedMps >= 2.5 && _sensorHeading != null;
-    final bearingRad = usingHeading
-        ? (_sensorHeading! * math.pi / 180)
-        : (ahead != null ? _bearing(display, ahead) : 0.0);
+    final routeBearing =
+        ahead != null ? _bearing(display, ahead) : null;
+    final onRoute =
+        _route.isNotEmpty && _distance.as(LengthUnit.Meter, display,
+                _route[_nearestIndex(_route, display)]) <
+            35;
+    // The route bearing is stable along a segment; the GPS course is noisy
+    // and made the map spin. Use it only when we are off-route and moving.
+    double bearingRad;
+    if (onRoute && routeBearing != null) {
+      bearingRad = routeBearing;
+    } else if (_speedMps >= 3 && _sensorHeading != null) {
+      bearingRad = _sensorHeading! * math.pi / 180;
+    } else if (routeBearing != null) {
+      bearingRad = routeBearing;
+    } else {
+      bearingRad = -_smoothedRotation * math.pi / 180;
+    }
     final targetRotation = _normalizeRotation(-bearingRad * 180 / math.pi);
     if (!_rotationReady) {
       _smoothedRotation = targetRotation;
       _rotationReady = true;
     } else {
-      final delta = _shortestRotation(_smoothedRotation, targetRotation) -
+      final rawDelta = _shortestRotation(_smoothedRotation, targetRotation) -
           _smoothedRotation;
-      final f = (1 - math.exp(-dt / 0.45)).clamp(0.0, 1.0);
-      _smoothedRotation += delta * f;
+      // Ignore tiny corrections: this is what removed the constant wobble.
+      if (rawDelta.abs() > 1.2) {
+        final f = (1 - math.exp(-dt / 0.7)).clamp(0.0, 1.0);
+        _smoothedRotation += rawDelta * f;
+      }
     }
-    final zoom = 18.0 - math.min(1.0, _speedMps / 22) * 1.4;
+    final targetZoom = 18.0 - math.min(1.0, _speedMps / 22) * 1.4;
+    _smoothedZoom += (targetZoom - _smoothedZoom) *
+        (1 - math.exp(-dt / 0.8)).clamp(0.0, 1.0);
     final center = _userBelowCenterFor(display, ahead, _smoothedRotation);
     try {
-      _map.move(center, zoom);
-      _map.rotate(_smoothedRotation);
+      _map.moveAndRotate(center, _smoothedZoom, _smoothedRotation);
     } catch (_) {}
   }
 
@@ -328,8 +354,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     final rotation =
         _animFromRotation + (_animToRotation - _animFromRotation) * t;
     try {
-      _map.move(center, zoom);
-      _map.rotate(rotation);
+      _map.moveAndRotate(center, zoom, rotation);
     } catch (_) {}
   }
 
@@ -1026,15 +1051,26 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       final estimate = metersPerPixel * screenHeight;
       if (estimate.isFinite && estimate > 0) viewportMeters = estimate;
     } catch (_) {}
-    final bearing = ahead != null
-        ? _bearing(user, ahead) * 180 / math.pi
-        : -rotation * 180 / math.pi;
+    // Push the user down along the current screen-up direction. Deriving this
+    // from the route bearing made the map slide sideways on every GPS fix.
+    final bearing = (-rotation) % 360;
     final factor = _pip ? 0.16 : 0.14;
     final distance = viewportMeters * factor;
     if (!distance.isFinite || distance <= 0 || distance > 20000) {
       return user;
     }
     return _distance.offset(user, distance, bearing);
+  }
+
+  /// Route polyline trimmed behind the current position so the line never
+  /// keeps trailing behind the arrow after a turn or a late reroute.
+  List<LatLng> get _displayRoute {
+    if (_route.length < 2) return _route;
+    final user = _displayUser ?? _user;
+    if (user == null) return _route;
+    final index = _nearestIndex(_route, user);
+    if (index <= 0) return _route;
+    return _route.sublist(index);
   }
 
   LatLng? _lookAhead(LatLng user) {
@@ -1170,7 +1206,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                 PolylineLayer(
                   polylines: [
                     Polyline(
-                      points: _route,
+                      points: _displayRoute,
                       strokeWidth: 6,
                       color: scheme.primary,
                       borderStrokeWidth: 2,
