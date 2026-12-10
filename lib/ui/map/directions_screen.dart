@@ -260,8 +260,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     }
     _maybeSpeak();
     final origin = _routeOrigin;
+    // Reroute sooner (like Google Maps) instead of dragging the old line for
+    // hundreds of metres.
     final routeStale = origin != null &&
-        _distance.as(LengthUnit.Meter, origin, position) > 120;
+        _distance.as(LengthUnit.Meter, origin, position) > 60;
     final canRetry = DateTime.now().difference(_lastRouteAttempt) >
         const Duration(seconds: 8);
     if ((_route.isEmpty || routeStale) && canRetry) {
