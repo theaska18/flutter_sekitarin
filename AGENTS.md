@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.541+557 | **Font kutipan disamakan**: teks kutipan di bubble dan strip balasan sama-sama **11 px** (height 1,2) sehingga konsisten. |
 | 2026-12-10 | 0.12.540+556 | **Kutipan balasan hemat ruang**: blok kutipan di bubble menjadi **satu baris** (nama: cuplikan, font 10, padding 6/2), dan strip balasan di atas input dipadatkan (padding 7/2, font 10–10,5). |
 | 2026-12-10 | 0.12.539+555 | **Ikon balas/teruskan dibedakan**: **Balas** memakai panah kiri (`Icons.reply`), **Teruskan** memakai ikon balas yang **dicerminkan** (`Transform.flip(flipX: true)` pada `Icons.reply`) — sebelumnya keduanya memakai ikon yang sama. |
 | 2026-12-10 | 0.12.538+554 | **Balas pesan**: menu tekan-lama mendapat **Balas**; muncul strip kutipan di atas kolom input (nama + cuplikan, tombol tutup), pesan terkirim membawa `reply_to_message_id` dan bubble menampilkan blok kutipan kecil di atas teks. Ketuk-area-pesan untuk menutup keyboard kini memakai `GestureDetector.onTap` (tidak mengganggu tekan-lama). |
