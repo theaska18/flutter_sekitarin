@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.533+549 | **Rilis APK perbaikan rotasi**: arm64 signed (39,8 MB), `latest.json` build **2549**, sha256 `f7a4bb4…7d45`, endpoint `available: true`. |
 | 2026-12-10 | 0.12.533+549 | **Perbaikan map berputar**: `_bearing()` mengembalikan **derajat** tetapi loop gerak memperlakukannya sebagai radian lalu dikali 180/π — itu penyebab peta berputar terus; kini rotasi memakai derajat langsung sehingga peta selalu mengarah sepanjang garis rute. |
 | 2026-12-10 | 0.12.532+548 | **Rilis APK navigasi**: arm64 signed (~39,8 MB), `latest.json` build **2548**, sha256 `498472b…1e76`, endpoint `available: true`; memuat stabilisasi navigasi, lingkaran akurasi, dan pemilih rute alternatif. |
 | 2026-12-10 | 0.12.531+547 | **Fitur navigasi gratis**: lingkaran akurasi GPS biru di sekitar panah, tombol **Rute alternatif** (ikon `alt_route`) membuka daftar rute OSRM (jarak · waktu · nama jalan) dan memilihnya, serta reroute otomatis berbasis jarak tegak lurus >50 m; semuanya memakai layanan gratis (OSRM/Google tiles/TTS). |
