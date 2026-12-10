@@ -824,4 +824,19 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => 'Diskaun ≥ harga.';
+
+  @override
+  String get catalogCategory => 'Kategori';
+
+  @override
+  String get catalogCategoryHint => 'cth. Makanan, Minuman';
+
+  @override
+  String get catalogSku => 'SKU / kod';
+
+  @override
+  String get catalogWeight => 'Berat (g)';
+
+  @override
+  String get catalogPreviewAction => 'Pratonton katalog';
 }

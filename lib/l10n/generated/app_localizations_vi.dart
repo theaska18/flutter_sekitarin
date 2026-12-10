@@ -821,4 +821,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => 'Giảm giá ≥ giá.';
+
+  @override
+  String get catalogCategory => 'Danh mục';
+
+  @override
+  String get catalogCategoryHint => 'ví dụ: Đồ ăn, Đồ uống';
+
+  @override
+  String get catalogSku => 'SKU / mã';
+
+  @override
+  String get catalogWeight => 'Trọng lượng (g)';
+
+  @override
+  String get catalogPreviewAction => 'Xem trước danh mục';
 }

@@ -256,5 +256,10 @@
   "catalogPriceRequired": "Saisissez un prix valide.",
   "catalogDiscountShort": "Remise (facultatif)",
   "catalogPriceInvalid": "Prix invalide.",
-  "catalogDiscountTooHighShort": "Remise ≥ prix."
+  "catalogDiscountTooHighShort": "Remise ≥ prix.",
+  "catalogCategory": "Catégorie",
+  "catalogCategoryHint": "ex. Nourriture, Boissons",
+  "catalogSku": "SKU / code",
+  "catalogWeight": "Poids (g)",
+  "catalogPreviewAction": "Aperçu du catalogue"
 }

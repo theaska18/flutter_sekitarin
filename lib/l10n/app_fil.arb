@@ -256,5 +256,10 @@
   "catalogPriceRequired": "Maglagay ng valid na presyo.",
   "catalogDiscountShort": "Diskwento (opsyonal)",
   "catalogPriceInvalid": "Hindi valid ang presyo.",
-  "catalogDiscountTooHighShort": "Diskwento ≥ presyo."
+  "catalogDiscountTooHighShort": "Diskwento ≥ presyo.",
+  "catalogCategory": "Kategorya",
+  "catalogCategoryHint": "hal. Pagkain, Inumin",
+  "catalogSku": "SKU / code",
+  "catalogWeight": "Timbang (g)",
+  "catalogPreviewAction": "I-preview ang katalogo"
 }

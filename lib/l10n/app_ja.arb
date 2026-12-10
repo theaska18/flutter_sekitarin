@@ -256,5 +256,10 @@
   "catalogPriceRequired": "有効な価格を入力してください。",
   "catalogDiscountShort": "割引（任意）",
   "catalogPriceInvalid": "価格が無効です",
-  "catalogDiscountTooHighShort": "割引 ≥ 価格"
+  "catalogDiscountTooHighShort": "割引 ≥ 価格",
+  "catalogCategory": "カテゴリ",
+  "catalogCategoryHint": "例：食品、飲み物",
+  "catalogSku": "SKU / コード",
+  "catalogWeight": "重さ（g）",
+  "catalogPreviewAction": "カタログをプレビュー"
 }

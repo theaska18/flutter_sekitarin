@@ -826,4 +826,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => 'Desconto ≥ preço.';
+
+  @override
+  String get catalogCategory => 'Categoria';
+
+  @override
+  String get catalogCategoryHint => 'ex.: Comida, Bebidas';
+
+  @override
+  String get catalogSku => 'SKU / código';
+
+  @override
+  String get catalogWeight => 'Peso (g)';
+
+  @override
+  String get catalogPreviewAction => 'Visualizar catálogo';
 }

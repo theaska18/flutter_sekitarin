@@ -256,5 +256,10 @@
   "catalogPriceRequired": "أدخل سعرًا صالحًا.",
   "catalogDiscountShort": "خصم (اختياري)",
   "catalogPriceInvalid": "سعر غير صالح.",
-  "catalogDiscountTooHighShort": "الخصم ≥ السعر."
+  "catalogDiscountTooHighShort": "الخصم ≥ السعر.",
+  "catalogCategory": "الفئة",
+  "catalogCategoryHint": "مثل: طعام، مشروبات",
+  "catalogSku": "رمز المنتج",
+  "catalogWeight": "الوزن (غ)",
+  "catalogPreviewAction": "معاينة الكتالوج"
 }

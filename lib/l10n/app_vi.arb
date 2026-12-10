@@ -256,5 +256,10 @@
   "catalogPriceRequired": "Nhập giá hợp lệ.",
   "catalogDiscountShort": "Giảm giá (tùy chọn)",
   "catalogPriceInvalid": "Giá không hợp lệ.",
-  "catalogDiscountTooHighShort": "Giảm giá ≥ giá."
+  "catalogDiscountTooHighShort": "Giảm giá ≥ giá.",
+  "catalogCategory": "Danh mục",
+  "catalogCategoryHint": "ví dụ: Đồ ăn, Đồ uống",
+  "catalogSku": "SKU / mã",
+  "catalogWeight": "Trọng lượng (g)",
+  "catalogPreviewAction": "Xem trước danh mục"
 }

@@ -827,4 +827,19 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => 'Diskwento ≥ presyo.';
+
+  @override
+  String get catalogCategory => 'Kategorya';
+
+  @override
+  String get catalogCategoryHint => 'hal. Pagkain, Inumin';
+
+  @override
+  String get catalogSku => 'SKU / code';
+
+  @override
+  String get catalogWeight => 'Timbang (g)';
+
+  @override
+  String get catalogPreviewAction => 'I-preview ang katalogo';
 }

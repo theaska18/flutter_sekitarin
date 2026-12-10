@@ -256,5 +256,10 @@
   "catalogPriceRequired": "मान्य कीमत दर्ज करें।",
   "catalogDiscountShort": "छूट (वैकल्पिक)",
   "catalogPriceInvalid": "अमान्य कीमत",
-  "catalogDiscountTooHighShort": "छूट ≥ कीमत"
+  "catalogDiscountTooHighShort": "छूट ≥ कीमत",
+  "catalogCategory": "श्रेणी",
+  "catalogCategoryHint": "जैसे: भोजन, पेय",
+  "catalogSku": "SKU / कोड",
+  "catalogWeight": "वज़न (ग्राम)",
+  "catalogPreviewAction": "कैटलॉग पूर्वावलोकन"
 }

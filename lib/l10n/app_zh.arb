@@ -256,5 +256,10 @@
   "catalogPriceRequired": "请输入有效的价格。",
   "catalogDiscountShort": "折扣（可选）",
   "catalogPriceInvalid": "价格无效。",
-  "catalogDiscountTooHighShort": "折扣 ≥ 价格。"
+  "catalogDiscountTooHighShort": "折扣 ≥ 价格。",
+  "catalogCategory": "分类",
+  "catalogCategoryHint": "例如：食品、饮料",
+  "catalogSku": "编码",
+  "catalogWeight": "重量（克）",
+  "catalogPreviewAction": "预览目录"
 }

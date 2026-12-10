@@ -14,6 +14,7 @@ import '../../config.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../orders/business_catalog_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_search_field.dart';
@@ -286,6 +287,20 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ),
           ],
         ),
+        if ('${service['category'] ?? ''}'.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              '${service['category']}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         if (track || hasDiscount || !active) ...[
           const SizedBox(height: 3),
           Wrap(
@@ -580,6 +595,9 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         'stock_min',
         'min_order',
         'is_active',
+        'category',
+        'sku',
+        'weight_grams',
       ],
       for (final service in _services)
         [
@@ -592,6 +610,9 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           service['stock_min'] ?? '',
           service['min_order'] ?? 1,
           service['is_active'] != false,
+          service['category'] ?? '',
+          service['sku'] ?? '',
+          service['weight_grams'] ?? '',
         ],
     ];
     final csv = rows.map((row) => row.map(_csvCell).join(',')).join('\n');
@@ -633,6 +654,9 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         'discount_price',
         'min_order',
         'is_active',
+        'category',
+        'sku',
+        'weight_grams',
       ];
     }
     final index = <String, int>{
@@ -677,9 +701,27 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ? 1
             : (int.tryParse(value('min_order', 6)) ?? 1),
         'is_active': value('is_active', 7).toLowerCase() != 'false',
+        'category': value('category', 8).isEmpty
+            ? null
+            : value('category', 8),
+        'sku': value('sku', 9).isEmpty ? null : value('sku', 9),
+        'weight_grams': int.tryParse(value('weight_grams', 10)),
       });
     }
     return parsed;
+  }
+
+  Future<void> _openPreview() async {
+    final name = '${_account?['display_name'] ?? ''}';
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BusinessCatalogScreen(
+          accountId: widget.accountId,
+          initialName: name,
+          preview: true,
+        ),
+      ),
+    );
   }
 
   Future<void> _importCsv() async {
@@ -1005,6 +1047,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                         _exportCsv();
                       } else if (value == 'import') {
                         _importCsv();
+                      } else if (value == 'preview') {
+                        _openPreview();
                       }
                     },
                     itemBuilder: (_) => [
@@ -1031,6 +1075,19 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                             const Icon(Icons.download_outlined, size: 18),
                             const SizedBox(width: 8),
                             Text(l10n.catalogImportCsv),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'preview',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.visibility_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(l10n.catalogPreviewAction),
                           ],
                         ),
                       ),
@@ -1232,6 +1289,15 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   );
   late final TextEditingController _unit =
       TextEditingController(text: '${widget.service?['unit'] ?? ''}');
+  late final TextEditingController _category =
+      TextEditingController(text: '${widget.service?['category'] ?? ''}');
+  late final TextEditingController _sku =
+      TextEditingController(text: '${widget.service?['sku'] ?? ''}');
+  late final TextEditingController _weight = TextEditingController(
+    text: widget.service?['weight_grams'] == null
+        ? ''
+        : '${widget.service?['weight_grams']}',
+  );
   late String _kind = '${widget.service?['kind'] ?? 'product'}';
   late bool _trackStock = widget.service?['track_stock'] == true;
   late bool _active = widget.service?['is_active'] != false;
@@ -1294,6 +1360,9 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       _discount,
       _description,
       _unit,
+      _category,
+      _sku,
+      _weight,
       _stock,
       _stockMin,
       _minOrder,
@@ -1332,6 +1401,9 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _price.dispose();
     _description.dispose();
     _unit.dispose();
+    _category.dispose();
+    _sku.dispose();
+    _weight.dispose();
     _stock.dispose();
     _stockMin.dispose();
     _minOrder.dispose();
@@ -1435,6 +1507,15 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       'discount_price': discount,
       'kind': _kind,
       'description': _description.text.trim(),
+      'category': _category.text.trim().isEmpty
+          ? null
+          : _category.text.trim(),
+      'sku': _sku.text.trim().isEmpty ? null : _sku.text.trim(),
+      'weight_grams': _kind == 'product'
+          ? (int.tryParse(_weight.text) ?? 0) > 0
+              ? int.tryParse(_weight.text)
+              : null
+          : null,
       'unit': _kind == 'service' ? '' : _unit.text.trim(),
       'track_stock': _kind == 'service' ? false : _trackStock,
       'stock_quantity': _kind != 'service' && _trackStock
@@ -1639,6 +1720,15 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           },
         ),
         const SizedBox(height: 8),
+        TextField(
+          controller: _category,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: l10n.catalogCategory,
+            hintText: l10n.catalogCategoryHint,
+          ),
+        ),
+        const SizedBox(height: 8),
         if (_kind != 'service')
           TextField(
             controller: _unit,
@@ -1770,6 +1860,28 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               decoration: InputDecoration(labelText: l10n.minOrder),
             ),
           ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _sku,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(labelText: l10n.catalogSku),
+              ),
+            ),
+            if (_kind == 'product') ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _weight,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l10n.catalogWeight),
+                ),
+              ),
+            ],
+          ],
+        ),
         const SizedBox(height: 4),
         _sectionTitle(l10n.catalogSectionMedia, scheme),
         Row(

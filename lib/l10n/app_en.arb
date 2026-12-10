@@ -294,5 +294,10 @@
   "catalogPriceRequired": "Enter a valid price.",
   "catalogDiscountShort": "Discount (optional)",
   "catalogPriceInvalid": "Invalid price.",
-  "catalogDiscountTooHighShort": "Discount ≥ price."
+  "catalogDiscountTooHighShort": "Discount ≥ price.",
+  "catalogCategory": "Category",
+  "catalogCategoryHint": "e.g. Food, Drinks",
+  "catalogSku": "SKU / code",
+  "catalogWeight": "Weight (g)",
+  "catalogPreviewAction": "Preview catalog"
 }

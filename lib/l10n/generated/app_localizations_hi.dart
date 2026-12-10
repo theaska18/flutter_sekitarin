@@ -820,4 +820,19 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => 'छूट ≥ कीमत';
+
+  @override
+  String get catalogCategory => 'श्रेणी';
+
+  @override
+  String get catalogCategoryHint => 'जैसे: भोजन, पेय';
+
+  @override
+  String get catalogSku => 'SKU / कोड';
+
+  @override
+  String get catalogWeight => 'वज़न (ग्राम)';
+
+  @override
+  String get catalogPreviewAction => 'कैटलॉग पूर्वावलोकन';
 }

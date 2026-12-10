@@ -818,4 +818,19 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => 'ส่วนลด ≥ ราคา';
+
+  @override
+  String get catalogCategory => 'หมวดหมู่';
+
+  @override
+  String get catalogCategoryHint => 'เช่น อาหาร เครื่องดื่ม';
+
+  @override
+  String get catalogSku => 'รหัสสินค้า';
+
+  @override
+  String get catalogWeight => 'น้ำหนัก (กรัม)';
+
+  @override
+  String get catalogPreviewAction => 'ดูตัวอย่างแคตตาล็อก';
 }

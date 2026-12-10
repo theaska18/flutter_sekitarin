@@ -1667,6 +1667,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discount ≥ price.'**
   String get catalogDiscountTooHighShort;
+
+  /// No description provided for @catalogCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get catalogCategory;
+
+  /// No description provided for @catalogCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Food, Drinks'**
+  String get catalogCategoryHint;
+
+  /// No description provided for @catalogSku.
+  ///
+  /// In en, this message translates to:
+  /// **'SKU / code'**
+  String get catalogSku;
+
+  /// No description provided for @catalogWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight (g)'**
+  String get catalogWeight;
+
+  /// No description provided for @catalogPreviewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview catalog'**
+  String get catalogPreviewAction;
 }
 
 class _AppLocalizationsDelegate

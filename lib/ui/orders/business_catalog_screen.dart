@@ -18,10 +18,12 @@ class BusinessCatalogScreen extends StatefulWidget {
     super.key,
     required this.accountId,
     this.initialName,
+    this.preview = false,
   });
 
   final int accountId;
   final String? initialName;
+  final bool preview;
 
   @override
   State<BusinessCatalogScreen> createState() => _BusinessCatalogScreenState();
@@ -38,6 +40,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
 
   String get _currency => '${_account['currency_code'] ?? 'IDR'}';
   String _query = '';
+  String _categoryFilter = 'all';
 
   @override
   void initState() {
@@ -102,12 +105,28 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     return price;
   }
 
+  List<String> get _categories {
+    final values = <String>{};
+    for (final service in _services) {
+      final category = '${service['category'] ?? ''}'.trim();
+      if (category.isNotEmpty) values.add(category);
+    }
+    final list = values.toList()..sort();
+    return list;
+  }
+
   List<Map<String, dynamic>> get _filtered {
     final needle = _query.trim().toLowerCase();
-    if (needle.isEmpty) return _services;
     return _services.where((item) {
+      if (_categoryFilter != 'all' &&
+          '${item['category'] ?? ''}' != _categoryFilter) {
+        return false;
+      }
+      if (needle.isEmpty) return true;
       return '${item['name'] ?? ''}'.toLowerCase().contains(needle) ||
-          '${item['description'] ?? ''}'.toLowerCase().contains(needle);
+          '${item['description'] ?? ''}'.toLowerCase().contains(needle) ||
+          '${item['sku'] ?? ''}'.toLowerCase().contains(needle) ||
+          '${item['category'] ?? ''}'.toLowerCase().contains(needle);
     }).toList();
   }
 
@@ -152,17 +171,24 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
       appBar: _searching
           ? null
           : AppBar(
-              title: Text(name.isEmpty ? l10n.businessServices : name),
+              title: Text(
+                widget.preview
+                    ? l10n.catalogPreview
+                    : name.isEmpty
+                        ? l10n.businessServices
+                        : name,
+              ),
               actions: [
-                IconButton(
-                  tooltip: l10n.cart,
-                  onPressed: _cartCount == 0 ? null : _openCart,
-                  icon: Badge(
-                    isLabelVisible: _cartCount > 0,
-                    label: Text('$_cartCount'),
-                    child: const Icon(Icons.shopping_cart_outlined),
+                if (!widget.preview)
+                  IconButton(
+                    tooltip: l10n.cart,
+                    onPressed: _cartCount == 0 ? null : _openCart,
+                    icon: Badge(
+                      isLabelVisible: _cartCount > 0,
+                      label: Text('$_cartCount'),
+                      child: const Icon(Icons.shopping_cart_outlined),
+                    ),
                   ),
-                ),
               ],
             ),
       body: _loading
@@ -192,6 +218,35 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     },
                   ),
                 ),
+                if (_categories.isNotEmpty)
+                  SizedBox(
+                    height: 34,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      itemCount: _categories.length + 1,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, index) {
+                        final value =
+                            index == 0 ? 'all' : _categories[index - 1];
+                        return FilterChip(
+                          label: Text(index == 0 ? l10n.catalogAll : value),
+                          selected: _categoryFilter == value,
+                          onSelected: (_) =>
+                              setState(() => _categoryFilter = value),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          labelStyle: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          showCheckmark: false,
+                        );
+                      },
+                    ),
+                  ),
                 Expanded(
                   child: _filtered.isEmpty
                       ? Center(child: Text(l10n.emptyServices))
@@ -205,7 +260,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                 ),
               ],
             ),
-      bottomNavigationBar: _cartCount == 0
+      bottomNavigationBar: _cartCount == 0 || widget.preview
           ? null
           : SafeArea(
               child: Padding(
@@ -262,7 +317,11 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
         '${service['name'] ?? ''}',
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      subtitle: Row(
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
         children: [
           if (price < original) ...[
             Text(
@@ -287,8 +346,29 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
             Text('· ${UiText.t(context, 'stok')} $stock'),
           ],
         ],
+          ),
+          if ('${service['category'] ?? ''}'.isNotEmpty ||
+              '${service['sku'] ?? ''}'.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Text(
+                [
+                  if ('${service['category'] ?? ''}'.isNotEmpty)
+                    '${service['category']}',
+                  if ('${service['sku'] ?? ''}'.isNotEmpty)
+                    '${service['sku']}',
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+        ],
       ),
-      trailing: Stack(
+      trailing: widget.preview ? null : Stack(
         clipBehavior: Clip.none,
         children: [
           OutlinedButton.icon(

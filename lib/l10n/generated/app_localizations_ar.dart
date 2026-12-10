@@ -816,4 +816,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => 'الخصم ≥ السعر.';
+
+  @override
+  String get catalogCategory => 'الفئة';
+
+  @override
+  String get catalogCategoryHint => 'مثل: طعام، مشروبات';
+
+  @override
+  String get catalogSku => 'رمز المنتج';
+
+  @override
+  String get catalogWeight => 'الوزن (غ)';
+
+  @override
+  String get catalogPreviewAction => 'معاينة الكتالوج';
 }

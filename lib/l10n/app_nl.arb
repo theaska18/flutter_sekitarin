@@ -256,5 +256,10 @@
   "catalogPriceRequired": "Voer een geldige prijs in.",
   "catalogDiscountShort": "Korting (optioneel)",
   "catalogPriceInvalid": "Ongeldige prijs.",
-  "catalogDiscountTooHighShort": "Korting ≥ prijs."
+  "catalogDiscountTooHighShort": "Korting ≥ prijs.",
+  "catalogCategory": "Categorie",
+  "catalogCategoryHint": "bijv. Eten, Drinken",
+  "catalogSku": "SKU / code",
+  "catalogWeight": "Gewicht (g)",
+  "catalogPreviewAction": "Catalogus bekijken"
 }

@@ -256,5 +256,10 @@
   "catalogPriceRequired": "Masukkan harga yang valid.",
   "catalogDiscountShort": "Diskon (opsional)",
   "catalogPriceInvalid": "Harga tidak valid.",
-  "catalogDiscountTooHighShort": "Diskon ≥ harga."
+  "catalogDiscountTooHighShort": "Diskon ≥ harga.",
+  "catalogCategory": "Kategori",
+  "catalogCategoryHint": "mis. Makanan, Minuman",
+  "catalogSku": "SKU / kode",
+  "catalogWeight": "Berat (g)",
+  "catalogPreviewAction": "Pratinjau katalog"
 }

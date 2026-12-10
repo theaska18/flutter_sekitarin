@@ -256,5 +256,10 @@
   "catalogPriceRequired": "올바른 가격을 입력하세요.",
   "catalogDiscountShort": "할인 (선택)",
   "catalogPriceInvalid": "가격이 올바르지 않습니다",
-  "catalogDiscountTooHighShort": "할인 ≥ 가격"
+  "catalogDiscountTooHighShort": "할인 ≥ 가격",
+  "catalogCategory": "카테고리",
+  "catalogCategoryHint": "예: 음식, 음료",
+  "catalogSku": "SKU / 코드",
+  "catalogWeight": "무게 (g)",
+  "catalogPreviewAction": "카탈로그 미리보기"
 }

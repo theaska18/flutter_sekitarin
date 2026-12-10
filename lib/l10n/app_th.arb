@@ -256,5 +256,10 @@
   "catalogPriceRequired": "กรอกราคาที่ถูกต้อง",
   "catalogDiscountShort": "ส่วนลด (ไม่บังคับ)",
   "catalogPriceInvalid": "ราคาไม่ถูกต้อง",
-  "catalogDiscountTooHighShort": "ส่วนลด ≥ ราคา"
+  "catalogDiscountTooHighShort": "ส่วนลด ≥ ราคา",
+  "catalogCategory": "หมวดหมู่",
+  "catalogCategoryHint": "เช่น อาหาร เครื่องดื่ม",
+  "catalogSku": "รหัสสินค้า",
+  "catalogWeight": "น้ำหนัก (กรัม)",
+  "catalogPreviewAction": "ดูตัวอย่างแคตตาล็อก"
 }

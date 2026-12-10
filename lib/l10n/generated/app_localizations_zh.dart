@@ -795,4 +795,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => '折扣 ≥ 价格。';
+
+  @override
+  String get catalogCategory => '分类';
+
+  @override
+  String get catalogCategoryHint => '例如：食品、饮料';
+
+  @override
+  String get catalogSku => '编码';
+
+  @override
+  String get catalogWeight => '重量（克）';
+
+  @override
+  String get catalogPreviewAction => '预览目录';
 }

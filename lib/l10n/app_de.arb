@@ -256,5 +256,10 @@
   "catalogPriceRequired": "Gültigen Preis eingeben.",
   "catalogDiscountShort": "Rabatt (optional)",
   "catalogPriceInvalid": "Ungültiger Preis.",
-  "catalogDiscountTooHighShort": "Rabatt ≥ Preis."
+  "catalogDiscountTooHighShort": "Rabatt ≥ Preis.",
+  "catalogCategory": "Kategorie",
+  "catalogCategoryHint": "z. B. Essen, Getränke",
+  "catalogSku": "SKU / Code",
+  "catalogWeight": "Gewicht (g)",
+  "catalogPreviewAction": "Katalog ansehen"
 }

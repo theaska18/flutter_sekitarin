@@ -801,4 +801,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => '할인 ≥ 가격';
+
+  @override
+  String get catalogCategory => '카테고리';
+
+  @override
+  String get catalogCategoryHint => '예: 음식, 음료';
+
+  @override
+  String get catalogSku => 'SKU / 코드';
+
+  @override
+  String get catalogWeight => '무게 (g)';
+
+  @override
+  String get catalogPreviewAction => '카탈로그 미리보기';
 }

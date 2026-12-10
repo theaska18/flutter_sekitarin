@@ -802,4 +802,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get catalogDiscountTooHighShort => '割引 ≥ 価格';
+
+  @override
+  String get catalogCategory => 'カテゴリ';
+
+  @override
+  String get catalogCategoryHint => '例：食品、飲み物';
+
+  @override
+  String get catalogSku => 'SKU / コード';
+
+  @override
+  String get catalogWeight => '重さ（g）';
+
+  @override
+  String get catalogPreviewAction => 'カタログをプレビュー';
 }
