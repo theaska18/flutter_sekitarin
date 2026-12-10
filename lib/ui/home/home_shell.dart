@@ -326,7 +326,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 leading: const Icon(Icons.storefront_outlined),
                 title: Text('${(order['provider'] as Map?)?['display_name'] ?? ''}'),
                 subtitle: Text(
-                  '${orderStatusLabel('${order['status']}')} · ${rupiah((order['total'] as num?) ?? 0)}',
+                  '${orderStatusLabel('${order['status']}')} · ${formatMoney('${order['currency']}', order['total'] as num?)}',
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
@@ -350,7 +350,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 subtitle: Text(
                   '${broadcastStatusLabel(context, job)} · '
                   '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km · '
-                  '${rupiah((job['price'] as num?) ?? 0)}',
+                  '${formatMoney('${job['currency']}', job['price'] as num?)}',
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();

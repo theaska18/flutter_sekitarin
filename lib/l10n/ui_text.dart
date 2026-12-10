@@ -23,6 +23,9 @@ class UiText {
   /// Language used by helpers without a BuildContext (time-ago labels…).
   static String languageCode = 'id';
 
+  /// Locale used for number/currency formatting (e.g. `id_ID`, `en_US`).
+  static String moneyLocale = 'id_ID';
+
   static const List<Map<String, Map<String, String>>> _tables = [
     authStrings,
     homeStrings,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
@@ -73,6 +74,40 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
     }
   }
 
+  Future<void> _pickRegion() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Text(
+                UiText.t(sheetContext, 'Negara / format angka'),
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            for (final region in LocaleController.regions)
+              ListTile(
+                title: Text(UiText.t(sheetContext,
+                    LocaleController.instance.regionName(region))),
+                trailing: LocaleController.instance.region == region
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(region),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) {
+      await LocaleController.instance.selectRegion(selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -117,6 +152,25 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: AnimatedBuilder(
+              animation: LocaleController.instance,
+              builder: (context, _) {
+                final controller = LocaleController.instance;
+                return ListTile(
+                  leading: const Icon(Icons.public),
+                  title: Text(
+                      UiText.t(context, 'Negara / format angka')),
+                  subtitle: Text(UiText.t(
+                      context,
+                      controller.regionName(controller.region))),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _pickRegion,
+                );
+              },
             ),
           ),
           const SizedBox(height: 10),
