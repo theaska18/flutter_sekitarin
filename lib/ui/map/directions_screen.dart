@@ -318,17 +318,19 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             35;
     // The route bearing is stable along a segment; the GPS course is noisy
     // and made the map spin. Use it only when we are off-route and moving.
-    double bearingRad;
+    // _bearing() already returns degrees; mixing radians here made the map
+    // spin non-stop.
+    double bearingDeg;
     if (onRoute && routeBearing != null) {
-      bearingRad = routeBearing;
+      bearingDeg = routeBearing;
     } else if (_speedMps >= 3 && _sensorHeading != null) {
-      bearingRad = _sensorHeading! * math.pi / 180;
+      bearingDeg = _sensorHeading!;
     } else if (routeBearing != null) {
-      bearingRad = routeBearing;
+      bearingDeg = routeBearing;
     } else {
-      bearingRad = -_smoothedRotation * math.pi / 180;
+      bearingDeg = -_smoothedRotation;
     }
-    final targetRotation = _normalizeRotation(-bearingRad * 180 / math.pi);
+    final targetRotation = _normalizeRotation(-bearingDeg);
     if (!_rotationReady) {
       _smoothedRotation = targetRotation;
       _rotationReady = true;
