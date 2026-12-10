@@ -1022,6 +1022,28 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  Widget _menuTile(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    return ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      minVerticalPadding: 2,
+      horizontalTitleGap: 12,
+      leading: Icon(icon, size: 20, color: color),
+      title: Text(
+        label,
+        style: TextStyle(fontSize: 13.5, color: color),
+      ),
+      onTap: onTap,
+    );
+  }
+
   Future<void> _showMessageMenu(Map<String, dynamic> message) async {
     final mine =
         message['sender_user_id'] == context.read<AuthStore>().user?['user_id'];
@@ -1037,7 +1059,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -1047,44 +1069,37 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       onTap: () =>
                           Navigator.of(sheetContext).pop('react:$emoji'),
                       child: Padding(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(5),
                         child:
-                            Text(emoji, style: const TextStyle(fontSize: 26)),
+                            Text(emoji, style: const TextStyle(fontSize: 22)),
                       ),
                     ),
                 ],
               ),
             ),
             if (message['deleted_at'] == null)
-              ListTile(
-                leading: Transform.flip(
-                  flipX: true,
-                  child: const Icon(Icons.reply),
-                ),
-                title: Text(UiText.t(sheetContext, 'Teruskan')),
+              _menuTile(
+                sheetContext,
+                icon: Icons.reply,
+                label: UiText.t(sheetContext, 'Teruskan'),
                 onTap: () => Navigator.of(sheetContext).pop('forward'),
               ),
             if (canCopy)
-              ListTile(
-                leading: const Icon(Icons.copy_outlined),
-                title: Text(UiText.t(sheetContext, 'Salin pesan')),
+              _menuTile(
+                sheetContext,
+                icon: Icons.copy_outlined,
+                label: UiText.t(sheetContext, 'Salin pesan'),
                 onTap: () => Navigator.of(sheetContext).pop('copy'),
               ),
             if (mine)
-              ListTile(
-                leading: Icon(
-                  Icons.delete_outline,
-                  color: Theme.of(sheetContext).colorScheme.error,
-                ),
-                title: Text(
-                  UiText.t(sheetContext, 'Hapus pesan'),
-                  style: TextStyle(
-                    color: Theme.of(sheetContext).colorScheme.error,
-                  ),
-                ),
+              _menuTile(
+                sheetContext,
+                icon: Icons.delete_outline,
+                label: UiText.t(sheetContext, 'Hapus pesan'),
+                color: Theme.of(sheetContext).colorScheme.error,
                 onTap: () => Navigator.of(sheetContext).pop('delete'),
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
           ],
         ),
       ),

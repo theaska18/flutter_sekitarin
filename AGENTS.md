@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.537+553 | **Menu pesan lebih hemat ruang**: baris emoji diperkecil (22 px, padding 5) dan opsi **Teruskan/Salin/Hapus** memakai list tile dense (tinggi ~40, font 13,5, padding 16) — sheet menu pesan jauh lebih pendek. |
 | 2026-12-10 | 0.12.536+552 | **Poll sungguhan**: halaman **Buat poll** (pertanyaan, opsi dinamis 2–10, **Izinkan lebih dari satu jawaban**), pesan tipe `poll` disimpan sebagai JSON + tabel `sek_poll_vote`, kartu poll di chat menampilkan opsi, jumlah suara, bar, total, dan bisa **dipilih/diubah** (single/multiple) lewat `POST /messages/{id}/vote`; update live via WS `message.poll`, preview chat list "📊 pertanyaan". |
 | 2026-12-10 | 0.12.535+551 | **Rilis APK garis rute & tile**: build **2551**, sha256 `68441bd…0337`, `available: true`. |
 | 2026-12-10 | 0.12.535+551 | **Garis rute menempel panah**: polyline dimulai dari posisi pengguna yang diproyeksikan ke segmen terdekat (tanpa celah, tanpa sisa garis di belakang); tile peta memakai **fallback OSM** saat tile Google gagal (tidak ada area abu-abu kosong). |
