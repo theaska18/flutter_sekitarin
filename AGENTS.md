@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.543+559 | **Konfirmasi hapus jadi sheet ringkas**: dialog besar diganti bottom sheet berisi judul + dua baris kompak **Hapus untuk saya** dan **Hapus untuk semua** (tile dense, ~40 px), sehingga jauh lebih hemat ruang. |
 | 2026-12-10 | 0.12.542+558 | **Dialog hapus pesan hemat ruang**: padding judul/isi/aksi dipadatkan, judul 17, isi 13, tombol **Batal / Hapus untuk saya / Hapus untuk semua** kompak (11,5 px, tinggi 36, padding 8–10) sehingga tidak menumpuk selebar dialog. |
 | 2026-12-10 | 0.12.541+557 | **Font kutipan disamakan**: teks kutipan di bubble dan strip balasan sama-sama **11 px** (height 1,2) sehingga konsisten. |
 | 2026-12-10 | 0.12.540+556 | **Kutipan balasan hemat ruang**: blok kutipan di bubble menjadi **satu baris** (nama: cuplikan, font 10, padding 6/2), dan strip balasan di atas input dipadatkan (padding 7/2, font 10–10,5). |

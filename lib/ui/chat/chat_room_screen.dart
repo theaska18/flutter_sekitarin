@@ -1149,63 +1149,40 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       return;
     }
     if (action != 'delete') return;
-    final scope = await showDialog<String>(
+    final scope = await showModalBottomSheet<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-        contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-        actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        title: Text(
-          UiText.t(dialogContext, 'Hapus pesan ini?'),
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                UiText.t(sheetContext, 'Hapus pesan ini?'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _menuTile(
+              sheetContext,
+              icon: Icons.person_outline,
+              label: UiText.t(sheetContext, 'Hapus untuk saya'),
+              onTap: () => Navigator.of(sheetContext).pop('me'),
+            ),
+            _menuTile(
+              sheetContext,
+              icon: Icons.delete_outline,
+              label: UiText.t(sheetContext, 'Hapus untuk semua'),
+              color: Theme.of(sheetContext).colorScheme.error,
+              onTap: () => Navigator.of(sheetContext).pop('all'),
+            ),
+            const SizedBox(height: 6),
+          ],
         ),
-        content: Text(
-          UiText.t(
-            dialogContext,
-            'Pilih “Hapus untuk semua” agar semua orang melihat “Pesan ini dihapus”. '
-            '“Hapus untuk saya” hanya menyembunyikan pesan dari tampilan Anda.',
-          ),
-          style: const TextStyle(fontSize: 13, height: 1.35),
-        ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              visualDensity: VisualDensity.compact,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              UiText.t(dialogContext, 'Batal'),
-              style: const TextStyle(fontSize: 11.5),
-            ),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              visualDensity: VisualDensity.compact,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop('me'),
-            child: Text(
-              UiText.t(dialogContext, 'Hapus untuk saya'),
-              style: const TextStyle(fontSize: 11.5),
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              visualDensity: VisualDensity.compact,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop('all'),
-            child: Text(
-              UiText.t(dialogContext, 'Hapus untuk semua'),
-              style: const TextStyle(fontSize: 11.5),
-            ),
-          ),
-        ],
       ),
     );
     if (scope == null || !mounted) return;
