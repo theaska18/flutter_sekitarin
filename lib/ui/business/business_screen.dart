@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1615,7 +1616,19 @@ class _BusinessReportState extends State<_BusinessReport> {
     final headerBusiness = _accountFilter == null
         ? businessNames.values.join(' · ')
         : (businessNames[_accountFilter] ?? '');
-    final doc = pw.Document();
+    final regularFont =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
+    final boldFont =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'));
+    final symbolFont = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/NotoSansSymbols2-Regular.ttf'));
+    final doc = pw.Document(
+      theme: pw.ThemeData.withFont(
+        base: regularFont,
+        bold: boldFont,
+        fontFallback: [symbolFont],
+      ),
+    );
     final periodLabel = _period == 'today'
         ? '${_periodLabel} · ${chatDateLabel(now.toIso8601String())}'
         : '${_periodLabel} · '
@@ -4932,7 +4945,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   ),
                 ),
                 Text(
-                  rupiah(total),
+                  formatMoney('${order['currency'] ?? 'IDR'}', total),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,

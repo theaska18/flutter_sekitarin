@@ -369,7 +369,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              rupiah((job['price'] as num?) ?? 0),
+                              formatMoney('${job['currency'] ?? 'IDR'}', (job['price'] as num?) ?? 0),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,

@@ -255,6 +255,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currency = '${_account?['currency_code'] ?? 'IDR'}';
     final account = _account;
     final type = account?['type_code'] as String?;
     final orderType = orderTypeForAccount(type);
@@ -548,7 +549,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis),
                               trailing: Text(
-                                rupiah((service['price'] as num?) ?? 0),
+                                formatMoney(currency, (service['price'] as num?) ?? 0),
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w700),
                               ),

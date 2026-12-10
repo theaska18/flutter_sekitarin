@@ -32,6 +32,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   bool _searching = false;
   bool _loading = true;
 
+  String get _currency => '${_account?['currency_code'] ?? 'IDR'}';
+
   @override
   void dispose() {
     for (final controller in _stockControllers.values) {
@@ -178,7 +180,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ),
             if (discount != null) ...[
               Text(
-                rupiah(price),
+                formatMoney(_currency, price),
                 style: TextStyle(
                   fontSize: 11,
                   color: scheme.onSurfaceVariant,
@@ -187,7 +189,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               ),
               const SizedBox(width: 5),
               Text(
-                rupiah(discount),
+                formatMoney(_currency, discount),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -203,7 +205,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               ),
             ] else
               Text(
-                '${rupiah(price)}$unitSuffix',
+                '${formatMoney(_currency, price)}$unitSuffix',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: scheme.onSurfaceVariant,

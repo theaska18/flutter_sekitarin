@@ -25,6 +25,7 @@ class OrderDetailScreen extends StatefulWidget {
 }
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  String get _currency => '${_order?['currency'] ?? 'IDR'}';
   Map<String, dynamic>? _order;
   bool _loading = true;
   bool _busy = false;
@@ -189,6 +190,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       builder: (sheetContext) => _EditItemsSheet(
         services: services,
         initial: initial,
+        currency: _currency,
       ),
     );
     if (result == null || !mounted) return;
@@ -552,7 +554,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ],
                     ),
                   ),
-                  Text(rupiah((order['total'] as num?) ?? 0),
+                  Text(formatMoney('${order['currency'] ?? 'IDR'}', (order['total'] as num?) ?? 0),
                       style: const TextStyle(
                           fontSize: 18, fontWeight: FontWeight.w800)),
                 ],
@@ -593,7 +595,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               child: Text(
                                   '${item['quantity']}× ${item['name'] ?? ''}'),
                             ),
-                            Text(rupiah((item['subtotal'] as num?) ?? 0)),
+                            Text(formatMoney('${order['currency'] ?? 'IDR'}', (item['subtotal'] as num?) ?? 0)),
                           ],
                         ),
                       ),
@@ -788,10 +790,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
 
 class _EditItemsSheet extends StatefulWidget {
-  const _EditItemsSheet({required this.services, required this.initial});
+  const _EditItemsSheet({
+    required this.services,
+    required this.initial,
+    required this.currency,
+  });
 
   final List<Map<String, dynamic>> services;
   final Map<int, int> initial;
+  final String currency;
 
   @override
   State<_EditItemsSheet> createState() => _EditItemsSheetState();
@@ -839,7 +846,7 @@ class _EditItemsSheetState extends State<_EditItemsSheet> {
                     ),
                   ),
                   Text(
-                    rupiah(_total),
+                    formatMoney(widget.currency, _total),
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w800),
                   ),
@@ -909,7 +916,7 @@ class _EditItemsSheetState extends State<_EditItemsSheet> {
         children: [
           if (price < original) ...[
             Text(
-              rupiah(original),
+              formatMoney(widget.currency, original),
               style: TextStyle(
                 fontSize: 11,
                 color: scheme.onSurfaceVariant,
@@ -919,7 +926,7 @@ class _EditItemsSheetState extends State<_EditItemsSheet> {
             const SizedBox(width: 6),
           ],
           Text(
-            rupiah(price),
+            formatMoney(widget.currency, price),
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: price < original ? scheme.primary : null,

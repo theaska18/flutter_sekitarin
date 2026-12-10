@@ -35,6 +35,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   Map<String, dynamic> _account = {};
   List<Map<String, dynamic>> _services = [];
   bool _loading = true;
+
+  String get _currency => '${_account['currency_code'] ?? 'IDR'}';
   String _query = '';
 
   @override
@@ -216,7 +218,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       const SizedBox(width: 8),
                       Expanded(child: Text(l10n.cart)),
                       Text(
-                        '${_cartCount} · ${rupiah(_cartTotal)}',
+                        '${_cartCount} · ${formatMoney(_currency, _cartTotal)}',
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ],
@@ -264,7 +266,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
         children: [
           if (price < original) ...[
             Text(
-              rupiah(original),
+              formatMoney(_currency, original),
               style: TextStyle(
                 fontSize: 11,
                 color: scheme.onSurfaceVariant,
@@ -274,7 +276,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
             const SizedBox(width: 6),
           ],
           Text(
-            rupiah(price),
+            formatMoney(_currency, price),
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: price < original ? scheme.primary : null,

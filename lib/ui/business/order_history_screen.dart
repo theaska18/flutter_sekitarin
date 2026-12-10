@@ -293,7 +293,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           ),
                   const SizedBox(width: 6),
                   Text(
-                    rupiah(price),
+                    formatMoney('${job['currency'] ?? 'IDR'}', price),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -697,7 +697,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         '${timeAgo(market['created_at'])}',
                       ),
                       trailing: Text(
-                        rupiah((market['total'] as num?) ?? 0),
+                        formatMoney('${market['currency'] ?? 'IDR'}', (market['total'] as num?) ?? 0),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       onTap: () async {

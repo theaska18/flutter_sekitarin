@@ -386,7 +386,8 @@ class _BroadcastTabState extends State<BroadcastTab> {
     final price = job['price'] as num?;
     final km = ((job['distance_m'] as num? ?? 0) / 1000);
     final bits = [
-      if (price != null) rupiah(price),
+      if (price != null)
+        formatMoney('${job['currency'] ?? 'IDR'}', price),
       km >= 1
           ? '${km.toStringAsFixed(1)} km'
           : '${(job['distance_m'] as num? ?? 0).round()} m',

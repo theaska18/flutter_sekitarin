@@ -58,6 +58,9 @@ flutter:
   assets:
     - assets/brand/app_icon.png
     - assets/icons/floating/
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
+    - assets/fonts/NotoSansSymbols2-Regular.ttf
   fonts:
     - family: ByDerrBrand
       fonts:

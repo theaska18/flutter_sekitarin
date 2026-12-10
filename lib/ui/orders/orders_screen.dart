@@ -200,7 +200,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.end,
                                         children: [
-                                          Text(rupiah(
+                                          Text(formatMoney(
+                                              '${order['currency'] ?? 'IDR'}',
                                               (order['total'] as num?) ?? 0)),
                                           const SizedBox(height: 4),
                                           Text(

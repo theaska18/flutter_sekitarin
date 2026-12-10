@@ -259,6 +259,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   Widget build(BuildContext context) {
     final account = widget.account;
+    final currency = '${account['currency_code'] ?? 'IDR'}';
     final title =
         UiText.t(context, 'Pesan • {0}', ['${account['display_name']}']);
     return Scaffold(
@@ -283,6 +284,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       for (final service in _available)
                         _ServiceRow(
                           service: service,
+                          currency: currency,
                           quantity: _quantity[service['service_id']] ?? 0,
                           maxQuantity: service['track_stock'] == true
                               ? (service['stock_quantity'] as num?)?.toInt()
@@ -414,7 +416,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   children: [
                     Text(UiText.t(context, 'Total'),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(rupiah(_total),
+                    Text(formatMoney(currency, _total),
                         style: const TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w800)),
                   ],
@@ -445,6 +447,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 class _ServiceRow extends StatelessWidget {
   const _ServiceRow({
     required this.service,
+    required this.currency,
     required this.quantity,
     required this.unitPrice,
     required this.onChanged,
@@ -452,6 +455,7 @@ class _ServiceRow extends StatelessWidget {
   });
 
   final Map<String, dynamic> service;
+  final String currency;
   final int quantity;
   final num unitPrice;
   final ValueChanged<int> onChanged;
@@ -511,7 +515,7 @@ class _ServiceRow extends StatelessWidget {
                   children: [
                     if (hasDiscount) ...[
                       Text(
-                        rupiah(price),
+                        formatMoney(currency, price),
                         style: TextStyle(
                           fontSize: 11,
                           color: scheme.onSurfaceVariant,
@@ -521,7 +525,7 @@ class _ServiceRow extends StatelessWidget {
                       const SizedBox(width: 6),
                     ],
                     Text(
-                      rupiah(unitPrice),
+                      formatMoney(currency, unitPrice),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight:
