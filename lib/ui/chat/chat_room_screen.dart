@@ -1152,26 +1152,58 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final scope = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(UiText.t(dialogContext, 'Hapus pesan ini?')),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+        contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        title: Text(
+          UiText.t(dialogContext, 'Hapus pesan ini?'),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
         content: Text(
           UiText.t(
             dialogContext,
             'Pilih “Hapus untuk semua” agar semua orang melihat “Pesan ini dihapus”. '
             '“Hapus untuk saya” hanya menyembunyikan pesan dari tampilan Anda.',
           ),
+          style: const TextStyle(fontSize: 13, height: 1.35),
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              visualDensity: VisualDensity.compact,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(UiText.t(dialogContext, 'Batal')),
+            child: Text(
+              UiText.t(dialogContext, 'Batal'),
+              style: const TextStyle(fontSize: 11.5),
+            ),
           ),
           TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              visualDensity: VisualDensity.compact,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop('me'),
-            child: Text(UiText.t(dialogContext, 'Hapus untuk saya')),
+            child: Text(
+              UiText.t(dialogContext, 'Hapus untuk saya'),
+              style: const TextStyle(fontSize: 11.5),
+            ),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              visualDensity: VisualDensity.compact,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop('all'),
-            child: Text(UiText.t(dialogContext, 'Hapus untuk semua')),
+            child: Text(
+              UiText.t(dialogContext, 'Hapus untuk semua'),
+              style: const TextStyle(fontSize: 11.5),
+            ),
           ),
         ],
       ),
