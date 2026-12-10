@@ -517,6 +517,7 @@ class _BusinessAccounts extends StatefulWidget {
 
 class _BusinessAccountsState extends State<_BusinessAccounts> {
   final Set<int> _busy = {};
+  String _filter = 'all';
 
   Future<void> _setActive(int accountId, bool active) async {
     if (_busy.contains(accountId)) return;
@@ -855,6 +856,25 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     final businesses = auth.accounts
         .where((account) => '${account['type_code']}' != 'personal')
         .toList();
+    final visible = businesses.where((account) {
+      final active = account['is_active'] != false;
+      if (_filter == 'active') return active;
+      if (_filter == 'inactive') return !active;
+      return true;
+    }).toList();
+    Widget filterChip(String value, String label) {
+      return ChoiceChip(
+        label: Text(label, style: const TextStyle(fontSize: 11)),
+        selected: _filter == value,
+        showCheckmark: false,
+        onSelected: (_) => setState(() => _filter = value),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      );
+    }
+
     return ListView(
       // The Akun tab has no floating filter row, so the list starts just below
       // the tab bar instead of using the 102 dp order-list inset.
@@ -891,14 +911,31 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
             ],
           ),
         ),
-        if (businesses.isEmpty)
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 14, 6),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              filterChip('all', UiText.t(context, 'Semua')),
+              filterChip('active', l10n.active),
+              filterChip('inactive', l10n.inactive),
+            ],
+          ),
+        ),
+        if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
             child: Center(
-              child: Text(UiText.t(context, 'Belum ada akun bisnis')),
+              child: Text(
+                businesses.isEmpty
+                    ? UiText.t(context, 'Belum ada akun bisnis')
+                    : UiText.t(context, 'Tidak ada usaha yang cocok.'),
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
-        for (final account in businesses)
+        for (final account in visible)
           _accountRow(context, account, token),
       ],
     );

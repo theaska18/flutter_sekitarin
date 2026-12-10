@@ -417,13 +417,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                     child: ListTile(
                                       contentPadding: const EdgeInsets.only(
                                         left: 12,
-                                        right: 4,
+                                        right: 0,
                                       ),
+                                      minVerticalPadding: 4,
                                       visualDensity: VisualDensity.compact,
                                       onTap: () => _open(account),
                                       leading: AccountTypeAvatar(
                                         account: account,
-                                        radius: 22,
+                                        radius: 20,
                                         token: token,
                                         showStatusDot: true,
                                         backgroundColor: typeColor(type)
@@ -441,6 +442,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
+                                                fontSize: 13.5,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
@@ -466,6 +468,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                               query: _query,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  fontSize: 11),
                                             ),
                                           ),
                                           if (isNew) ...[

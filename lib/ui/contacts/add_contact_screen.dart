@@ -384,12 +384,12 @@ class _AddContactScreenState extends State<AddContactScreen> {
                 return ColoredBox(
                 color: Theme.of(context).colorScheme.surface,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                  padding: const EdgeInsets.fromLTRB(12, 7, 6, 7),
                   child: Row(
                     children: [
                       AccountTypeAvatar(
                         account: account,
-                        radius: 24,
+                        radius: 20,
                         token: context.read<AuthStore>().api.accessToken,
                         showStatusDot: true,
                         backgroundColor:
@@ -398,7 +398,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                         foregroundColor:
                             typeColor(account['type_code'] as String?),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,7 +411,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 15,
+                                fontSize: 13.5,
                               ),
                             ),
                             HighlightText(
@@ -423,6 +423,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                                   .textTheme
                                   .labelSmall
                                   ?.copyWith(
+                                    fontSize: 11,
                                     color: Theme.of(context)
                                         .colorScheme
                                         .onSurfaceVariant,
@@ -443,10 +444,11 @@ class _AddContactScreenState extends State<AddContactScreen> {
                             // The app theme uses Size.fromHeight (infinite
                             // width); override it inside this Row so the
                             // button does not swallow the name text.
-                            minimumSize: const Size(0, 38),
+                            minimumSize: const Size(0, 34),
                             padding:
-                                const EdgeInsets.symmetric(horizontal: 12),
+                                const EdgeInsets.symmetric(horizontal: 10),
                             visualDensity: VisualDensity.compact,
+                            textStyle: const TextStyle(fontSize: 11.5),
                             backgroundColor: already
                                 ? Theme.of(context)
                                     .colorScheme
