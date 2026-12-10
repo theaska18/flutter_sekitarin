@@ -141,6 +141,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   late DirectionTarget _currentTarget = widget.target;
   LatLng? _routeOrigin;
   bool _switchedToNext = false;
+  bool _arrived = false;
 
   LatLng get _target => LatLng(_currentTarget.lat, _currentTarget.lng);
 
@@ -269,7 +270,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     final nearest =
         _route.isEmpty ? null : _route[_nearestIndex(_route, position)];
     final offRoute = nearest != null &&
-        _distance.as(LengthUnit.Meter, nearest, position) > 50;
+        _distance.as(LengthUnit.Meter, nearest, position) > 30;
     final routeStale = origin != null && (_route.isEmpty || offRoute);
     final canRetry = DateTime.now().difference(_lastRouteAttempt) >
         const Duration(seconds: 8);
@@ -278,6 +279,44 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       _fetchRoute(position);
     }
     if (!_motionAnim.isAnimating) _motionAnim.repeat();
+
+    // Arrived: within 20 m of the destination the guidance ends.
+    final remaining = _distance.as(
+      LengthUnit.Meter,
+      position,
+      LatLng(_currentTarget.lat, _currentTarget.lng),
+    );
+    if (_navigating && !_arrived && remaining <= 20) {
+      unawaited(_finishNavigation());
+    }
+  }
+
+  Future<void> _finishNavigation() async {
+    if (_arrived) return;
+    _arrived = true;
+    DirectionService.instance.stop();
+    _stopNavigationUpdates();
+    try {
+      await _tts.stop();
+      await _tts.speak(UiText.t(context, 'Anda telah tiba di tujuan'));
+    } catch (_) {}
+    await PipService.setAutoEnter(false);
+    if (!mounted) return;
+    if (widget.nextTarget != null && !_switchedToNext) {
+      _arrived = false;
+      await _switchToNext();
+      _startNavigationStream();
+      _rotationReady = false;
+      _lastMotionAt = DateTime.now();
+      if (!_motionAnim.isAnimating) _motionAnim.repeat();
+      return;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Anda telah tiba di tujuan'))),
+      );
+      Navigator.of(context).pop(true);
+    }
   }
 
   LatLng _lerpLatLng(LatLng from, LatLng to, double t) {
@@ -529,6 +568,14 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _lastUserPosition = position;
     if (_navigating) {
       _navTarget = position;
+      final remaining = _distance.as(
+        LengthUnit.Meter,
+        position,
+        LatLng(_currentTarget.lat, _currentTarget.lng),
+      );
+      if (!_arrived && remaining <= 20) {
+        unawaited(_finishNavigation());
+      }
     } else {
       _displayUser = position;
     }
@@ -550,7 +597,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     final nearest =
         _route.isEmpty ? null : _route[_nearestIndex(_route, position)];
     final offRoute = nearest != null &&
-        _distance.as(LengthUnit.Meter, nearest, position) > 50;
+        _distance.as(LengthUnit.Meter, nearest, position) > 30;
     final routeStale = origin != null && (_route.isEmpty || offRoute);
     final canRetry = DateTime.now().difference(_lastRouteAttempt) >
         const Duration(seconds: 8);
