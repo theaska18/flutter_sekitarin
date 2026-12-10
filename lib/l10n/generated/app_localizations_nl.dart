@@ -839,4 +839,49 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'Catalogus bekijken';
+
+  @override
+  String get availability => 'Beschikbaarheid';
+
+  @override
+  String get availabilityHint => 'Laat leeg voor elke dag en de hele dag.';
+
+  @override
+  String get everyDay => 'Elke dag';
+
+  @override
+  String get allDay => 'Hele dag';
+
+  @override
+  String get openTime => 'Opent';
+
+  @override
+  String get closeTime => 'Sluit';
+
+  @override
+  String get unavailableNow => 'Nu gesloten';
+
+  @override
+  String get openNow => 'Nu open';
+
+  @override
+  String get optionsTitle => 'Varianten / opties';
+
+  @override
+  String get optionName => 'Naam optie';
+
+  @override
+  String get optionExtra => 'Extra prijs';
+
+  @override
+  String get addOption => 'Optie toevoegen';
+
+  @override
+  String get removeOption => 'Optie verwijderen';
+
+  @override
+  String get optionLabel => 'Optie';
+
+  @override
+  String get optionExtraShort => 'Extra';
 }

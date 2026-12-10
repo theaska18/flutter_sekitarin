@@ -261,5 +261,20 @@
   "catalogCategoryHint": "bijv. Eten, Drinken",
   "catalogSku": "SKU / code",
   "catalogWeight": "Gewicht (g)",
-  "catalogPreviewAction": "Catalogus bekijken"
+  "catalogPreviewAction": "Catalogus bekijken",
+  "availability": "Beschikbaarheid",
+  "availabilityHint": "Laat leeg voor elke dag en de hele dag.",
+  "everyDay": "Elke dag",
+  "allDay": "Hele dag",
+  "openTime": "Opent",
+  "closeTime": "Sluit",
+  "unavailableNow": "Nu gesloten",
+  "openNow": "Nu open",
+  "optionsTitle": "Varianten / opties",
+  "optionName": "Naam optie",
+  "optionExtra": "Extra prijs",
+  "addOption": "Optie toevoegen",
+  "removeOption": "Optie verwijderen",
+  "optionLabel": "Optie",
+  "optionExtraShort": "Extra"
 }

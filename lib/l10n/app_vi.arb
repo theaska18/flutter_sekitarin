@@ -261,5 +261,20 @@
   "catalogCategoryHint": "ví dụ: Đồ ăn, Đồ uống",
   "catalogSku": "SKU / mã",
   "catalogWeight": "Trọng lượng (g)",
-  "catalogPreviewAction": "Xem trước danh mục"
+  "catalogPreviewAction": "Xem trước danh mục",
+  "availability": "Thời gian bán",
+  "availabilityHint": "Để trống để bán mỗi ngày và cả ngày.",
+  "everyDay": "Mỗi ngày",
+  "allDay": "Cả ngày",
+  "openTime": "Mở",
+  "closeTime": "Đóng",
+  "unavailableNow": "Đang đóng cửa",
+  "openNow": "Đang mở cửa",
+  "optionsTitle": "Biến thể / tùy chọn",
+  "optionName": "Tên tùy chọn",
+  "optionExtra": "Giá thêm",
+  "addOption": "Thêm tùy chọn",
+  "removeOption": "Xóa tùy chọn",
+  "optionLabel": "Tùy chọn",
+  "optionExtraShort": "Thêm"
 }

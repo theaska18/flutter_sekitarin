@@ -817,4 +817,49 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'カタログをプレビュー';
+
+  @override
+  String get availability => '販売時間';
+
+  @override
+  String get availabilityHint => '空欄なら毎日終日販売します。';
+
+  @override
+  String get everyDay => '毎日';
+
+  @override
+  String get allDay => '終日';
+
+  @override
+  String get openTime => '開店';
+
+  @override
+  String get closeTime => '閉店';
+
+  @override
+  String get unavailableNow => '営業時間外';
+
+  @override
+  String get openNow => '営業中';
+
+  @override
+  String get optionsTitle => 'バリエーション';
+
+  @override
+  String get optionName => 'オプション名';
+
+  @override
+  String get optionExtra => '追加料金';
+
+  @override
+  String get addOption => 'オプションを追加';
+
+  @override
+  String get removeOption => 'オプションを削除';
+
+  @override
+  String get optionLabel => 'オプション';
+
+  @override
+  String get optionExtraShort => '追加';
 }

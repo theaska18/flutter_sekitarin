@@ -39,6 +39,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final _notes = TextEditingController();
   final _address = TextEditingController();
   final Map<int, int> _quantity = {};
+  final Map<int, int> _option = {};
   String _payment = 'cash';
   String _fulfillment = 'pickup';
   LatLng? _pickup;
@@ -67,6 +68,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   void initState() {
     super.initState();
     _quantity.addAll(widget.initialItems);
+    for (final service in widget.services) {
+      final options = _optionsOf(service);
+      if (options.isNotEmpty) {
+        _option[service['service_id'] as int] =
+            options.first['option_id'] as int;
+      }
+    }
     if (_type == 'ride') {
       _loadPickup();
     } else if (_type == 'food') {
@@ -95,13 +103,43 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     }
   }
 
-  num _unitPrice(Map<String, dynamic> service) {
+  List<Map<String, dynamic>> _optionsOf(Map<String, dynamic> service) {
+    final raw = service['options'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .where((item) => item['is_active'] != false)
+        .toList();
+  }
+
+  num _optionDelta(Map<String, dynamic> service, int optionId) {
+    for (final option in _optionsOf(service)) {
+      if (option['option_id'] == optionId) {
+        return (option['price_delta'] as num?) ?? 0;
+      }
+    }
+    return 0;
+  }
+
+  int _selectedOption(Map<String, dynamic> service) {
+    final id = service['service_id'] as int;
+    final options = _optionsOf(service);
+    if (options.isEmpty) return 0;
+    final current = _option[id];
+    if (current != null && options.any((o) => o['option_id'] == current)) {
+      return current;
+    }
+    return options.first['option_id'] as int;
+  }
+
+  num _unitPrice(Map<String, dynamic> service, [int optionId = 0]) {
     final price = (service['price'] as num?)?.toDouble() ?? 0;
     final discount = (service['discount_price'] as num?)?.toDouble();
-    if (discount != null && discount > 0 && discount < price) {
-      return discount;
-    }
-    return price;
+    final base = discount != null && discount > 0 && discount < price
+        ? discount
+        : price;
+    return base + _optionDelta(service, optionId);
   }
 
   num get _total {
@@ -109,7 +147,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     for (final service in _available) {
       final id = service['service_id'] as int;
       final qty = _quantity[id] ?? 0;
-      total += _unitPrice(service) * qty;
+      total += _unitPrice(service, _selectedOption(service)) * qty;
     }
     return total;
   }
@@ -138,7 +176,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       final id = service['service_id'] as int;
       final qty = _quantity[id] ?? 0;
       if (qty > 0) {
-        items.add({'service_id': id, 'quantity': qty});
+        final optionId = _selectedOption(service);
+        items.add({
+          'service_id': id,
+          'quantity': qty,
+          if (optionId > 0) 'option_id': optionId,
+        });
       }
     }
     if (items.isEmpty) {
@@ -289,7 +332,15 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           maxQuantity: service['track_stock'] == true
                               ? (service['stock_quantity'] as num?)?.toInt()
                               : null,
-                          unitPrice: _unitPrice(service),
+                          unitPrice: _unitPrice(
+                            service,
+                            _selectedOption(service),
+                          ),
+                          options: _optionsOf(service),
+                          selectedOption: _selectedOption(service),
+                          onOptionChanged: (value) => setState(
+                            () => _option[service['service_id'] as int] = value,
+                          ),
                           onChanged: (value) => setState(
                             () =>
                                 _quantity[service['service_id'] as int] = value,
@@ -451,6 +502,9 @@ class _ServiceRow extends StatelessWidget {
     required this.quantity,
     required this.unitPrice,
     required this.onChanged,
+    this.options = const [],
+    this.selectedOption = 0,
+    this.onOptionChanged,
     this.maxQuantity,
   });
 
@@ -459,13 +513,17 @@ class _ServiceRow extends StatelessWidget {
   final int quantity;
   final num unitPrice;
   final ValueChanged<int> onChanged;
+  final List<Map<String, dynamic>> options;
+  final int selectedOption;
+  final ValueChanged<int>? onOptionChanged;
   final int? maxQuantity;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final price = (service['price'] as num?) ?? 0;
-    final hasDiscount = unitPrice < price;
+    final discount = service['discount_price'] as num?;
+    final hasDiscount = discount != null && discount > 0 && discount < price;
     final stock = maxQuantity;
     final soldOut = service['is_active'] == false || (stock != null && stock <= 0);
     final canAdd = !soldOut && (stock == null || quantity < stock);
@@ -551,6 +609,31 @@ class _ServiceRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10.5,
                       color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                if (options.isNotEmpty)
+                  DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: selectedOption,
+                      isDense: true,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      items: [
+                        for (final option in options)
+                          DropdownMenuItem<int>(
+                            value: option['option_id'] as int,
+                            child: Text(
+                              ((option['price_delta'] as num?) ?? 0) > 0
+                                  ? '${option['name']} +${formatMoney(currency, (option['price_delta'] as num?) ?? 0)}'
+                                  : '${option['name']}',
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) onOptionChanged?.call(value);
+                      },
                     ),
                   ),
               ],

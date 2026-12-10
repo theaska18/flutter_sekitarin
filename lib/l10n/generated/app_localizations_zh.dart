@@ -810,4 +810,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => '预览目录';
+
+  @override
+  String get availability => '可售时间';
+
+  @override
+  String get availabilityHint => '留空表示每天全天可用。';
+
+  @override
+  String get everyDay => '每天';
+
+  @override
+  String get allDay => '全天';
+
+  @override
+  String get openTime => '开始';
+
+  @override
+  String get closeTime => '结束';
+
+  @override
+  String get unavailableNow => '当前休息';
+
+  @override
+  String get openNow => '当前营业';
+
+  @override
+  String get optionsTitle => '规格选项';
+
+  @override
+  String get optionName => '选项名称';
+
+  @override
+  String get optionExtra => '加价';
+
+  @override
+  String get addOption => '添加选项';
+
+  @override
+  String get removeOption => '删除选项';
+
+  @override
+  String get optionLabel => '选项';
+
+  @override
+  String get optionExtraShort => '加价';
 }

@@ -833,4 +833,49 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'ดูตัวอย่างแคตตาล็อก';
+
+  @override
+  String get availability => 'ความพร้อมจำหน่าย';
+
+  @override
+  String get availabilityHint => 'เว้นว่างไว้สำหรับทุกวันและทั้งวัน';
+
+  @override
+  String get everyDay => 'ทุกวัน';
+
+  @override
+  String get allDay => 'ทั้งวัน';
+
+  @override
+  String get openTime => 'เปิด';
+
+  @override
+  String get closeTime => 'ปิด';
+
+  @override
+  String get unavailableNow => 'ปิดอยู่';
+
+  @override
+  String get openNow => 'เปิดอยู่';
+
+  @override
+  String get optionsTitle => 'ตัวเลือกสินค้า';
+
+  @override
+  String get optionName => 'ชื่อตัวเลือก';
+
+  @override
+  String get optionExtra => 'ราคาเพิ่ม';
+
+  @override
+  String get addOption => 'เพิ่มตัวเลือก';
+
+  @override
+  String get removeOption => 'ลบตัวเลือก';
+
+  @override
+  String get optionLabel => 'ตัวเลือก';
+
+  @override
+  String get optionExtraShort => 'เพิ่ม';
 }

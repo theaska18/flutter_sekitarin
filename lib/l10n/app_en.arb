@@ -299,5 +299,20 @@
   "catalogCategoryHint": "e.g. Food, Drinks",
   "catalogSku": "SKU / code",
   "catalogWeight": "Weight (g)",
-  "catalogPreviewAction": "Preview catalog"
+  "catalogPreviewAction": "Preview catalog",
+  "availability": "Availability",
+  "availabilityHint": "Leave empty for every day and all day.",
+  "everyDay": "Every day",
+  "allDay": "All day",
+  "openTime": "Open",
+  "closeTime": "Close",
+  "unavailableNow": "Closed now",
+  "openNow": "Open now",
+  "optionsTitle": "Variants / options",
+  "optionName": "Option name",
+  "optionExtra": "Extra price",
+  "addOption": "Add option",
+  "removeOption": "Remove option",
+  "optionLabel": "Option",
+  "optionExtraShort": "Extra"
 }

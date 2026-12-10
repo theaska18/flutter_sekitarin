@@ -261,5 +261,20 @@
   "catalogCategoryHint": "例如：食品、饮料",
   "catalogSku": "编码",
   "catalogWeight": "重量（克）",
-  "catalogPreviewAction": "预览目录"
+  "catalogPreviewAction": "预览目录",
+  "availability": "可售时间",
+  "availabilityHint": "留空表示每天全天可用。",
+  "everyDay": "每天",
+  "allDay": "全天",
+  "openTime": "开始",
+  "closeTime": "结束",
+  "unavailableNow": "当前休息",
+  "openNow": "当前营业",
+  "optionsTitle": "规格选项",
+  "optionName": "选项名称",
+  "optionExtra": "加价",
+  "addOption": "添加选项",
+  "removeOption": "删除选项",
+  "optionLabel": "选项",
+  "optionExtraShort": "加价"
 }

@@ -261,5 +261,20 @@
   "catalogCategoryHint": "hal. Pagkain, Inumin",
   "catalogSku": "SKU / code",
   "catalogWeight": "Timbang (g)",
-  "catalogPreviewAction": "I-preview ang katalogo"
+  "catalogPreviewAction": "I-preview ang katalogo",
+  "availability": "Availability",
+  "availabilityHint": "Iwanan na blangko para araw-araw at buong araw.",
+  "everyDay": "Araw-araw",
+  "allDay": "Buong araw",
+  "openTime": "Bukas",
+  "closeTime": "Sarado",
+  "unavailableNow": "Sarado ngayon",
+  "openNow": "Bukas ngayon",
+  "optionsTitle": "Mga variant / opsyon",
+  "optionName": "Pangalan ng opsyon",
+  "optionExtra": "Dagdag na presyo",
+  "addOption": "Magdagdag ng opsyon",
+  "removeOption": "Alisin ang opsyon",
+  "optionLabel": "Opsyon",
+  "optionExtraShort": "Dagdag"
 }

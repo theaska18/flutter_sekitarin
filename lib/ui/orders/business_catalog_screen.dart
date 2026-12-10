@@ -105,6 +105,31 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     return price;
   }
 
+  static int? _minutesOf(Object? raw) {
+    final text = '${raw ?? ''}'.trim();
+    if (text.length < 4) return null;
+    final parts = text.split(':');
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    return hour * 60 + minute;
+  }
+
+  static bool _openNow(Map<String, dynamic> service) {
+    final days = [
+      for (final part in '${service['available_days'] ?? ''}'.split(','))
+        if (int.tryParse(part.trim()) != null) int.parse(part.trim()),
+    ];
+    final now = DateTime.now();
+    if (days.isNotEmpty && !days.contains(now.weekday)) return false;
+    final from = _minutesOf(service['available_from']);
+    final to = _minutesOf(service['available_to']);
+    if (from == null || to == null) return true;
+    final minutes = now.hour * 60 + now.minute;
+    if (from <= to) return minutes >= from && minutes <= to;
+    return minutes >= from || minutes <= to;
+  }
+
   List<String> get _categories {
     final values = <String>{};
     for (final service in _services) {
@@ -290,9 +315,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     final price = _unitPrice(service);
     final original = (service['price'] as num?) ?? 0;
     final stock = (service['stock_quantity'] as num?)?.toInt();
-    final canAdd = service['track_stock'] != true ||
-        stock == null ||
-        qty < stock;
+    final closed = !_openNow(service);
+    final canAdd = !closed &&
+        (service['track_stock'] != true || stock == null || qty < stock);
     final imageId = service['image_media_id'];
     return ListTile(
       contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 8),
@@ -347,6 +372,18 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           ],
         ],
           ),
+          if (closed)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Text(
+                AppLocalizations.of(context).unavailableNow,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.error,
+                ),
+              ),
+            ),
           if ('${service['category'] ?? ''}'.isNotEmpty ||
               '${service['sku'] ?? ''}'.isNotEmpty)
             Padding(

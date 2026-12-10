@@ -816,4 +816,49 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => '카탈로그 미리보기';
+
+  @override
+  String get availability => '판매 시간';
+
+  @override
+  String get availabilityHint => '비워 두면 매일 종일 판매합니다.';
+
+  @override
+  String get everyDay => '매일';
+
+  @override
+  String get allDay => '종일';
+
+  @override
+  String get openTime => '영업 시작';
+
+  @override
+  String get closeTime => '영업 종료';
+
+  @override
+  String get unavailableNow => '지금 영업 종료';
+
+  @override
+  String get openNow => '지금 영업 중';
+
+  @override
+  String get optionsTitle => '옵션';
+
+  @override
+  String get optionName => '옵션 이름';
+
+  @override
+  String get optionExtra => '추가 금액';
+
+  @override
+  String get addOption => '옵션 추가';
+
+  @override
+  String get removeOption => '옵션 삭제';
+
+  @override
+  String get optionLabel => '옵션';
+
+  @override
+  String get optionExtraShort => '추가';
 }

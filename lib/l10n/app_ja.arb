@@ -261,5 +261,20 @@
   "catalogCategoryHint": "例：食品、飲み物",
   "catalogSku": "SKU / コード",
   "catalogWeight": "重さ（g）",
-  "catalogPreviewAction": "カタログをプレビュー"
+  "catalogPreviewAction": "カタログをプレビュー",
+  "availability": "販売時間",
+  "availabilityHint": "空欄なら毎日終日販売します。",
+  "everyDay": "毎日",
+  "allDay": "終日",
+  "openTime": "開店",
+  "closeTime": "閉店",
+  "unavailableNow": "営業時間外",
+  "openNow": "営業中",
+  "optionsTitle": "バリエーション",
+  "optionName": "オプション名",
+  "optionExtra": "追加料金",
+  "addOption": "オプションを追加",
+  "removeOption": "オプションを削除",
+  "optionLabel": "オプション",
+  "optionExtraShort": "追加"
 }

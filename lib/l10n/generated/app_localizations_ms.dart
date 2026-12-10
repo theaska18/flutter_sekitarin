@@ -839,4 +839,50 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'Pratonton katalog';
+
+  @override
+  String get availability => 'Ketersediaan';
+
+  @override
+  String get availabilityHint =>
+      'Kosongkan untuk setiap hari dan sepanjang hari.';
+
+  @override
+  String get everyDay => 'Setiap hari';
+
+  @override
+  String get allDay => 'Sepanjang hari';
+
+  @override
+  String get openTime => 'Buka';
+
+  @override
+  String get closeTime => 'Tutup';
+
+  @override
+  String get unavailableNow => 'Tutup sekarang';
+
+  @override
+  String get openNow => 'Buka sekarang';
+
+  @override
+  String get optionsTitle => 'Varian / pilihan';
+
+  @override
+  String get optionName => 'Nama pilihan';
+
+  @override
+  String get optionExtra => 'Harga tambahan';
+
+  @override
+  String get addOption => 'Tambah pilihan';
+
+  @override
+  String get removeOption => 'Hapus pilihan';
+
+  @override
+  String get optionLabel => 'Pilihan';
+
+  @override
+  String get optionExtraShort => 'Tambahan';
 }

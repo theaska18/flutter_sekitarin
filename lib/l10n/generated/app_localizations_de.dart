@@ -844,4 +844,49 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'Katalog ansehen';
+
+  @override
+  String get availability => 'Verfügbarkeit';
+
+  @override
+  String get availabilityHint => 'Leer lassen für jeden Tag und ganztägig.';
+
+  @override
+  String get everyDay => 'Jeden Tag';
+
+  @override
+  String get allDay => 'Ganztägig';
+
+  @override
+  String get openTime => 'Öffnet';
+
+  @override
+  String get closeTime => 'Schließt';
+
+  @override
+  String get unavailableNow => 'Jetzt geschlossen';
+
+  @override
+  String get openNow => 'Jetzt geöffnet';
+
+  @override
+  String get optionsTitle => 'Varianten / Optionen';
+
+  @override
+  String get optionName => 'Optionsname';
+
+  @override
+  String get optionExtra => 'Aufpreis';
+
+  @override
+  String get addOption => 'Option hinzufügen';
+
+  @override
+  String get removeOption => 'Option entfernen';
+
+  @override
+  String get optionLabel => 'Option';
+
+  @override
+  String get optionExtraShort => 'Aufpreis';
 }

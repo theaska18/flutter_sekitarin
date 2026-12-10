@@ -835,4 +835,49 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'कैटलॉग पूर्वावलोकन';
+
+  @override
+  String get availability => 'उपलब्धता';
+
+  @override
+  String get availabilityHint => 'हर दिन और पूरे दिन के लिए खाली छोड़ें।';
+
+  @override
+  String get everyDay => 'हर दिन';
+
+  @override
+  String get allDay => 'पूरे दिन';
+
+  @override
+  String get openTime => 'खुलता है';
+
+  @override
+  String get closeTime => 'बंद होता है';
+
+  @override
+  String get unavailableNow => 'अभी बंद';
+
+  @override
+  String get openNow => 'अभी खुला';
+
+  @override
+  String get optionsTitle => 'विकल्प';
+
+  @override
+  String get optionName => 'विकल्प का नाम';
+
+  @override
+  String get optionExtra => 'अतिरिक्त कीमत';
+
+  @override
+  String get addOption => 'विकल्प जोड़ें';
+
+  @override
+  String get removeOption => 'विकल्प हटाएँ';
+
+  @override
+  String get optionLabel => 'विकल्प';
+
+  @override
+  String get optionExtraShort => 'अतिरिक्त';
 }

@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
+import '../../l10n/ui_text.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
@@ -61,6 +62,35 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final discount = service['discount_price'] as num?;
     if (discount != null && discount > 0 && discount < price) return discount;
     return price;
+  }
+
+  static List<int> _dayList(Object? raw) {
+    return [
+      for (final part in '${raw ?? ''}'.split(','))
+        if (int.tryParse(part.trim()) != null) int.parse(part.trim()),
+    ];
+  }
+
+  static int? _minutesOf(Object? raw) {
+    final text = '${raw ?? ''}'.trim();
+    if (text.length < 4) return null;
+    final parts = text.split(':');
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    return hour * 60 + minute;
+  }
+
+  static bool _openNow(Map<String, dynamic> service) {
+    final days = _dayList(service['available_days']);
+    final now = DateTime.now();
+    if (days.isNotEmpty && !days.contains(now.weekday)) return false;
+    final from = _minutesOf(service['available_from']);
+    final to = _minutesOf(service['available_to']);
+    if (from == null || to == null) return true;
+    final minutes = now.hour * 60 + now.minute;
+    if (from <= to) return minutes >= from && minutes <= to;
+    return minutes >= from || minutes <= to;
   }
 
   List<Map<String, dynamic>> get _filteredServices {
@@ -254,6 +284,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final outOfStock = track && stock <= 0;
     final lowStock = track && stock > 0 && stockMin > 0 && stock <= stockMin;
     final active = service['is_active'] != false;
+    final closed = !_openNow(service);
     final amber = const Color(0xFFD97706);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +332,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               ),
             ),
           ),
-        if (track || hasDiscount || !active) ...[
+        if (track || hasDiscount || !active || closed) ...[
           const SizedBox(height: 3),
           Wrap(
             spacing: 4,
@@ -335,6 +366,12 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               if (!active)
                 _miniChip(
                   l10n.inactive,
+                  scheme.error,
+                  scheme.error.withValues(alpha: 0.12),
+                ),
+              if (closed && active)
+                _miniChip(
+                  l10n.unavailableNow,
                   scheme.error,
                   scheme.error.withValues(alpha: 0.12),
                 ),
@@ -1324,6 +1361,23 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         ? ''
         : '${widget.service?['duration_minutes']}',
   );
+  late Set<int> _days = {
+    for (final part
+        in '${widget.service?['available_days'] ?? ''}'.split(','))
+      if (int.tryParse(part.trim()) != null)
+        int.parse(part.trim()),
+  };
+  late TimeOfDay? _from = _timeOf(widget.service?['available_from']);
+  late TimeOfDay? _to = _timeOf(widget.service?['available_to']);
+  late final List<_OptionDraft> _options = [
+    for (final raw in (widget.service?['options'] as List? ?? const []))
+      if (raw is Map)
+        _OptionDraft(
+          name: '${raw['name'] ?? ''}',
+          delta: (raw['price_delta'] as num?) ?? 0,
+        ),
+  ];
+  String? _scheduleError;
   late int? _imageMediaId = widget.service?['image_media_id'] as int?;
   bool _imageBusy = false;
   bool _dirty = false;
@@ -1351,6 +1405,32 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     return double.tryParse(cleaned.replaceAll(',', '.'));
   }
 
+  static TimeOfDay? _timeOf(Object? raw) {
+    final text = '${raw ?? ''}'.trim();
+    if (text.length < 4) return null;
+    final parts = text.split(':');
+    final hour = int.tryParse(parts[0]);
+    final minute = parts.length > 1
+        ? int.tryParse(parts[1].substring(0, parts[1].length >= 2 ? 2 : 1))
+        : 0;
+    if (hour == null || minute == null) return null;
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  static String _hhmm(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:'
+      '${time.minute.toString().padLeft(2, '0')}';
+
+  num _deltaOf(String text) {
+    final cleaned = text.replaceAll(RegExp(r'[^0-9.,]'), '').trim();
+    if (cleaned.isEmpty) return 0;
+    if (_isIdr) {
+      return int.tryParse(cleaned.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+    }
+    return double.tryParse(cleaned.replaceAll(',', '.')) ?? 0;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1370,6 +1450,10 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     ]) {
       controller.addListener(_onChanged);
     }
+  }
+
+  void _markDirty() {
+    if (!_dirty) setState(() => _dirty = true);
   }
 
   void _onChanged() {
@@ -1393,6 +1477,9 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             ? l10n.catalogDiscountTooHighShort
             : null)
         : null;
+    _scheduleError = (_from == null) != (_to == null)
+        ? l10n.availabilityHint
+        : null;
   }
 
   @override
@@ -1409,6 +1496,9 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     _minOrder.dispose();
     _duration.dispose();
     _discount.dispose();
+    for (final option in _options) {
+      option.dispose();
+    }
     super.dispose();
   }
 
@@ -1456,6 +1546,24 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     if (discard == true && mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _pickTime(bool start) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: (start ? _from : _to) ??
+          TimeOfDay(hour: start ? 8 : 17, minute: 0),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (start) {
+        _from = picked;
+      } else {
+        _to = picked;
+      }
+      _dirty = true;
+      _scheduleError = null;
+    });
+  }
+
   Future<void> _pickImage() async {
     if (_imageBusy) return;
     final picked = await ImagePicker().pickImage(
@@ -1492,7 +1600,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     });
     if (_nameError != null ||
         _priceError != null ||
-        _discountError != null) {
+        _discountError != null ||
+        _scheduleError != null) {
       return;
     }
     final price = _parseAmount(_price.text)!;
@@ -1531,6 +1640,19 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           ? (int.tryParse(_duration.text) ?? 0)
           : null,
       'is_active': _active,
+      'available_days':
+          _days.isEmpty ? null : (_days.toList()..sort()).join(','),
+      'available_from': _from == null ? null : _hhmm(_from!),
+      'available_to': _to == null ? null : _hhmm(_to!),
+      'options': [
+        for (final option in _options)
+          if (option.nameController.text.trim().isNotEmpty)
+            {
+              'name': option.nameController.text.trim(),
+              'price_delta': _deltaOf(option.deltaController.text),
+              'is_active': option.active,
+            },
+      ],
       'image_media_id': _imageMediaId,
       if (again) '__again__': true,
     });
@@ -1682,6 +1804,190 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     );
   }
 
+  Widget _availabilityFields(AppLocalizations l10n, ColorScheme scheme) {
+    final weekdays = <({int day, String label})>[
+      (day: 1, label: UiText.t(context, 'Sen')),
+      (day: 2, label: UiText.t(context, 'Sel')),
+      (day: 3, label: UiText.t(context, 'Rab')),
+      (day: 4, label: UiText.t(context, 'Kam')),
+      (day: 5, label: UiText.t(context, 'Jum')),
+      (day: 6, label: UiText.t(context, 'Sab')),
+      (day: 7, label: UiText.t(context, 'Min')),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle(l10n.availability, scheme),
+        Wrap(
+          spacing: 5,
+          runSpacing: 4,
+          children: [
+            for (final entry in weekdays)
+              FilterChip(
+                label: Text(entry.label),
+                selected: _days.contains(entry.day),
+                onSelected: (selected) => setState(() {
+                  if (selected) {
+                    _days.add(entry.day);
+                  } else {
+                    _days.remove(entry.day);
+                  }
+                  _dirty = true;
+                }),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                showCheckmark: false,
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pickTime(true),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                icon: const Icon(Icons.schedule, size: 16),
+                label: Text(
+                  _from == null
+                      ? l10n.openTime
+                      : _from!.format(context),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pickTime(false),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                icon: const Icon(Icons.schedule_outlined, size: 16),
+                label: Text(
+                  _to == null ? l10n.closeTime : _to!.format(context),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+            if (_from != null || _to != null)
+              IconButton(
+                tooltip: l10n.cancel,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => setState(() {
+                  _from = null;
+                  _to = null;
+                  _dirty = true;
+                  _scheduleError = null;
+                }),
+                icon: const Icon(Icons.close, size: 18),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            l10n.availabilityHint,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: _scheduleError != null
+                  ? scheme.error
+                  : scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _optionsFields(AppLocalizations l10n, ColorScheme scheme) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle(l10n.optionsTitle, scheme),
+        for (var i = 0; i < _options.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _options[i].nameController,
+                    onChanged: (_) => _markDirty(),
+                    decoration:
+                        InputDecoration(labelText: l10n.optionName),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 118,
+                  child: TextField(
+                    controller: _options[i].deltaController,
+                    keyboardType:
+                        TextInputType.numberWithOptions(decimal: !_isIdr),
+                    inputFormatters: _isIdr
+                        ? [
+                            FilteringTextInputFormatter.digitsOnly,
+                            _ThousandsFormatter(),
+                          ]
+                        : [
+                            FilteringTextInputFormatter.allow(
+                                RegExp(r'[0-9.,]')),
+                          ],
+                    onChanged: (_) => _markDirty(),
+                    decoration: InputDecoration(
+                      labelText: l10n.optionExtraShort,
+                      suffixText: widget.currency.toUpperCase(),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.removeOption,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() {
+                    _options.removeAt(i).dispose();
+                    _dirty = true;
+                  }),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                ),
+              ],
+            ),
+          ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: _options.length >= 20
+                ? null
+                : () => setState(() {
+                      _options.add(_OptionDraft());
+                      _dirty = true;
+                    }),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+            ),
+            icon: const Icon(Icons.add, size: 17),
+            label: Text(
+              l10n.addOption,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _leftFields(AppLocalizations l10n, ColorScheme scheme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1746,6 +2052,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           maxLines: 3,
           decoration: InputDecoration(labelText: l10n.serviceDescription),
         ),
+        const SizedBox(height: 4),
+        _availabilityFields(l10n, scheme),
       ],
     );
   }
@@ -1935,6 +2243,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               ),
             ),
           ),
+        const SizedBox(height: 4),
+        _optionsFields(l10n, scheme),
       ],
     );
   }
@@ -2192,5 +2502,22 @@ class _ThousandsFormatter extends TextInputFormatter {
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
+  }
+}
+
+class _OptionDraft {
+  _OptionDraft({String name = '', num delta = 0})
+      : nameController = TextEditingController(text: name),
+        deltaController = TextEditingController(
+          text: delta > 0 ? delta.toStringAsFixed(0) : '',
+        );
+
+  final TextEditingController nameController;
+  final TextEditingController deltaController;
+  bool active = true;
+
+  void dispose() {
+    nameController.dispose();
+    deltaController.dispose();
   }
 }

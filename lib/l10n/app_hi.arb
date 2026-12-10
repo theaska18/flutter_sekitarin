@@ -261,5 +261,20 @@
   "catalogCategoryHint": "जैसे: भोजन, पेय",
   "catalogSku": "SKU / कोड",
   "catalogWeight": "वज़न (ग्राम)",
-  "catalogPreviewAction": "कैटलॉग पूर्वावलोकन"
+  "catalogPreviewAction": "कैटलॉग पूर्वावलोकन",
+  "availability": "उपलब्धता",
+  "availabilityHint": "हर दिन और पूरे दिन के लिए खाली छोड़ें।",
+  "everyDay": "हर दिन",
+  "allDay": "पूरे दिन",
+  "openTime": "खुलता है",
+  "closeTime": "बंद होता है",
+  "unavailableNow": "अभी बंद",
+  "openNow": "अभी खुला",
+  "optionsTitle": "विकल्प",
+  "optionName": "विकल्प का नाम",
+  "optionExtra": "अतिरिक्त कीमत",
+  "addOption": "विकल्प जोड़ें",
+  "removeOption": "विकल्प हटाएँ",
+  "optionLabel": "विकल्प",
+  "optionExtraShort": "अतिरिक्त"
 }

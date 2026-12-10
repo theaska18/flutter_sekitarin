@@ -841,4 +841,49 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'Visualizar catálogo';
+
+  @override
+  String get availability => 'Disponibilidade';
+
+  @override
+  String get availabilityHint => 'Deixe vazio para todos os dias e o dia todo.';
+
+  @override
+  String get everyDay => 'Todos os dias';
+
+  @override
+  String get allDay => 'O dia todo';
+
+  @override
+  String get openTime => 'Abre';
+
+  @override
+  String get closeTime => 'Fecha';
+
+  @override
+  String get unavailableNow => 'Fechado agora';
+
+  @override
+  String get openNow => 'Aberto agora';
+
+  @override
+  String get optionsTitle => 'Variantes / opções';
+
+  @override
+  String get optionName => 'Nome da opção';
+
+  @override
+  String get optionExtra => 'Preço extra';
+
+  @override
+  String get addOption => 'Adicionar opção';
+
+  @override
+  String get removeOption => 'Remover opção';
+
+  @override
+  String get optionLabel => 'Opção';
+
+  @override
+  String get optionExtraShort => 'Extra';
 }

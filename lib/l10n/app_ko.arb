@@ -261,5 +261,20 @@
   "catalogCategoryHint": "예: 음식, 음료",
   "catalogSku": "SKU / 코드",
   "catalogWeight": "무게 (g)",
-  "catalogPreviewAction": "카탈로그 미리보기"
+  "catalogPreviewAction": "카탈로그 미리보기",
+  "availability": "판매 시간",
+  "availabilityHint": "비워 두면 매일 종일 판매합니다.",
+  "everyDay": "매일",
+  "allDay": "종일",
+  "openTime": "영업 시작",
+  "closeTime": "영업 종료",
+  "unavailableNow": "지금 영업 종료",
+  "openNow": "지금 영업 중",
+  "optionsTitle": "옵션",
+  "optionName": "옵션 이름",
+  "optionExtra": "추가 금액",
+  "addOption": "옵션 추가",
+  "removeOption": "옵션 삭제",
+  "optionLabel": "옵션",
+  "optionExtraShort": "추가"
 }

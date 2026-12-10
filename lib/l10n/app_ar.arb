@@ -261,5 +261,20 @@
   "catalogCategoryHint": "مثل: طعام، مشروبات",
   "catalogSku": "رمز المنتج",
   "catalogWeight": "الوزن (غ)",
-  "catalogPreviewAction": "معاينة الكتالوج"
+  "catalogPreviewAction": "معاينة الكتالوج",
+  "availability": "التوفر",
+  "availabilityHint": "اتركه فارغًا لكل يوم وطوال اليوم.",
+  "everyDay": "كل يوم",
+  "allDay": "طوال اليوم",
+  "openTime": "يفتح",
+  "closeTime": "يغلق",
+  "unavailableNow": "مغلق الآن",
+  "openNow": "مفتوح الآن",
+  "optionsTitle": "الخيارات",
+  "optionName": "اسم الخيار",
+  "optionExtra": "سعر إضافي",
+  "addOption": "إضافة خيار",
+  "removeOption": "حذف الخيار",
+  "optionLabel": "خيار",
+  "optionExtraShort": "إضافة"
 }

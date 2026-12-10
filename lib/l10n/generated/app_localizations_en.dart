@@ -839,4 +839,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'Preview catalog';
+
+  @override
+  String get availability => 'Availability';
+
+  @override
+  String get availabilityHint => 'Leave empty for every day and all day.';
+
+  @override
+  String get everyDay => 'Every day';
+
+  @override
+  String get allDay => 'All day';
+
+  @override
+  String get openTime => 'Open';
+
+  @override
+  String get closeTime => 'Close';
+
+  @override
+  String get unavailableNow => 'Closed now';
+
+  @override
+  String get openNow => 'Open now';
+
+  @override
+  String get optionsTitle => 'Variants / options';
+
+  @override
+  String get optionName => 'Option name';
+
+  @override
+  String get optionExtra => 'Extra price';
+
+  @override
+  String get addOption => 'Add option';
+
+  @override
+  String get removeOption => 'Remove option';
+
+  @override
+  String get optionLabel => 'Option';
+
+  @override
+  String get optionExtraShort => 'Extra';
 }

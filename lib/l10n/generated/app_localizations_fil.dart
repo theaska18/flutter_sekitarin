@@ -842,4 +842,50 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'I-preview ang katalogo';
+
+  @override
+  String get availability => 'Availability';
+
+  @override
+  String get availabilityHint =>
+      'Iwanan na blangko para araw-araw at buong araw.';
+
+  @override
+  String get everyDay => 'Araw-araw';
+
+  @override
+  String get allDay => 'Buong araw';
+
+  @override
+  String get openTime => 'Bukas';
+
+  @override
+  String get closeTime => 'Sarado';
+
+  @override
+  String get unavailableNow => 'Sarado ngayon';
+
+  @override
+  String get openNow => 'Bukas ngayon';
+
+  @override
+  String get optionsTitle => 'Mga variant / opsyon';
+
+  @override
+  String get optionName => 'Pangalan ng opsyon';
+
+  @override
+  String get optionExtra => 'Dagdag na presyo';
+
+  @override
+  String get addOption => 'Magdagdag ng opsyon';
+
+  @override
+  String get removeOption => 'Alisin ang opsyon';
+
+  @override
+  String get optionLabel => 'Opsyon';
+
+  @override
+  String get optionExtraShort => 'Dagdag';
 }

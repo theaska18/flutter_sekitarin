@@ -1697,6 +1697,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preview catalog'**
   String get catalogPreviewAction;
+
+  /// No description provided for @availability.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability'**
+  String get availability;
+
+  /// No description provided for @availabilityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for every day and all day.'**
+  String get availabilityHint;
+
+  /// No description provided for @everyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get everyDay;
+
+  /// No description provided for @allDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get allDay;
+
+  /// No description provided for @openTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openTime;
+
+  /// No description provided for @closeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeTime;
+
+  /// No description provided for @unavailableNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed now'**
+  String get unavailableNow;
+
+  /// No description provided for @openNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get openNow;
+
+  /// No description provided for @optionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Variants / options'**
+  String get optionsTitle;
+
+  /// No description provided for @optionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Option name'**
+  String get optionName;
+
+  /// No description provided for @optionExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra price'**
+  String get optionExtra;
+
+  /// No description provided for @addOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Add option'**
+  String get addOption;
+
+  /// No description provided for @removeOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove option'**
+  String get removeOption;
+
+  /// No description provided for @optionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Option'**
+  String get optionLabel;
+
+  /// No description provided for @optionExtraShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra'**
+  String get optionExtraShort;
 }
 
 class _AppLocalizationsDelegate

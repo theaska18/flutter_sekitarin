@@ -261,5 +261,20 @@
   "catalogCategoryHint": "เช่น อาหาร เครื่องดื่ม",
   "catalogSku": "รหัสสินค้า",
   "catalogWeight": "น้ำหนัก (กรัม)",
-  "catalogPreviewAction": "ดูตัวอย่างแคตตาล็อก"
+  "catalogPreviewAction": "ดูตัวอย่างแคตตาล็อก",
+  "availability": "ความพร้อมจำหน่าย",
+  "availabilityHint": "เว้นว่างไว้สำหรับทุกวันและทั้งวัน",
+  "everyDay": "ทุกวัน",
+  "allDay": "ทั้งวัน",
+  "openTime": "เปิด",
+  "closeTime": "ปิด",
+  "unavailableNow": "ปิดอยู่",
+  "openNow": "เปิดอยู่",
+  "optionsTitle": "ตัวเลือกสินค้า",
+  "optionName": "ชื่อตัวเลือก",
+  "optionExtra": "ราคาเพิ่ม",
+  "addOption": "เพิ่มตัวเลือก",
+  "removeOption": "ลบตัวเลือก",
+  "optionLabel": "ตัวเลือก",
+  "optionExtraShort": "เพิ่ม"
 }

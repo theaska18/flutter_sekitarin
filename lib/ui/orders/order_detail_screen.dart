@@ -142,6 +142,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final order = _order;
     if (order == null) return false;
     if ('${order['type']}' == 'ride') return false;
+    final items = order['items'];
+    if (items is List &&
+        items.any((item) =>
+            item is Map && '${item['options_text'] ?? ''}'.isNotEmpty)) {
+      return false;
+    }
     return ['pending', 'accepted', 'in_progress'].contains(_status) &&
         (_isProvider || _isCustomer);
   }
@@ -592,8 +598,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         child: Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                  '${item['quantity']}× ${item['name'] ?? ''}'),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                      '${item['quantity']}× ${item['name'] ?? ''}'),
+                                  if ('${item['options_text'] ?? ''}'
+                                      .isNotEmpty)
+                                    Text(
+                                      '${item['options_text']}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                             Text(formatMoney('${order['currency'] ?? 'IDR'}', (item['subtotal'] as num?) ?? 0)),
                           ],

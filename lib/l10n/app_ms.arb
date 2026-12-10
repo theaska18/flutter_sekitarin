@@ -261,5 +261,20 @@
   "catalogCategoryHint": "cth. Makanan, Minuman",
   "catalogSku": "SKU / kod",
   "catalogWeight": "Berat (g)",
-  "catalogPreviewAction": "Pratonton katalog"
+  "catalogPreviewAction": "Pratonton katalog",
+  "availability": "Ketersediaan",
+  "availabilityHint": "Kosongkan untuk setiap hari dan sepanjang hari.",
+  "everyDay": "Setiap hari",
+  "allDay": "Sepanjang hari",
+  "openTime": "Buka",
+  "closeTime": "Tutup",
+  "unavailableNow": "Tutup sekarang",
+  "openNow": "Buka sekarang",
+  "optionsTitle": "Varian / pilihan",
+  "optionName": "Nama pilihan",
+  "optionExtra": "Harga tambahan",
+  "addOption": "Tambah pilihan",
+  "removeOption": "Hapus pilihan",
+  "optionLabel": "Pilihan",
+  "optionExtraShort": "Tambahan"
 }

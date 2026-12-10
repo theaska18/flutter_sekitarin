@@ -831,4 +831,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'معاينة الكتالوج';
+
+  @override
+  String get availability => 'التوفر';
+
+  @override
+  String get availabilityHint => 'اتركه فارغًا لكل يوم وطوال اليوم.';
+
+  @override
+  String get everyDay => 'كل يوم';
+
+  @override
+  String get allDay => 'طوال اليوم';
+
+  @override
+  String get openTime => 'يفتح';
+
+  @override
+  String get closeTime => 'يغلق';
+
+  @override
+  String get unavailableNow => 'مغلق الآن';
+
+  @override
+  String get openNow => 'مفتوح الآن';
+
+  @override
+  String get optionsTitle => 'الخيارات';
+
+  @override
+  String get optionName => 'اسم الخيار';
+
+  @override
+  String get optionExtra => 'سعر إضافي';
+
+  @override
+  String get addOption => 'إضافة خيار';
+
+  @override
+  String get removeOption => 'حذف الخيار';
+
+  @override
+  String get optionLabel => 'خيار';
+
+  @override
+  String get optionExtraShort => 'إضافة';
 }

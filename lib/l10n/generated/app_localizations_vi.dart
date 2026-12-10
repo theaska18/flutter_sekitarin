@@ -836,4 +836,49 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get catalogPreviewAction => 'Xem trước danh mục';
+
+  @override
+  String get availability => 'Thời gian bán';
+
+  @override
+  String get availabilityHint => 'Để trống để bán mỗi ngày và cả ngày.';
+
+  @override
+  String get everyDay => 'Mỗi ngày';
+
+  @override
+  String get allDay => 'Cả ngày';
+
+  @override
+  String get openTime => 'Mở';
+
+  @override
+  String get closeTime => 'Đóng';
+
+  @override
+  String get unavailableNow => 'Đang đóng cửa';
+
+  @override
+  String get openNow => 'Đang mở cửa';
+
+  @override
+  String get optionsTitle => 'Biến thể / tùy chọn';
+
+  @override
+  String get optionName => 'Tên tùy chọn';
+
+  @override
+  String get optionExtra => 'Giá thêm';
+
+  @override
+  String get addOption => 'Thêm tùy chọn';
+
+  @override
+  String get removeOption => 'Xóa tùy chọn';
+
+  @override
+  String get optionLabel => 'Tùy chọn';
+
+  @override
+  String get optionExtraShort => 'Thêm';
 }
