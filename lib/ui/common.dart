@@ -299,27 +299,37 @@ String messagePreview(Map<String, dynamic>? message) {
   }
 }
 
-String rupiah(num value) {
-  final format = NumberFormat.currency(
-    locale: UiText.languageCode,
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-  try {
-    return format.format(value);
-  } catch (_) {
-    return 'Rp ${value.toStringAsFixed(0)}';
-  }
-}
+String rupiah(num value) => formatMoney('IDR', value);
 
-/// One money format for every order UI: `Rp 42.000` for rupiah and
-/// `<CODE> 42.000` for other currencies, always grouped with dots.
-String formatMoney(String? currency, num? value) {
+/// Money text that follows the app language for non-rupiah currencies.
+///
+/// Rupiah always uses the Indonesian convention (`Rp 42.000`, no decimals),
+/// while other currencies use the locale's grouping/decimals and symbol, e.g.
+/// `en` + USD → `$1,234.50`, `de` + EUR → `1.234,50 €`.
+String formatMoney(String? currency, num? value, {String? locale}) {
   final code = (currency ?? 'IDR').trim().toUpperCase();
-  final amount = (value ?? 0).round();
-  final digits = NumberFormat.decimalPattern('id').format(amount.abs());
-  final symbol = code.isEmpty || code == 'IDR' || code == 'RP' ? 'Rp' : code;
-  return '$symbol ${amount < 0 ? '-' : ''}$digits';
+  final amount = value ?? 0;
+  final language = locale ?? UiText.languageCode;
+  final isRupiah = code.isEmpty || code == 'IDR' || code == 'RP';
+  if (isRupiah) {
+    try {
+      return NumberFormat.currency(
+        locale: 'id_ID',
+        symbol: 'Rp ',
+        decimalDigits: 0,
+      ).format(amount);
+    } catch (_) {
+      final digits = NumberFormat.decimalPattern('id').format(amount.round().abs());
+      return 'Rp ${amount < 0 ? '-' : ''}$digits';
+    }
+  }
+  try {
+    return NumberFormat.simpleCurrency(locale: language, name: code)
+        .format(amount);
+  } catch (_) {
+    final digits = NumberFormat.decimalPattern('id').format(amount.round().abs());
+    return '$code ${amount < 0 ? '-' : ''}$digits';
+  }
 }
 
 String normalizeUsername(String value) {

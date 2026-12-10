@@ -44,6 +44,15 @@ void main() {
     );
   });
 
+  test('formatMoney follows locale for foreign currencies', () {
+    expect(formatMoney('IDR', 42000), 'Rp 42.000');
+    expect(formatMoney('IDR', 42000, locale: 'en'), 'Rp 42.000');
+    expect(formatMoney('USD', 1234.5, locale: 'en'), contains(r'$1,234.50'));
+    expect(formatMoney('EUR', 1234.5, locale: 'de'), contains('1.234,50'));
+    expect(formatMoney('USD', 1234.5, locale: 'id'), contains('1.234,50'));
+    expect(formatMoney('JPY', 1234.5, locale: 'en'), contains('1,235'));
+  });
+
   test('username normalization and validation', () {
     expect(normalizeUsername('@Aska.Development'), 'aska.development');
     expect(validUsername('aska.development'), true);
