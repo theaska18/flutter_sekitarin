@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.547+563 | **Akses cepat di profil**: chip **Ganti ke bisnis** (atau **Ganti akun**) tampil langsung di header bila pengguna punya >1 akun sehingga terlihat bahwa profil bisa berpindah ke akun bisnis, dan chip **+ Buat post** membuka pembuat post lalu memuat ulang profil. Semua dalam chip compact agar hemat ruang. |
 | 2026-12-10 | 0.12.546+562 | **Profil lebih ringkas & informatif**: header dipadatkan (avatar 26, nama 16), chip **jumlah post**, chip **jenis bisnis** (bila ada), dan **Terverifikasi**; aksi (Riwayat order, Post disimpan, Ganti akun, Edit profil, Setelan) dipindah ke **menu ⋮** sehingga AppBar hanya bell + menu; grid post full-bleed dan empty state dengan ikon + petunjuk. Post lama yang file medianya hilang (5 media) dibersihkan. |
 | 2026-12-10 | 0.12.545+561 | **Profil jadi tab sungguhan**: menu **Profil** di bottom nav/rail kini berpindah tab di dalam `IndexedStack` (bukan push route), sehingga **bottom navigation tetap terlihat**, tidak ada tombol kembali, dan status tab lain tetap hidup. |
 | 2026-12-10 | 0.12.544+560 | **Sheet Chat baru hemat ruang**: tinggi maksimum 360 (dari 480), judul 16, tombol **Buat grup** kompak, kolom cari `isDense` 13 px, dan baris kontak dense (avatar 19, font 13,5/11, tombol panggilan 32). |

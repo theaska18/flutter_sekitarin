@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
+import '../feed/create_post_screen.dart';
 import '../feed/post_detail_screen.dart';
 import '../feed/saved_posts_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -414,6 +415,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          avatar: const Icon(Icons.add, size: 16),
+                          label: Text(
+                            UiText.t(context, 'Buat post'),
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                          onPressed: () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const CreatePostScreen(),
+                              ),
+                            );
+                            if (mounted) {
+                              await auth.refresh();
+                              await _load(
+                                  auth.activeAccount?['account_id'] as int?);
+                            }
+                          },
+                        ),
+                        if (auth.accounts.length > 1)
+                          ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            avatar: const Icon(
+                                Icons.switch_account_outlined,
+                                size: 16),
+                            label: Text(
+                              auth.accounts.any((item) =>
+                                      '${item['type_code']}' != 'personal' &&
+                                      item['is_active'] == true)
+                                  ? UiText.t(context, 'Ganti ke bisnis')
+                                  : UiText.t(context, 'Ganti akun'),
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: _switchAccount,
+                          ),
                         Chip(
                           visualDensity: VisualDensity.compact,
                           materialTapTargetSize:
