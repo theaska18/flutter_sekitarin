@@ -279,5 +279,9 @@
   "optionExtraShort": "Tambahan",
   "timezone": "Zona waktu",
   "timezoneHint": "Dipakai untuk jam ketersediaan barang.",
-  "optionGroup": "Grup (mis. Ukuran)"
+  "optionGroup": "Grup (mis. Ukuran)",
+  "undo": "Urungkan",
+  "catalogAllCategories": "Semua kategori",
+  "catalogSummary": "{items} barang · {active} aktif · {closed} tutup",
+  "soldCount": "Terjual {count}"
 }

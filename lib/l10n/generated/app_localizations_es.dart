@@ -898,4 +898,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get optionGroup => 'Grupo (p. ej. Tamaño)';
+
+  @override
+  String get undo => 'Deshacer';
+
+  @override
+  String get catalogAllCategories => 'Todas las categorías';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items artículos · $active activos · $closed cerrados';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Vendidos $count';
+  }
 }

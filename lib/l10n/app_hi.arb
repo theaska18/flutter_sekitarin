@@ -279,5 +279,9 @@
   "optionExtraShort": "अतिरिक्त",
   "timezone": "समय क्षेत्र",
   "timezoneHint": "आइटम उपलब्धता समय के लिए उपयोग होता है।",
-  "optionGroup": "समूह (जैसे आकार)"
+  "optionGroup": "समूह (जैसे आकार)",
+  "undo": "पूर्ववत करें",
+  "catalogAllCategories": "सभी श्रेणियाँ",
+  "catalogSummary": "{items} आइटम · {active} सक्रिय · {closed} बंद",
+  "soldCount": "बिके {count}"
 }

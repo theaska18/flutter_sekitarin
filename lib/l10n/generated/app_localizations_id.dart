@@ -891,4 +891,20 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get optionGroup => 'Grup (mis. Ukuran)';
+
+  @override
+  String get undo => 'Urungkan';
+
+  @override
+  String get catalogAllCategories => 'Semua kategori';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items barang · $active aktif · $closed tutup';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Terjual $count';
+  }
 }

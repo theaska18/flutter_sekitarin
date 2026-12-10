@@ -887,4 +887,20 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get optionGroup => 'กลุ่ม (เช่น ขนาด)';
+
+  @override
+  String get undo => 'เลิกทำ';
+
+  @override
+  String get catalogAllCategories => 'ทุกหมวดหมู่';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items รายการ · $active ใช้งาน · $closed ปิด';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'ขายแล้ว $count';
+  }
 }

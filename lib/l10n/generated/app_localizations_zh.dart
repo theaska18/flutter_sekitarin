@@ -864,4 +864,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get optionGroup => '分组（例如尺寸）';
+
+  @override
+  String get undo => '撤销';
+
+  @override
+  String get catalogAllCategories => '全部分类';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items 项 · $active 上架 · $closed 休息';
+  }
+
+  @override
+  String soldCount(int count) {
+    return '已售 $count';
+  }
 }

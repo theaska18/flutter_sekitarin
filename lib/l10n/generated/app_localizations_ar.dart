@@ -885,4 +885,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get optionGroup => 'المجموعة (مثل المقاس)';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
+  String get catalogAllCategories => 'كل الفئات';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items عنصر · $active نشط · $closed مغلق';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'تم بيع $count';
+  }
 }

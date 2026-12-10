@@ -317,5 +317,11 @@
   "optionExtraShort": "Extra",
   "timezone": "Time zone",
   "timezoneHint": "Used for item availability hours.",
-  "optionGroup": "Group (e.g. Size)"
+  "optionGroup": "Group (e.g. Size)",
+  "undo": "Undo",
+  "catalogAllCategories": "All categories",
+  "catalogSummary": "{items} items · {active} active · {closed} closed",
+  "@catalogSummary": {"placeholders": {"items": {"type": "int"}, "active": {"type": "int"}, "closed": {"type": "int"}}},
+  "soldCount": "Sold {count}",
+  "@soldCount": {"placeholders": {"count": {"type": "int"}}}
 }

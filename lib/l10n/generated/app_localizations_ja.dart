@@ -871,4 +871,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get optionGroup => 'グループ（例：サイズ）';
+
+  @override
+  String get undo => '元に戻す';
+
+  @override
+  String get catalogAllCategories => 'すべてのカテゴリ';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items点 · 販売中$active · 休業$closed';
+  }
+
+  @override
+  String soldCount(int count) {
+    return '販売数 $count';
+  }
 }

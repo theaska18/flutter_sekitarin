@@ -279,5 +279,9 @@
   "optionExtraShort": "追加",
   "timezone": "タイムゾーン",
   "timezoneHint": "商品の販売時間に使用します。",
-  "optionGroup": "グループ（例：サイズ）"
+  "optionGroup": "グループ（例：サイズ）",
+  "undo": "元に戻す",
+  "catalogAllCategories": "すべてのカテゴリ",
+  "catalogSummary": "{items}点 · 販売中{active} · 休業{closed}",
+  "soldCount": "販売数 {count}"
 }

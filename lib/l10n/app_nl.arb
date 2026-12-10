@@ -279,5 +279,9 @@
   "optionExtraShort": "Extra",
   "timezone": "Tijdzone",
   "timezoneHint": "Gebruikt voor beschikbaarheidstijden.",
-  "optionGroup": "Groep (bijv. Maat)"
+  "optionGroup": "Groep (bijv. Maat)",
+  "undo": "Ongedaan maken",
+  "catalogAllCategories": "Alle categorieën",
+  "catalogSummary": "{items} items · {active} actief · {closed} gesloten",
+  "soldCount": "Verkocht {count}"
 }

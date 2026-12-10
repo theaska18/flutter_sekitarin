@@ -279,5 +279,9 @@
   "optionExtraShort": "เพิ่ม",
   "timezone": "เขตเวลา",
   "timezoneHint": "ใช้สำหรับเวลาความพร้อมของสินค้า",
-  "optionGroup": "กลุ่ม (เช่น ขนาด)"
+  "optionGroup": "กลุ่ม (เช่น ขนาด)",
+  "undo": "เลิกทำ",
+  "catalogAllCategories": "ทุกหมวดหมู่",
+  "catalogSummary": "{items} รายการ · {active} ใช้งาน · {closed} ปิด",
+  "soldCount": "ขายแล้ว {count}"
 }

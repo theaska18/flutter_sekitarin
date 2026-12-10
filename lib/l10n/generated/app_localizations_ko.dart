@@ -870,4 +870,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get optionGroup => '그룹 (예: 크기)';
+
+  @override
+  String get undo => '실행 취소';
+
+  @override
+  String get catalogAllCategories => '모든 카테고리';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items개 · 판매 중 $active · 휴무 $closed';
+  }
+
+  @override
+  String soldCount(int count) {
+    return '판매 $count';
+  }
 }

@@ -279,5 +279,9 @@
   "optionExtraShort": "추가",
   "timezone": "시간대",
   "timezoneHint": "상품 판매 시간에 사용됩니다.",
-  "optionGroup": "그룹 (예: 크기)"
+  "optionGroup": "그룹 (예: 크기)",
+  "undo": "실행 취소",
+  "catalogAllCategories": "모든 카테고리",
+  "catalogSummary": "{items}개 · 판매 중 {active} · 휴무 {closed}",
+  "soldCount": "판매 {count}"
 }

@@ -893,4 +893,20 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get optionGroup => 'Groep (bijv. Maat)';
+
+  @override
+  String get undo => 'Ongedaan maken';
+
+  @override
+  String get catalogAllCategories => 'Alle categorieën';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items items · $active actief · $closed gesloten';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Verkocht $count';
+  }
 }

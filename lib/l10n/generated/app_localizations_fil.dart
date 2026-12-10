@@ -897,4 +897,20 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get optionGroup => 'Grupo (hal. Sukat)';
+
+  @override
+  String get undo => 'I-undo';
+
+  @override
+  String get catalogAllCategories => 'Lahat ng kategorya';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items item · $active aktibo · $closed sarado';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Naibenta $count';
+  }
 }

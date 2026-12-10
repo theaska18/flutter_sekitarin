@@ -890,4 +890,20 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get optionGroup => 'Nhóm (ví dụ Kích cỡ)';
+
+  @override
+  String get undo => 'Hoàn tác';
+
+  @override
+  String get catalogAllCategories => 'Tất cả danh mục';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items mục · $active đang bán · $closed đóng';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Đã bán $count';
+  }
 }

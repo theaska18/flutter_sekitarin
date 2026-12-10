@@ -895,4 +895,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get optionGroup => 'Grupo (ex.: Tamanho)';
+
+  @override
+  String get undo => 'Desfazer';
+
+  @override
+  String get catalogAllCategories => 'Todas as categorias';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items itens · $active ativos · $closed fechados';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Vendidos $count';
+  }
 }

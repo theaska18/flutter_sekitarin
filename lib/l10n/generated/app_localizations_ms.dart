@@ -894,4 +894,20 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get optionGroup => 'Kumpulan (cth. Saiz)';
+
+  @override
+  String get undo => 'Buat asal';
+
+  @override
+  String get catalogAllCategories => 'Semua kategori';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items item · $active aktif · $closed tutup';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Terjual $count';
+  }
 }

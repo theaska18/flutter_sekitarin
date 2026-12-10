@@ -1805,6 +1805,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Group (e.g. Size)'**
   String get optionGroup;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @catalogAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get catalogAllCategories;
+
+  /// No description provided for @catalogSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{items} items · {active} active · {closed} closed'**
+  String catalogSummary(int items, int active, int closed);
+
+  /// No description provided for @soldCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold {count}'**
+  String soldCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -279,5 +279,9 @@
   "optionExtraShort": "Thêm",
   "timezone": "Múi giờ",
   "timezoneHint": "Dùng cho giờ bán của mục.",
-  "optionGroup": "Nhóm (ví dụ Kích cỡ)"
+  "optionGroup": "Nhóm (ví dụ Kích cỡ)",
+  "undo": "Hoàn tác",
+  "catalogAllCategories": "Tất cả danh mục",
+  "catalogSummary": "{items} mục · {active} đang bán · {closed} đóng",
+  "soldCount": "Đã bán {count}"
 }

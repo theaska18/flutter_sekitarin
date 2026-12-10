@@ -279,5 +279,9 @@
   "optionExtraShort": "Supplément",
   "timezone": "Fuseau horaire",
   "timezoneHint": "Utilisé pour les horaires de disponibilité.",
-  "optionGroup": "Groupe (ex. Taille)"
+  "optionGroup": "Groupe (ex. Taille)",
+  "undo": "Annuler",
+  "catalogAllCategories": "Toutes les catégories",
+  "catalogSummary": "{items} articles · {active} actifs · {closed} fermés",
+  "soldCount": "Vendus {count}"
 }

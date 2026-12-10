@@ -279,5 +279,9 @@
   "optionExtraShort": "إضافة",
   "timezone": "المنطقة الزمنية",
   "timezoneHint": "تُستخدم لساعات توفر العنصر.",
-  "optionGroup": "المجموعة (مثل المقاس)"
+  "optionGroup": "المجموعة (مثل المقاس)",
+  "undo": "تراجع",
+  "catalogAllCategories": "كل الفئات",
+  "catalogSummary": "{items} عنصر · {active} نشط · {closed} مغلق",
+  "soldCount": "تم بيع {count}"
 }

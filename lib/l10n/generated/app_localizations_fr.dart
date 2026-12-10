@@ -902,4 +902,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get optionGroup => 'Groupe (ex. Taille)';
+
+  @override
+  String get undo => 'Annuler';
+
+  @override
+  String get catalogAllCategories => 'Toutes les catégories';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items articles · $active actifs · $closed fermés';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'Vendus $count';
+  }
 }

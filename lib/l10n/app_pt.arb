@@ -279,5 +279,9 @@
   "optionExtraShort": "Extra",
   "timezone": "Fuso horário",
   "timezoneHint": "Usado para os horários de disponibilidade.",
-  "optionGroup": "Grupo (ex.: Tamanho)"
+  "optionGroup": "Grupo (ex.: Tamanho)",
+  "undo": "Desfazer",
+  "catalogAllCategories": "Todas as categorias",
+  "catalogSummary": "{items} itens · {active} ativos · {closed} fechados",
+  "soldCount": "Vendidos {count}"
 }

@@ -889,4 +889,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get optionGroup => 'समूह (जैसे आकार)';
+
+  @override
+  String get undo => 'पूर्ववत करें';
+
+  @override
+  String get catalogAllCategories => 'सभी श्रेणियाँ';
+
+  @override
+  String catalogSummary(int items, int active, int closed) {
+    return '$items आइटम · $active सक्रिय · $closed बंद';
+  }
+
+  @override
+  String soldCount(int count) {
+    return 'बिके $count';
+  }
 }

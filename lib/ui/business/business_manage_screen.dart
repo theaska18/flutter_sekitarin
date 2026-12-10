@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -43,6 +44,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   bool _loading = true;
   String _kindFilter = 'all';
   String _statusFilter = 'all';
+  String _categoryFilter = 'all';
   String _sort = 'newest';
 
   String get _currency => '${_account?['currency_code'] ?? 'IDR'}';
@@ -95,20 +97,43 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     return minutes >= from || minutes <= to;
   }
 
+  List<String> get _categories {
+    final values = <String>{};
+    for (final service in _services) {
+      final category = '${service['category'] ?? ''}'.trim();
+      if (category.isNotEmpty) values.add(category);
+    }
+    return values.toList()..sort();
+  }
+
   List<Map<String, dynamic>> get _filteredServices {
     final query = _query.trim().toLowerCase();
     final list = _services.where((service) {
       final kind = '${service['kind'] ?? 'service'}';
       if (_kindFilter != 'all' && kind != _kindFilter) return false;
+      if (_categoryFilter != 'all' &&
+          '${service['category'] ?? ''}' != _categoryFilter) {
+        return false;
+      }
       final track = service['track_stock'] == true;
       final stock = (service['stock_quantity'] as num?)?.toInt() ?? 0;
       if (_statusFilter == 'out' && !(track && stock <= 0)) return false;
       if (_statusFilter == 'active' && service['is_active'] == false) {
         return false;
       }
+      if (_statusFilter == 'open' &&
+          (service['is_active'] == false || !_openNow(service))) {
+        return false;
+      }
+      if (_statusFilter == 'closed' &&
+          (service['is_active'] == false || _openNow(service))) {
+        return false;
+      }
       if (query.isEmpty) return true;
       return '${service['name'] ?? ''}'.toLowerCase().contains(query) ||
           '${service['description'] ?? ''}'.toLowerCase().contains(query) ||
+          '${service['sku'] ?? ''}'.toLowerCase().contains(query) ||
+          '${service['category'] ?? ''}'.toLowerCase().contains(query) ||
           kind.contains(query);
     }).toList();
     switch (_sort) {
@@ -138,6 +163,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           _statusFilter = 'all';
         case 'active':
         case 'out':
+        case 'open':
+        case 'closed':
           _statusFilter = value;
           _kindFilter = 'all';
         default:
@@ -287,6 +314,26 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final lowStock = track && stock > 0 && stockMin > 0 && stock <= stockMin;
     final active = service['is_active'] != false;
     final closed = !_openNow(service);
+    final options = service['options'];
+    final optionCount = options is List ? options.length : 0;
+    final sold = (service['sold_count'] as num?)?.toInt() ?? 0;
+    final days = _dayList(service['available_days']);
+    final from = '${service['available_from'] ?? ''}'.trim();
+    final to = '${service['available_to'] ?? ''}'.trim();
+    final dayLabels = [
+      UiText.t(context, 'Sen'),
+      UiText.t(context, 'Sel'),
+      UiText.t(context, 'Rab'),
+      UiText.t(context, 'Kam'),
+      UiText.t(context, 'Jum'),
+      UiText.t(context, 'Sab'),
+      UiText.t(context, 'Min'),
+    ];
+    final schedule = [
+      if (days.isNotEmpty)
+        days.map((day) => dayLabels[day - 1]).join(', '),
+      if (from.isNotEmpty && to.isNotEmpty) '$from–$to',
+    ].join(' · ');
     final amber = const Color(0xFFD97706);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,7 +381,25 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               ),
             ),
           ),
-        if (track || hasDiscount || !active || closed) ...[
+        if (schedule.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(
+              schedule,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        if (track ||
+            hasDiscount ||
+            !active ||
+            closed ||
+            optionCount > 0 ||
+            sold > 0) ...[
           const SizedBox(height: 3),
           Wrap(
             spacing: 4,
@@ -376,6 +441,18 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   l10n.unavailableNow,
                   scheme.error,
                   scheme.error.withValues(alpha: 0.12),
+                ),
+              if (optionCount > 0)
+                _miniChip(
+                  '$optionCount × ${l10n.optionLabel}',
+                  scheme.onSurfaceVariant,
+                  scheme.surfaceContainerHighest,
+                ),
+              if (sold > 0)
+                _miniChip(
+                  l10n.soldCount(sold),
+                  scheme.onSurfaceVariant,
+                  scheme.surfaceContainerHighest,
                 ),
             ],
           ),
@@ -540,7 +617,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }
   }
 
-  Future<void> _deleteService(Map<String, dynamic> service) async {
+  Future<bool> _confirmDelete(Map<String, dynamic> service) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -573,7 +650,29 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    return confirmed == true;
+  }
+
+  Future<void> _restoreService(Map<String, dynamic> service) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await context.read<AuthStore>().api.patch(
+        'services/${service['service_id']}',
+        {'is_active': true},
+      );
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.serviceSaved)),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _performDelete(Map<String, dynamic> service) async {
+    final l10n = AppLocalizations.of(context);
     try {
       await context.read<AuthStore>().api.delete(
             'services/${service['service_id']}',
@@ -581,11 +680,23 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.serviceDeleted)),
+          SnackBar(
+            content: Text(l10n.serviceDeleted),
+            action: SnackBarAction(
+              label: l10n.undo,
+              onPressed: () => _restoreService(service),
+            ),
+          ),
         );
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _deleteService(Map<String, dynamic> service) async {
+    if (await _confirmDelete(service) && mounted) {
+      await _performDelete(service);
     }
   }
 
@@ -806,13 +917,20 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   Widget _filterBar(
     AppLocalizations l10n,
     ColorScheme scheme,
-    int count,
   ) {
+    final total = _services.length;
+    final activeCount =
+        _services.where((item) => item['is_active'] != false).length;
+    final closedCount = _services
+        .where((item) => item['is_active'] != false && !_openNow(item))
+        .length;
     final items = <({String value, String label})>[
       (value: 'all', label: l10n.catalogAll),
       (value: 'product', label: l10n.serviceProduct),
       (value: 'service', label: l10n.serviceService),
       (value: 'active', label: l10n.catalogActive),
+      (value: 'open', label: l10n.openTime),
+      (value: 'closed', label: l10n.closeTime),
       (value: 'out', label: l10n.catalogOutOfStock),
     ];
     final sortLabel = switch (_sort) {
@@ -827,11 +945,15 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           padding: const EdgeInsetsDirectional.only(start: 14, end: 6),
           child: Row(
             children: [
-              Text(
-                l10n.catalogItemCount(count),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: scheme.onSurfaceVariant,
+              Flexible(
+                child: Text(
+                  l10n.catalogSummary(total, activeCount, closedCount),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               const Spacer(),
@@ -915,7 +1037,312 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             },
           ),
         ),
+        if (_categories.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 32,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              itemCount: _categories.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (context, index) {
+                final value =
+                    index == 0 ? 'all' : _categories[index - 1];
+                return FilterChip(
+                  label: Text(
+                    index == 0 ? l10n.catalogAllCategories : value,
+                  ),
+                  selected: _categoryFilter == value,
+                  onSelected: (_) => setState(() {
+                    _categoryFilter = value;
+                  }),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  labelStyle: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  showCheckmark: false,
+                );
+              },
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
+      ],
+    );
+  }
+
+  Widget _thumb(
+    Map<String, dynamic> service,
+    ColorScheme scheme, {
+    double size = 50,
+  }) {
+    final imageId = service['image_media_id'];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: imageId is int
+          ? AppNetworkImage(
+              url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
+              headers: {
+                'Authorization':
+                    'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+              },
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              lowQuality: true,
+              thumbnailWidth: 120,
+            )
+          : Container(
+              width: size,
+              height: size,
+              color: scheme.primary.withValues(alpha: 0.10),
+              child: Icon(
+                '${service['kind']}' == 'product'
+                    ? Icons.inventory_2_outlined
+                    : Icons.handyman_outlined,
+                size: size * 0.44,
+                color: scheme.primary,
+              ),
+            ),
+    );
+  }
+
+  PopupMenuButton<String> _rowMenu(
+    AppLocalizations l10n,
+    Map<String, dynamic> service,
+  ) {
+    return PopupMenuButton<String>(
+      padding: EdgeInsets.zero,
+      onSelected: (value) {
+        if (value == 'edit') {
+          _editService(service);
+        } else if (value == 'duplicate') {
+          _editService(service, true);
+        } else if (value == 'delete') {
+          _deleteService(service);
+        }
+      },
+      itemBuilder: (_) => [
+        for (final entry in <({String value, IconData icon, String label})>[
+          (
+            value: 'edit',
+            icon: Icons.edit_outlined,
+            label: l10n.editService
+          ),
+          (
+            value: 'duplicate',
+            icon: Icons.copy_all_outlined,
+            label: l10n.catalogDuplicate
+          ),
+          (
+            value: 'delete',
+            icon: Icons.delete_outline,
+            label: l10n.delete
+          ),
+        ])
+          PopupMenuItem(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            value: entry.value,
+            child: Row(
+              children: [
+                Icon(entry.icon, size: 18),
+                const SizedBox(width: 8),
+                Text(entry.label),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _dismissible(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    Map<String, dynamic> service,
+    Widget child,
+  ) {
+    return Dismissible(
+      key: ValueKey('service-${service['service_id']}'),
+      background: Container(
+        color: scheme.primary.withValues(alpha: 0.12),
+        alignment: AlignmentDirectional.centerStart,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Icon(Icons.edit_outlined, color: scheme.primary),
+      ),
+      secondaryBackground: Container(
+        color: scheme.error.withValues(alpha: 0.12),
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Icon(Icons.delete_outline, color: scheme.error),
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          await _editService(service);
+          return false;
+        }
+        return _confirmDelete(service);
+      },
+      onDismissed: (_) => _performDelete(service),
+      child: child,
+    );
+  }
+
+  Widget _emptyState(AppLocalizations l10n, ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 48, 28, 24),
+      child: Column(
+        children: [
+          Icon(
+            Icons.inventory_2_outlined,
+            size: 46,
+            color: scheme.primary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            l10n.emptyServices,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.catalogEmptyHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.4,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => _editService(),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l10n.addService),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _serviceCard(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    Map<String, dynamic> service,
+  ) {
+    return _dismissible(
+      l10n,
+      scheme,
+      service,
+      Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+        child: InkWell(
+          onTap: () => _editService(service),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    _thumb(service, scheme, size: 44),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: _markSpans(
+                            '${service['name'] ?? ''}',
+                            _query,
+                            TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    _rowMenu(l10n, service),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: _serviceMeta(l10n, service, scheme, _query),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    List<Map<String, dynamic>> services,
+    bool wide,
+  ) {
+    if (_services.isEmpty) {
+      return ListView(children: [_emptyState(l10n, scheme)]);
+    }
+    if (services.isEmpty) {
+      return ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 44),
+            child: Center(
+              child: Text(
+                l10n.catalogNoMatch,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (wide) {
+      return MasonryGridView.count(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 110),
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        itemCount: services.length,
+        itemBuilder: (_, index) =>
+            _serviceCard(l10n, scheme, services[index]),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 110),
+      children: [
+        for (final service in services) ...[
+          _serviceRow(l10n, scheme, service),
+          const Divider(height: 1),
+        ],
       ],
     );
   }
@@ -925,137 +1352,75 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     ColorScheme scheme,
     Map<String, dynamic> service,
   ) {
-    final imageId = service['image_media_id'];
     final track = service['track_stock'] == true;
-    return InkWell(
-      onTap: () => _editService(service),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 12, end: 0),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: imageId is int
-                  ? AppNetworkImage(
-                      url: AppConfig.absoluteUrl(
-                        '/api/v1/media/$imageId',
-                      ),
-                      headers: {
-                        'Authorization':
-                            'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                      },
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                      lowQuality: true,
-                      thumbnailWidth: 120,
-                    )
-                  : Container(
-                      width: 50,
-                      height: 50,
-                      color: scheme.primary.withValues(alpha: 0.10),
-                      child: Icon(
-                        '${service['kind']}' == 'product'
-                            ? Icons.inventory_2_outlined
-                            : Icons.handyman_outlined,
-                        size: 22,
-                        color: scheme.primary,
-                      ),
-                    ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: _markSpans(
-                        '${service['name'] ?? ''}',
-                        _query,
-                        TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: scheme.primary,
+    return _dismissible(
+      l10n,
+      scheme,
+      service,
+      InkWell(
+        onTap: () => _editService(service),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 0),
+          child: Row(
+            children: [
+              _thumb(service, scheme),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: _markSpans(
+                          '${service['name'] ?? ''}',
+                          _query,
+                          TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: scheme.primary,
+                          ),
                         ),
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  _serviceMeta(l10n, service, scheme, _query),
-                ],
-              ),
-            ),
-            if (track)
-              SizedBox(
-                width: 66,
-                child: TextField(
-                  controller: _stockController(service),
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    labelText: l10n.stockLabel,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 8,
-                    ),
-                    border: const OutlineInputBorder(),
-                  ),
-                  onSubmitted: (value) => _updateStock(service, value),
+                    const SizedBox(height: 2),
+                    _serviceMeta(l10n, service, scheme, _query),
+                  ],
                 ),
               ),
-            PopupMenuButton<String>(
-              padding: EdgeInsets.zero,
-              onSelected: (value) {
-                if (value == 'edit') {
-                  _editService(service);
-                } else if (value == 'duplicate') {
-                  _editService(service, true);
-                } else if (value == 'delete') {
-                  _deleteService(service);
-                }
-              },
-              itemBuilder: (_) => [
-                for (final entry in <({String value, IconData icon, String label})>[
-                  (
-                    value: 'edit',
-                    icon: Icons.edit_outlined,
-                    label: l10n.editService
-                  ),
-                  (
-                    value: 'duplicate',
-                    icon: Icons.copy_all_outlined,
-                    label: l10n.catalogDuplicate
-                  ),
-                  (
-                    value: 'delete',
-                    icon: Icons.delete_outline,
-                    label: l10n.delete
-                  ),
-                ])
-                  PopupMenuItem(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    value: entry.value,
-                    child: Row(
-                      children: [
-                        Icon(entry.icon, size: 18),
-                        const SizedBox(width: 8),
-                        Text(entry.label),
-                      ],
+              if (track)
+                SizedBox(
+                  width: 66,
+                  child: TextField(
+                    controller: _stockController(service),
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: l10n.stockLabel,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 8,
+                      ),
+                      border: const OutlineInputBorder(),
                     ),
+                    onSubmitted: (value) => _updateStock(service, value),
                   ),
-              ],
-            ),
-          ],
+                ),
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+              ),
+              _rowMenu(l10n, service),
+            ],
+          ),
         ),
       ),
     );
@@ -1132,6 +1497,12 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                       ),
                     ],
                   ),
+                if (!isDriver)
+                  IconButton(
+                    tooltip: l10n.catalogPreviewAction,
+                    onPressed: _openPreview,
+                    icon: const Icon(Icons.visibility_outlined),
+                  ),
                 IconButton(
                   tooltip: l10n.businessSettings,
                   onPressed: _openSettings,
@@ -1203,7 +1574,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                           ),
                         ),
                         if (!_loading && _services.isNotEmpty)
-                          _filterBar(l10n, scheme, services.length),
+                          _filterBar(l10n, scheme),
                       ],
                     ),
                   ),
@@ -1216,77 +1587,13 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                           child: Center(
                             child: ConstrainedBox(
                               constraints: BoxConstraints(
-                                maxWidth: wide ? 900 : double.infinity,
+                                maxWidth: wide ? 1100 : double.infinity,
                               ),
-                              child: ListView(
-                                padding: const EdgeInsets.only(bottom: 110),
-                                children: [
-                                  if (_services.isEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        28,
-                                        48,
-                                        28,
-                                        24,
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          Icon(
-                                            Icons.inventory_2_outlined,
-                                            size: 46,
-                                            color: scheme.primary,
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            l10n.emptyServices,
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            l10n.catalogEmptyHint,
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              height: 1.4,
-                                              color: scheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 16),
-                                          FilledButton.icon(
-                                            onPressed: () => _editService(),
-                                            icon: const Icon(
-                                              Icons.add,
-                                              size: 18,
-                                            ),
-                                            label: Text(l10n.addService),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  else if (services.isEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 44,
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          l10n.catalogNoMatch,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  for (final service in services) ...[
-                                    _serviceRow(l10n, scheme, service),
-                                    const Divider(height: 1),
-                                  ],
-                                ],
+                              child: _buildList(
+                                l10n,
+                                scheme,
+                                services,
+                                wide,
                               ),
                             ),
                           ),

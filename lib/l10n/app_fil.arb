@@ -279,5 +279,9 @@
   "optionExtraShort": "Dagdag",
   "timezone": "Timezone",
   "timezoneHint": "Ginagamit para sa oras ng availability.",
-  "optionGroup": "Grupo (hal. Sukat)"
+  "optionGroup": "Grupo (hal. Sukat)",
+  "undo": "I-undo",
+  "catalogAllCategories": "Lahat ng kategorya",
+  "catalogSummary": "{items} item · {active} aktibo · {closed} sarado",
+  "soldCount": "Naibenta {count}"
 }

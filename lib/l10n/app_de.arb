@@ -279,5 +279,9 @@
   "optionExtraShort": "Aufpreis",
   "timezone": "Zeitzone",
   "timezoneHint": "Wird für die Verfügbarkeitszeiten verwendet.",
-  "optionGroup": "Gruppe (z. B. Größe)"
+  "optionGroup": "Gruppe (z. B. Größe)",
+  "undo": "Rückgängig",
+  "catalogAllCategories": "Alle Kategorien",
+  "catalogSummary": "{items} Artikel · {active} aktiv · {closed} geschlossen",
+  "soldCount": "Verkauft {count}"
 }
