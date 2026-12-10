@@ -75,6 +75,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.536+552 | **Poll sungguhan**: halaman **Buat poll** (pertanyaan, opsi dinamis 2–10, **Izinkan lebih dari satu jawaban**), pesan tipe `poll` disimpan sebagai JSON + tabel `sek_poll_vote`, kartu poll di chat menampilkan opsi, jumlah suara, bar, total, dan bisa **dipilih/diubah** (single/multiple) lewat `POST /messages/{id}/vote`; update live via WS `message.poll`, preview chat list "📊 pertanyaan". |
 | 2026-12-10 | 0.12.535+551 | **Rilis APK garis rute & tile**: build **2551**, sha256 `68441bd…0337`, `available: true`. |
 | 2026-12-10 | 0.12.535+551 | **Garis rute menempel panah**: polyline dimulai dari posisi pengguna yang diproyeksikan ke segmen terdekat (tanpa celah, tanpa sisa garis di belakang); tile peta memakai **fallback OSM** saat tile Google gagal (tidak ada area abu-abu kosong). |
 | 2026-12-10 | 0.12.534+550 | **Rilis APK navigasi selesai otomatis**: tiba saat **≤20 m** dari tujuan (TTS + snackbar, lanjut ke tujuan berikutnya bila ada), rute baru otomatis saat **>30 m** keluar jalur; build **2550**, sha256 `60b9ac7…9c43`, `available: true`. |

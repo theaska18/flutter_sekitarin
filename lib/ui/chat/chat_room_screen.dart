@@ -26,6 +26,7 @@ import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../../state/chat_cache.dart';
 import 'attachment_sheet.dart';
+import 'create_poll_screen.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
 import '../common.dart';
@@ -229,6 +230,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           }
           widget.conversation['avatar_media_id'] = payload['avatar_media_id'];
         });
+      } else if (name == 'message.poll') {
+        final messageId = payload['message_id'];
+        final poll = payload['poll'];
+        if (messageId is int && poll is Map) {
+          setState(() {
+            final index = _messages
+                .indexWhere((item) => item['message_id'] == messageId);
+            if (index >= 0) {
+              _messages[index]['poll'] = Map<String, dynamic>.from(poll);
+            }
+          });
+        }
       } else if (name == 'message.reaction') {
         final messageId = payload['message_id'];
         final reactions = payload['reactions'];
@@ -1880,58 +1893,64 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _createPoll() async {
-    final question = TextEditingController();
-    final options = TextEditingController();
-    final created = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(UiText.t(dialogContext, 'Buat poll')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: question,
-              decoration: InputDecoration(
-                labelText: UiText.t(dialogContext, 'Pertanyaan'),
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: options,
-              minLines: 2,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: UiText.t(dialogContext, 'Pilihan (pisahkan dengan koma)'),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Batal')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(UiText.t(dialogContext, 'Kirim')),
-          ),
-        ],
-      ),
+    final data = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(builder: (_) => const CreatePollScreen()),
     );
-    if (created != true || !mounted) return;
-    final prompt = question.text.trim();
-    if (prompt.isEmpty) return;
-    final choices = options.text
-        .split(',')
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
-    final buffer = StringBuffer('📊 $prompt');
-    for (var i = 0; i < choices.length; i++) {
-      buffer.write('\n${i + 1}. ${choices[i]}');
+    if (data == null || !mounted) return;
+    try {
+      final response = await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/messages',
+            {
+              'type': 'poll',
+              'question': data['question'],
+              'options': data['options'],
+              'multiple': data['multiple'] == true,
+            },
+            _sendAccountId?.toString(),
+          );
+      if (!mounted) return;
+      if (response['message'] is Map) {
+        _upsert(Map<String, dynamic>.from(response['message'] as Map),
+            playSound: false);
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
     }
-    _message.text = buffer.toString();
-    await _send();
+  }
+
+  Future<void> _votePoll(Map<String, dynamic> message, int optionIndex) async {
+    final poll = message['poll'];
+    final messageId = message['message_id'];
+    if (poll is! Map || messageId is! int) return;
+    final multiple = poll['multiple'] == true;
+    final current =
+        (poll['my_votes'] as List? ?? const []).whereType<int>().toList();
+    final next = <int>[];
+    if (multiple) {
+      next.addAll(current);
+      if (next.contains(optionIndex)) {
+        next.remove(optionIndex);
+      } else {
+        next.add(optionIndex);
+      }
+    } else {
+      next.add(optionIndex);
+    }
+    try {
+      final response = await context.read<AuthStore>().api.post(
+            'messages/$messageId/vote',
+            {'options': next},
+          );
+      if (!mounted) return;
+      final updated = response['poll'];
+      if (updated is Map) {
+        setState(() {
+          message['poll'] = Map<String, dynamic>.from(updated);
+        });
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Future<void> _sendPhoto() async {
@@ -2574,6 +2593,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       : null,
                   onLocationTap: _showLocationPreview,
                   onLocationDirections: _directionsFromLocation,
+                  onPollVote: _votePoll,
                   senderName: mine
                       ? null
                       : _memberNames[message['sender_user_id'] as int?],
@@ -3511,6 +3531,7 @@ class _MessageBubble extends StatelessWidget {
     this.onReact,
     this.onLocationTap,
     this.onLocationDirections,
+    this.onPollVote,
   });
 
   final Map<String, dynamic> message;
@@ -3522,6 +3543,8 @@ class _MessageBubble extends StatelessWidget {
   final ValueChanged<String>? onReact;
   final void Function(Map location, bool mine)? onLocationTap;
   final ValueChanged<Map>? onLocationDirections;
+  final void Function(Map<String, dynamic> message, int optionIndex)?
+      onPollVote;
 
   @override
   Widget build(BuildContext context) {
@@ -3552,6 +3575,21 @@ class _MessageBubble extends StatelessWidget {
     final reactions = message['reactions'] is Map
         ? Map<String, dynamic>.from(message['reactions'] as Map)
         : <String, dynamic>{};
+
+    if (!deleted && type == 'poll' && message['poll'] is Map) {
+      return _PollBubble(
+        message: message,
+        mine: mine,
+        pending: pending,
+        failed: failed,
+        delivered: delivered,
+        read: read,
+        onLongPress: onLongPress,
+        onVote: onPollVote == null
+            ? null
+            : (index) => onPollVote!(message, index),
+      );
+    }
 
     // Images are sent without the coloured bubble: rounded photo with the
     // timestamp overlaid at the bottom-right, like most messengers.
@@ -4124,6 +4162,211 @@ class _ImageGridBubble extends StatelessWidget {
             ],
           ),
           ),
+        ),
+      ),
+    );
+    return onLongPress == null
+        ? body
+        : GestureDetector(onLongPress: onLongPress, child: body);
+  }
+}
+
+/// Poll message card with live counts and tappable options.
+class _PollBubble extends StatelessWidget {
+  const _PollBubble({
+    required this.message,
+    required this.mine,
+    required this.pending,
+    required this.failed,
+    required this.delivered,
+    required this.read,
+    this.onLongPress,
+    this.onVote,
+  });
+
+  final Map<String, dynamic> message;
+  final bool mine;
+  final bool pending;
+  final bool failed;
+  final bool delivered;
+  final bool read;
+  final VoidCallback? onLongPress;
+  final ValueChanged<int>? onVote;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final poll = Map<String, dynamic>.from(message['poll'] as Map);
+    final question = '${poll['question'] ?? ''}';
+    final options =
+        (poll['options'] as List? ?? const []).map((e) => '$e').toList();
+    final counts = (poll['counts'] as List? ?? const [])
+        .map((e) => (e as num?)?.toInt() ?? 0)
+        .toList();
+    final myVotes = (poll['my_votes'] as List? ?? const [])
+        .whereType<int>()
+        .toSet();
+    final multiple = poll['multiple'] == true;
+    final total = (poll['total_votes'] as num?)?.toInt() ??
+        counts.fold<int>(0, (a, b) => a + b);
+
+    Widget body = Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        constraints: BoxConstraints(
+          maxWidth: (MediaQuery.sizeOf(context).width * 0.76).clamp(240.0, 420.0),
+        ),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    question,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        multiple ? Icons.check_box_outlined : Icons.radio_button_checked,
+                        size: 14,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        multiple
+                            ? UiText.t(context, 'Pilih satu atau lebih')
+                            : UiText.t(context, 'Pilih satu'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            for (var i = 0; i < options.length; i++)
+              InkWell(
+                onTap: onVote == null ? null : () => onVote!(i),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            multiple
+                                ? (myVotes.contains(i)
+                                    ? Icons.check_box
+                                    : Icons.check_box_outline_blank)
+                                : (myVotes.contains(i)
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_unchecked),
+                            size: 19,
+                            color: myVotes.contains(i)
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              options[i],
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: myVotes.contains(i)
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            i < counts.length ? '${counts[i]}' : '0',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          minHeight: 4,
+                          value: total == 0
+                              ? 0
+                              : ((i < counts.length ? counts[i] : 0) / total)
+                                  .clamp(0.0, 1.0),
+                          backgroundColor:
+                              scheme.surfaceContainerHighest,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const Divider(height: 1, thickness: 0.5),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 5, 8, 5),
+              child: Row(
+                children: [
+                  Text(
+                    '$total ${UiText.t(context, 'suara')}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _wallClock(message['created_at']),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (mine) ...[
+                    const SizedBox(width: 3),
+                    Icon(
+                      failed
+                          ? Icons.error_outline
+                          : pending
+                              ? Icons.schedule
+                              : read || delivered
+                                  ? Icons.done_all
+                                  : Icons.done,
+                      size: 12,
+                      color: failed
+                          ? scheme.error
+                          : read
+                              ? const Color(0xFF38BDF8)
+                              : scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

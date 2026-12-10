@@ -204,6 +204,13 @@ String messagePreview(Map<String, dynamic>? message) {
       return UiText.global('🎙️ Voice note');
     case 'location':
       return UiText.global('📍 Lokasi');
+    case 'poll':
+      final poll = message['poll'];
+      final question =
+          poll is Map ? '${poll['question'] ?? ''}'.trim() : '';
+      return question.isEmpty
+          ? '📊 ${UiText.global('Poll')}'
+          : '📊 $question';
     case 'broadcast_order':
       return '🚕 ${UiText.global('Order driver otomatis')}';
     default:
