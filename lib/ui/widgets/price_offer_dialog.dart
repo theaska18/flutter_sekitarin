@@ -3,18 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/ui_text.dart';
+import '../common.dart';
 
 /// Compact "offer a price" dialog with a big amount field, quick add chips and
 /// an optional price-lock switch.
-Future<({int? price, bool lock})?> showPriceOfferDialog(
+Future<({num? price, bool lock})?> showPriceOfferDialog(
   BuildContext context, {
   required String title,
-  int? initial,
-  int? reference,
+  num? initial,
+  num? reference,
   String? currency,
   bool allowLock = false,
 }) {
-  return showDialog<({int? price, bool lock})>(
+  return showDialog<({num? price, bool lock})>(
     context: context,
     builder: (dialogContext) => _PriceOfferDialog(
       title: title,
@@ -36,8 +37,8 @@ class _PriceOfferDialog extends StatefulWidget {
   });
 
   final String title;
-  final int? initial;
-  final int? reference;
+  final num? initial;
+  final num? reference;
   final String? currency;
   final bool allowLock;
 
@@ -46,25 +47,41 @@ class _PriceOfferDialog extends StatefulWidget {
 }
 
 class _PriceOfferDialogState extends State<_PriceOfferDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: _format(widget.initial));
+  late final TextEditingController _controller = TextEditingController(
+      text: _format(widget.initial, widget.currency ?? 'IDR'));
   bool _lock = false;
 
   static final NumberFormat _thousands = NumberFormat.decimalPattern('id_ID');
 
-  static String? _format(int? value) {
+  static String? _format(num? value, String currency) {
     if (value == null || value <= 0) return null;
-    return _thousands.format(value);
+    if (currency.toUpperCase() == 'IDR') {
+      return _thousands.format(value.round());
+    }
+    return value.toStringAsFixed(2);
   }
 
-  int get _value {
-    final digits = _controller.text.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(digits) ?? 0;
+  num get _value {
+    final currency = (widget.currency ?? 'IDR').toUpperCase();
+    if (currency == 'IDR') {
+      final digits = _controller.text.replaceAll(RegExp(r'[^0-9]'), '');
+      return int.tryParse(digits) ?? 0;
+    }
+    final normalised =
+        _controller.text.replaceAll(RegExp(r'[^0-9,.]'), '').replaceAll(',', '.');
+    return double.tryParse(normalised) ?? 0;
   }
 
-  void _add(int amount) {
+  void _add(num amount) {
     final next = _value + amount;
-    _controller.text = _thousands.format(next);
+    final currency = (widget.currency ?? 'IDR').toUpperCase();
+    if (currency == 'IDR') {
+      _controller.text = _thousands.format(next.round());
+    } else {
+      _controller.text = next == next.roundToDouble()
+          ? next.toStringAsFixed(0)
+          : next.toStringAsFixed(2);
+    }
     _controller.selection =
         TextSelection.collapsed(offset: _controller.text.length);
     setState(() {});
@@ -80,6 +97,7 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final currency = widget.currency ?? 'IDR';
+    final isIdr = currency.toUpperCase() == 'IDR';
     final reference = widget.reference;
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -123,7 +141,7 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
                           '${UiText.t(context, 'Harga saat ini')}: '
-                          '$currency ${_thousands.format(reference)}',
+                          '${formatMoney(currency, reference)}',
                           style: TextStyle(
                             fontSize: 12,
                             color: scheme.onSurfaceVariant,
@@ -137,10 +155,15 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                       textAlign: TextAlign.end,
                       style: const TextStyle(
                           fontSize: 24, fontWeight: FontWeight.w800),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        _ThousandsFormatter(_thousands),
-                      ],
+                      inputFormatters: isIdr
+                          ? [
+                              FilteringTextInputFormatter.digitsOnly,
+                              _ThousandsFormatter(_thousands),
+                            ]
+                          : [
+                              FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9.,]')),
+                            ],
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         isDense: true,
@@ -160,7 +183,7 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                         ),
                         prefixIconConstraints:
                             const BoxConstraints(minWidth: 0, minHeight: 0),
-                        hintText: '0',
+                        hintText: isIdr ? '0' : '0.00',
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 12),
                         border: OutlineInputBorder(
@@ -171,7 +194,7 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        for (final amount in const [1000, 5000, 10000])
+                        for (final amount in (isIdr ? const [1000, 5000, 10000] : const [1, 5, 10]))
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: ActionChip(

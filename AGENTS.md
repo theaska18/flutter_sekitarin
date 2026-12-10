@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-10 | 0.12.569+585 | **Order desimal end-to-end**: `currentOrderPrice` mengembalikan `num`, kartu/ringkasan order memakai nilai desimal, dan dialog tawar harga mendukung **input desimal + quick add 1/5/10** untuk mata uang non-IDR (IDR tetap ribuan). Komisi/laba/laporan memakai `num`. |
 | 2026-12-10 | 0.12.568+584 | **API nominal desimal**: payload chat order, pembayaran, dan broadcast mengirim harga sebagai float (bukan int) dan aplikasi membacanya sebagai `num` sebelum pembulatan, sehingga tidak crash/gagal saat server mengirim `25000.0`/desimal. Payout tetap menampilkan sen. |
 | 2026-12-10 | 0.12.567+583 | **Desimal payout**: backend `me/earnings`/`me/payouts` mengirim nominal sebagai float (DB sudah `numeric(18,2)`), dan layar Saldo & pencairan memakai `num` (bukan `toInt`) sehingga sen tidak terpotong. |
 | 2026-12-10 | 0.12.566+582 | **Negara / format angka**: Setelan → Tampilan punya pilihan **Otomatis / Indonesia / Amerika Serikat / Inggris / Jerman**; locale uang (`UiText.moneyLocale`) dipakai `formatMoney` untuk mata uang non-IDR (IDR tetap `Rp 42.000`), disimpan di `sekitar_region`. Harga pada notifikasi order di header memakai mata uang order. |

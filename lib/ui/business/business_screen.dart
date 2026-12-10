@@ -169,7 +169,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
       final today = DateTime.now();
       var active = 0;
       var todayCount = 0;
-      var revenue = 0;
+      num revenue = 0;
       var done = 0;
       var cancel = 0;
       for (final row in allRows) {
@@ -1415,8 +1415,8 @@ class _BusinessReportState extends State<_BusinessReport> {
     return grouped;
   }
 
-  int _revenueOf(Iterable<Map<String, dynamic>> rows) {
-    var total = 0;
+  num _revenueOf(Iterable<Map<String, dynamic>> rows) {
+    num total = 0;
     for (final row in rows) {
       if ('${row['status']}' != 'selesai') continue;
       total += (currentOrderPrice(row) ?? 0);
@@ -1441,7 +1441,7 @@ class _BusinessReportState extends State<_BusinessReport> {
     const tealLight = PdfColor.fromInt(0xFFE6F4F1);
     final days = _periodDays.reversed.toList();
     final periodStart = days.first;
-    final periodRevenue = days.fold<int>(
+    final periodRevenue = days.fold<num>(
       0,
       (sum, day) => sum + _revenueOf(grouped[day] ?? const []),
     );
@@ -1536,15 +1536,15 @@ class _BusinessReportState extends State<_BusinessReport> {
 
     final periodRows = sorted.where(isInPeriod).toList();
     final recentOrders = periodRows.take(100).toList();
-    final listedTotal = recentOrders.fold<int>(
+    final listedTotal = recentOrders.fold<num>(
       0,
       (sum, order) => sum + (currentOrderPrice(order) ?? 0),
     );
     final periodCompleted = periodRows
         .where((order) => '${order['status']}' == 'selesai')
         .toList();
-    var grossPdf = 0;
-    var commissionPdf = 0;
+    num grossPdf = 0;
+    num commissionPdf = 0;
     var cashPdf = 0;
     var transferPdf = 0;
     var unpaidPdf = 0;
@@ -1586,7 +1586,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               date.day == today.day &&
               '${order['status']}' == 'selesai';
         })
-        .fold<int>(
+        .fold<num>(
           0,
           (sum, order) =>
               sum +
@@ -1630,7 +1630,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       [t('Selesai'), '${_countStatus('selesai')}'],
       [t('Batal'), '${_countStatus('dibatalkan')}'],
     ];
-    final maxRevenue = days.fold<int>(
+    final maxRevenue = days.fold<num>(
       0,
       (max, day) =>
           _revenueOf(grouped[day] ?? const []) > max
@@ -2165,14 +2165,14 @@ class _BusinessReportState extends State<_BusinessReport> {
       UiText.t(context, 'Sab'),
     ];
     final today = DateTime.now();
-    final entries = <({DateTime day, int count, int revenue})>[];
+    final entries = <({DateTime day, int count, num revenue})>[];
     for (final day in days.reversed) {
       final rows = grouped[day] ?? const <Map<String, dynamic>>[];
       entries.add((day: day, count: rows.length, revenue: _revenueOf(rows)));
     }
     final maxRevenue =
-        entries.fold<int>(0, (m, e) => e.revenue > m ? e.revenue : m);
-    final totalRevenue = entries.fold<int>(0, (s, e) => s + e.revenue);
+        entries.fold<num>(0, (m, e) => e.revenue > m ? e.revenue : m);
+    final totalRevenue = entries.fold<num>(0, (s, e) => s + e.revenue);
     final totalOrders = entries.fold<int>(0, (s, e) => s + e.count);
     final customers = <int>{
       for (final entry in entries)
@@ -2347,8 +2347,8 @@ class _BusinessReportState extends State<_BusinessReport> {
     final rows = grouped[day] ?? const <Map<String, dynamic>>[];
     final completed =
         rows.where((row) => '${row['status']}' == 'selesai').toList();
-    var gross = 0;
-    var fee = 0;
+    num gross = 0;
+    num fee = 0;
     var cash = 0;
     var transfer = 0;
     var unpaid = 0;
@@ -2640,7 +2640,7 @@ class _BusinessReportState extends State<_BusinessReport> {
     final todayRevenue = rows
         .where((row) =>
             isToday(createdAt(row)) && '${row['status']}' == 'selesai')
-        .fold<int>(
+        .fold<num>(
           0,
           (sum, row) =>
               sum +
@@ -2650,8 +2650,8 @@ class _BusinessReportState extends State<_BusinessReport> {
     final periodRows = rows.where(inPeriod).toList();
     final periodCompleted =
         periodRows.where((row) => '${row['status']}' == 'selesai').toList();
-    var grossRevenue = 0;
-    var commission = 0;
+    num grossRevenue = 0;
+    num commission = 0;
     var transferCount = 0;
     var cashCount = 0;
     var unpaidCount = 0;
@@ -2683,7 +2683,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               day.month == date.month &&
               day.day == date.day);
         })
-        .fold<int>(
+        .fold<num>(
           0,
           (sum, row) =>
               sum +
@@ -2956,7 +2956,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               date.year == now.year &&
               '${row['status']}' == 'selesai';
         })
-        .fold<int>(
+        .fold<num>(
           0,
           (sum, row) =>
               sum +
@@ -4060,7 +4060,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         context,
         title: UiText.t(context, 'Tawar harga'),
         initial: currentOrderPrice(order),
-        reference: (order['requester_price'] as num?)?.toInt(),
+        reference: order['requester_price'] as num?,
         currency: '${order['currency'] ?? 'IDR'}',
         allowLock: true,
       );
