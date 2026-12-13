@@ -131,6 +131,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   int? _accuracyM;
   List<Map<String, dynamic>> _routeChoices = const [];
   int _choiceIndex = 0;
+  List<Marker> _routeArrows = const [];
+  Timer? _arrowTimer;
   DateTime _lastMotionAt = DateTime.now();
   LatLng? _animFromCenter;
   LatLng? _animToCenter;
@@ -189,6 +191,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _refreshPosition();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _mapReady = true;
+      _queueArrowUpdate();
       if (_navigating && _user != null) {
         _followUser();
       } else if (_route.length >= 2 && !_fitted) {
@@ -532,6 +535,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     ProximityService.setScreenOn(false);
     PipService.inPip.removeListener(_onPipChanged);
     _tts.stop();
+    _arrowTimer?.cancel();
     _navSub?.cancel();
     _poll?.cancel();
     _motionAnim.dispose();
@@ -780,6 +784,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     });
     _rememberRoute();
     if (!_navigating) _fitRoute();
+    _queueArrowUpdate();
   }
 
   /// Switches to another OSRM alternative (kept for the route picker).
@@ -1206,6 +1211,73 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return _distance.as(LengthUnit.Meter, user, step.point);
   }
 
+  void _queueArrowUpdate() {
+    _arrowTimer?.cancel();
+    _arrowTimer = Timer(const Duration(milliseconds: 280), _updateRouteArrows);
+  }
+
+  /// Chevrons painted along the route, spaced by screen distance so they stay
+  /// readable at every zoom (like Google Maps' direction arrows).
+  void _updateRouteArrows() {
+    if (!mounted || !_mapReady) return;
+    final points = _displayRoute;
+    if (points.length < 2) {
+      if (_routeArrows.isNotEmpty) setState(() => _routeArrows = const []);
+      return;
+    }
+    final camera = _map.camera;
+    final metersPerPixel = 156543.03392 *
+        math.cos(camera.center.latitude * math.pi / 180) /
+        math.pow(2, camera.zoom);
+    final spacing = (metersPerPixel * 95).clamp(25.0, 3000.0);
+    final bounds = camera.visibleBounds;
+    final arrows = <Marker>[];
+    var cumulative = 0.0;
+    var nextArrow = spacing * 0.8;
+    for (var i = 1; i < points.length && arrows.length < 180; i++) {
+      final a = points[i - 1];
+      final b = points[i];
+      final segment = _distance.as(LengthUnit.Meter, a, b);
+      if (segment <= 0.01) continue;
+      final segmentStart = cumulative;
+      cumulative += segment;
+      while (nextArrow <= cumulative && arrows.length < 180) {
+        final fraction =
+            ((nextArrow - segmentStart) / segment).clamp(0.0, 1.0);
+        final point = LatLng(
+          a.latitude + (b.latitude - a.latitude) * fraction,
+          a.longitude + (b.longitude - a.longitude) * fraction,
+        );
+        if (bounds.contains(point)) {
+          final angle = (_bearing(a, b) + camera.rotation) * math.pi / 180;
+          arrows.add(
+            Marker(
+              point: point,
+              width: 18,
+              height: 18,
+              alignment: Alignment.center,
+              rotate: true,
+              child: Transform.rotate(
+                angle: angle,
+                child: const Icon(
+                  Icons.navigation,
+                  size: 11,
+                  color: Colors.white,
+                  shadows: [
+                    Shadow(color: Colors.black45, blurRadius: 2),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        nextArrow += spacing;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _routeArrows = arrows);
+  }
+
   void _fitRoute() {
     if (_fitted || _route.isEmpty || !mounted) return;
     _fitted = true;
@@ -1491,6 +1563,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   setState(() => _follow = false);
                 }
               },
+              onMapEvent: (_) => _queueArrowUpdate(),
             ),
             children: [
               const ThemeMapTileLayer(),
@@ -1525,6 +1598,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                     ),
                   ],
                 ),
+              if (_routeArrows.isNotEmpty)
+                MarkerLayer(markers: _routeArrows, rotate: true),
               // Keep the destination/user labels upright while the map is
               // rotated for heading-up navigation. The user marker is driven
               // by the smoothed position so it glides between GPS fixes.
