@@ -277,7 +277,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         const Duration(seconds: 8);
     final fallbackRetry = _fallback &&
         DateTime.now().difference(_lastRouteAttempt) >
-            const Duration(seconds: 15);
+            const Duration(seconds: 10);
     if ((_route.isEmpty || routeStale || fallbackRetry) && canRetry) {
       _lastRouteAttempt = DateTime.now();
       _fetchRoute(position);
@@ -607,7 +607,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         const Duration(seconds: 8);
     final fallbackRetry = _fallback &&
         DateTime.now().difference(_lastRouteAttempt) >
-            const Duration(seconds: 15);
+            const Duration(seconds: 10);
     if (_route.isEmpty ||
         (_navigating && routeStale && canRetry) ||
         (fallbackRetry && canRetry)) {
@@ -870,7 +870,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         '?overview=full&geometries=geojson&steps=true&alternatives=3',
       );
       final response =
-          await http.get(uri).timeout(const Duration(seconds: 12));
+          await http.get(uri).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
       final data = jsonDecode(response.body);
       if (data is! Map) return null;
@@ -1271,7 +1271,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   /// line always touches the arrow and never keeps old segments behind it.
   List<LatLng> get _displayRoute {
     if (_route.length < 2) return _route;
-    final user = _displayUser ?? _user;
+    // Use the same animated position as the arrow so the line and marker agree.
+    final user = _markerPos.value ?? _displayUser ?? _user;
     if (user == null) return _route;
     if (_fallback) return [user, _target];
     var bestIndex = 0;
@@ -1288,10 +1289,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     }
     // Far off the line: keep the full route until the reroute lands.
     if (bestDist > 80) return _route;
-    final points = <LatLng>[user];
-    if (_distance.as(LengthUnit.Meter, user, bestPoint) > 3) {
-      points.add(bestPoint);
-    }
+    final points = <LatLng>[];
+    // Only bridge to the arrow when it is essentially on the line. A longer
+    // connector used to cut diagonally across buildings at every corner.
+    if (bestDist <= 6) points.add(user);
+    points.add(bestPoint);
     for (var i = bestIndex + 1; i < _route.length; i++) {
       points.add(_route[i]);
     }
@@ -1459,6 +1461,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       color: _fallback ? const Color(0xFFF59E0B) : scheme.primary,
                       borderStrokeWidth: 2,
                       borderColor: Colors.white,
+                      strokeJoin: StrokeJoin.round,
+                      strokeCap: StrokeCap.round,
                       pattern: _fallback
                           ? StrokePattern.dashed(segments: const [9, 7])
                           : StrokePattern.solid(),
