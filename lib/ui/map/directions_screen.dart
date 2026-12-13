@@ -115,6 +115,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   int _spokenBucket = 2;
   bool _pip = false;
   bool _refreshing = false;
+  bool _fallback = false;
   late final AnimationController _cameraAnim;
   late final AnimationController _motionAnim;
   final ValueNotifier<LatLng?> _markerPos = ValueNotifier<LatLng?>(null);
@@ -274,7 +275,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     final routeStale = origin != null && (_route.isEmpty || offRoute);
     final canRetry = DateTime.now().difference(_lastRouteAttempt) >
         const Duration(seconds: 8);
-    if ((_route.isEmpty || routeStale) && canRetry) {
+    final fallbackRetry = _fallback &&
+        DateTime.now().difference(_lastRouteAttempt) >
+            const Duration(seconds: 15);
+    if ((_route.isEmpty || routeStale || fallbackRetry) && canRetry) {
       _lastRouteAttempt = DateTime.now();
       _fetchRoute(position);
     }
@@ -601,7 +605,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     final routeStale = origin != null && (_route.isEmpty || offRoute);
     final canRetry = DateTime.now().difference(_lastRouteAttempt) >
         const Duration(seconds: 8);
-    if (_route.isEmpty || (_navigating && routeStale && canRetry)) {
+    final fallbackRetry = _fallback &&
+        DateTime.now().difference(_lastRouteAttempt) >
+            const Duration(seconds: 15);
+    if (_route.isEmpty ||
+        (_navigating && routeStale && canRetry) ||
+        (fallbackRetry && canRetry)) {
       _lastRouteAttempt = DateTime.now();
       await _fetchRoute(position);
     }
@@ -844,32 +853,56 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     if (selected is int && mounted) _selectChoice(selected);
   }
 
+  static const List<String> _routingProviders = [
+    'https://router.project-osrm.org/route/v1/driving',
+    'https://routing.openstreetmap.de/routed-car/route/v1/driving',
+  ];
+
+  Future<Map<String, dynamic>?> _tryProvider(
+    String provider,
+    LatLng from,
+  ) async {
+    try {
+      final uri = Uri.parse(
+        '$provider/'
+        '${from.longitude},${from.latitude};'
+        '${_target.longitude},${_target.latitude}'
+        '?overview=full&geometries=geojson&steps=true&alternatives=3',
+      );
+      final response =
+          await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) return null;
+      final data = jsonDecode(response.body);
+      if (data is! Map) return null;
+      final routes = data['routes'];
+      if (routes is! List || routes.isEmpty) return null;
+      return Map<String, dynamic>.from(_preferredRoute(routes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> _requestRoute(LatLng from) async {
+    // Query both public OSRM endpoints in parallel: whichever responds first
+    // with a valid route wins, so a blocked/slow host does not force the
+    // straight-line fallback.
+    final results = await Future.wait(
+      _routingProviders.map((provider) => _tryProvider(provider, from)),
+    );
+    for (final result in results) {
+      if (result != null) return result;
+    }
+    throw Exception('route');
+  }
+
   Future<void> _fetchRoute(LatLng from) async {
     if (_routing) return;
     _routing = true;
     try {
-      final uri = Uri.parse(
-        'https://router.project-osrm.org/route/v1/driving/'
-        '${from.longitude},${from.latitude};${_target.longitude},${_target.latitude}'
-        '?overview=full&geometries=geojson&steps=true&alternatives=3',
-      );
-      final response = await http.get(uri).timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) throw Exception('route');
-      final data = jsonDecode(response.body);
-      if (data is! Map) throw Exception('route');
-      final routes = data['routes'];
-      if (routes is! List || routes.isEmpty) throw Exception('route');
-      final choices = routes
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
-      final first = Map<String, dynamic>.from(_preferredRoute(routes));
+      final first = await _requestRoute(from);
       if (!mounted) return;
+      setState(() => _fallback = false);
       _applyRouteMap(first, from);
-      setState(() {
-        _routeChoices = choices;
-        _choiceIndex = choices.indexOf(first);
-      });
     } catch (_) {
       if (!mounted) return;
       _routeOrigin = from;
@@ -880,10 +913,13 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         _meters = _distance.as(LengthUnit.Meter, from, _target);
         _seconds = 0;
         _error = null;
+        _fallback = true;
         _routeChoices = const [];
         _choiceIndex = 0;
       });
-      _rememberRoute();
+      // A straight line is only a temporary estimate: never cache it, so the
+      // next open retries the real routing service.
+      _routeCache = null;
       if (!_navigating) _fitRoute();
     } finally {
       _routing = false;
@@ -891,6 +927,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   }
 
   void _rememberRoute() {
+    if (_steps.isEmpty || _seconds <= 0) return;
     _routeCache = _RouteCache(
       targetLat: _currentTarget.lat,
       targetLng: _currentTarget.lng,
@@ -1236,6 +1273,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     if (_route.length < 2) return _route;
     final user = _displayUser ?? _user;
     if (user == null) return _route;
+    if (_fallback) return [user, _target];
     var bestIndex = 0;
     var bestPoint = _route.first;
     var bestDist = double.infinity;
@@ -1417,10 +1455,13 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   polylines: [
                     Polyline(
                       points: _displayRoute,
-                      strokeWidth: 6,
-                      color: scheme.primary,
+                      strokeWidth: _fallback ? 5 : 6,
+                      color: _fallback ? const Color(0xFFF59E0B) : scheme.primary,
                       borderStrokeWidth: 2,
                       borderColor: Colors.white,
+                      pattern: _fallback
+                          ? StrokePattern.dashed(segments: const [9, 7])
+                          : StrokePattern.solid(),
                     ),
                   ],
                 ),
@@ -1585,6 +1626,31 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         Text(
                           _error!,
                           style: TextStyle(fontSize: 11, color: scheme.error),
+                        ),
+                      ],
+                      if (_fallback) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.warning_amber_rounded,
+                              size: 14,
+                              color: Color(0xFFD97706),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                UiText.t(
+                                  context,
+                                  'Rute perkiraan — OSRM tidak tersedia. Mencoba ulang…',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFFD97706),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ],
