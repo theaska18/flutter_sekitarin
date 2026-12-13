@@ -1216,63 +1216,65 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _arrowTimer = Timer(const Duration(milliseconds: 280), _updateRouteArrows);
   }
 
-  /// Chevrons painted along the route, spaced by screen distance so they stay
-  /// readable at every zoom (like Google Maps' direction arrows).
+  /// Direction arrows are drawn with a visible stem, and only before real
+  /// turns. Long straight sections stay clean (no arrows on a straight line).
   void _updateRouteArrows() {
     if (!mounted || !_mapReady) return;
-    final points = _displayRoute;
-    if (points.length < 2) {
+    final points = _route;
+    if (points.length < 3) {
       if (_routeArrows.isNotEmpty) setState(() => _routeArrows = const []);
       return;
     }
     final camera = _map.camera;
-    final metersPerPixel = 156543.03392 *
-        math.cos(camera.center.latitude * math.pi / 180) /
-        math.pow(2, camera.zoom);
-    final spacing = (metersPerPixel * 95).clamp(25.0, 3000.0);
     final bounds = camera.visibleBounds;
     final arrows = <Marker>[];
-    var cumulative = 0.0;
-    var nextArrow = spacing * 0.8;
-    for (var i = 1; i < points.length && arrows.length < 180; i++) {
-      final a = points[i - 1];
-      final b = points[i];
-      final segment = _distance.as(LengthUnit.Meter, a, b);
-      if (segment <= 0.01) continue;
-      final segmentStart = cumulative;
-      cumulative += segment;
-      while (nextArrow <= cumulative && arrows.length < 180) {
-        final fraction =
-            ((nextArrow - segmentStart) / segment).clamp(0.0, 1.0);
-        final point = LatLng(
-          a.latitude + (b.latitude - a.latitude) * fraction,
-          a.longitude + (b.longitude - a.longitude) * fraction,
-        );
-        if (bounds.contains(point)) {
-          final angle = (_bearing(a, b) + camera.rotation) * math.pi / 180;
-          arrows.add(
-            Marker(
-              point: point,
-              width: 18,
-              height: 18,
-              alignment: Alignment.center,
-              rotate: true,
-              child: Transform.rotate(
-                angle: angle,
-                child: const Icon(
-                  Icons.navigation,
-                  size: 11,
-                  color: Colors.white,
-                  shadows: [
-                    Shadow(color: Colors.black45, blurRadius: 2),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-        nextArrow += spacing;
+    LatLng? lastPoint;
+    for (var i = 2; i < points.length - 1 && arrows.length < 80; i++) {
+      final angle = _turnAngleAt(i);
+      if (angle.abs() < 25) continue;
+      final turn = points[i];
+      // Find a point roughly 35 m before the turn on the incoming segment.
+      var j = i - 1;
+      var travelled = 0.0;
+      while (j > 0) {
+        travelled += _distance.as(LengthUnit.Meter, points[j], points[j + 1]);
+        if (travelled >= 35) break;
+        j--;
       }
+      final before = points[math.max(0, j)];
+      final segment = _distance.as(LengthUnit.Meter, before, turn);
+      if (segment <= 0.5) continue;
+      final back = math.min(35.0, segment * 0.55);
+      final fraction = (segment - back) / segment;
+      final point = LatLng(
+        before.latitude + (turn.latitude - before.latitude) * fraction,
+        before.longitude + (turn.longitude - before.longitude) * fraction,
+      );
+      if (!bounds.contains(point) && !bounds.contains(turn)) continue;
+      if (lastPoint != null &&
+          _distance.as(LengthUnit.Meter, lastPoint, point) < 30) {
+        continue;
+      }
+      lastPoint = point;
+      final bearing = _bearing(before, turn) + camera.rotation;
+      arrows.add(
+        Marker(
+          point: point,
+          width: 20,
+          height: 20,
+          alignment: Alignment.center,
+          rotate: true,
+          child: Transform.rotate(
+            angle: bearing * math.pi / 180,
+            child: const Icon(
+              Icons.arrow_upward,
+              size: 13,
+              color: Colors.white,
+              shadows: [Shadow(color: Colors.black54, blurRadius: 2)],
+            ),
+          ),
+        ),
+      );
     }
     if (!mounted) return;
     setState(() => _routeArrows = arrows);
@@ -1586,9 +1588,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   polylines: [
                     Polyline(
                       points: _displayRoute,
-                      strokeWidth: _fallback ? 5 : 6,
+                      strokeWidth: _fallback ? 7 : 9,
                       color: _fallback ? const Color(0xFFF59E0B) : scheme.primary,
-                      borderStrokeWidth: 2,
+                      borderStrokeWidth: 3,
                       borderColor: Colors.white,
                       strokeJoin: StrokeJoin.round,
                       strokeCap: StrokeCap.round,

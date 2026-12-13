@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-13 | 0.12.583+599 | **Panah hanya di belokan & garis lebih tebal**: panah arah kini memakai glyph **bertangkai** dan hanya ditempatkan **±35 m sebelum belokan nyata (≥25°)**, bukan di jalan lurus; garis rute dipertebal menjadi **9 px** (fallback 7 px) dengan border putih **3 px**. **Rilis APK** arm64 build 2599. |
 | 2026-12-13 | 0.12.582+598 | **Panah arah di garis rute**: chevron putih ditempatkan di sepanjang polyline tiap ±95 px layar (menyesuaikan zoom) dan mengikuti arah jalan + rotasi peta, diperbarui saat peta digeser/zoom (maks 180 panah) — seperti panah arah Google Maps. **Rilis APK** arm64 build 2598. |
 | 2026-12-13 | 0.12.581+597 | **Petunjuk belok dari geometri rute**: ikon start tidak lagi memakai panah belok (penyebab “Mulai dari …” tampak belok kanan), dan bila OSRM tidak memberi langkah, arah **kiri/kanan** dihitung dari sudut polyline (≥35°) sehingga kartu & suara tetap memberi petunjuk. **Rilis APK** arm64 build 2597. |
 | 2026-12-13 | 0.12.580+596 | **Rute lebih cepat & halus**: OSRM paralel dengan timeout **8 dtk**, fallback dicoba ulang tiap **10 dtk**, sambungan posisi pengguna ke garis rute hanya dibuat bila **≤6 m** (tidak lagi memotong bangunan/membentuk patahan), dan garis memakai **strokeJoin/strokeCap round**. **Rilis APK** arm64 build 2596. |
