@@ -1105,6 +1105,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   IconData _stepIcon(String type, String modifier) {
     if (type == 'arrive') return Icons.flag;
+    // The depart modifier is only the road bearing, never a turn: showing a
+    // turn arrow at the start was misleading.
+    if (type == 'depart') return Icons.navigation;
+    if (type == 'continue' || type == 'new name') return Icons.straight;
     if (type == 'roundabout' || type == 'rotary') {
       return Icons.roundabout_left;
     }
@@ -1133,7 +1137,59 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return _nearestIndex(_route, user);
   }
 
+  /// Turn angle at a route vertex, in degrees. Positive = clockwise = right.
+  double _turnAngleAt(int index) {
+    if (index <= 0 || index >= _route.length - 1) return 0;
+    var before = index - 1;
+    while (before > 0 &&
+        _distance.as(LengthUnit.Meter, _route[before], _route[index]) < 20) {
+      before--;
+    }
+    var after = index + 1;
+    while (after < _route.length - 1 &&
+        _distance.as(LengthUnit.Meter, _route[after], _route[index]) < 20) {
+      after++;
+    }
+    final incoming = _bearing(_route[before], _route[index]);
+    final outgoing = _bearing(_route[index], _route[after]);
+    var delta = outgoing - incoming;
+    while (delta > 180) {
+      delta -= 360;
+    }
+    while (delta < -180) {
+      delta += 360;
+    }
+    return delta;
+  }
+
+  /// When OSRM supplies no steps (estimated route), derive the next turn from
+  /// the drawn polyline so the card still says left/right and speaks it.
+  _RouteStep? get _geometryStep {
+    if (_route.length < 4) return null;
+    final user = _user;
+    if (user == null) return null;
+    final start = _routeIndex;
+    final limit = math.min(_route.length - 2, start + 600);
+    for (var i = start + 2; i < limit; i++) {
+      final angle = _turnAngleAt(i);
+      if (angle.abs() < 35) continue;
+      final meters = _distance.as(LengthUnit.Meter, user, _route[i]);
+      if (meters < 8) continue;
+      final modifier = angle > 0 ? 'right' : 'left';
+      return _RouteStep(
+        street: '',
+        instruction: _modifierText(modifier),
+        icon: _stepIcon('turn', modifier),
+        point: _route[i],
+        distance: meters,
+        type: 'turn',
+      );
+    }
+    return null;
+  }
+
   _RouteStep? get _nextStep {
+    if (_steps.isEmpty) return _geometryStep;
     if (_steps.isEmpty) return null;
     final index = _routeIndex;
     for (var i = 0; i < _steps.length; i++) {
