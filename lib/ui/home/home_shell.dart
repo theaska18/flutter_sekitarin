@@ -1043,6 +1043,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
+            const SizedBox(height: 16),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 220),
+              child: FilledButton.tonalIcon(
+                onPressed: () => ChatListScreen.newChatRequests.value++,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(UiText.t(context, 'Chat baru')),
+              ),
+            ),
           ],
         ),
       ),

@@ -42,6 +42,9 @@ class ChatListScreen extends StatefulWidget {
 
   final bool active;
 
+  /// Incremented from the tablet empty pane to open the new-chat sheet.
+  static final ValueNotifier<int> newChatRequests = ValueNotifier<int>(0);
+
   /// When set (tablet two-pane layout) the room is shown beside the list
   /// instead of being pushed as a new route.
   final void Function(Map<String, dynamic> conversation)? onOpenConversation;
@@ -90,6 +93,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     chatListRefreshTick.addListener(_load);
+    ChatListScreen.newChatRequests.addListener(_onNewChatRequest);
     blockedAccountsRevision.addListener(_onBlocksChanged);
     ChatDrafts.revision.addListener(_onDraftsChanged);
     _ws = context.read<AuthStore>().ws;
@@ -165,6 +169,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     _filterController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     chatListRefreshTick.removeListener(_load);
+    ChatListScreen.newChatRequests.removeListener(_onNewChatRequest);
     blockedAccountsRevision.removeListener(_onBlocksChanged);
     ChatDrafts.revision.removeListener(_onDraftsChanged);
     CallService.instance.removeListener(_onCallStateChanged);
@@ -714,6 +719,30 @@ class _ChatListScreenState extends State<ChatListScreen>
     );
   }
 
+  Widget _fabLabel(BuildContext context, String text) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onNewChatRequest() {
+    if (mounted) _newChat();
+  }
+
   Future<void> _newChat() async {
     final created = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
@@ -958,9 +987,9 @@ class _ChatListScreenState extends State<ChatListScreen>
       body: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final pos = _fabOffset ?? Offset(size.width - 66, size.height - 248);
+          final pos = _fabOffset ?? Offset(size.width - 66, size.height - 300);
           final dx = pos.dx.clamp(8.0, size.width - 56);
-          final dy = pos.dy.clamp(8.0, size.height - 172);
+          final dy = pos.dy.clamp(8.0, size.height - 226);
           return Stack(
             children: [
               Positioned.fill(child: ReadableWidth(
@@ -1457,40 +1486,51 @@ class _ChatListScreenState extends State<ChatListScreen>
                     setState(() {
                       _fabOffset = Offset(
                         (dx + drag.delta.dx).clamp(8.0, size.width - 56),
-                        (dy + drag.delta.dy).clamp(8.0, size.height - 172),
+                        (dy + drag.delta.dy).clamp(8.0, size.height - 226),
                       );
                     });
                   },
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       ValueListenableBuilder<int>(
                         valueListenable: callLogMissed,
-                        builder: (context, missed, _) => FloatingActionButton.small(
-                          heroTag: 'chat-calllog',
-                          onPressed: _openCallLog,
-                          tooltip: UiText.t(context, 'Log Telepon'),
-                          child: Badge(
-                            isLabelVisible: missed > 0,
-                            label: Text(missed > 9 ? '9+' : '$missed'),
-                            child: const Icon(Icons.phone_in_talk_outlined),
-                          ),
+                        builder: (context, missed, _) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            FloatingActionButton.small(
+                              heroTag: 'chat-calllog',
+                              onPressed: _openCallLog,
+                              tooltip: UiText.t(context, 'Log Telepon'),
+                              child: Badge(
+                                isLabelVisible: missed > 0,
+                                label: Text(missed > 9 ? '9+' : '$missed'),
+                                child:
+                                    const Icon(Icons.phone_in_talk_outlined),
+                              ),
+                            ),
+                            _fabLabel(context, UiText.t(context, 'Log Telepon')),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       FloatingActionButton.small(
                         heroTag: 'chat-contacts',
                         onPressed: _openContacts,
                         tooltip: UiText.t(context, 'Kontak'),
                         child: const Icon(Icons.contacts_outlined),
                       ),
-                      const SizedBox(height: 10),
+                      _fabLabel(context, UiText.t(context, 'Kontak')),
+                      const SizedBox(height: 8),
                       FloatingActionButton.small(
                         heroTag: 'chat-new',
                         onPressed: _newChat,
                         tooltip: UiText.t(context, 'Chat baru'),
                         child: const Icon(Icons.add),
                       ),
+                      _fabLabel(context, UiText.t(context, 'Chat baru')),
                     ],
                   ),
                 ),
