@@ -2222,6 +2222,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             right: 14,
             bottom: 214 + navInset,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 FloatingActionButton.small(
                   heroTag: 'broadcast-order',
@@ -2238,6 +2239,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             right: 14,
             bottom: 150 + navInset,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 FloatingActionButton.small(
                   heroTag: 'favourite-places',
@@ -2254,6 +2256,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             right: 14,
             bottom: 86 + navInset,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 FloatingActionButton.small(
                   heroTag: 'pick-destination',
@@ -2466,6 +2469,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             right: 14,
             bottom: 18 + navInset,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 FloatingActionButton.small(
                   heroTag: 'map-focus',
