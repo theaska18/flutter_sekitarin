@@ -1522,46 +1522,130 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   /// Broadcast does not target a driver: the requester publishes a fixed-price
   /// job and any nearby driver can hold/take it.
-  Future<void> _openBroadcast() async {
-    final vehicle = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+  Widget _vehicleOption(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
             children: [
-              Text(
-                UiText.t(sheetContext, 'Cari driver otomatis'),
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.primary.withValues(alpha: 0.14),
+                ),
+                child: Icon(icon, size: 21, color: scheme.primary),
               ),
-              const SizedBox(height: 4),
-              Text(
-                UiText.t(sheetContext, 'Pilih kendaraan, harga diisi AI.'),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(sheetContext).pop('motor'),
-                icon: const Icon(Icons.two_wheeler),
-                label: Text(UiText.t(sheetContext, 'Order motor')),
-              ),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(sheetContext).pop('mobil'),
-                icon: const Icon(Icons.directions_car_outlined),
-                label: Text(UiText.t(sheetContext, 'Order mobil')),
-              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right, size: 20, color: scheme.outline),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _openBroadcast() async {
+    final vehicle = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 480),
+      builder: (sheetContext) => SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    UiText.t(sheetContext, 'Cari driver otomatis'),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    UiText.t(sheetContext, 'Pilih kendaraan, harga diisi AI.'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color:
+                          Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _vehicleOption(
+                    sheetContext,
+                    icon: Icons.two_wheeler,
+                    title: UiText.t(sheetContext, 'Order motor'),
+                    subtitle: UiText.t(sheetContext,
+                        'Cepat dan hemat untuk 1 penumpang atau paket kecil'),
+                    onTap: () => Navigator.of(sheetContext).pop('motor'),
+                  ),
+                  const SizedBox(height: 8),
+                  _vehicleOption(
+                    sheetContext,
+                    icon: Icons.directions_car_outlined,
+                    title: UiText.t(sheetContext, 'Order mobil'),
+                    subtitle: UiText.t(sheetContext,
+                        'Muat lebih banyak untuk keluarga atau barang besar'),
+                    onTap: () => Navigator.of(sheetContext).pop('mobil'),
+                  ),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      child: Text(UiText.t(sheetContext, 'Batal')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
     );
     if (vehicle == null || !mounted) return;
     final created = await Navigator.of(context).push<Map<String, dynamic>>(
