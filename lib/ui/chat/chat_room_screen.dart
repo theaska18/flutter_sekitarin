@@ -99,6 +99,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   List<double> _ampSamples = [];
   bool _recording = false;
   String _galleryTab = 'photo';
+  Map<String, dynamic>? _pinnedMessage;
   bool _chatSearchActive = false;
   String _chatSearchQuery = '';
   final TextEditingController _chatSearch = TextEditingController();
@@ -142,6 +143,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _ws = context.read<AuthStore>().ws;
     _sendAccountId = widget.conversation['my_account_id'] as int?;
     _pinned = widget.conversation['pinned'] == true;
+    final pinnedPayload = widget.conversation['pinned_message'];
+    _pinnedMessage = pinnedPayload is Map
+        ? Map<String, dynamic>.from(pinnedPayload)
+        : null;
     _muted = widget.conversation['muted'] == true;
     final draft = ChatDrafts.text(_conversationId);
     if (draft != null) _message.text = draft;
@@ -1236,6 +1241,87 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
   }
 
+  Future<void> _togglePinMessage(Map<String, dynamic> message) async {
+    final id = message['message_id'];
+    if (id is! int) return;
+    final isPinned = _pinnedMessage?['message_id'] == id;
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/pin-message',
+            {'message_id': isPinned ? null : id},
+            _sendAccountId?.toString(),
+          );
+      if (!mounted) return;
+      final pinned = data['pinned_message'];
+      setState(() {
+        _pinnedMessage =
+            pinned is Map ? Map<String, dynamic>.from(pinned) : null;
+      });
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _unpinCurrent() async {
+    try {
+      await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/pin-message',
+            {'message_id': null},
+            _sendAccountId?.toString(),
+          );
+      if (mounted) setState(() => _pinnedMessage = null);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Widget _pinnedBanner(BuildContext context) {
+    final m = _pinnedMessage;
+    if (m == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final sender = '${m['sender_name'] ?? ''}';
+    final preview = messagePreview(m);
+    return Container(
+      color: scheme.surfaceContainerHigh,
+      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+      child: Row(
+        children: [
+          Icon(Icons.push_pin, size: 16, color: scheme.primary),
+          const SizedBox(width: 8),
+          Container(width: 2, height: 28, color: scheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  UiText.t(context, 'Pesan disematkan'),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
+                ),
+                Text(
+                  sender.isNotEmpty ? '$sender: $preview' : preview,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: UiText.t(context, 'Lepas sematan'),
+            visualDensity: VisualDensity.compact,
+            onPressed: _unpinCurrent,
+            icon: const Icon(Icons.close, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showMessageMenu(Map<String, dynamic> message) async {
     final mine =
         message['sender_user_id'] == context.read<AuthStore>().user?['user_id'];
@@ -1284,6 +1370,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 label: UiText.t(sheetContext, 'Teruskan'),
                 onTap: () => Navigator.of(sheetContext).pop('forward'),
               ),
+            if (message['deleted_at'] == null &&
+                message['message_id'] is int &&
+                (message['message_id'] as int) > 0)
+              _menuTile(
+                sheetContext,
+                icon: _pinnedMessage?['message_id'] == message['message_id']
+                    ? Icons.push_pin
+                    : Icons.push_pin_outlined,
+                label: UiText.t(
+                  sheetContext,
+                  _pinnedMessage?['message_id'] == message['message_id']
+                      ? 'Lepas sematan'
+                      : 'Sematkan pesan',
+                ),
+                onTap: () => Navigator.of(sheetContext).pop('pin'),
+              ),
             if (canCopy)
               _menuTile(
                 sheetContext,
@@ -1316,6 +1418,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     if (action == 'forward') {
       await _forwardMessage(message);
+      return;
+    }
+    if (action == 'pin') {
+      await _togglePinMessage(message);
       return;
     }
     if (action == 'copy') {
@@ -3837,6 +3943,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           if (isGroup) _GroupCallBanner(conversationId: _conversationId),
           if (_liveMineExpiresAt != null || _liveOthers > 0)
             _buildLiveLocationBar(context),
+          if (_pinnedMessage != null) _pinnedBanner(context),
           if (_chatSearchActive) _chatSearchBar(context),
           Expanded(
             // Tapping anywhere in the message area dismisses the keyboard.
