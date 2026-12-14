@@ -1505,11 +1505,12 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
         return LayoutBuilder(
           builder: (context, constraints) {
             final size = Size(constraints.maxWidth, constraints.maxHeight);
-            final groupHeight = (showOrder ? 64.0 : 0) +
-                (showRoute ? 64.0 : 0) +
-                (showOrder && showRoute ? 12.0 : 0);
+            final groupHeight = (showOrder ? 82.0 : 0) +
+                (showRoute ? 82.0 : 0) +
+                (showOrder && showRoute ? 10.0 : 0);
+            // Keep clear of the map attribution line at the bottom-left.
             final defaultPos =
-                Offset(20, size.height - groupHeight - 120);
+                Offset(16, size.height - groupHeight - 170);
             final pos = _offset ?? defaultPos;
             final dx = pos.dx.clamp(8.0, size.width - 72);
             final dy = pos.dy.clamp(8.0, size.height - groupHeight - 8);
@@ -1540,17 +1541,17 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
                         children: [
                           if (showOrder)
                             _floatButton(
-                              asset: 'assets/icons/floating/order.png',
+                              icon: Icons.receipt_long,
                               label: 'Order aktif',
                               badge: widget.orderCount,
                               highlight: widget.orderOffer,
                               onTap: widget.onOrder,
                             ),
                           if (showOrder && showRoute)
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 10),
                           if (showRoute)
                             _floatButton(
-                              asset: 'assets/icons/floating/route.png',
+                              icon: Icons.navigation,
                               label: 'Rute aktif',
                               onTap: () => widget.onRoute(),
                             ),
@@ -1568,68 +1569,86 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
   }
 
   Widget _floatButton({
-    required String asset,
+    required IconData icon,
     required String label,
     int badge = 0,
     bool highlight = false,
     required VoidCallback onTap,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: UiText.t(context, label),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: (highlight
-                        ? const Color(0xFFF59E0B)
-                        : scheme.primary)
-                    .withValues(alpha: 0.38),
-                blurRadius: 18,
-                spreadRadius: 2,
-                offset: const Offset(0, 6),
+    final background =
+        highlight ? const Color(0xFFF59E0B) : scheme.primary;
+    final foreground = highlight ? Colors.black : scheme.onPrimary;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: UiText.t(context, label),
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: background.withValues(alpha: 0.35),
+                    blurRadius: 14,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Image.asset(
-                asset,
-                width: 64,
-                height: 64,
-                filterQuality: FilterQuality.medium,
-              ),
-              if (badge > 0)
-                Positioned(
-                  right: -6,
-                  top: -6,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: scheme.error,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      badge > 99 ? '99+' : '$badge',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Center(
+                    child: Icon(icon, color: foreground, size: 26),
+                  ),
+                  if (badge > 0)
+                    Positioned(
+                      right: -6,
+                      top: -6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: scheme.error,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          badge > 99 ? '99+' : '$badge',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 2),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surface.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            child: Text(
+              UiText.t(context, label),
+              style: const TextStyle(
+                  fontSize: 8.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
