@@ -5590,12 +5590,13 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
 
   Future<void> _toggle() async {
     if (_loading) return;
-    if (_playing) {
-      await _player.pause();
-      return;
-    }
     try {
-      if (_player.duration == null) {
+      if (_playing) {
+        await _player.pause();
+        if (mounted) setState(() => _playing = false);
+        return;
+      }
+      if (_duration <= Duration.zero) {
         setState(() => _loading = true);
         final token = widget.token;
         await _player.setUrl(
@@ -5616,8 +5617,7 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
               _playing = false;
               _position = Duration.zero;
             });
-            _player.seek(Duration.zero);
-            _player.pause();
+            _player.seek(Duration.zero).then((_) => _player.pause());
           }
         });
         if (mounted) {
@@ -5627,8 +5627,12 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
           });
         }
       }
-      await _player.play();
+      if (_player.processingState == ProcessingState.completed) {
+        await _player.seek(Duration.zero);
+      }
       if (mounted) setState(() => _playing = true);
+      // play() completes only when playback ends; do not block the UI state.
+      unawaited(_player.play());
     } catch (_) {
       if (mounted) {
         setState(() {
