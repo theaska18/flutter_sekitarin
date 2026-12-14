@@ -246,20 +246,42 @@ String chatMessageTime(dynamic iso) {
 }
 
 /// Human-readable distance for nearby posts: "850 m" or "1,2 km".
-/// OSRM has no traffic data, so its duration is often unrealistically fast.
-/// Clamp it to a realistic cruising speed for the trip length.
+/// OSRM has no traffic data, so its duration is only the free-flow driving
+/// time. Clamp it to a realistic cruising speed and add the delays a real
+/// trip in Indonesia hits: traffic lights/junctions, urban density and the
+/// time-of-day congestion (morning and evening rush hours).
 double realisticRouteSeconds(double meters, double routerSeconds) {
   if (meters <= 0) return routerSeconds;
   final km = meters / 1000;
   final capKmh = km <= 3
-      ? 22.0
+      ? 20.0
       : km <= 10
-          ? 30.0
+          ? 28.0
           : km <= 25
-              ? 38.0
-              : 48.0;
-  final minimum = (meters / (capKmh * 1000 / 3600)) * 1.08;
-  return math.max(routerSeconds, minimum);
+              ? 36.0
+              : 46.0;
+  final cruising = meters / (capKmh * 1000 / 3600);
+  // Roughly one stop every ~65 m: lights, junctions and pedestrian crossings.
+  final junctions = km * 15.0;
+  final base = math.max(routerSeconds, cruising) + junctions;
+
+  final now = DateTime.now();
+  final hour = now.hour + now.minute / 60;
+  final double traffic;
+  if (hour >= 6 && hour < 9) {
+    traffic = 1.30; // pagi berangkat kerja/sekolah
+  } else if (hour >= 9 && hour < 11) {
+    traffic = 1.10;
+  } else if (hour >= 11 && hour < 16) {
+    traffic = 1.18; // siang, banyak kendaraan niaga
+  } else if (hour >= 16 && hour < 19.5) {
+    traffic = 1.40; // jam pulang kerja
+  } else if (hour >= 19.5 && hour < 22) {
+    traffic = 1.12;
+  } else {
+    traffic = 1.0; // malam
+  }
+  return base * 1.06 * traffic;
 }
 
 String formatDistance(dynamic meters) {
