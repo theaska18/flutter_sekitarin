@@ -99,7 +99,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   List<double> _ampSamples = [];
   bool _recording = false;
   String _galleryTab = 'photo';
-  Map<String, dynamic>? _pinnedMessage;
+  List<Map<String, dynamic>> _pinnedMessages = [];
   int _disappearSeconds = 0;
   Timer? _disappearTimer;
   bool _chatSearchActive = false;
@@ -145,10 +145,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _ws = context.read<AuthStore>().ws;
     _sendAccountId = widget.conversation['my_account_id'] as int?;
     _pinned = widget.conversation['pinned'] == true;
-    final pinnedPayload = widget.conversation['pinned_message'];
-    _pinnedMessage = pinnedPayload is Map
-        ? Map<String, dynamic>.from(pinnedPayload)
-        : null;
+    final pinnedList = widget.conversation['pinned_messages'];
+    if (pinnedList is List) {
+      _pinnedMessages = pinnedList
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } else {
+      final pinnedPayload = widget.conversation['pinned_message'];
+      _pinnedMessages = pinnedPayload is Map
+          ? [Map<String, dynamic>.from(pinnedPayload)]
+          : [];
+    }
     _disappearSeconds =
         int.tryParse('${widget.conversation['disappear_seconds'] ?? 0}') ?? 0;
     _syncDisappearTimer();
@@ -339,14 +347,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         setState(() => _disappearSeconds = seconds);
         _syncDisappearTimer();
       } else if (name == 'pinned.message') {
-        final pinned = message['pinned_message'];
+        final list = message['pinned_messages'];
         setState(() {
-          _pinnedMessage =
-              pinned is Map ? Map<String, dynamic>.from(pinned) : null;
+          if (list is List) {
+            _pinnedMessages = list
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+          } else {
+            final pinned = message['pinned_message'];
+            _pinnedMessages = pinned is Map
+                ? [Map<String, dynamic>.from(pinned)]
+                : [];
+          }
         });
       } else if (name == 'message.deleted') {
-        if (_pinnedMessage?['message_id'] == message['message_id']) {
-          setState(() => _pinnedMessage = null);
+        if (_pinnedMessages.any(
+            (item) => item['message_id'] == message['message_id'])) {
+          setState(() {
+            _pinnedMessages.removeWhere(
+                (item) => item['message_id'] == message['message_id']);
+          });
         }
         final index = _messages
             .indexWhere((item) => item['message_id'] == message['message_id']);
@@ -1362,83 +1383,202 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
   }
 
+  bool _isPinnedMessage(int id) =>
+      _pinnedMessages.any((item) => item['message_id'] == id);
+
+  void _applyPinnedResponse(Map<String, dynamic> data) {
+    final list = data['pinned_messages'];
+    if (list is List) {
+      _pinnedMessages = list
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } else {
+      final pinned = data['pinned_message'];
+      _pinnedMessages =
+          pinned is Map ? [Map<String, dynamic>.from(pinned)] : [];
+    }
+  }
+
   Future<void> _togglePinMessage(Map<String, dynamic> message) async {
     final id = message['message_id'];
     if (id is! int) return;
-    final isPinned = _pinnedMessage?['message_id'] == id;
+    final isPinned = _isPinnedMessage(id);
     try {
       final data = await context.read<AuthStore>().api.post(
             'conversations/$_conversationId/pin-message',
-            {'message_id': isPinned ? null : id},
+            {'message_id': id, 'pinned': !isPinned},
             _sendAccountId?.toString(),
           );
       if (!mounted) return;
-      final pinned = data['pinned_message'];
-      setState(() {
-        _pinnedMessage =
-            pinned is Map ? Map<String, dynamic>.from(pinned) : null;
-      });
+      setState(() => _applyPinnedResponse(data));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
   }
 
-  Future<void> _unpinCurrent() async {
+  Future<void> _unpinMessage(int id) async {
     try {
-      await context.read<AuthStore>().api.post(
+      final data = await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/pin-message',
+            {'message_id': id, 'pinned': false},
+            _sendAccountId?.toString(),
+          );
+      if (!mounted) return;
+      setState(() => _applyPinnedResponse(data));
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _unpinAllMessages() async {
+    try {
+      final data = await context.read<AuthStore>().api.post(
             'conversations/$_conversationId/pin-message',
             {'message_id': null},
             _sendAccountId?.toString(),
           );
-      if (mounted) setState(() => _pinnedMessage = null);
+      if (!mounted) return;
+      setState(() => _applyPinnedResponse(data));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
   }
 
-  Widget _pinnedBanner(BuildContext context) {
-    final m = _pinnedMessage;
-    if (m == null) return const SizedBox.shrink();
+  Future<void> _showPinnedList() async {
     final scheme = Theme.of(context).colorScheme;
-    final sender = '${m['sender_name'] ?? ''}';
-    final preview = messagePreview(m);
-    return Container(
-      color: scheme.surfaceContainerHigh,
-      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
-      child: Row(
-        children: [
-          Icon(Icons.push_pin, size: 16, color: scheme.primary),
-          const SizedBox(width: 8),
-          Container(width: 2, height: 28, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (sheetContext) => SafeArea(
+        child: StatefulBuilder(
+          builder: (sheetContext, setSheetState) => SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.5,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  UiText.t(context, 'Pesan disematkan'),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${UiText.t(sheetContext, 'Pesan disematkan')} '
+                          '(${_pinnedMessages.length})',
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          Navigator.of(sheetContext).pop();
+                          await _unpinAllMessages();
+                        },
+                        child: Text(UiText.t(sheetContext, 'Lepas sematan')),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  sender.isNotEmpty ? '$sender: $preview' : preview,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
+                const Divider(height: 1),
+                Expanded(
+                  child: _pinnedMessages.isEmpty
+                      ? const SizedBox.shrink()
+                      : ListView.separated(
+                          itemCount: _pinnedMessages.length,
+                          separatorBuilder: (_, __) =>
+                              const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final item = _pinnedMessages[index];
+                            final sender = '${item['sender_name'] ?? ''}';
+                            final preview = messagePreview(item);
+                            return ListTile(
+                              dense: true,
+                              leading:
+                                  Icon(Icons.push_pin, color: scheme.primary),
+                              title: Text(
+                                sender.isNotEmpty
+                                    ? '$sender: $preview'
+                                    : preview,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              trailing: IconButton(
+                                tooltip: UiText.t(sheetContext, 'Lepas sematan'),
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () async {
+                                  final id = item['message_id'];
+                                  if (id is! int) return;
+                                  await _unpinMessage(id);
+                                  if (sheetContext.mounted) {
+                                    setSheetState(() {});
+                                  }
+                                },
+                              ),
+                            );
+                          },
+                        ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            tooltip: UiText.t(context, 'Lepas sematan'),
-            visualDensity: VisualDensity.compact,
-            onPressed: _unpinCurrent,
-            icon: const Icon(Icons.close, size: 18),
+        ),
+      ),
+    );
+  }
+
+  Widget _pinnedBanner(BuildContext context) {
+    if (_pinnedMessages.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final m = _pinnedMessages.first;
+    final sender = '${m['sender_name'] ?? ''}';
+    final preview = messagePreview(m);
+    final count = _pinnedMessages.length;
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      child: InkWell(
+        onTap: _showPinnedList,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+          child: Row(
+            children: [
+              Icon(Icons.push_pin, size: 16, color: scheme.primary),
+              const SizedBox(width: 8),
+              Container(width: 2, height: 28, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      count > 1
+                          ? '${UiText.t(context, 'Pesan disematkan')} ($count)'
+                          : UiText.t(context, 'Pesan disematkan'),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    Text(
+                      sender.isNotEmpty ? '$sender: $preview' : preview,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: UiText.t(context, 'Lepas sematan'),
+                visualDensity: VisualDensity.compact,
+                onPressed: _unpinAllMessages,
+                icon: const Icon(Icons.close, size: 18),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1496,12 +1636,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 (message['message_id'] as int) > 0)
               _menuTile(
                 sheetContext,
-                icon: _pinnedMessage?['message_id'] == message['message_id']
+                icon: _isPinnedMessage(message['message_id'] as int)
                     ? Icons.push_pin
                     : Icons.push_pin_outlined,
                 label: UiText.t(
                   sheetContext,
-                  _pinnedMessage?['message_id'] == message['message_id']
+                  _isPinnedMessage(message['message_id'] as int)
                       ? 'Lepas sematan'
                       : 'Sematkan pesan',
                 ),
@@ -2725,7 +2865,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       if (!mounted) return;
       setState(() {
         _messages.clear();
-        _pinnedMessage = null;
+        _pinnedMessages = [];
       });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -4086,7 +4226,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             _buildLiveLocationBar(context),
           if (_disappearSeconds > 0 && !_chatSearchActive)
             _disappearStrip(context),
-          if (_pinnedMessage != null) _pinnedBanner(context),
+          if (_pinnedMessages.isNotEmpty) _pinnedBanner(context),
           if (_chatSearchActive) _chatSearchBar(context),
           Expanded(
             // Tapping anywhere in the message area dismisses the keyboard.
