@@ -127,6 +127,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   String _spokenKey = '';
   int _spokenBucket = 2;
   bool _pip = false;
+  bool _voiceOn = true;
   bool _refreshing = false;
   bool _fallback = false;
   late final AnimationController _cameraAnim;
@@ -143,6 +144,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   bool _rotationReady = false;
   int? _accuracyM;
   List<Map<String, dynamic>> _routeChoices = const [];
+  List<DirectionTarget> _stops = const [];
   int _choiceIndex = 0;
   List<Marker> _routeArrows = const [];
   Timer? _arrowTimer;
@@ -499,7 +501,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   /// Speaks the next maneuver when it changes and again near 200 m / 80 m /
   /// 30 m, like a navigation voice prompt.
   void _maybeSpeak() {
-    if (!_navigating || _steps.isEmpty) return;
+    if (!_voiceOn || !_navigating || _steps.isEmpty) return;
     final step = _nextStep;
     if (step == null) return;
     // The first "depart" step is only a start marker; after moving it must
@@ -886,11 +888,14 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     String provider,
     LatLng from,
   ) async {
+    final coords = [
+      '${from.longitude},${from.latitude}',
+      for (final stop in _stops) '${stop.lng},${stop.lat}',
+      '${_target.longitude},${_target.latitude}',
+    ].join(';');
     try {
       final uri = Uri.parse(
-        '$provider/'
-        '${from.longitude},${from.latitude};'
-        '${_target.longitude},${_target.latitude}'
+        '$provider/$coords'
         '?overview=full&geometries=geojson&steps=true&alternatives=3',
       );
       final response =
@@ -927,11 +932,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       if (!mounted) return;
       setState(() => _fallback = false);
       _applyRouteMap(first, from);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       _routeOrigin = from;
       setState(() {
-        _route = [from, _target];
+        _route = [from, for (final stop in _stops) LatLng(stop.lat, stop.lng), _target];
         _steps = const [];
         _stepIndexes = const [];
         _meters = _distance.as(LengthUnit.Meter, from, _target);
@@ -952,6 +957,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   void _rememberRoute() {
     if (_steps.isEmpty || _seconds <= 0) return;
+    if (_stops.isNotEmpty) {
+      _routeCache = null;
+    } else {
     _routeCache = _RouteCache(
       targetLat: _currentTarget.lat,
       targetLng: _currentTarget.lng,
@@ -962,16 +970,31 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       meters: _meters,
       seconds: _seconds,
     );
+    }
+  }
+
+  /// Re-fetches the current route after adding or removing a stop.
+  Future<void> _refetchRoute() async {
+    if (_route.isEmpty) return;
+    final from = _user ?? _routeOrigin ?? _route.first;
+    if (mounted) {
+      setState(() {
+        _fitted = false;
+        _routeChoices = const [];
+      });
+    }
+    await _fetchRoute(from);
   }
 
   List<_RouteStep> _parseSteps(Map route) {
     final legs = route['legs'];
     if (legs is! List || legs.isEmpty) return const [];
-    final first = legs.first;
-    final rawSteps = first is Map ? first['steps'] : null;
-    if (rawSteps is! List) return const [];
     final steps = <_RouteStep>[];
-    for (final item in rawSteps) {
+    for (var legIndex = 0; legIndex < legs.length; legIndex++) {
+      final leg = legs[legIndex];
+      final rawSteps = leg is Map ? leg['steps'] : null;
+      if (rawSteps is! List) continue;
+      for (final item in rawSteps) {
       if (item is! Map) continue;
       final maneuver = item['maneuver'];
       final location = maneuver is Map ? maneuver['location'] : null;
@@ -985,6 +1008,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         if (destinations is String) name = destinations.trim();
       }
       final exit = maneuver is Map ? maneuver['exit'] : null;
+      // A stop is not a destination: hide the artificial arrival/depart pair.
+      if (legIndex < legs.length - 1 && type == 'arrive') continue;
+      if (legIndex > 0 && type == 'depart') continue;
       steps.add(
         _RouteStep(
           street: name,
@@ -1000,6 +1026,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           exitNumber: exit is num ? exit.toInt() : null,
         ),
       );
+      }
     }
     return steps;
   }
@@ -1232,6 +1259,31 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return _steps.last;
   }
 
+  /// Distance still to drive from the current position to the destination.
+  double get _remainingMeters {
+    if (_route.length < 2) return _meters;
+    if (!_navigating) return _meters;
+    var sum = 0.0;
+    for (var i = _routeIndex; i < _route.length - 1; i++) {
+      sum += _distance.as(LengthUnit.Meter, _route[i], _route[i + 1]);
+    }
+    return sum;
+  }
+
+  int get _remainingSeconds {
+    if (_meters <= 0) return _seconds.round();
+    return (_seconds * (_remainingMeters / _meters)).round();
+  }
+
+  /// The maneuver after the one currently shown.
+  _RouteStep? get _stepAfterNext {
+    final current = _nextStep;
+    if (current == null || _steps.length < 2) return null;
+    final index = _steps.indexOf(current);
+    if (index < 0 || index + 1 >= _steps.length) return null;
+    return _steps[index + 1];
+  }
+
   double _stepDistance(_RouteStep step) {
     final user = _user;
     if (user == null) return step.distance;
@@ -1458,10 +1510,90 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         load: () => _fetchStopByPlaces(keywords),
         onPick: (place) async {
           Navigator.of(sheetContext).pop();
-          await _confirmReplaceTarget(place);
+          await _stopByActions(place);
         },
       ),
     );
+  }
+
+  Future<void> _stopByActions(_StopByPlace place) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.place_outlined),
+              title: Text(
+                place.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                '${formatDistance(place.distanceMeters.round())} '
+                '${UiText.t(sheetContext, 'dari rute')}',
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: Icon(Icons.add_road,
+                  color: Theme.of(sheetContext).colorScheme.primary),
+              title: Text(UiText.t(sheetContext, 'Tambah perhentian')),
+              subtitle: Text(UiText.t(
+                  sheetContext, 'Lewat tempat ini lalu lanjut ke tujuan.')),
+              onTap: () => Navigator.of(sheetContext).pop('stop'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(UiText.t(sheetContext, 'Jadikan tujuan')),
+              onTap: () => Navigator.of(sheetContext).pop('destination'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: Text(UiText.t(sheetContext, 'Batal')),
+              onTap: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'stop') {
+      await _addStop(place);
+    } else if (action == 'destination') {
+      await _confirmReplaceTarget(place);
+    }
+  }
+
+  Future<void> _addStop(_StopByPlace place) async {
+    setState(() {
+      _stops = [
+        ..._stops,
+        DirectionTarget(
+          name: place.name,
+          lat: place.point.latitude,
+          lng: place.point.longitude,
+        ),
+      ];
+      _routeCache = null;
+      _fitted = false;
+    });
+    await _refetchRoute();
+  }
+
+  Future<void> _removeStop(int index) async {
+    if (index < 0 || index >= _stops.length) return;
+    setState(() {
+      final next = [..._stops]..removeAt(index);
+      _stops = next;
+      _routeCache = null;
+      _fitted = false;
+    });
+    await _refetchRoute();
   }
 
   Future<void> _confirmReplaceTarget(_StopByPlace place) async {
@@ -2032,6 +2164,19 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                               onPressed: _showRouteChoices,
                               icon: const Icon(Icons.alt_route),
                             ),
+                          if (_navigating)
+                            IconButton(
+                              tooltip: UiText.t(context, 'Suara'),
+                              onPressed: () {
+                                setState(() => _voiceOn = !_voiceOn);
+                                if (!_voiceOn) _tts.stop();
+                              },
+                              icon: Icon(
+                                _voiceOn
+                                    ? Icons.volume_up
+                                    : Icons.volume_off,
+                              ),
+                            ),
                           if (!_navigating && _steps.isNotEmpty)
                             IconButton(
                               tooltip: UiText.t(context, 'Langkah rute'),
@@ -2116,6 +2261,32 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           ],
                         ),
                       ),
+                      if (_stops.isNotEmpty)
+                        SizedBox(
+                          height: 30,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              for (var i = 0; i < _stops.length; i++)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      end: 6),
+                                  child: InputChip(
+                                    visualDensity: VisualDensity.compact,
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    label: Text(
+                                      '${i + 1}. ${_stops[i].name}',
+                                      style: const TextStyle(fontSize: 10.5),
+                                    ),
+                                    onDeleted: () => _removeStop(i),
+                                    deleteIcon:
+                                        const Icon(Icons.close, size: 14),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       if (_error != null) ...[
                         const SizedBox(height: 6),
                         Text(
@@ -2203,6 +2374,27 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                 height: 1.3,
                               ),
                             ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${UiText.t(context, 'Sisa')} '
+                              '${formatDistance(_remainingMeters.round())}'
+                              ' · ${_shortDuration(_remainingSeconds.toDouble())}',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                            if (_stepAfterNext != null)
+                              Text(
+                                '${UiText.t(context, 'Lalu')}: '
+                                '${_displayInstruction(_stepAfterNext!)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 10.5,
+                                ),
+                              ),
                           ],
                         ),
                       ),
