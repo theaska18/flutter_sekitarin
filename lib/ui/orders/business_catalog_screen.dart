@@ -41,6 +41,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   String get _currency => '${_account['currency_code'] ?? 'IDR'}';
   String _query = '';
   String _categoryFilter = 'all';
+  String _kindFilter = 'all';
 
   @override
   void initState() {
@@ -132,6 +133,15 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     return minutes >= from || minutes <= to;
   }
 
+  List<String> get _kinds {
+    final values = <String>{};
+    for (final service in _services) {
+      final kind = '${service['kind'] ?? ''}'.trim();
+      if (kind.isNotEmpty) values.add(kind);
+    }
+    return values.toList();
+  }
+
   List<String> get _categories {
     final values = <String>{};
     for (final service in _services) {
@@ -145,6 +155,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   List<Map<String, dynamic>> get _filtered {
     final needle = _query.trim().toLowerCase();
     return _services.where((item) {
+      if (_kindFilter != 'all' && '${item['kind'] ?? ''}' != _kindFilter) {
+        return false;
+      }
       if (_categoryFilter != 'all' &&
           '${item['category'] ?? ''}' != _categoryFilter) {
         return false;
@@ -245,6 +258,53 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     },
                   ),
                 ),
+                if (_kinds.length > 1)
+                  SizedBox(
+                    height: 34,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 6),
+                          child: ChoiceChip(
+                            label: Text(l10n.catalogAll),
+                            selected: _kindFilter == 'all',
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            labelStyle: const TextStyle(
+                                fontSize: 11.5, fontWeight: FontWeight.w700),
+                            onSelected: (_) =>
+                                setState(() => _kindFilter = 'all'),
+                          ),
+                        ),
+                        for (final kind in _kinds)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 6),
+                            child: ChoiceChip(
+                              avatar: Icon(
+                                kind == 'service'
+                                    ? Icons.handyman_outlined
+                                    : Icons.inventory_2_outlined,
+                                size: 15,
+                              ),
+                              label: Text(kind == 'service'
+                                  ? UiText.t(context, 'Jasa')
+                                  : UiText.t(context, 'Barang')),
+                              selected: _kindFilter == kind,
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              labelStyle: const TextStyle(
+                                  fontSize: 11.5, fontWeight: FontWeight.w700),
+                              onSelected: (_) =>
+                                  setState(() => _kindFilter = kind),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 if (_categories.isNotEmpty)
                   SizedBox(
                     height: 34,
@@ -343,6 +403,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     final canAdd = !closed &&
         (service['track_stock'] != true || stock == null || qty < stock);
     final imageId = service['image_media_id'];
+    final isService = '${service['kind'] ?? ''}' == 'service';
+    final duration = (service['duration_minutes'] as num?)?.toInt() ?? 0;
     final category = '${service['category'] ?? ''}'.trim();
     final hasDiscount = original > 0 && price < original;
     final discount = hasDiscount
@@ -350,7 +412,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
         : 0;
     final lowStock = stock != null && stock <= 5;
     final token = context.read<AuthStore>().api.accessToken;
-    final icon = _categoryIcon(category);
+    final icon =
+        isService ? Icons.handyman_outlined : _categoryIcon(category);
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(12),
@@ -414,6 +477,42 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                         ),
                       ),
                     ),
+                  PositionedDirectional(
+                    bottom: 6,
+                    start: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isService
+                            ? const Color(0xFF6D28D9)
+                            : scheme.primary,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isService
+                                ? Icons.handyman_outlined
+                                : Icons.inventory_2_outlined,
+                            size: 10,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            UiText.t(
+                                context, isService ? 'Jasa' : 'Barang'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   if (closed)
                     Positioned.fill(
                       child: ColoredBox(
@@ -493,9 +592,13 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 [
-                                  if (lowStock)
+                                  if (isService && duration > 0)
+                                    UiText.t(context, 'Durasi {0} mnt',
+                                        ['$duration']),
+                                  if (!isService && lowStock)
                                     '${UiText.t(context, 'stok')} $stock'
-                                  else if (service['track_stock'] == true &&
+                                  else if (!isService &&
+                                      service['track_stock'] == true &&
                                       stock != null)
                                     '${UiText.t(context, 'stok')} $stock',
                                   if (service['sold_count'] is num &&
@@ -678,11 +781,19 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
               const SizedBox(height: 6),
               Text(
                 [
+                  '${UiText.t(sheetContext, 'Jenis')}: '
+                      '${UiText.t(sheetContext, '${service['kind']}' == 'service' ? 'Jasa' : 'Barang')}',
                   if ('${service['category'] ?? ''}'.isNotEmpty)
                     '${service['category']}',
                   if ('${service['sku'] ?? ''}'.isNotEmpty)
                     'SKU ${service['sku']}',
-                  if (stock != null) '${UiText.t(sheetContext, 'stok')} $stock',
+                  if ('${service['kind']}' == 'service' &&
+                      (service['duration_minutes'] as num? ?? 0) > 0)
+                    UiText.t(sheetContext, 'Durasi {0} mnt', [
+                      '${(service['duration_minutes'] as num).toInt()}'
+                    ]),
+                  if ('${service['kind']}' != 'service' && stock != null)
+                    '${UiText.t(sheetContext, 'stok')} $stock',
                   if (service['sold_count'] is num &&
                       (service['sold_count'] as num) > 0)
                     '${service['sold_count']} ${UiText.t(sheetContext, 'terjual')}',
