@@ -11,7 +11,11 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:photo_manager/photo_manager.dart' show AssetEntity;
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:record/record.dart';
+import 'package:just_audio/just_audio.dart';
 
 import '../../config.dart';
 import '../../core/ws_client.dart';
@@ -90,6 +94,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _orderExpiredHandled = false;
   bool _loading = true;
   bool _sending = false;
+  final AudioRecorder _recorder = AudioRecorder();
+  bool _recording = false;
+  String? _recordPath;
+  Duration _recordElapsed = Duration.zero;
+  Timer? _recordTimer;
   int _lastId = 0;
   String? _groupTitle;
   final Map<int, String> _memberNames = {};
@@ -420,6 +429,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     _message.dispose();
     _scroll.dispose();
+    _recordTimer?.cancel();
+    _recorder.dispose();
     super.dispose();
   }
 
@@ -991,6 +1002,146 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       'delivered_count': 0,
       'read_count': 0,
     };
+  }
+
+  Future<void> _startVoiceRecording() async {
+    if (_recording || _sending) return;
+    try {
+      final status = await Permission.microphone.request();
+      if (!status.isGranted) {
+        if (mounted) {
+          showErrorSnack(
+              context, UiText.t(context, 'Izin mikrofon diperlukan untuk merekam.'));
+        }
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      final path =
+          '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _recorder.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000),
+        path: path,
+      );
+      _recordTimer?.cancel();
+      if (!mounted) return;
+      setState(() {
+        _recording = true;
+        _recordPath = path;
+        _recordElapsed = Duration.zero;
+      });
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() => _recordElapsed += const Duration(seconds: 1));
+      });
+    } catch (error) {
+      if (mounted) {
+        showErrorSnack(context, UiText.t(context, 'Gagal memulai rekaman.'));
+      }
+    }
+  }
+
+  Future<void> _cancelVoiceRecording() async {
+    _recordTimer?.cancel();
+    try {
+      await _recorder.stop();
+    } catch (_) {}
+    final path = _recordPath;
+    if (path != null) {
+      try {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+    }
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _recordPath = null;
+        _recordElapsed = Duration.zero;
+      });
+    }
+  }
+
+  Future<void> _finishVoiceRecording() async {
+    if (!_recording) return;
+    _recordTimer?.cancel();
+    String? path;
+    try {
+      path = await _recorder.stop() ?? _recordPath;
+    } catch (_) {
+      path = _recordPath;
+    }
+    final elapsed = _recordElapsed;
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _recordPath = null;
+        _recordElapsed = Duration.zero;
+      });
+    }
+    if (path == null || elapsed.inMilliseconds < 600) {
+      if (path != null) {
+        try {
+          await File(path).delete();
+        } catch (_) {}
+      }
+      return;
+    }
+    final seconds = elapsed.inSeconds;
+    await _sendVoiceNote(path, seconds);
+  }
+
+  Future<void> _sendVoiceNote(String path, int seconds) async {
+    if (_sending) return;
+    final api = context.read<AuthStore>().api;
+    final pending = _pendingMessage(type: 'audio', body: '');
+    final localId = pending['message_id'] as int;
+    _addPending(pending);
+    setState(() => _sending = true);
+    try {
+      final media = await api.uploadFile(
+        'media',
+        filePath: path,
+        purpose: 'chat',
+      );
+      final payload = media['media'];
+      if (payload is! Map || payload['media_id'] is! int) {
+        throw Exception(UiText.t(context, 'Upload lampiran gagal.'));
+      }
+      final data = await api.post(
+        'conversations/$_conversationId/messages',
+        {
+          'type': 'audio',
+          'media_id': payload['media_id'],
+          'body': '',
+          if (_replyTo?['message_id'] is int)
+            'reply_to_message_id': _replyTo!['message_id'],
+        },
+        _sendAccountId?.toString(),
+      );
+      _removePending(localId);
+      if (mounted) setState(() => _replyTo = null);
+      if (data['message'] is Map) {
+        final message = Map<String, dynamic>.from(data['message'] as Map);
+        _upsert(message, playSound: false);
+        await _markRead(message);
+      }
+      _scrollToBottom(force: true);
+    } catch (error) {
+      _markPendingFailed(localId);
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      try {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  String _formatVoiceDuration(Duration value) {
+    final minutes = value.inMinutes;
+    final seconds = value.inSeconds % 60;
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
   Future<void> _send() async {
@@ -3744,6 +3895,52 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         ),
                       ),
                     ),
+                  if (_recording)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .errorContainer
+                          .withValues(alpha: 0.35),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.fiber_manual_record,
+                              color: Color(0xFFDC2626), size: 12),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${UiText.t(context, 'Merekam…')} '
+                              '${_formatVoiceDuration(_recordElapsed)}',
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              minimumSize: const Size(0, 32),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            onPressed: _cancelVoiceRecording,
+                            child: Text(UiText.t(context, 'Batal')),
+                          ),
+                          const SizedBox(width: 4),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              minimumSize: const Size(0, 32),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                            onPressed: _finishVoiceRecording,
+                            child: Text(
+                                UiText.t(context, 'Kirim sekarang')),
+                          ),
+                        ],
+                      ),
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -3803,7 +4000,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       onSubmitted: (_) => _send(),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 2),
+                  SizedBox(
+                    width: 34,
+                    height: 38,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 20,
+                      tooltip: UiText.t(context, 'Rekam suara'),
+                      onPressed:
+                          _sending || _recording ? null : _startVoiceRecording,
+                      icon: const Icon(Icons.mic_none),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   SizedBox(
                     width: 38,
                     height: 38,
@@ -3948,6 +4160,12 @@ class _MessageBubble extends StatelessWidget {
             child: Text(UiText.t(context, 'Gambar tidak tersedia')),
           ),
         ),
+      );
+    } else if (type == 'audio' && mediaId is int) {
+      content = _VoiceNoteBubble(
+        mediaId: mediaId,
+        token: token,
+        color: bubbleTextColor,
       );
     } else if (type == 'file' && mediaId is int) {
       content = InkWell(
@@ -5333,6 +5551,164 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
             ],
           ),
         ),
+    );
+  }
+}
+
+/// Voice message bubble: plays the uploaded audio with a progress bar.
+class _VoiceNoteBubble extends StatefulWidget {
+  const _VoiceNoteBubble({
+    required this.mediaId,
+    required this.token,
+    required this.color,
+  });
+
+  final int mediaId;
+  final String? token;
+  final Color color;
+
+  @override
+  State<_VoiceNoteBubble> createState() => _VoiceNoteBubbleState();
+}
+
+class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
+  final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<PlayerState>? _stateSub;
+  bool _loading = false;
+  bool _playing = false;
+  Duration _position = Duration.zero;
+  Duration _duration = Duration.zero;
+  StreamSubscription<Duration>? _posSub;
+
+  @override
+  void dispose() {
+    _stateSub?.cancel();
+    _posSub?.cancel();
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_loading) return;
+    if (_playing) {
+      await _player.pause();
+      return;
+    }
+    try {
+      if (_player.duration == null) {
+        setState(() => _loading = true);
+        final token = widget.token;
+        await _player.setUrl(
+          AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}'),
+          headers: token == null || token.isEmpty
+              ? null
+              : {'Authorization': 'Bearer $token'},
+        );
+        _posSub?.cancel();
+        _posSub = _player.positionStream.listen((pos) {
+          if (mounted) setState(() => _position = pos);
+        });
+        _stateSub?.cancel();
+        _stateSub = _player.playerStateStream.listen((state) {
+          if (!mounted) return;
+          if (state.processingState == ProcessingState.completed) {
+            setState(() {
+              _playing = false;
+              _position = Duration.zero;
+            });
+            _player.seek(Duration.zero);
+            _player.pause();
+          }
+        });
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _duration = _player.duration ?? Duration.zero;
+          });
+        }
+      }
+      await _player.play();
+      if (mounted) setState(() => _playing = true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _playing = false;
+        });
+        showErrorSnack(
+            context, UiText.t(context, 'Media tidak dapat diputar.'));
+      }
+    }
+  }
+
+  String _fmt(Duration value) {
+    final minutes = value.inMinutes;
+    final seconds = value.inSeconds % 60;
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.color;
+    final total = _duration.inMilliseconds;
+    final progress = total > 0
+        ? (_position.inMilliseconds / total).clamp(0.0, 1.0)
+        : 0.0;
+    return InkWell(
+      onTap: _toggle,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 30,
+              height: 30,
+              child: _loading
+                  ? CircularProgressIndicator(
+                      strokeWidth: 2, color: color)
+                  : Icon(
+                      _playing
+                          ? Icons.pause_circle_filled
+                          : Icons.play_circle_filled,
+                      size: 30,
+                      color: color,
+                    ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _playing || _position > Duration.zero
+                      ? '${_fmt(_position)} / ${_fmt(_duration)}'
+                      : UiText.t(context, 'Pesan suara'),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: 120,
+                  height: 3,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      backgroundColor: color.withValues(alpha: 0.25),
+                      color: color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
