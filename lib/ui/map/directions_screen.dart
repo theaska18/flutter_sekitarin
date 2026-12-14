@@ -790,7 +790,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         for (final step in steps) _nearestIndex(points, step.point),
       ];
       _meters = (first['distance'] as num?)?.toDouble() ?? 0;
-      _seconds = (first['duration'] as num?)?.toDouble() ?? 0;
+      _seconds = realisticRouteSeconds(
+        _meters,
+        (first['duration'] as num?)?.toDouble() ?? 0,
+      );
       _error = null;
     });
     _rememberRoute();
@@ -858,7 +861,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                 ),
                 subtitle: Text(
                   '${_shortDistance((_routeChoices[i]['distance'] as num?)?.toDouble() ?? 0)}'
-                  ' · ${_shortDuration((_routeChoices[i]['duration'] as num?)?.toDouble() ?? 0)}',
+                  ' · ${_shortDuration(realisticRouteSeconds((_routeChoices[i]['distance'] as num?)?.toDouble() ?? 0, (_routeChoices[i]['duration'] as num?)?.toDouble() ?? 0))}',
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(i),
               ),

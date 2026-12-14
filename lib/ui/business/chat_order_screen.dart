@@ -136,7 +136,10 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 : null;
         if (route is Map) {
           _meters = (route['distance'] as num? ?? 0).toDouble();
-          _seconds = (route['duration'] as num? ?? 0).toDouble();
+          _seconds = realisticRouteSeconds(
+            _meters,
+            (route['duration'] as num? ?? 0).toDouble(),
+          );
           final geometry = route['geometry'];
           final coords = geometry is Map ? geometry['coordinates'] : null;
           if (coords is List) {
@@ -153,7 +156,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
       }
     } catch (_) {
       _meters = _distance.as(LengthUnit.Meter, start, end);
-      _seconds = _meters / 8;
+      _seconds = realisticRouteSeconds(_meters, _meters / 8);
     }
     if (!mounted) return;
     setState(() {

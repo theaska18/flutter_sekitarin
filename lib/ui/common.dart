@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -244,6 +246,22 @@ String chatMessageTime(dynamic iso) {
 }
 
 /// Human-readable distance for nearby posts: "850 m" or "1,2 km".
+/// OSRM has no traffic data, so its duration is often unrealistically fast.
+/// Clamp it to a realistic cruising speed for the trip length.
+double realisticRouteSeconds(double meters, double routerSeconds) {
+  if (meters <= 0) return routerSeconds;
+  final km = meters / 1000;
+  final capKmh = km <= 3
+      ? 22.0
+      : km <= 10
+          ? 30.0
+          : km <= 25
+              ? 38.0
+              : 48.0;
+  final minimum = (meters / (capKmh * 1000 / 3600)) * 1.08;
+  return math.max(routerSeconds, minimum);
+}
+
 String formatDistance(dynamic meters) {
   final value = meters is num ? meters.toDouble() : double.tryParse('$meters');
   if (value == null || value <= 0) return '';
