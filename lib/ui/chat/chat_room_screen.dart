@@ -100,6 +100,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _recording = false;
   String _galleryTab = 'photo';
   Map<String, dynamic>? _pinnedMessage;
+  int _disappearSeconds = 0;
+  Timer? _disappearTimer;
   bool _chatSearchActive = false;
   String _chatSearchQuery = '';
   final TextEditingController _chatSearch = TextEditingController();
@@ -147,6 +149,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _pinnedMessage = pinnedPayload is Map
         ? Map<String, dynamic>.from(pinnedPayload)
         : null;
+    _disappearSeconds =
+        int.tryParse('${widget.conversation['disappear_seconds'] ?? 0}') ?? 0;
+    _syncDisappearTimer();
     _muted = widget.conversation['muted'] == true;
     final draft = ChatDrafts.text(_conversationId);
     if (draft != null) _message.text = draft;
@@ -328,6 +333,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             }
           }
         }
+      } else if (name == 'conversation.disappear') {
+        final seconds =
+            int.tryParse('${message['disappear_seconds'] ?? 0}') ?? 0;
+        setState(() => _disappearSeconds = seconds);
+        _syncDisappearTimer();
       } else if (name == 'pinned.message') {
         final pinned = message['pinned_message'];
         setState(() {
@@ -450,6 +460,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _message.dispose();
     _scroll.dispose();
     _chatSearch.dispose();
+    _disappearTimer?.cancel();
     _ampSub?.cancel();
     _recordTimer?.cancel();
     _recorder.dispose();
@@ -1247,6 +1258,107 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         style: TextStyle(fontSize: 13.5, color: color),
       ),
       onTap: onTap,
+    );
+  }
+
+  void _syncDisappearTimer() {
+    _disappearTimer?.cancel();
+    if (_disappearSeconds <= 0) return;
+    _disappearTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  String _disappearLabel(int seconds) {
+    switch (seconds) {
+      case 3600:
+        return UiText.t(context, '1 jam');
+      case 86400:
+        return UiText.t(context, '24 jam');
+      case 604800:
+        return UiText.t(context, '7 hari');
+      default:
+        return UiText.t(context, 'Mati');
+    }
+  }
+
+  Future<void> _chooseDisappear() async {
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  UiText.t(sheetContext, 'Pesan sementara'),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            for (final option in const [0, 3600, 86400, 604800])
+              ListTile(
+                dense: true,
+                leading: Icon(
+                  _disappearSeconds == option
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: _disappearSeconds == option
+                      ? Theme.of(sheetContext).colorScheme.primary
+                      : null,
+                ),
+                title: Text(_disappearLabel(option)),
+                onTap: () => Navigator.of(sheetContext).pop(option),
+              ),
+            const SizedBox(height: 4),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/disappear',
+            {'seconds': selected},
+            _sendAccountId?.toString(),
+          );
+      if (!mounted) return;
+      final seconds =
+          int.tryParse('${data['disappear_seconds'] ?? selected}') ?? selected;
+      setState(() => _disappearSeconds = seconds);
+      _syncDisappearTimer();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Widget _disappearStrip(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      color: scheme.surfaceContainerLow,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Row(
+        children: [
+          Icon(Icons.timer_outlined, size: 14, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              UiText.t(context, 'Pesan sementara aktif: {0}',
+                  [_disappearLabel(_disappearSeconds)]),
+              style: TextStyle(
+                fontSize: 10.5,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2703,9 +2815,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   List<Map<String, dynamic>> get _visibleMessages {
+    Iterable<Map<String, dynamic>> source = _messages;
+    if (_disappearSeconds > 0) {
+      final cutoff =
+          DateTime.now().subtract(Duration(seconds: _disappearSeconds));
+      source = source.where((message) {
+        final created =
+            DateTime.tryParse('${message['created_at']}')?.toLocal();
+        return created == null || !created.isBefore(cutoff);
+      });
+    }
     final q = _chatSearchQuery.trim().toLowerCase();
-    if (!_chatSearchActive || q.isEmpty) return _messages;
-    return _messages.where((message) {
+    if (!_chatSearchActive || q.isEmpty) return source.toList();
+    return source.where((message) {
       if (message['deleted_at'] != null) return false;
       return '${message['body'] ?? ''}'.toLowerCase().contains(q);
     }).toList();
@@ -2971,6 +3093,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _toggleMute();
       case 'map':
         await _openGroupMap();
+      case 'disappear':
+        await _chooseDisappear();
       case 'search':
         await _showChatSearch();
       case 'media':
@@ -3904,6 +4028,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   UiText.t(context, 'Peta anggota'),
                 ),
               _menuItem(
+                'disappear',
+                Icons.timer_outlined,
+                UiText.t(context, 'Pesan sementara'),
+              ),
+              _menuItem(
                 'search',
                 Icons.search,
                 UiText.t(context, 'Cari pesan'),
@@ -3955,6 +4084,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           if (isGroup) _GroupCallBanner(conversationId: _conversationId),
           if (_liveMineExpiresAt != null || _liveOthers > 0)
             _buildLiveLocationBar(context),
+          if (_disappearSeconds > 0 && !_chatSearchActive)
+            _disappearStrip(context),
           if (_pinnedMessage != null) _pinnedBanner(context),
           if (_chatSearchActive) _chatSearchBar(context),
           Expanded(
