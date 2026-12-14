@@ -1324,6 +1324,144 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     setState(() => _routeArrows = arrows);
   }
 
+  /// Places to stop on the way: quick categories searched along the route.
+  static const List<(String, IconData, String)> _poiCategories = [
+    ('SPBU', Icons.local_gas_station, 'SPBU'),
+    ('ATM', Icons.local_atm, 'ATM'),
+    ('Tempat ibadah', Icons.mosque, 'masjid'),
+    ('Restoran', Icons.restaurant, 'rumah makan'),
+    ('Minimarket', Icons.storefront, 'minimarket'),
+    ('Apotek', Icons.local_pharmacy, 'apotek'),
+  ];
+
+  final Map<String, List<_StopByPlace>> _stopByCache = {};
+
+  double _distanceToRoute(LatLng point) {
+    var best = double.infinity;
+    for (var i = 0; i < _route.length; i += 2) {
+      final meters = _distance.as(LengthUnit.Meter, point, _route[i]);
+      if (meters < best) best = meters;
+    }
+    return best;
+  }
+
+  /// Searches points of interest inside the route bounding box with Photon
+  /// (OSM search with no API key) and keeps the ones near the drawn route.
+  Future<List<_StopByPlace>> _fetchStopByPlaces(String query) async {
+    final cached = _stopByCache[query];
+    if (cached != null) return cached;
+    if (_route.length < 2) return const [];
+    final bounds = LatLngBounds.fromPoints(_route);
+    // Keep a usable box even for very short routes.
+    final centerLat = (bounds.north + bounds.south) / 2;
+    final centerLng = (bounds.east + bounds.west) / 2;
+    final halfLat = ((bounds.north - bounds.south) / 2).clamp(0.06, 5.0);
+    final halfLng = ((bounds.east - bounds.west) / 2).clamp(0.06, 5.0);
+    final bbox = '${centerLng - halfLng},${centerLat - halfLat},'
+        '${centerLng + halfLng},${centerLat + halfLat}';
+    final uri = Uri.https('photon.komoot.io', '/api', {
+      'q': query,
+      'bbox': bbox,
+      'limit': '40',
+      'lang': 'en',
+    });
+    final response = await http.get(
+      uri,
+      headers: const {
+        'User-Agent': 'Sekitarin/1.0 (support@byderr.com)',
+      },
+    ).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception('http_${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    final features = decoded is Map && decoded['features'] is List
+        ? decoded['features'] as List
+        : const [];
+    final places = <_StopByPlace>[];
+    for (final feature in features) {
+      if (feature is! Map) continue;
+      final properties = feature['properties'];
+      final geometry = feature['geometry'];
+      if (properties is! Map || geometry is! Map) continue;
+      final coords = geometry['coordinates'];
+      if (coords is! List || coords.length < 2) continue;
+      final lng = (coords[0] as num?)?.toDouble();
+      final lat = (coords[1] as num?)?.toDouble();
+      if (lat == null || lng == null) continue;
+      final name = '${properties['name'] ?? ''}'.trim();
+      if (name.isEmpty) continue;
+      final point = LatLng(lat, lng);
+      final distance = _distanceToRoute(point);
+      if (distance > 8000) continue;
+      places.add(_StopByPlace(
+        name: name,
+        point: point,
+        distanceMeters: distance,
+      ));
+    }
+    places.sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
+    final result = places.length > 40 ? places.sublist(0, 40) : places;
+    // Keep successful results, but retry next time when nothing was found.
+    if (result.isNotEmpty) _stopByCache[query] = result;
+    return result;
+  }
+
+  Future<void> _openStopBy(
+      String label, IconData icon, String query) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (sheetContext) => _StopBySheet(
+        label: label,
+        icon: icon,
+        load: () => _fetchStopByPlaces(query),
+        onPick: (place) async {
+          Navigator.of(sheetContext).pop();
+          await _confirmReplaceTarget(place);
+        },
+      ),
+    );
+  }
+
+  Future<void> _confirmReplaceTarget(_StopByPlace place) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Ganti tujuan?')),
+        content: Text(UiText.t(
+          dialogContext,
+          'Rute aktif akan diganti ke {0}.',
+          [place.name],
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ganti')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final target = DirectionTarget(
+      name: place.name,
+      lat: place.point.latitude,
+      lng: place.point.longitude,
+    );
+    DirectionService.instance.start(target);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
+      ),
+    );
+  }
+
   /// Fits the whole route between the top card and the bottom button.
   /// `move` is used instead of `fitCamera`: the fitted camera sometimes only
   /// repainted after the next gesture, leaving the route half off-screen.
@@ -1898,6 +2036,48 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                             ),
                         ],
                       ),
+                      const SizedBox(height: 2),
+                      SizedBox(
+                        height: 32,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                  end: 6, top: 6),
+                              child: Text(
+                                UiText.t(context, 'Mampir'),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            for (final category in _poiCategories)
+                              Padding(
+                                padding:
+                                    const EdgeInsetsDirectional.only(end: 6),
+                                child: ActionChip(
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  avatar: Icon(category.$2,
+                                      size: 14, color: scheme.primary),
+                                  label: Text(
+                                    UiText.t(context, category.$1),
+                                    style: const TextStyle(fontSize: 10.5),
+                                  ),
+                                  onPressed: () => _openStopBy(
+                                    UiText.t(context, category.$1),
+                                    category.$2,
+                                    category.$3,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                       if (_error != null) ...[
                         const SizedBox(height: 6),
                         Text(
@@ -2106,6 +2286,174 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StopByPlace {
+  const _StopByPlace({
+    required this.name,
+    required this.point,
+    required this.distanceMeters,
+  });
+
+  final String name;
+  final LatLng point;
+  final double distanceMeters;
+}
+
+/// Bottom sheet listing places to stop on the way, sorted by how far they are
+/// from the active route. Available whenever a route is active.
+class _StopBySheet extends StatefulWidget {
+  const _StopBySheet({
+    required this.label,
+    required this.icon,
+    required this.load,
+    required this.onPick,
+  });
+
+  final String label;
+  final IconData icon;
+  final Future<List<_StopByPlace>> Function() load;
+  final ValueChanged<_StopByPlace> onPick;
+
+  @override
+  State<_StopBySheet> createState() => _StopBySheetState();
+}
+
+class _StopBySheetState extends State<_StopBySheet> {
+  late Future<List<_StopByPlace>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = widget.load();
+  }
+
+  void _retry() {
+    final next = widget.load();
+    setState(() {
+      _future = next;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.62,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
+              child: Row(
+                children: [
+                  Icon(widget.icon, size: 20, color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${UiText.t(context, 'Mampir')} · ${widget.label}',
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: UiText.t(context, 'Muat ulang'),
+                    onPressed: _retry,
+                    icon: const Icon(Icons.refresh, size: 20),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: FutureBuilder<List<_StopByPlace>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.cloud_off, size: 34, color: scheme.outline),
+                          const SizedBox(height: 8),
+                          Text(
+                            UiText.t(
+                                context, 'Gagal memuat tempat mampir.'),
+                            textAlign: TextAlign.center,
+                          ),
+                          TextButton(
+                            onPressed: _retry,
+                            child: Text(UiText.t(context, 'Coba lagi')),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  final places = snapshot.data ?? const <_StopByPlace>[];
+                  if (places.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Text(
+                          UiText.t(
+                            context,
+                            'Tidak ada {0} di sepanjang rute.',
+                            [widget.label],
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    itemCount: places.length,
+                    separatorBuilder: (_, __) =>
+                        const Divider(height: 1, indent: 56),
+                    itemBuilder: (context, index) {
+                      final place = places[index];
+                      final minutes = math.max(
+                        1,
+                        ((place.distanceMeters * 2 / 1000) / 20 * 60).ceil(),
+                      );
+                      return ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        leading: CircleAvatar(
+                          radius: 15,
+                          backgroundColor:
+                              scheme.primary.withValues(alpha: 0.14),
+                          child:
+                              Icon(widget.icon, size: 16, color: scheme.primary),
+                        ),
+                        title: Text(
+                          place.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 13.5, fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '${UiText.t(context, '{0} dari rute', [formatDistance(place.distanceMeters.round())])}'
+                          ' · +$minutes ${UiText.t(context, 'mnt')}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        trailing: const Icon(Icons.chevron_right, size: 18),
+                        onTap: () => widget.onPick(place),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
