@@ -96,6 +96,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _sending = false;
   final AudioRecorder _recorder = AudioRecorder();
   bool _recording = false;
+  String _galleryTab = 'photo';
   String? _recordPath;
   Duration _recordElapsed = Duration.zero;
   Timer? _recordTimer;
@@ -2639,88 +2640,205 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final headers = token == null || token.isEmpty
         ? null
         : {'Authorization': 'Bearer $token'};
+    bool alive(Map<String, dynamic> m) => m['deleted_at'] == null;
     final images = _messages
-        .where((m) =>
-            m['deleted_at'] == null &&
-            m['type'] == 'image' &&
-            m['media_id'] is int)
+        .where((m) => alive(m) && m['type'] == 'image' && m['media_id'] is int)
         .toList()
         .reversed
         .toList();
+    final files = _messages
+        .where((m) => alive(m) && m['type'] == 'file' && m['media_id'] is int)
+        .toList()
+        .reversed
+        .toList();
+    final audios = _messages
+        .where((m) => alive(m) && m['type'] == 'audio' && m['media_id'] is int)
+        .toList()
+        .reversed
+        .toList();
+
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       constraints: const BoxConstraints(maxWidth: 560),
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.7,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        UiText.t(sheetContext, 'Galeri media'),
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          var tab = _galleryTab;
+          final scheme = Theme.of(sheetContext).colorScheme;
+          Widget empty() => Center(
+                child: Text(UiText.t(sheetContext, 'Belum ada media.')),
+              );
+          Widget content() {
+            switch (tab) {
+              case 'file':
+                if (files.isEmpty) return empty();
+                return ListView.separated(
+                  itemCount: files.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final file = files[index];
+                    final mediaId = file['media_id'] as int;
+                    final name = '${file['body'] ?? ''}'.trim();
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.insert_drive_file_outlined),
+                      title: Text(
+                        name.isEmpty ? UiText.t(context, 'File') : name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    Text(
-                      '${images.length}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(sheetContext).colorScheme.primary,
+                      subtitle: Text(timeAgoShort(file['created_at']),
+                          style: const TextStyle(fontSize: 10.5)),
+                      onTap: () => openChatMedia(
+                        context,
+                        mediaId,
+                        token,
+                        filename: name.isEmpty ? null : name,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: images.isEmpty
-                    ? Center(
-                        child: Text(UiText.t(sheetContext, 'Belum ada media.')),
-                      )
-                    : GridView.builder(
-                        padding: const EdgeInsets.all(4),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 4,
-                          crossAxisSpacing: 4,
+                    );
+                  },
+                );
+              case 'audio':
+                if (audios.isEmpty) return empty();
+                return ListView.separated(
+                  itemCount: audios.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final audio = audios[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      child: Row(
+                        children: [
+                          Icon(Icons.graphic_eq, color: scheme.primary),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  timeAgoShort(audio['created_at']),
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                _VoiceNoteBubble(
+                                  mediaId: audio['media_id'] as int,
+                                  token: token,
+                                  color: scheme.primary,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              default:
+                if (images.isEmpty) return empty();
+                return GridView.builder(
+                  padding: const EdgeInsets.all(4),
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 4,
+                    crossAxisSpacing: 4,
+                  ),
+                  itemCount: images.length,
+                  itemBuilder: (context, index) {
+                    final mediaId = images[index]['media_id'] as int;
+                    final url = AppConfig.absoluteUrl('/api/v1/media/$mediaId');
+                    return GestureDetector(
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        showPhotoViewer(context, url: url, headers: headers);
+                      },
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: AppNetworkImage(
+                          url: url,
+                          headers: headers,
+                          fit: BoxFit.cover,
+                          lowQuality: true,
+                          thumbnailWidth: 200,
+                          persist: true,
                         ),
-                        itemCount: images.length,
-                        itemBuilder: (context, index) {
-                          final mediaId = images[index]['media_id'] as int;
-                          final url =
-                              AppConfig.absoluteUrl('/api/v1/media/$mediaId');
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              showPhotoViewer(context, url: url, headers: headers);
-                            },
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: AppNetworkImage(
-                                url: url,
-                                headers: headers,
-                                fit: BoxFit.cover,
-                                lowQuality: true,
-                                thumbnailWidth: 200,
-                                persist: true,
+                      ),
+                    );
+                  },
+                );
+            }
+          }
+
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.7,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            UiText.t(sheetContext, 'Galeri media'),
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        Text(
+                          '${images.length + files.length + audios.length}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        for (final entry in [
+                          ('photo', 'Foto', images.length),
+                          ('file', 'File', files.length),
+                          ('audio', 'Audio', audios.length),
+                        ])
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 6),
+                            child: ChoiceChip(
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              selected: tab == entry.$1,
+                              onSelected: (_) {
+                                _galleryTab = entry.$1;
+                                setSheetState(() {});
+                              },
+                              label: Text(
+                                '${UiText.t(sheetContext, entry.$2)} '
+                                '${entry.$3}',
+                                style: const TextStyle(fontSize: 11),
                               ),
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Divider(height: 1),
+                  Expanded(child: content()),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
