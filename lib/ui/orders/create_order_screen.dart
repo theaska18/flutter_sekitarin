@@ -344,8 +344,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return (seconds / 60).ceil().clamp(1, 600);
   }
 
-  bool get _deliveryQuoteIsAi =>
-      _deliveryQuote != null && '${_deliveryQuote!['source']}' == 'ai';
+  String? get _deliveryZoneName {
+    final quote = _deliveryQuote;
+    if (quote == null || '${quote['source']}' != 'zone') return null;
+    final name = '${quote['zone_name'] ?? ''}'.trim();
+    return name.isNotEmpty ? name : null;
+  }
 
   num get _grandTotal =>
       _itemsTotal + (_type == 'food' && _fulfillment == 'delivery'
@@ -1219,19 +1223,28 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     eta != null)
                   Row(
                     children: [
-                      if (_deliveryQuoteIsAi) ...[
+                      if (_deliveryQuote != null) ...[
                         Icon(
-                          Icons.auto_awesome,
+                          _deliveryZoneName != null
+                              ? Icons.location_on_outlined
+                              : Icons.receipt_long_outlined,
                           size: 11,
                           color: scheme.primary,
                         ),
                         const SizedBox(width: 3),
-                        Text(
-                          UiText.t(context, 'Dihitung AI'),
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary,
+                        Flexible(
+                          child: Text(
+                            _deliveryZoneName != null
+                                ? UiText.t(context, 'Zona: {0}',
+                                    [_deliveryZoneName!])
+                                : UiText.t(context, 'Tarif umum'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.primary,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 5),
