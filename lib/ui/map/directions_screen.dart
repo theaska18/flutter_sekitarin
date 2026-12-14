@@ -2122,7 +2122,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               left: 12,
               right: 12,
               bottom: 20,
-              child: Material(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Material(
                 elevation: 6,
                 borderRadius: BorderRadius.circular(18),
                 color: const Color(0xFF111214),
@@ -2187,6 +2190,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                     ],
                   ),
                 ),
+                  ),
+                ),
               ),
             )
           else if (!_pip)
@@ -2233,7 +2238,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               left: 20,
               right: 20,
               bottom: _navigating ? 96 : 82,
-              child: FilledButton.icon(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: FilledButton.icon(
                 onPressed: _loading
                     ? null
                     : () async {
@@ -2247,6 +2255,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                 ),
                 icon: const Icon(Icons.flag_outlined, size: 18),
                 label: Text(UiText.t(context, 'Lanjut antar ke tujuan')),
+              ),
+                ),
               ),
             ),
           if (!_pip)
