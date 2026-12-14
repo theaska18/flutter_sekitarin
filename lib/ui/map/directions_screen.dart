@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +16,7 @@ import '../../services/pip_service.dart';
 import '../../services/proximity_service.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
 class _RouteStep {
@@ -25,6 +27,8 @@ class _RouteStep {
     required this.distance,
     required this.type,
     this.street = '',
+    this.modifier = '',
+    this.exitNumber,
   });
 
   final String instruction;
@@ -33,6 +37,11 @@ class _RouteStep {
   final double distance;
   final String type;
   final String street;
+
+  /// Raw OSRM maneuver data so the label can be rebuilt in the current
+  /// language on every rebuild (the cached `instruction` is only for TTS).
+  final String modifier;
+  final int? exitNumber;
 }
 
 /// In-app route to a business: current position, destination, OSRM route,
@@ -656,7 +665,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       }
       return UiText.t(context, 'Mulai dari {0}', [street]);
     }
-    return step.instruction;
+    return _capitalize(
+      _stepText(step.type, step.modifier, step.street, step.exitNumber),
+    );
   }
 
   Future<void> _switchToNext() async {
@@ -977,6 +988,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           ),
           distance: (item['distance'] as num?)?.toDouble() ?? 0,
           type: type,
+          modifier: modifier,
+          exitNumber: exit is num ? exit.toInt() : null,
         ),
       );
     }
@@ -1081,8 +1094,13 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                 '{0} ke {1}',
                 [_modifierText(modifier), name],
               )
-            : _modifierText(modifier);
+            : _capitalize(_modifierText(modifier));
     }
+  }
+
+  String _capitalize(String value) {
+    if (value.isEmpty) return value;
+    return '${value[0].toUpperCase()}${value.substring(1)}';
   }
 
   String _modifierText(String modifier) {
@@ -1188,6 +1206,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         point: _route[i],
         distance: meters,
         type: 'turn',
+        modifier: modifier,
       );
     }
     return null;
@@ -1459,9 +1478,17 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return rotation;
   }
 
-  String get _distanceLabel => _meters >= 1000
-      ? '${(_meters / 1000).toStringAsFixed(1)} km'
-      : '${_meters.round()} m';
+  String get _distanceLabel {
+    final label = formatDistance(_meters.round());
+    return label.isEmpty ? '—' : label;
+  }
+
+  /// Clock time the driver is expected to arrive ("19:52").
+  String get _arrivalLabel {
+    if (_seconds <= 0) return '—';
+    final arrival = DateTime.now().add(Duration(seconds: _seconds.round()));
+    return DateFormat('HH:mm').format(arrival);
+  }
 
   String get _etaLabel {
     if (_seconds <= 0) return '—';
@@ -1485,8 +1512,77 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   }
 
   String _shortDistance(double meters) {
-    if (meters >= 1000) return '${(meters / 1000).toStringAsFixed(1)} km';
-    return '${math.max(1, meters.round())} m';
+    final label = formatDistance(math.max(1, meters.round()));
+    return label.isEmpty ? '—' : label;
+  }
+
+  void _showStepsSheet() {
+    final scheme = Theme.of(context).colorScheme;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.75,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        UiText.t(sheetContext, 'Langkah rute'),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    Text(
+                      '${_distanceLabel} · ${_etaLabel}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.separated(
+                  itemCount: _steps.length,
+                  separatorBuilder: (_, __) =>
+                      const Divider(height: 1, indent: 56),
+                  itemBuilder: (context, index) {
+                    final step = _steps[index];
+                    return ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      leading: Icon(step.icon, size: 20, color: scheme.primary),
+                      title: Text(
+                        _displayInstruction(step),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                      trailing: Text(
+                        _shortDistance(_stepDistance(step)),
+                        style: TextStyle(
+                            fontSize: 11, color: scheme.onSurfaceVariant),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _recenter() {
@@ -1656,7 +1752,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               left: 12,
               right: 12,
               top: MediaQuery.of(context).padding.top + 8,
-              child: Material(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Material(
                 elevation: 4,
                 borderRadius: BorderRadius.circular(16),
                 color: scheme.surface,
@@ -1689,7 +1788,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                 Text(
                                   _navigating
                                       ? UiText.t(context, 'Navigasi aktif')
-                                      : UiText.t(context, 'Rute aktif'),
+                                      : UiText.t(context, 'Rute siap'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: _navigating
@@ -1728,6 +1827,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                               onPressed: _showRouteChoices,
                               icon: const Icon(Icons.alt_route),
                             ),
+                          if (!_navigating && _steps.isNotEmpty)
+                            IconButton(
+                              tooltip: UiText.t(context, 'Langkah rute'),
+                              onPressed: _showStepsSheet,
+                              icon: const Icon(Icons.list_alt),
+                            ),
                           IconButton(
                             tooltip: UiText.t(context, 'Fokus rute'),
                             onPressed: _recenter,
@@ -1747,6 +1852,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           _metric(
                             UiText.t(context, 'Perkiraan'),
                             _etaLabel,
+                            scheme.primary,
+                          ),
+                          const SizedBox(width: 18),
+                          _metric(
+                            UiText.t(context, 'Tiba'),
+                            _arrivalLabel,
                             scheme.primary,
                           ),
                           const Spacer(),
@@ -1791,6 +1902,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         ),
                       ],
                     ],
+                  ),
+                ),
                   ),
                 ),
               ),
@@ -1872,13 +1985,38 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               left: 20,
               right: 20,
               bottom: 20,
-              child: FilledButton.icon(
-                onPressed: _loading ? null : _startNavigation,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: FilledButton.icon(
+                    onPressed: _loading ? null : _startNavigation,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    icon: const Icon(Icons.navigation),
+                    label: Text(UiText.t(context, 'Mulai')),
+                  ),
                 ),
-                icon: const Icon(Icons.navigation),
-                label: Text(UiText.t(context, 'Mulai')),
+              ),
+            ),
+          if (!_pip)
+            Positioned(
+              left: 14,
+              bottom: 84,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surface.withValues(alpha: 0.82),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  child: Text(
+                    '© Google · © OpenStreetMap',
+                    style: TextStyle(
+                        fontSize: 8.5, color: scheme.onSurfaceVariant),
+                  ),
+                ),
               ),
             ),
           if (!_pip && widget.nextTarget != null && !_switchedToNext)
