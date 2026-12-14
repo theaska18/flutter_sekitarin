@@ -1038,7 +1038,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             .listen((amp) {
           final db = amp.current.isFinite ? amp.current : -55.0;
           _ampSamples.add(((db + 55) / 55).clamp(0.0, 1.0));
-        });
+        }, onError: (_) {});
       } catch (_) {}
       _recordTimer?.cancel();
       if (!mounted) return;
