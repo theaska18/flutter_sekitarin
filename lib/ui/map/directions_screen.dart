@@ -128,6 +128,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   int _spokenBucket = 2;
   bool _pip = false;
   bool _voiceOn = true;
+  bool _avoidTolls = false;
   bool _refreshing = false;
   bool _fallback = false;
   late final AnimationController _cameraAnim;
@@ -911,7 +912,187 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     }
   }
 
+  static List<LatLng> _decodePolyline6(String encoded) {
+    final points = <LatLng>[];
+    var index = 0;
+    var lat = 0;
+    var lng = 0;
+    while (index < encoded.length) {
+      var shift = 0;
+      var result = 0;
+      int byte;
+      do {
+        if (index >= encoded.length) break;
+        byte = encoded.codeUnitAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20);
+      lat += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+      shift = 0;
+      result = 0;
+      do {
+        if (index >= encoded.length) break;
+        byte = encoded.codeUnitAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20);
+      lng += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+      points.add(LatLng(lat / 1e6, lng / 1e6));
+    }
+    return points;
+  }
+
+  /// Converts a Valhalla maneuver type to the OSRM `type`/`modifier` pair used
+  /// by the in-app instruction templates.
+  static (String, String) _valhallaManeuver(int type) {
+    switch (type) {
+      case 1:
+      case 2:
+      case 3:
+        return ('depart', '');
+      case 4:
+      case 5:
+      case 6:
+        return ('arrive', '');
+      case 7:
+        return ('new name', '');
+      case 8:
+      case 15:
+      case 23:
+        return ('continue', 'straight');
+      case 9:
+        return ('turn', 'slight right');
+      case 10:
+        return ('turn', 'slight left');
+      case 11:
+        return ('turn', 'sharp right');
+      case 12:
+        return ('turn', 'sharp left');
+      case 13:
+        return ('turn', 'right');
+      case 14:
+        return ('turn', 'left');
+      case 16:
+      case 17:
+        return ('roundabout', '');
+      case 18:
+        return ('on ramp', 'straight');
+      case 19:
+        return ('on ramp', 'right');
+      case 20:
+        return ('on ramp', 'left');
+      case 21:
+        return ('off ramp', 'right');
+      case 22:
+        return ('off ramp', 'left');
+      case 24:
+        return ('continue', 'slight right');
+      case 25:
+        return ('continue', 'slight left');
+      case 26:
+        return ('merge', '');
+      default:
+        return ('turn', '');
+    }
+  }
+
+  /// Toll-free route from the public Valhalla demo (OSRM's public demo does
+  /// not support excluding tolls). Returns an OSRM-shaped route map.
+  Future<Map<String, dynamic>?> _tryValhallaTollFree(LatLng from) async {
+    try {
+      final locations = <Map<String, double>>[
+        {'lat': from.latitude, 'lon': from.longitude},
+        for (final stop in _stops) {'lat': stop.lat, 'lon': stop.lng},
+        {'lat': _target.latitude, 'lon': _target.longitude},
+      ];
+      final body = jsonEncode({
+        'locations': locations,
+        'costing': 'auto',
+        'costing_options': {
+          'auto': {'use_tolls': 0},
+        },
+        'directions_options': {'units': 'kilometers'},
+      });
+      final uri = Uri.https(
+        'valhalla1.openstreetmap.de',
+        '/route',
+        {'json': body},
+      );
+      final response =
+          await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      final trip = decoded is Map ? decoded['trip'] : null;
+      if (trip is! Map) return null;
+      final summary = trip['summary'];
+      final legs = trip['legs'];
+      if (summary is! Map || legs is! List || legs.isEmpty) return null;
+      final allPoints = <LatLng>[];
+      final osrmLegs = <Map<String, dynamic>>[];
+      for (final leg in legs) {
+        if (leg is! Map) continue;
+        final shape = leg['shape'];
+        if (shape is! String) continue;
+        final points = _decodePolyline6(shape);
+        final offset = allPoints.length;
+        allPoints.addAll(points);
+        final rsteps = <Map<String, dynamic>>[];
+        final maneuvers = leg['maneuvers'];
+        if (maneuvers is List) {
+          for (final item in maneuvers) {
+            if (item is! Map) continue;
+            final rawType = item['type'];
+            final type = rawType is num ? rawType.toInt() : 15;
+            final mapped = _valhallaManeuver(type);
+            final begin = item['begin_shape_index'];
+            final idx = ((begin is num ? begin.toInt() : 0)).clamp(
+              0,
+              points.isEmpty ? 0 : points.length - 1,
+            );
+            final point = points.isNotEmpty
+                ? points[idx]
+                : LatLng(_target.latitude, _target.longitude);
+            final length = item['length'];
+            rsteps.add({
+              'name': '',
+              'ref': '',
+              'distance': (length is num ? length : 0) * 1000,
+              'maneuver': {
+                'type': mapped.$1,
+                'modifier': mapped.$2,
+                'location': [point.longitude, point.latitude],
+              },
+            });
+          }
+        }
+        osrmLegs.add({'steps': rsteps, 'distance': 0, 'duration': 0});
+        // Keep the offset used (silence unused warning).
+        if (offset < 0) return null;
+      }
+      if (allPoints.isEmpty) return null;
+      final lengthKm = summary['length'];
+      final timeS = summary['time'];
+      return {
+        'distance': (lengthKm is num ? lengthKm : 0) * 1000,
+        'duration': timeS is num ? timeS : 0,
+        'geometry': {
+          'type': 'LineString',
+          'coordinates': [
+            for (final point in allPoints) [point.longitude, point.latitude],
+          ],
+        },
+        'legs': osrmLegs,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> _requestRoute(LatLng from) async {
+    if (_avoidTolls) {
+      final tollFree = await _tryValhallaTollFree(from);
+      if (tollFree != null) return tollFree;
+    }
     // Query both public OSRM endpoints in parallel: whichever responds first
     // with a valid route wins, so a blocked/slow host does not force the
     // straight-line fallback.
@@ -957,7 +1138,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   void _rememberRoute() {
     if (_steps.isEmpty || _seconds <= 0) return;
-    if (_stops.isNotEmpty) {
+    if (_stops.isNotEmpty || _avoidTolls) {
       _routeCache = null;
     } else {
     _routeCache = _RouteCache(
@@ -2176,6 +2357,36 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                     ? Icons.volume_up
                                     : Icons.volume_off,
                               ),
+                            ),
+                          if (!_navigating)
+                            PopupMenuButton<String>(
+                              tooltip: UiText.t(context, 'Opsi rute'),
+                              icon: const Icon(Icons.tune),
+                              onSelected: (value) async {
+                                if (value != 'toll') return;
+                                setState(() => _avoidTolls = !_avoidTolls);
+                                final before = _avoidTolls;
+                                await _refetchRoute();
+                                if (!mounted || !before) return;
+                                final fallbackRoute = _route.length == 2;
+                                if (fallbackRoute) {
+                                  setState(() => _avoidTolls = false);
+                                  showErrorSnack(
+                                    context,
+                                    UiText.t(context,
+                                        'Rute tanpa tol tidak tersedia. Memakai rute biasa.'),
+                                  );
+                                  await _refetchRoute();
+                                }
+                              },
+                              itemBuilder: (menuContext) => [
+                                CheckedPopupMenuItem(
+                                  value: 'toll',
+                                  checked: _avoidTolls,
+                                  child: Text(
+                                      UiText.t(menuContext, 'Hindari tol')),
+                                ),
+                              ],
                             ),
                           if (!_navigating && _steps.isNotEmpty)
                             IconButton(
