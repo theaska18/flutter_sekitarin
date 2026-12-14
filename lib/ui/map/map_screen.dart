@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
@@ -21,7 +22,11 @@ import '../orders/provider_screen.dart';
 import '../../state/last_location.dart';
 import '../../state/order_navigation.dart';
 import '../profile/account_profile_route.dart';
+import '../../config.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_network_image.dart';
+import '../widgets/block_account_action.dart';
+import '../widgets/report_account_dialog.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import 'area_business_sheet.dart';
@@ -1232,12 +1237,269 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         : '$meters m';
   }
 
+  String _placeEtaLabel(BuildContext context, int meters) {
+    if (meters <= 0) return '';
+    if (meters < 2000) {
+      final mins = (meters / 75).ceil().clamp(1, 60);
+      return UiText.t(context, '±{0} mnt jalan kaki', ['$mins']);
+    }
+    final mins = (meters / 500).ceil().clamp(1, 600);
+    return UiText.t(context, '±{0} mnt berkendara', ['$mins']);
+  }
+
+  Future<void> _savePlaceFavorite(Map<String, dynamic> place) async {
+    final lat = place['lat'];
+    final lng = place['lng'];
+    if (lat is! num || lng is! num) return;
+    try {
+      await context.read<AuthStore>().api.post('me/favorite-places', {
+        'name': '${place['display_name'] ?? ''}',
+        'address': '${place['bio'] ?? ''}',
+        'lat': lat.toDouble(),
+        'lng': lng.toDouble(),
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Disimpan ke favorit.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _sharePlace(Map<String, dynamic> place) async {
+    final lat = place['lat'];
+    final lng = place['lng'];
+    final type = '${place['type_code'] ?? ''}';
+    final parts = <String>[
+      '${place['display_name'] ?? ''}',
+      businessTypeName(context, type, '${place['type_label'] ?? ''}'),
+      if (place['handle'] != null && '${place['handle']}'.isNotEmpty)
+        '@${place['handle']}',
+      _distanceLabel(_distanceTo(place)),
+      if (lat is num && lng is num)
+        'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+    ];
+    await Share.share(parts.join(' · '));
+  }
+
+  Future<void> _showReviewsSheet(
+    BuildContext sheetContext,
+    Map<String, dynamic> place,
+    dynamic data,
+  ) async {
+    final summary = data is Map && data['summary'] is Map
+        ? data['summary'] as Map
+        : const {};
+    final list = data is Map && data['data'] is List
+        ? (data['data'] as List).whereType<Map>().toList()
+        : const <Map>[];
+    final count = summary['count'] is num ? (summary['count'] as num).toInt() : 0;
+    final average =
+        summary['average'] is num ? (summary['average'] as num).toDouble() : 0.0;
+    final token = context.read<AuthStore>().api.accessToken;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (reviewContext) {
+        final scheme = Theme.of(reviewContext).colorScheme;
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(reviewContext).height * 0.7,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${UiText.t(reviewContext, 'Ulasan')} ($count)',
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      if (count > 0) ...[
+                        const Icon(Icons.star,
+                            size: 16, color: Color(0xFFF59E0B)),
+                        const SizedBox(width: 4),
+                        Text(
+                          average.toStringAsFixed(1),
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: list.isEmpty
+                      ? Center(
+                          child: Text(
+                              UiText.t(reviewContext, 'Belum ada ulasan.')),
+                        )
+                      : ListView.separated(
+                          itemCount: list.length,
+                          separatorBuilder: (_, __) =>
+                              const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final review = list[index];
+                            final avatarId =
+                                review['reviewer_avatar_media_id'];
+                            final rating = review['rating'] is num
+                                ? (review['rating'] as num).toInt()
+                                : 0;
+                            final reply = '${review['reply_body'] ?? ''}'.trim();
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                  16, 10, 16, 10),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ClipOval(
+                                    child: SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: avatarId is int && avatarId > 0
+                                          ? AppNetworkImage(
+                                              url: AppConfig.absoluteUrl(
+                                                  '/api/v1/media/$avatarId'),
+                                              headers: token == null ||
+                                                      token.isEmpty
+                                                  ? null
+                                                  : {
+                                                      'Authorization':
+                                                          'Bearer $token'
+                                                    },
+                                              lowQuality: true,
+                                              thumbnailWidth: 70,
+                                            )
+                                          : Container(
+                                              color: scheme.primaryContainer,
+                                              child: Icon(Icons.person,
+                                                  size: 18,
+                                                  color: scheme
+                                                      .onPrimaryContainer),
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '${review['display_name'] ?? ''}',
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              timeAgoShort(
+                                                  review['created_at']),
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Row(
+                                          children: [
+                                            for (var i = 1; i <= 5; i++)
+                                              Icon(
+                                                i <= rating
+                                                    ? Icons.star
+                                                    : Icons.star_border,
+                                                size: 13,
+                                                color: const Color(0xFFF59E0B),
+                                              ),
+                                          ],
+                                        ),
+                                        if ('${review['body'] ?? ''}'
+                                            .trim()
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${review['body']}',
+                                            style: const TextStyle(
+                                                fontSize: 12.5, height: 1.3),
+                                          ),
+                                        ],
+                                        if (reply.isNotEmpty) ...[
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            width: double.infinity,
+                                            padding: const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  scheme.surfaceContainerHigh,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  place['display_name'] != null
+                                                      ? '${place['display_name']}'
+                                                      : '',
+                                                  style: TextStyle(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: scheme.primary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  reply,
+                                                  style: const TextStyle(
+                                                      fontSize: 12),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _openPlace(Map<String, dynamic> place) async {
     final api = context.read<AuthStore>().api;
     final ratingFuture = api.get('accounts/${place['account_id']}/reviews');
     final result = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 620),
       builder: (sheetContext) {
         final type = place['type_code'] as String?;
         final isDriver =
@@ -1290,11 +1552,24 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               ],
                             ],
                           ),
+                          if (place['handle'] != null &&
+                              '${place['handle']}'.isNotEmpty)
+                            Text(
+                              '@${place['handle']}',
+                              style: Theme.of(sheetContext)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(sheetContext)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
                           Row(
                             children: [
                               Flexible(
                                 child: Text(
-                                  '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')} • ${_distanceLabel(_distanceTo(place))}',
+                                  '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')} · ${_distanceLabel(_distanceTo(place))} · ${_placeEtaLabel(sheetContext, _distanceTo(place))}',
                                   style: Theme.of(sheetContext)
                                       .textTheme
                                       .bodySmall,
@@ -1341,6 +1616,47 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                     ),
                                   ),
                                 ),
+                              ] else if (type != null && type != 'personal') ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF16A34A),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    UiText.t(sheetContext, 'Buka'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (place['order_busy'] == true) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF59E0B),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    UiText.t(sheetContext, 'Sibuk'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ],
                           ),
@@ -1380,32 +1696,56 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           style: Theme.of(ratingContext).textTheme.bodySmall,
                         );
                       }
-                      return Row(
-                        children: [
-                          for (var i = 1; i <= 5; i++)
-                            Icon(
-                              i <= average.floor()
-                                  ? Icons.star
-                                  : (i - average <= 0.5
-                                      ? Icons.star_half
-                                      : Icons.star_border),
-                              size: 17,
-                              color: const Color(0xFFF59E0B),
-                            ),
-                          const SizedBox(width: 6),
-                          Text(
-                            average.toStringAsFixed(1),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _showReviewsSheet(sheetContext, place, data),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            children: [
+                              for (var i = 1; i <= 5; i++)
+                                Icon(
+                                  i <= average.floor()
+                                      ? Icons.star
+                                      : (i - average <= 0.5
+                                          ? Icons.star_half
+                                          : Icons.star_border),
+                                  size: 17,
+                                  color: const Color(0xFFF59E0B),
+                                ),
+                              const SizedBox(width: 6),
+                              Text(
+                                average.toStringAsFixed(1),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '($count)',
+                                style:
+                                    Theme.of(ratingContext).textTheme.bodySmall,
+                              ),
+                              const Spacer(),
+                              Text(
+                                UiText.t(ratingContext, 'Lihat ulasan'),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(ratingContext)
+                                      .colorScheme
+                                      .primary,
+                                ),
+                              ),
+                              Icon(Icons.chevron_right,
+                                  size: 16,
+                                  color: Theme.of(ratingContext)
+                                      .colorScheme
+                                      .primary),
+                            ],
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '($count)',
-                            style: Theme.of(ratingContext).textTheme.bodySmall,
-                          ),
-                        ],
+                        ),
                       );
                     },
                   ),
@@ -1450,14 +1790,50 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 ],
               ),
               if (place['is_own'] != true) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(sheetContext).pop('route'),
-                    icon: const Icon(Icons.directions),
-                    label: Text(UiText.t(sheetContext, 'Rute ke sini')),
-                  ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            Navigator.of(sheetContext).pop('route'),
+                        icon: const Icon(Icons.directions, size: 18),
+                        label: Text(UiText.t(sheetContext, 'Rute ke sini')),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton.outlined(
+                      tooltip: UiText.t(sheetContext, 'Simpan favorit'),
+                      onPressed: () =>
+                          Navigator.of(sheetContext).pop('favorite'),
+                      icon: const Icon(Icons.bookmark_add_outlined, size: 20),
+                    ),
+                    const SizedBox(width: 2),
+                    PopupMenuButton<String>(
+                      tooltip: UiText.t(sheetContext, 'Lainnya'),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(Icons.more_horiz),
+                      onSelected: (value) =>
+                          Navigator.of(sheetContext).pop(value),
+                      itemBuilder: (menuContext) => [
+                        PopupMenuItem(
+                          height: 40,
+                          value: 'share',
+                          child: Text(UiText.t(menuContext, 'Bagikan')),
+                        ),
+                        PopupMenuItem(
+                          height: 40,
+                          value: 'report',
+                          child: Text(UiText.t(menuContext, 'Laporkan')),
+                        ),
+                        PopupMenuItem(
+                          height: 40,
+                          value: 'block',
+                          child: Text(UiText.t(menuContext, 'Blokir')),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ],
@@ -1490,6 +1866,36 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
     if (result == 'order' && mounted) {
       await _openOrderFor(place);
+      return;
+    }
+    if (result == 'favorite' && mounted) {
+      await _savePlaceFavorite(place);
+      return;
+    }
+    if (result == 'share' && mounted) {
+      await _sharePlace(place);
+      return;
+    }
+    if (result == 'report' && mounted) {
+      final accountId = place['account_id'];
+      if (accountId is int) {
+        await showReportAccountDialog(
+          context,
+          accountId: accountId,
+          accountName: '${place['display_name'] ?? ''}',
+        );
+      }
+      return;
+    }
+    if (result == 'block' && mounted) {
+      final accountId = place['account_id'];
+      if (accountId is int) {
+        await blockAccountWithConfirmation(
+          context,
+          accountId,
+          name: '${place['display_name'] ?? ''}',
+        );
+      }
       return;
     }
     if (result == 'profile' && mounted) {
