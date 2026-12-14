@@ -328,7 +328,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             }
           }
         }
+      } else if (name == 'pinned.message') {
+        final pinned = message['pinned_message'];
+        setState(() {
+          _pinnedMessage =
+              pinned is Map ? Map<String, dynamic>.from(pinned) : null;
+        });
       } else if (name == 'message.deleted') {
+        if (_pinnedMessage?['message_id'] == message['message_id']) {
+          setState(() => _pinnedMessage = null);
+        }
         final index = _messages
             .indexWhere((item) => item['message_id'] == message['message_id']);
         if (index >= 0) {
@@ -2602,7 +2611,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       await _evictAllChatMedia();
       ChatCache.clear(_conversationId);
       if (!mounted) return;
-      setState(() => _messages.clear());
+      setState(() {
+        _messages.clear();
+        _pinnedMessage = null;
+      });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
