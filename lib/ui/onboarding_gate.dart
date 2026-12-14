@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../l10n/ui_text.dart';
 import '../state/locale_controller.dart';
+import 'widgets/language_sheet.dart';
 
 /// Shows the first-run onboarding once, then the normal auth flow.
 class OnboardingGate extends StatefulWidget {
@@ -94,63 +95,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _languageButton(BuildContext context) {
-    final current = LocaleController.instance.effectiveLanguage;
     return IconButton(
       tooltip: UiText.t(context, 'Bahasa'),
       icon: const Icon(Icons.translate, size: 20),
       onPressed: () async {
-        final selected = await showModalBottomSheet<String>(
-          context: context,
-          isScrollControlled: true,
-          showDragHandle: true,
-          builder: (sheetContext) {
-            final scheme = Theme.of(sheetContext).colorScheme;
-            return SizedBox(
-              height: MediaQuery.sizeOf(sheetContext).height * 0.72,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        UiText.t(sheetContext, 'Bahasa'),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.separated(
-                      itemCount: LocaleController.languages.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final language =
-                            LocaleController.languages[index];
-                        final selected = current == language.$1;
-                        return ListTile(
-                          dense: true,
-                          title: Text(
-                            language.$2,
-                            style: const TextStyle(fontSize: 13.5),
-                          ),
-                          trailing: selected
-                              ? Icon(Icons.check,
-                                  size: 20, color: scheme.primary)
-                              : null,
-                          onTap: () =>
-                              Navigator.of(context).pop(language.$1),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
+        final selected = await showLanguageSheet(context);
         if (selected != null) {
           await LocaleController.instance.select(selected);
         }
