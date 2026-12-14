@@ -35,6 +35,7 @@ import '../orders/order_payment_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/photo_viewer.dart';
 import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
 import '../widgets/pulse_price.dart';
@@ -2387,6 +2388,188 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
   }
 
+  Future<void> _showChatSearch() async {
+    final query = TextEditingController();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final q = query.text.trim().toLowerCase();
+          final results = q.isEmpty
+              ? const <Map<String, dynamic>>[]
+              : _messages
+                  .where((m) {
+                    if (m['deleted_at'] != null) return false;
+                    return '${m['body'] ?? ''}'.toLowerCase().contains(q);
+                  })
+                  .toList()
+                  .reversed
+                  .take(80)
+                  .toList();
+          return Padding(
+            padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+            child: SizedBox(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.65,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: TextField(
+                      controller: query,
+                      autofocus: true,
+                      onChanged: (_) => setSheetState(() {}),
+                      decoration: InputDecoration(
+                        hintText: UiText.t(
+                            sheetContext, 'Cari dalam percakapan…'),
+                        prefixIcon: const Icon(Icons.search, size: 20),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: q.isEmpty
+                        ? const SizedBox.shrink()
+                        : results.isEmpty
+                            ? Center(
+                                child: Text(UiText.t(
+                                    sheetContext,
+                                    'Tidak ada pesan yang cocok.')),
+                              )
+                            : ListView.separated(
+                                itemCount: results.length,
+                                separatorBuilder: (_, __) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (context, index) {
+                                  final message = results[index];
+                                  return ListTile(
+                                    dense: true,
+                                    leading: const Icon(
+                                        Icons.chat_bubble_outline,
+                                        size: 18),
+                                    title: Text(
+                                      '${message['body'] ?? ''}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                    subtitle: Text(
+                                      timeAgoShort(message['created_at']),
+                                      style: const TextStyle(fontSize: 10.5),
+                                    ),
+                                    onTap: () =>
+                                        Navigator.of(sheetContext).pop(),
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    // Dispose after the sheet exit animation so the still-mounted TextField
+    // never touches a disposed controller.
+    Future<void>.delayed(const Duration(milliseconds: 600), query.dispose);
+  }
+
+  Future<void> _showChatMediaGallery() async {
+    final token = context.read<AuthStore>().api.accessToken;
+    final headers = token == null || token.isEmpty
+        ? null
+        : {'Authorization': 'Bearer $token'};
+    final images = _messages
+        .where((m) =>
+            m['deleted_at'] == null &&
+            m['type'] == 'image' &&
+            m['media_id'] is int)
+        .toList()
+        .reversed
+        .toList();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.7,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        UiText.t(sheetContext, 'Galeri media'),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    Text(
+                      '${images.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(sheetContext).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: images.isEmpty
+                    ? Center(
+                        child: Text(UiText.t(sheetContext, 'Belum ada media.')),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(4),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 4,
+                          crossAxisSpacing: 4,
+                        ),
+                        itemCount: images.length,
+                        itemBuilder: (context, index) {
+                          final mediaId = images[index]['media_id'] as int;
+                          final url =
+                              AppConfig.absoluteUrl('/api/v1/media/$mediaId');
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              showPhotoViewer(context, url: url, headers: headers);
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: AppNetworkImage(
+                                url: url,
+                                headers: headers,
+                                fit: BoxFit.cover,
+                                lowQuality: true,
+                                thumbnailWidth: 200,
+                                persist: true,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _chatMenuAction(String action) async {
     switch (action) {
       case 'pin':
@@ -2395,6 +2578,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _toggleMute();
       case 'map':
         await _openGroupMap();
+      case 'search':
+        await _showChatSearch();
+      case 'media':
+        await _showChatMediaGallery();
       case 'clear':
         await _clearAllMessages();
       case 'add_contact':
@@ -3323,6 +3510,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   Icons.map_outlined,
                   UiText.t(context, 'Peta anggota'),
                 ),
+              _menuItem(
+                'search',
+                Icons.search,
+                UiText.t(context, 'Cari pesan'),
+              ),
+              _menuItem(
+                'media',
+                Icons.photo_library_outlined,
+                UiText.t(context, 'Galeri media'),
+              ),
               _menuItem(
                 'clear',
                 Icons.cleaning_services_outlined,
