@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -52,6 +53,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _addressResults = [];
   Timer? _addressDebounce;
   LatLng? _pickedPoint;
+  Timer? _pickAddressTimer;
+  bool _pickResolving = false;
   String? _pickedName;
   String? _pickedAddress;
   static const double _minDataZoom = 14.5;
@@ -120,6 +123,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _pickAddressTimer?.cancel();
     searchFocusMode.value = false;
     _searchFocus.dispose();
     _searchController.dispose();
@@ -135,6 +139,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
     if (hasGesture) _userMovedMap = true;
     _center = camera.center;
+    if (_pickingPoint) _schedulePickResolve();
     _zoom = camera.zoom;
     _moveDebounce?.cancel();
     _moveDebounce = Timer(const Duration(milliseconds: 400), () {
@@ -396,10 +401,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Future<void> _pickCenterPoint() async {
     if (_locating) return;
     final point = _mapController.camera.center;
+    final knownName = _pickedName ?? '';
+    final knownAddress = _pickedAddress ?? '';
     setState(() {
       _pickedPoint = point;
-      _pickedName = '';
-      _pickedAddress = '';
+      _pickedName = knownName;
+      _pickedAddress = knownAddress;
       _pickingPoint = false;
       _locating = true;
     });
@@ -446,6 +453,47 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (mounted) await _showPickedPointSheet();
   }
 
+  void _schedulePickResolve() {
+    _pickAddressTimer?.cancel();
+    if (mounted) setState(() => _pickResolving = true);
+    _pickAddressTimer = Timer(const Duration(milliseconds: 650), () async {
+      if (!mounted || !_pickingPoint) return;
+      final point = _center;
+      try {
+        final data = await context.read<AuthStore>().api.get(
+          'geocode/reverse',
+          query: {'lat': '${point.latitude}', 'lng': '${point.longitude}'},
+        );
+        final item = data is Map ? data['data'] : null;
+        if (!mounted || !_pickingPoint) return;
+        if (item is Map) {
+          setState(() {
+            _pickedName = '${item['name'] ?? ''}';
+            _pickedAddress = '${item['address'] ?? ''}';
+          });
+        }
+      } catch (_) {
+      } finally {
+        if (mounted) setState(() => _pickResolving = false);
+      }
+    });
+  }
+
+  Future<void> _pickMyLocation() async {
+    final point = _userLocation ?? await LocationService.current();
+    if (point == null || !mounted) return;
+    setState(() {
+      _pickedPoint = point;
+      _pickedName = '';
+      _pickedAddress = '';
+      _pickingPoint = false;
+    });
+    try {
+      _mapController.move(point, 17);
+    } catch (_) {}
+    if (mounted) await _showPickedPointSheet();
+  }
+
   Future<void> _showPickedPointSheet() async {
     final point = _pickedPoint;
     if (point == null) return;
@@ -454,7 +502,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => Padding(
+      builder: (sheetContext) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -492,11 +543,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 4),
             TextButton.icon(
+              onPressed: () => Navigator.of(sheetContext).pop('copy'),
+              icon: const Icon(Icons.copy, size: 18),
+              label: Text(UiText.t(sheetContext, 'Salin koordinat')),
+            ),
+            TextButton.icon(
               onPressed: () => Navigator.of(sheetContext).pop('clear'),
               icon: const Icon(Icons.delete_outline),
               label: Text(UiText.t(sheetContext, 'Hapus titik')),
             ),
           ],
+        ),
+          ),
         ),
       ),
     );
@@ -510,6 +568,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       });
     } else if (action == 'save') {
       await _saveFavorite(point, name, address);
+    } else if (action == 'copy') {
+      await Clipboard.setData(ClipboardData(
+        text: '${point.latitude.toStringAsFixed(6)}, '
+            '${point.longitude.toStringAsFixed(6)}',
+      ));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Koordinat disalin.'))),
+        );
+      }
     } else if (action == 'clear') {
       setState(() {
         _pickedPoint = null;
@@ -1940,7 +2008,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 child: AppSearchField(
                   controller: _searchController,
                   focusNode: _searchFocus,
-                  hint: UiText.t(context, 'Cari bisnis atau alamat'),
+                  hint: UiText.t(context, _pickingPoint ? 'Cari tempat atau alamat' : 'Cari bisnis atau alamat'),
                   onChanged: _onQueryChanged,
                   onFocusChange: (focused) =>
                       searchFocusMode.value = focused,
@@ -1957,6 +2025,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   },
                 ),
               ),
+              if (!_pickingPoint) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -2019,6 +2088,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
+              ],
               if (_query.trim().length >= 2) ...[
                 const SizedBox(height: 6),
                 if (_businessResults.isEmpty && _addressResults.isEmpty)
@@ -2103,7 +2173,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               children: [
                 FloatingActionButton.small(
                   heroTag: 'pick-destination',
-                  onPressed: () => setState(() => _pickingPoint = true),
+                  onPressed: () {
+                    setState(() {
+                      _pickingPoint = true;
+                      _pickedName = '';
+                      _pickedAddress = '';
+                    });
+                    _schedulePickResolve();
+                  },
                   tooltip: UiText.t(context, 'Pilih tujuan'),
                   child: const Icon(Icons.add_location_alt_outlined),
                 ),
@@ -2113,17 +2190,33 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
         if (_pickingPoint) ...[
           // Red pin whose tip sits exactly on the map centre.
-          const IgnorePointer(
+          IgnorePointer(
             child: Center(
               child: Padding(
-                padding: EdgeInsets.only(bottom: 44),
-                child: Icon(
-                  Icons.location_on,
-                  size: 44,
-                  color: Color(0xFFE11D48),
-                  shadows: [
-                    Shadow(color: Colors.white, blurRadius: 4),
-                    Shadow(color: Colors.black38, blurRadius: 6),
+                padding: const EdgeInsets.only(bottom: 44),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFE11D48).withValues(alpha: 0.55),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.location_on,
+                      size: 44,
+                      color: Color(0xFFE11D48),
+                      shadows: [
+                        Shadow(color: Colors.white, blurRadius: 4),
+                        Shadow(color: Colors.black38, blurRadius: 6),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -2133,57 +2226,132 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             left: 12,
             right: 12,
             bottom: 90 + navInset,
-            child: Material(
-              elevation: 4,
-              borderRadius: BorderRadius.circular(16),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      UiText.t(context, 'Geser peta untuk memilih titik'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () =>
-                                setState(() => _pickingPoint = false),
-                            child: Text(UiText.t(context, 'Batal')),
+                        Text(
+                          UiText.t(context, 'Geser peta untuk memilih titik'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 12.5),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            (_pickedName ?? '').isNotEmpty ||
+                                    (_pickedAddress ?? '').isNotEmpty
+                                ? [
+                                    if ((_pickedName ?? '').isNotEmpty)
+                                      _pickedName!.trim(),
+                                    if ((_pickedAddress ?? '').isNotEmpty)
+                                      _pickedAddress!.trim(),
+                                  ].join(' · ')
+                                : _pickResolving
+                                    ? UiText.t(context, 'Mencari…')
+                                    : '${_center.latitude.toStringAsFixed(6)}, '
+                                        '${_center.longitude.toStringAsFixed(6)}',
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: _locating ? null : _pickCenterPoint,
-                            child: _locating
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(UiText.t(context, 'Rute ke sini')),
+                        if (_userLocation != null) ...[
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: SizedBox(height: 0),
                           ),
+                          Text(
+                            formatDistance(
+                              const Distance().as(
+                                LengthUnit.Meter,
+                                _userLocation!,
+                                _center,
+                              ),
+                            ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.center,
+                          child: TextButton.icon(
+                            onPressed: _locating ? null : _pickMyLocation,
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(0, 32),
+                            ),
+                            icon: const Icon(Icons.my_location, size: 16),
+                            label: Text(
+                              UiText.t(context, 'Gunakan lokasi saya'),
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => setState(() {
+                                  _pickingPoint = false;
+                                  _pickResolving = false;
+                                }),
+                                child: Text(UiText.t(context, 'Batal')),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed:
+                                    _locating ? null : _pickCenterPoint,
+                                child: _locating
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(UiText.t(context, 'Rute ke sini')),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ],
-        if (!_pickingPoint && !_resultsVisible)
+        if (!_resultsVisible)
           Positioned(
             left: 12,
-            bottom: 150 + navInset,
+            top: 196,
             child: Column(
               children: [
                 FloatingActionButton.small(
