@@ -97,6 +97,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   final AudioRecorder _recorder = AudioRecorder();
   bool _recording = false;
   String _galleryTab = 'photo';
+  bool _chatSearchActive = false;
+  String _chatSearchQuery = '';
+  final TextEditingController _chatSearch = TextEditingController();
   String? _recordPath;
   Duration _recordElapsed = Duration.zero;
   Timer? _recordTimer;
@@ -430,6 +433,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     _message.dispose();
     _scroll.dispose();
+    _chatSearch.dispose();
     _recordTimer?.cancel();
     _recorder.dispose();
     super.dispose();
@@ -2545,94 +2549,74 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _showChatSearch() async {
-    final query = TextEditingController();
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          final q = query.text.trim().toLowerCase();
-          final results = q.isEmpty
-              ? const <Map<String, dynamic>>[]
-              : _messages
-                  .where((m) {
-                    if (m['deleted_at'] != null) return false;
-                    return '${m['body'] ?? ''}'.toLowerCase().contains(q);
-                  })
-                  .toList()
-                  .reversed
-                  .take(80)
-                  .toList();
-          return Padding(
-            padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-            child: SizedBox(
-              height: MediaQuery.sizeOf(sheetContext).height * 0.65,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: TextField(
-                      controller: query,
-                      autofocus: true,
-                      onChanged: (_) => setSheetState(() {}),
-                      decoration: InputDecoration(
-                        hintText: UiText.t(
-                            sheetContext, 'Cari dalam percakapan…'),
-                        prefixIcon: const Icon(Icons.search, size: 20),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: q.isEmpty
-                        ? const SizedBox.shrink()
-                        : results.isEmpty
-                            ? Center(
-                                child: Text(UiText.t(
-                                    sheetContext,
-                                    'Tidak ada pesan yang cocok.')),
-                              )
-                            : ListView.separated(
-                                itemCount: results.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (context, index) {
-                                  final message = results[index];
-                                  return ListTile(
-                                    dense: true,
-                                    leading: const Icon(
-                                        Icons.chat_bubble_outline,
-                                        size: 18),
-                                    title: Text(
-                                      '${message['body'] ?? ''}',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 13),
-                                    ),
-                                    subtitle: Text(
-                                      timeAgoShort(message['created_at']),
-                                      style: const TextStyle(fontSize: 10.5),
-                                    ),
-                                    onTap: () =>
-                                        Navigator.of(sheetContext).pop(),
-                                  );
-                                },
-                              ),
-                  ),
-                ],
+    if (!mounted) return;
+    setState(() {
+      _chatSearchActive = true;
+      _chatSearchQuery = '';
+      _chatSearch.clear();
+    });
+  }
+
+  void _closeChatSearch() {
+    setState(() {
+      _chatSearchActive = false;
+      _chatSearchQuery = '';
+      _chatSearch.clear();
+    });
+    _scrollToBottom(force: true);
+  }
+
+  List<Map<String, dynamic>> get _visibleMessages {
+    final q = _chatSearchQuery.trim().toLowerCase();
+    if (!_chatSearchActive || q.isEmpty) return _messages;
+    return _messages.where((message) {
+      if (message['deleted_at'] != null) return false;
+      return '${message['body'] ?? ''}'.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  Widget _chatSearchBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final hasResults = _visibleMessages.isNotEmpty;
+    return Container(
+      color: scheme.surface,
+      padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _chatSearch,
+              autofocus: true,
+              onChanged: (value) => setState(() => _chatSearchQuery = value),
+              style: const TextStyle(fontSize: 13.5),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: UiText.t(context, 'Cari dalam percakapan…'),
+                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIconConstraints:
+                    const BoxConstraints(minWidth: 36, minHeight: 36),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               ),
             ),
-          );
-        },
+          ),
+          if (_chatSearchQuery.trim().isNotEmpty && !hasResults)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: Text(
+                UiText.t(context, 'Tidak ada pesan yang cocok.'),
+                style: TextStyle(
+                    fontSize: 10.5, color: scheme.onSurfaceVariant),
+              ),
+            ),
+          IconButton(
+            tooltip: UiText.t(context, 'Tutup'),
+            onPressed: _closeChatSearch,
+            icon: const Icon(Icons.close, size: 20),
+          ),
+        ],
       ),
     );
-    // Dispose after the sheet exit animation so the still-mounted TextField
-    // never touches a disposed controller.
-    Future<void>.delayed(const Duration(milliseconds: 600), query.dispose);
   }
 
   Future<void> _showChatMediaGallery() async {
@@ -3028,7 +3012,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     String? token,
   ) {
     final groups = <DateTime, List<Map<String, dynamic>>>{};
-    for (final message in _messages) {
+    for (final message in _visibleMessages) {
       final created = DateTime.tryParse('${message['created_at']}')?.toLocal();
       final day = created == null
           ? DateTime.now()
@@ -3832,6 +3816,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           if (isGroup) _GroupCallBanner(conversationId: _conversationId),
           if (_liveMineExpiresAt != null || _liveOthers > 0)
             _buildLiveLocationBar(context),
+          if (_chatSearchActive) _chatSearchBar(context),
           Expanded(
             // Tapping anywhere in the message area dismisses the keyboard.
             child: GestureDetector(
@@ -5814,6 +5799,15 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
     }
   }
 
+  void _seekTo(double dx) {
+    final total = _duration.inMilliseconds;
+    if (total <= 0) return;
+    final ratio = (dx / 120.0).clamp(0.0, 1.0);
+    final target = Duration(milliseconds: (total * ratio).round());
+    setState(() => _position = target);
+    _player.seek(target);
+  }
+
   String _fmt(Duration value) {
     final minutes = value.inMinutes;
     final seconds = value.inSeconds % 60;
@@ -5865,15 +5859,33 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                SizedBox(
-                  width: 120,
-                  height: 3,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      backgroundColor: color.withValues(alpha: 0.25),
-                      color: color,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (details) => _seekTo(details.localPosition.dx),
+                  onHorizontalDragUpdate: (details) =>
+                      _seekTo(details.localPosition.dx),
+                  child: SizedBox(
+                    width: 120,
+                    height: 16,
+                    child: Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: SizedBox(
+                          width: 120,
+                          height: 3,
+                          child: Stack(
+                            children: [
+                              Container(
+                                color: color.withValues(alpha: 0.25),
+                              ),
+                              FractionallySizedBox(
+                                widthFactor: progress,
+                                child: Container(color: color),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
