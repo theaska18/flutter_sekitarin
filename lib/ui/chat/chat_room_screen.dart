@@ -1032,6 +1032,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
         setState(() => _recordElapsed += const Duration(seconds: 1));
+        // Cap voice notes at 5 minutes so recordings stay small.
+        if (_recordElapsed >= const Duration(minutes: 5)) {
+          _finishVoiceRecording();
+        }
       });
     } catch (error) {
       if (mounted) {
@@ -4161,12 +4165,29 @@ class _MessageBubble extends StatelessWidget {
           ),
         ),
       );
-    } else if (type == 'audio' && mediaId is int) {
-      content = _VoiceNoteBubble(
-        mediaId: mediaId,
-        token: token,
-        color: bubbleTextColor,
-      );
+    } else if (type == 'audio') {
+      content = mediaId is int
+          ? _VoiceNoteBubble(
+              mediaId: mediaId,
+              token: token,
+              color: bubbleTextColor,
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.hourglass_top,
+                    size: 18, color: bubbleTextColor),
+                const SizedBox(width: 8),
+                Text(
+                  UiText.t(context, 'Pesan suara'),
+                  style: TextStyle(
+                    color: bubbleTextColor,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            );
     } else if (type == 'file' && mediaId is int) {
       content = InkWell(
         onTap: () => openChatMedia(
@@ -5555,6 +5576,9 @@ class _BroadcastOrderCardState extends State<_BroadcastOrderCard> {
   }
 }
 
+/// Only one voice note should play at a time across the whole chat.
+final ValueNotifier<int?> _activeVoiceMediaId = ValueNotifier<int?>(null);
+
 /// Voice message bubble: plays the uploaded audio with a progress bar.
 class _VoiceNoteBubble extends StatefulWidget {
   const _VoiceNoteBubble({
@@ -5581,7 +5605,25 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
   StreamSubscription<Duration>? _posSub;
 
   @override
+  void initState() {
+    super.initState();
+    _activeVoiceMediaId.addListener(_onActiveChanged);
+  }
+
+  void _onActiveChanged() {
+    if (!mounted) return;
+    if (_activeVoiceMediaId.value != widget.mediaId && _playing) {
+      _player.pause();
+      setState(() => _playing = false);
+    }
+  }
+
+  @override
   void dispose() {
+    _activeVoiceMediaId.removeListener(_onActiveChanged);
+    if (_activeVoiceMediaId.value == widget.mediaId) {
+      _activeVoiceMediaId.value = null;
+    }
     _stateSub?.cancel();
     _posSub?.cancel();
     _player.dispose();
@@ -5593,8 +5635,14 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
     try {
       if (_playing) {
         await _player.pause();
+        if (_activeVoiceMediaId.value == widget.mediaId) {
+          _activeVoiceMediaId.value = null;
+        }
         if (mounted) setState(() => _playing = false);
         return;
+      }
+      if (_activeVoiceMediaId.value != widget.mediaId) {
+        _activeVoiceMediaId.value = widget.mediaId;
       }
       if (_duration <= Duration.zero) {
         setState(() => _loading = true);
@@ -5613,6 +5661,9 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
         _stateSub = _player.playerStateStream.listen((state) {
           if (!mounted) return;
           if (state.processingState == ProcessingState.completed) {
+            if (_activeVoiceMediaId.value == widget.mediaId) {
+              _activeVoiceMediaId.value = null;
+            }
             setState(() {
               _playing = false;
               _position = Duration.zero;
