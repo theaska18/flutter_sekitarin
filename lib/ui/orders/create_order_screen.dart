@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -38,13 +40,18 @@ class CreateOrderScreen extends StatefulWidget {
 class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final _notes = TextEditingController();
   final _address = TextEditingController();
+  final _pickupInfo = TextEditingController();
   final Map<int, int> _quantity = {};
   final Map<int, Map<String, int>> _selectedOptions = {};
+  final Set<int> _removed = {};
+  final List<Map<String, dynamic>> _favorites = [];
   String _payment = 'cash';
   String _fulfillment = 'pickup';
   LatLng? _pickup;
   LatLng? _dropoff;
   LatLng? _delivery;
+  DateTime? _scheduledAt;
+  bool _notesExpanded = false;
   bool _busy = false;
 
   String get _type =>
@@ -53,7 +60,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   List<Map<String, dynamic>> get _available {
     final expected = _type == 'food' ? 'product' : _type;
     final rows = widget.services
-        .where((service) => service['kind'] == expected)
+        .where((service) =>
+            service['kind'] == expected &&
+            !_removed.contains(service['service_id']))
         .toList();
     if (widget.showOnlySelected && widget.initialItems.isNotEmpty) {
       return rows
@@ -64,6 +73,19 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return rows;
   }
 
+  LatLng? get _shopPoint {
+    final location = widget.account['location'];
+    if (location is Map &&
+        location['lat'] is num &&
+        location['lng'] is num) {
+      return LatLng(
+        (location['lat'] as num).toDouble(),
+        (location['lng'] as num).toDouble(),
+      );
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +94,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       _loadPickup();
     } else if (_type == 'food') {
       _loadDelivery();
+      _loadFavorites();
     }
   }
 
@@ -79,6 +102,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   void dispose() {
     _notes.dispose();
     _address.dispose();
+    _pickupInfo.dispose();
     super.dispose();
   }
 
@@ -93,6 +117,27 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final position = await LocationService.current();
     if (position != null && mounted) {
       setState(() => _delivery = position);
+    }
+  }
+
+  Future<void> _loadFavorites() async {
+    try {
+      final data =
+          await context.read<AuthStore>().api.get('me/favorite-places');
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : const <Map<String, dynamic>>[];
+      if (!mounted) return;
+      setState(() {
+        _favorites
+          ..clear()
+          ..addAll(rows);
+      });
+    } catch (_) {
+      // Saved addresses are an optional convenience.
     }
   }
 
@@ -135,13 +180,16 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     ].where((id) => id > 0).toList();
   }
 
-  num _unitPrice(Map<String, dynamic> service) {
+  num _basePrice(Map<String, dynamic> service) {
     final price = (service['price'] as num?)?.toDouble() ?? 0;
     final discount = (service['discount_price'] as num?)?.toDouble();
-    final base = discount != null && discount > 0 && discount < price
+    return discount != null && discount > 0 && discount < price
         ? discount
         : price;
-    var total = base;
+  }
+
+  num _unitPrice(Map<String, dynamic> service) {
+    var total = _basePrice(service);
     for (final option in _optionsOf(service)) {
       if (_selectedOptionIds(service).contains(option['option_id'])) {
         total += (option['price_delta'] as num?)?.toDouble() ?? 0;
@@ -150,7 +198,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return total;
   }
 
-  num get _total {
+  num get _itemsTotal {
     var total = 0.0;
     for (final service in _available) {
       final id = service['service_id'] as int;
@@ -158,6 +206,127 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       total += _unitPrice(service) * qty;
     }
     return total;
+  }
+
+  num get _discountTotal {
+    var total = 0.0;
+    for (final service in _available) {
+      final id = service['service_id'] as int;
+      final qty = _quantity[id] ?? 0;
+      if (qty <= 0) continue;
+      final price = (service['price'] as num?)?.toDouble() ?? 0;
+      final base = _basePrice(service).toDouble();
+      if (price > base) total += (price - base) * qty;
+    }
+    return total;
+  }
+
+  num get _subtotalBeforeDiscount => _itemsTotal + _discountTotal;
+
+  int get _totalQty {
+    var total = 0;
+    for (final service in _available) {
+      total += _quantity[service['service_id'] as int] ?? 0;
+    }
+    return total;
+  }
+
+  double? _roadDistanceMeters() {
+    final shop = _shopPoint;
+    final delivery = _delivery;
+    if (shop == null || delivery == null) return null;
+    final meters = _haversineMeters(shop, delivery);
+    if (meters <= 0) return null;
+    // Straight-line distance is shorter than the driven route used by the
+    // server; 1.3 is a conservative road factor for the estimate.
+    return meters * 1.3;
+  }
+
+  double _haversineMeters(LatLng a, LatLng b) {
+    const earthRadius = 6371000.0;
+    final lat1 = a.latitude * math.pi / 180;
+    final lat2 = b.latitude * math.pi / 180;
+    final dLat = (b.latitude - a.latitude) * math.pi / 180;
+    final dLng = (b.longitude - a.longitude) * math.pi / 180;
+    final h = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1) *
+            math.cos(lat2) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    return 2 * earthRadius * math.asin(math.sqrt(h));
+  }
+
+  num get _deliveryFeeEstimate {
+    if (_type != 'food' || _fulfillment != 'delivery') return 0;
+    final meters = _roadDistanceMeters();
+    if (meters == null) return 0;
+    final km = meters / 1000;
+    final fee = 5000 + (km * 2500 / 500).ceil() * 500;
+    return fee.clamp(0, 50000);
+  }
+
+  int? get _deliveryEtaMinutes {
+    if (_type != 'food' || _fulfillment != 'delivery') return null;
+    final meters = _roadDistanceMeters();
+    if (meters == null) return null;
+    final seconds = realisticRouteSeconds(meters, meters / 8.3);
+    return (seconds / 60).ceil().clamp(1, 600);
+  }
+
+  num get _grandTotal =>
+      _itemsTotal + (_type == 'food' && _fulfillment == 'delivery'
+          ? _deliveryFeeEstimate
+          : 0);
+
+  String? _validationError(BuildContext context) {
+    if (_totalQty == 0) {
+      return UiText.t(context, 'Pilih minimal satu layanan.');
+    }
+    for (final service in _available) {
+      final id = service['service_id'] as int;
+      final qty = _quantity[id] ?? 0;
+      if (qty <= 0) continue;
+      final minOrder = (service['min_order'] as num?)?.toInt() ?? 1;
+      if (qty < minOrder) {
+        return UiText.t(context, 'Minimal order {0} untuk {1}.', [
+          '$minOrder',
+          '${service['name'] ?? ''}',
+        ]);
+      }
+      if (service['track_stock'] == true) {
+        final stock = (service['stock_quantity'] as num?)?.toInt();
+        if (stock != null && qty > stock) {
+          return UiText.t(
+            context,
+            'Stok {0} tidak mencukupi.',
+            ['${service['name'] ?? ''}'],
+          );
+        }
+      }
+    }
+    if (_type == 'food' && _fulfillment == 'delivery') {
+      if (_delivery == null) {
+        return UiText.t(context, 'Pilih titik antar.');
+      }
+      if (_payment != 'transfer') {
+        return UiText.t(
+          context,
+          'Order antar wajib transfer dulu; warung mengonfirmasi pembayaran sebelum memproses.',
+        );
+      }
+    }
+    if (_type == 'ride') {
+      if (_totalQty != 1) {
+        return UiText.t(context, 'Pilih satu layanan ride.');
+      }
+      if (_dropoff == null) {
+        return UiText.t(context, 'Pilih titik tujuan.');
+      }
+    }
+    if (_scheduledAt != null && _scheduledAt!.isBefore(DateTime.now())) {
+      return UiText.t(context, 'Jadwal tidak boleh di masa lalu.');
+    }
+    return null;
   }
 
   Future<void> _pickDelivery() async {
@@ -178,7 +347,167 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     if (point != null && mounted) setState(() => _dropoff = point);
   }
 
+  Future<void> _pickSchedule() async {
+    final now = DateTime.now();
+    final base = _scheduledAt ?? now.add(const Duration(minutes: 30));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: base,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 30)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(base),
+    );
+    if (time == null || !mounted) return;
+    final chosen = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    if (chosen.isBefore(DateTime.now())) {
+      showErrorSnack(
+        context,
+        UiText.t(context, 'Jadwal tidak boleh di masa lalu.'),
+      );
+      return;
+    }
+    setState(() => _scheduledAt = chosen);
+  }
+
+  String _scheduleLabel(BuildContext context) {
+    final value = _scheduledAt;
+    if (value == null) return UiText.t(context, 'Pilih jadwal');
+    final l10n = MaterialLocalizations.of(context);
+    final date = l10n.formatMediumDate(value);
+    final time = l10n.formatTimeOfDay(
+      TimeOfDay.fromDateTime(value),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return UiText.t(context, 'Dijadwalkan {0}', ['$date · $time']);
+  }
+
+  Future<bool> _confirmOrder(BuildContext context) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        final currency = '${widget.account['currency_code'] ?? 'IDR'}';
+        final fulfillment = _type == 'food'
+            ? (_fulfillment == 'delivery'
+                ? UiText.t(dialogContext, 'Diantar')
+                : UiText.t(dialogContext, 'Ambil di tempat'))
+            : null;
+        final payment = _payment == 'cash'
+            ? UiText.t(dialogContext, 'Bayar di tempat')
+            : UiText.t(dialogContext, 'Transfer bank');
+        return AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Konfirmasi pesanan')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _detailRow(
+                dialogContext,
+                Icons.shopping_bag_outlined,
+                UiText.t(dialogContext, '{0} item', ['$_totalQty']),
+              ),
+              if (fulfillment != null)
+                _detailRow(
+                  dialogContext,
+                  _fulfillment == 'delivery'
+                      ? Icons.delivery_dining_outlined
+                      : Icons.storefront_outlined,
+                  fulfillment,
+                ),
+              if (_scheduledAt != null)
+                _detailRow(
+                  dialogContext,
+                  Icons.event_outlined,
+                  _scheduleLabel(dialogContext),
+                ),
+              _detailRow(
+                dialogContext,
+                Icons.payments_outlined,
+                payment,
+              ),
+              const Divider(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      UiText.t(dialogContext, 'Total'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Text(
+                    formatMoney(currency, _grandTotal),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          actions: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(UiText.t(dialogContext, 'Batal')),
+                ),
+                const SizedBox(width: 6),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(UiText.t(dialogContext, 'Ya, buat order')),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+    return result == true;
+  }
+
+  Widget _detailRow(BuildContext context, IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+        ],
+      ),
+    );
+  }
+
   Future<void> _submit() async {
+    final validation = _validationError(context);
+    if (validation != null) {
+      showErrorSnack(context, validation);
+      return;
+    }
+    if (!await _confirmOrder(context)) return;
+    if (!mounted) return;
     final items = <Map<String, dynamic>>[];
     for (final service in _available) {
       final id = service['service_id'] as int;
@@ -192,50 +521,6 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         });
       }
     }
-    if (items.isEmpty) {
-      showErrorSnack(context, UiText.t(context, 'Pilih minimal satu layanan.'));
-      return;
-    }
-    for (final service in _available) {
-      final id = service['service_id'] as int;
-      final qty = _quantity[id] ?? 0;
-      if (qty <= 0) continue;
-      final minOrder = (service['min_order'] as num?)?.toInt() ?? 1;
-      if (qty < minOrder) {
-        showErrorSnack(
-          context,
-          UiText.t(context, 'Minimal order {0} untuk {1}.', [
-            '$minOrder',
-            '${service['name'] ?? ''}',
-          ]),
-        );
-        return;
-      }
-      if (service['track_stock'] == true) {
-        final stock = (service['stock_quantity'] as num?)?.toInt();
-        if (stock != null && qty > stock) {
-          showErrorSnack(
-            context,
-            UiText.t(context, 'Stok {0} tidak mencukupi.', ['${service['name'] ?? ''}']),
-          );
-          return;
-        }
-      }
-    }
-    if (_type == 'food' && _fulfillment == 'delivery' && _delivery == null) {
-      showErrorSnack(context, UiText.t(context, 'Pilih titik antar.'));
-      return;
-    }
-    if (_type == 'ride' &&
-        (items.length != 1 || items.first['quantity'] != 1)) {
-      showErrorSnack(context, UiText.t(context, 'Pilih satu layanan ride.'));
-      return;
-    }
-    if (_type == 'ride' && _dropoff == null) {
-      showErrorSnack(context, UiText.t(context, 'Pilih titik tujuan.'));
-      return;
-    }
-
     setState(() => _busy = true);
     final api = context.read<AuthStore>().api;
     final pickupError =
@@ -249,13 +534,25 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (_type == 'food' && _fulfillment == 'delivery') {
         delivery = _delivery ?? await LocationService.current();
       }
+      final noteParts = <String>[];
+      if (_type == 'food' &&
+          _fulfillment == 'pickup' &&
+          _pickupInfo.text.trim().isNotEmpty) {
+        noteParts.add(UiText.t(context, 'Ambil di tempat: {0}', [
+          _pickupInfo.text.trim(),
+        ]));
+      }
+      if (_notes.text.trim().isNotEmpty) noteParts.add(_notes.text.trim());
       final body = <String, dynamic>{
         'type': _type,
         'provider_account_id': widget.account['account_id'],
         'items': items,
         'payment_method': _payment,
       };
-      if (_notes.text.trim().isNotEmpty) body['notes'] = _notes.text.trim();
+      if (_scheduledAt != null) {
+        body['scheduled_at'] = _scheduledAt!.toUtc().toIso8601String();
+      }
+      if (noteParts.isNotEmpty) body['notes'] = noteParts.join('\n');
       if (_type == 'food') {
         if (_fulfillment == 'delivery') {
           if (delivery == null) {
@@ -288,6 +585,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       chatOrdersRefreshTick.value++;
       final order = data['order'];
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       if (order is Map) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
@@ -300,6 +598,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       } else {
         Navigator.of(context).pop(true);
       }
+      messenger.showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Order berhasil dibuat.'))),
+      );
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -307,200 +608,850 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     }
   }
 
+  Future<void> _pickScheduleWithChoice() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 480),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.flash_on_outlined),
+              title: Text(UiText.t(sheetContext, 'Sekarang')),
+              trailing: _scheduledAt == null
+                  ? Icon(Icons.check, color: Theme.of(sheetContext).colorScheme.primary)
+                  : null,
+              onTap: () => Navigator.of(sheetContext).pop('now'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.event_outlined),
+              title: Text(UiText.t(sheetContext, 'Pilih jadwal')),
+              trailing: _scheduledAt != null
+                  ? Icon(Icons.check, color: Theme.of(sheetContext).colorScheme.primary)
+                  : null,
+              onTap: () => Navigator.of(sheetContext).pop('pick'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'now') {
+      setState(() => _scheduledAt = null);
+    } else if (choice == 'pick') {
+      await _pickSchedule();
+    }
+  }
+
+  void _applyNoteChip(String chip) {
+    final current = _notes.text.trim();
+    final parts = current.isEmpty
+        ? <String>[]
+        : current.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (parts.contains(chip)) {
+      parts.remove(chip);
+    } else {
+      parts.add(chip);
+    }
+    _notes.text = parts.join(', ');
+    setState(() {});
+  }
+
+  Widget _sectionTitle(BuildContext context, String text, {Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 2, 2, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (trailing != null) trailing,
+        ],
+      ),
+    );
+  }
+
+  Widget _itemsSection(BuildContext context, ColorScheme scheme) {
+    final currency = '${widget.account['currency_code'] ?? 'IDR'}';
+    final typeLabel = orderTypeLabel(_type);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          context,
+          UiText.t(context, 'Item pesanan'),
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: scheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              typeLabel,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSecondaryContainer,
+              ),
+            ),
+          ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < _available.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 12, endIndent: 12),
+                _ServiceRow(
+                  service: _available[i],
+                  currency: currency,
+                  quantity: _quantity[_available[i]['service_id']] ?? 0,
+                  maxQuantity: _available[i]['track_stock'] == true
+                      ? (_available[i]['stock_quantity'] as num?)?.toInt()
+                      : null,
+                  unitPrice: _unitPrice(_available[i]),
+                  optionGroups: _groupedOptions(_available[i]),
+                  selectedOptions: {
+                    for (final group
+                        in _groupedOptions(_available[i]).keys)
+                      group: _selectedFor(_available[i], group),
+                  },
+                  onOptionChanged: (group, value) => setState(() {
+                    final id = _available[i]['service_id'] as int;
+                    (_selectedOptions[id] ??= {})[group] = value;
+                  }),
+                  onChanged: (value) => setState(
+                    () => _quantity[_available[i]['service_id'] as int] = value,
+                  ),
+                  onRemove: widget.showOnlySelected
+                      ? () => setState(() {
+                            _removed.add(_available[i]['service_id'] as int);
+                            _quantity.remove(_available[i]['service_id'] as int);
+                          })
+                      : null,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fulfillmentSection(BuildContext context, ColorScheme scheme) {
+    if (_type != 'food' && _type != 'ride') return const SizedBox.shrink();
+    final children = <Widget>[];
+    if (_type == 'food') {
+      children.add(const SizedBox(height: 16));
+      children.add(SegmentedButton<String>(
+        segments: [
+          ButtonSegment(
+            value: 'pickup',
+            icon: const Icon(Icons.storefront_outlined),
+            label: Text(UiText.t(context, 'Ambil di tempat')),
+          ),
+          ButtonSegment(
+            value: 'delivery',
+            icon: const Icon(Icons.delivery_dining_outlined),
+            label: Text(UiText.t(context, 'Diantar')),
+          ),
+        ],
+        selected: {_fulfillment},
+        onSelectionChanged: (selection) => setState(() {
+          _fulfillment = selection.first;
+          if (_fulfillment == 'delivery') {
+            _payment = 'transfer';
+          }
+        }),
+      ));
+      children.add(const SizedBox(height: 10));
+      if (_fulfillment == 'delivery') {
+        final distance = _roadDistanceMeters();
+        final eta = _deliveryEtaMinutes;
+        children.add(Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            onTap: _pickDelivery,
+            leading: const Icon(Icons.place_outlined),
+            title: Text(UiText.t(context, 'Titik antar')),
+            subtitle: Text(
+              _delivery == null
+                  ? UiText.t(context, 'Ketuk untuk memilih di peta')
+                  : [
+                      '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}',
+                      if (distance != null)
+                        formatDistance(distance.round()),
+                      if (eta != null)
+                        UiText.t(context, '±{0} mnt berkendara', ['$eta']),
+                    ].join(' · '),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+          ),
+        ));
+        if (_favorites.isNotEmpty) {
+          children.add(const SizedBox(height: 8));
+          children.add(Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 4),
+            child: Text(
+              UiText.t(context, 'Alamat tersimpan'),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ));
+          children.add(Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final favorite in _favorites)
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  avatar: const Icon(Icons.bookmark_outline, size: 15),
+                  label: Text(
+                    '${favorite['name'] ?? ''}',
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                  onPressed: () {
+                    final lat = favorite['lat'];
+                    final lng = favorite['lng'];
+                    if (lat is! num || lng is! num) return;
+                    setState(() {
+                      _delivery = LatLng(lat.toDouble(), lng.toDouble());
+                      final address = '${favorite['address'] ?? ''}'.trim();
+                      _address.text =
+                          address.isNotEmpty ? address : '${favorite['name'] ?? ''}';
+                    });
+                  },
+                ),
+            ],
+          ));
+        }
+        children.add(const SizedBox(height: 8));
+        children.add(TextField(
+          controller: _address,
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Alamat pengantaran'),
+            prefixIcon: const Icon(Icons.place_outlined),
+          ),
+        ));
+        children.add(const SizedBox(height: 4));
+        children.add(Padding(
+          padding: const EdgeInsets.only(left: 2),
+          child: Text(
+            UiText.t(
+              context,
+              'Order antar wajib transfer dulu; warung mengonfirmasi pembayaran sebelum memproses.',
+            ),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ));
+      } else {
+        children.add(TextField(
+          controller: _pickupInfo,
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Nama pemesan / No. meja (opsional)'),
+            prefixIcon: const Icon(Icons.person_outline),
+          ),
+        ));
+      }
+    }
+    if (_type == 'ride') {
+      children.addAll([
+        const SizedBox(height: 16),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: const Icon(Icons.my_location),
+            title: Text(UiText.t(context, 'Titik jemput')),
+            subtitle: Text(_pickup == null
+                ? UiText.t(context, 'Menggunakan GPS saat ini')
+                : '${_pickup!.latitude.toStringAsFixed(5)}, ${_pickup!.longitude.toStringAsFixed(5)}'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            onTap: _pickDropoff,
+            leading: const Icon(Icons.place),
+            title: Text(UiText.t(context, 'Titik tujuan')),
+            subtitle: Text(_dropoff == null
+                ? UiText.t(context, 'Ketuk untuk memilih di peta')
+                : '${_dropoff!.latitude.toStringAsFixed(5)}, ${_dropoff!.longitude.toStringAsFixed(5)}'),
+            trailing: const Icon(Icons.chevron_right),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _address,
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Alamat tujuan (opsional)'),
+            prefixIcon: const Icon(Icons.place_outlined),
+          ),
+        ),
+      ]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+  }
+
+  Widget _notesSection(BuildContext context, ColorScheme scheme) {
+    final chips = const [
+      'Tanpa es',
+      'Pedas',
+      'Tidak manis',
+      'Bungkus terpisah',
+      'Cepat',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        TextField(
+          controller: _notes,
+          maxLines: _notesExpanded ? 3 : 1,
+          minLines: 1,
+          onTap: () {
+            if (!_notesExpanded) setState(() => _notesExpanded = true);
+          },
+          decoration: InputDecoration(
+            labelText: UiText.t(context, 'Catatan untuk penyedia'),
+            prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+            suffixIcon: IconButton(
+              tooltip: UiText.t(
+                context,
+                _notesExpanded ? 'Tutup' : 'Tambah catatan',
+              ),
+              onPressed: () =>
+                  setState(() => _notesExpanded = !_notesExpanded),
+              icon: Icon(
+                _notesExpanded ? Icons.expand_less : Icons.expand_more,
+                size: 20,
+              ),
+            ),
+          ),
+        ),
+        if (_notesExpanded) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final chip in chips)
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  label: Text(
+                    UiText.t(context, chip),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                  onPressed: () => _applyNoteChip(UiText.t(context, chip)),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _priceRow(
+    BuildContext context,
+    String label,
+    String value, {
+    Color? color,
+    bool bold = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: color ?? scheme.onSurfaceVariant,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: bold ? 13.5 : 12.5,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: color ?? scheme.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _paymentCard(
+    BuildContext context, {
+    required String value,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool enabled,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final selected = _payment == value;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: enabled ? () => setState(() => _payment = value) : null,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.55,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+            decoration: BoxDecoration(
+              color: selected
+                  ? scheme.primaryContainer.withValues(alpha: 0.45)
+                  : scheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? scheme.primary : scheme.outlineVariant,
+                width: selected ? 1.6 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: selected ? scheme.primary : scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 1.2,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  selected
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
+                  size: 19,
+                  color: selected ? scheme.primary : scheme.outlineVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _summarySection(
+    BuildContext context,
+    ColorScheme scheme, {
+    required bool showButton,
+  }) {
+    final currency = '${widget.account['currency_code'] ?? 'IDR'}';
+    final isDelivery = _type == 'food' && _fulfillment == 'delivery';
+    final error = _validationError(context);
+    final distance = _roadDistanceMeters();
+    final eta = _deliveryEtaMinutes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  UiText.t(context, 'Rincian pembayaran'),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _priceRow(
+                  context,
+                  UiText.t(context, 'Subtotal'),
+                  formatMoney(currency, _subtotalBeforeDiscount),
+                ),
+                if (_discountTotal > 0)
+                  _priceRow(
+                    context,
+                    UiText.t(context, 'Diskon'),
+                    '-${formatMoney(currency, _discountTotal)}',
+                    color: const Color(0xFF059669),
+                  ),
+                if (isDelivery)
+                  _priceRow(
+                    context,
+                    UiText.t(context, 'Estimasi ongkir'),
+                    distance == null
+                        ? '—'
+                        : formatMoney(currency, _deliveryFeeEstimate),
+                  ),
+                if (isDelivery && distance != null && eta != null)
+                  Text(
+                    [
+                      formatDistance(distance.round()),
+                      UiText.t(context, '±{0} mnt berkendara', ['$eta']),
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                const Divider(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        UiText.t(context, 'Total'),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      formatMoney(currency, _grandTotal),
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_discountTotal > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      UiText.t(context, 'Anda hemat {0}', [
+                        formatMoney(currency, _discountTotal),
+                      ]),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF059669),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _sectionTitle(
+          context,
+          UiText.t(context, 'Metode pembayaran'),
+        ),
+        _paymentCard(
+          context,
+          value: 'cash',
+          icon: Icons.payments_outlined,
+          title: UiText.t(context, 'Bayar di tempat'),
+          subtitle: isDelivery
+              ? UiText.t(context, 'Tidak tersedia untuk order antar.')
+              : UiText.t(
+                  context,
+                  'Dibayar langsung ke penyedia saat pesanan diterima.',
+                ),
+          enabled: !isDelivery,
+        ),
+        _paymentCard(
+          context,
+          value: 'transfer',
+          icon: Icons.account_balance_outlined,
+          title: UiText.t(context, 'Transfer bank'),
+          subtitle: UiText.t(
+            context,
+            'Transfer manual; penyedia mengonfirmasi pembayaran sebelum memproses.',
+          ),
+          enabled: true,
+        ),
+        const SizedBox(height: 6),
+        _sectionTitle(
+          context,
+          UiText.t(context, 'Waktu pesan'),
+          trailing: TextButton.icon(
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            onPressed: _pickScheduleWithChoice,
+            icon: Icon(
+              _scheduledAt == null
+                  ? Icons.schedule_outlined
+                  : Icons.event_available,
+              size: 17,
+            ),
+            label: Text(
+              _scheduledAt == null
+                  ? UiText.t(context, 'Sekarang')
+                  : UiText.t(context, 'Jadwalkan'),
+              style: const TextStyle(fontSize: 11.5),
+            ),
+          ),
+        ),
+        if (_scheduledAt != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                minimumSize: const Size.fromHeight(38),
+              ),
+              onPressed: _pickSchedule,
+              icon: const Icon(Icons.edit_calendar_outlined, size: 17),
+              label: Text(
+                _scheduleLabel(context),
+                style: const TextStyle(fontSize: 11.5),
+              ),
+            ),
+          ),
+        const SizedBox(height: 10),
+        if (showButton) ...[
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                error,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.error,
+                ),
+              ),
+            ),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: _busy || error != null ? null : _submit,
+              child: _busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(UiText.t(context, 'Buat order')),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          UiText.t(context,
+              'Pembayaran tunai/transfer dikonfirmasi manual oleh penyedia.'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _bottomBar(BuildContext context, ColorScheme scheme) {
+    final currency = '${widget.account['currency_code'] ?? 'IDR'}';
+    final error = _validationError(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      error,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          UiText.t(context, 'Total'),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          formatMoney(currency, _grandTotal),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(150, 46),
+                    ),
+                    onPressed: _busy || error != null ? null : _submit,
+                    child: _busy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(UiText.t(context, 'Buat order')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final account = widget.account;
-    final currency = '${account['currency_code'] ?? 'IDR'}';
+    final scheme = Theme.of(context).colorScheme;
     final title =
         UiText.t(context, 'Pesan • {0}', ['${account['display_name']}']);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final leftSections = <Widget>[
+      _itemsSection(context, scheme),
+      _fulfillmentSection(context, scheme),
+      _notesSection(context, scheme),
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: _available.isEmpty
           ? Center(
-              child: Text(
-                  UiText.t(context, 'Belum ada layanan yang bisa dipesan.')),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.remove_shopping_cart_outlined,
+                        size: 42, color: scheme.onSurfaceVariant),
+                    const SizedBox(height: 10),
+                    Text(
+                      UiText.t(context, 'Belum ada layanan yang bisa dipesan.'),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton.tonal(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: Text(UiText.t(context, 'Kembali')),
+                    ),
+                  ],
+                ),
+              ),
             )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(orderTypeLabel(_type),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                Card(
-                  child: Column(
-                    children: [
-                      for (final service in _available)
-                        _ServiceRow(
-                          service: service,
-                          currency: currency,
-                          quantity: _quantity[service['service_id']] ?? 0,
-                          maxQuantity: service['track_stock'] == true
-                              ? (service['stock_quantity'] as num?)?.toInt()
-                              : null,
-                          unitPrice: _unitPrice(service),
-                          optionGroups: _groupedOptions(service),
-                          selectedOptions: {
-                            for (final group
-                                in _groupedOptions(service).keys)
-                              group: _selectedFor(service, group),
-                          },
-                          onOptionChanged: (group, value) => setState(() {
-                            final id = service['service_id'] as int;
-                            (_selectedOptions[id] ??= {})[group] = value;
-                          }),
-                          onChanged: (value) => setState(
-                            () =>
-                                _quantity[service['service_id'] as int] = value,
+          : wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 820),
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                            children: leftSections,
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_type == 'food') ...[
-                  SegmentedButton<String>(
-                    segments: [
-                      ButtonSegment(
-                        value: 'pickup',
-                        icon: const Icon(Icons.storefront_outlined),
-                        label: Text(UiText.t(context, 'Ambil di tempat')),
-                      ),
-                      ButtonSegment(
-                        value: 'delivery',
-                        icon: const Icon(Icons.delivery_dining_outlined),
-                        label: Text(UiText.t(context, 'Diantar')),
-                      ),
-                    ],
-                    selected: {_fulfillment},
-                    onSelectionChanged: (selection) => setState(() {
-                      _fulfillment = selection.first;
-                      if (_fulfillment == 'delivery') {
-                        _payment = 'transfer';
-                      }
-                    }),
-                  ),
-                  const SizedBox(height: 10),
-                  if (_fulfillment == 'delivery') ...[
-                    Card(
-                      child: ListTile(
-                        onTap: _pickDelivery,
-                        leading: const Icon(Icons.place_outlined),
-                        title: Text(UiText.t(context, 'Titik antar')),
-                        subtitle: Text(_delivery == null
-                            ? UiText.t(context, 'Ketuk untuk memilih di peta')
-                            : '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}'),
-                        trailing: const Icon(Icons.chevron_right),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _address,
-                      decoration: InputDecoration(
-                        labelText: UiText.t(context, 'Alamat pengantaran'),
-                        prefixIcon: const Icon(Icons.place_outlined),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: scheme.outlineVariant,
+                    ),
+                    Container(
+                      width: 380,
+                      color: scheme.surfaceContainerLow,
+                      child: SafeArea(
+                        top: false,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                          children: [
+                            _summarySection(
+                              context,
+                              scheme,
+                              showButton: true,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
                   ],
-                ],
-                if (_type == 'ride') ...[
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.my_location),
-                      title: Text(UiText.t(context, 'Titik jemput')),
-                      subtitle: Text(_pickup == null
-                          ? UiText.t(context, 'Menggunakan GPS saat ini')
-                          : '${_pickup!.latitude.toStringAsFixed(5)}, ${_pickup!.longitude.toStringAsFixed(5)}'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: ListTile(
-                      onTap: _pickDropoff,
-                      leading: const Icon(Icons.place),
-                      title: Text(UiText.t(context, 'Titik tujuan')),
-                      subtitle: Text(_dropoff == null
-                          ? UiText.t(context, 'Ketuk untuk memilih di peta')
-                          : '${_dropoff!.latitude.toStringAsFixed(5)}, ${_dropoff!.longitude.toStringAsFixed(5)}'),
-                      trailing: const Icon(Icons.chevron_right),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _address,
-                    decoration: InputDecoration(
-                      labelText: UiText.t(context, 'Alamat tujuan (opsional)'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                TextField(
-                  controller: _notes,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Catatan untuk penyedia'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _payment,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Pembayaran'),
-                    prefixIcon: const Icon(Icons.payments_outlined),
-                  ),
-                  items: [
-                    if (_type != 'food' || _fulfillment != 'delivery')
-                      DropdownMenuItem(
-                          value: 'cash',
-                          child: Text(UiText.t(context, 'Tunai'))),
-                    DropdownMenuItem(
-                        value: 'transfer',
-                        child: Text(UiText.t(context, 'Transfer'))),
-                  ],
-                  onChanged: (value) => setState(() => _payment = value!),
-                ),
-                if (_type == 'food' && _fulfillment == 'delivery')
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      UiText.t(context,
-                          'Order antar wajib transfer dulu; warung mengonfirmasi pembayaran sebelum memproses.'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
-                    Text(UiText.t(context, 'Total'),
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(formatMoney(currency, _total),
-                        style: const TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w800)),
+                    ...leftSections,
+                    const SizedBox(height: 16),
+                    _summarySection(context, scheme, showButton: false),
                   ],
                 ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: _busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(UiText.t(context, 'Buat order')),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  UiText.t(context,
-                      'Pembayaran tunai/transfer dikonfirmasi manual oleh penyedia.'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
+      bottomNavigationBar: _available.isEmpty || wide
+          ? null
+          : _bottomBar(context, scheme),
     );
   }
 }
@@ -516,6 +1467,7 @@ class _ServiceRow extends StatelessWidget {
     this.selectedOptions = const {},
     this.onOptionChanged,
     this.maxQuantity,
+    this.onRemove,
   });
 
   final Map<String, dynamic> service;
@@ -527,6 +1479,24 @@ class _ServiceRow extends StatelessWidget {
   final Map<String, int> selectedOptions;
   final void Function(String group, int value)? onOptionChanged;
   final int? maxQuantity;
+  final VoidCallback? onRemove;
+
+  IconData _categoryIcon() {
+    final kind = '${service['kind'] ?? ''}';
+    if (kind == 'service') return Icons.handyman_outlined;
+    final category = '${service['category'] ?? ''}'.toLowerCase();
+    if (category.contains('minum') ||
+        category.contains('kopi') ||
+        category.contains('teh')) {
+      return Icons.local_cafe_outlined;
+    }
+    if (category.contains('makan') ||
+        category.contains('snack') ||
+        category.contains('kue')) {
+      return Icons.restaurant_outlined;
+    }
+    return Icons.inventory_2_outlined;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -535,53 +1505,64 @@ class _ServiceRow extends StatelessWidget {
     final discount = service['discount_price'] as num?;
     final hasDiscount = discount != null && discount > 0 && discount < price;
     final stock = maxQuantity;
-    final soldOut = service['is_active'] == false || (stock != null && stock <= 0);
+    final soldOut =
+        service['is_active'] == false || (stock != null && stock <= 0);
     final canAdd = !soldOut && (stock == null || quantity < stock);
     final minOrder = (service['min_order'] as num?)?.toInt() ?? 1;
+    final imageId = service['image_media_id'];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (service['image_media_id'] is int) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: AppNetworkImage(
-                url: AppConfig.absoluteUrl(
-                  '/api/v1/media/${service['image_media_id']}',
-                ),
-                headers: {
-                  'Authorization':
-                      'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                },
-                width: 42,
-                height: 42,
-                fit: BoxFit.cover,
-                lowQuality: true,
-                thumbnailWidth: 120,
-              ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: SizedBox(
+              width: 46,
+              height: 46,
+              child: imageId is int
+                  ? AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
+                      headers: {
+                        'Authorization':
+                            'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                      },
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 120,
+                    )
+                  : Container(
+                      color: scheme.primaryContainer.withValues(alpha: 0.45),
+                      child: Icon(
+                        _categoryIcon(),
+                        size: 23,
+                        color: scheme.primary,
+                      ),
+                    ),
             ),
-            const SizedBox(width: 10),
-          ] else ...[
-            Icon(
-              '${service['kind']}' == 'product'
-                  ? Icons.inventory_2_outlined
-                  : Icons.handyman_outlined,
-              size: 22,
-              color: scheme.primary,
-            ),
-            const SizedBox(width: 10),
-          ],
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${service['name'] ?? ''}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
                 ),
-                Row(
+                const SizedBox(height: 3),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 2,
                   children: [
-                    if (hasDiscount) ...[
+                    if (hasDiscount)
                       Text(
                         formatMoney(currency, price),
                         style: TextStyle(
@@ -590,35 +1571,49 @@ class _ServiceRow extends StatelessWidget {
                           decoration: TextDecoration.lineThrough,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                    ],
                     Text(
                       formatMoney(currency, unitPrice),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight:
-                            hasDiscount ? FontWeight.w800 : FontWeight.w500,
-                        color: hasDiscount ? scheme.primary : null,
+                            hasDiscount ? FontWeight.w800 : FontWeight.w600,
+                        color: hasDiscount ? const Color(0xFFE11D48) : null,
                       ),
                     ),
-                    if (stock != null) ...[
-                      const SizedBox(width: 8),
+                    if (stock != null)
                       Text(
                         '· ${UiText.t(context, 'stok')} $stock',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: soldOut ? scheme.error : scheme.onSurfaceVariant,
+                          color:
+                              soldOut ? scheme.error : scheme.onSurfaceVariant,
                         ),
                       ),
-                    ],
                   ],
                 ),
                 if (minOrder > 1)
-                  Text(
-                    UiText.t(context, 'Minimal {0}', ['$minOrder']),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: scheme.onSurfaceVariant,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      UiText.t(context, 'Minimal {0}', ['$minOrder']),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFD97706),
+                      ),
+                    ),
+                  ),
+                if (quantity > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '$quantity × ${formatMoney(currency, unitPrice)} = '
+                      '${formatMoney(currency, unitPrice * quantity)}',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 for (final entry in optionGroups.entries)
@@ -626,40 +1621,46 @@ class _ServiceRow extends StatelessWidget {
                     Row(
                       children: [
                         if (entry.key.isNotEmpty) ...[
-                          Text(
-                            '${entry.key}: ',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              color: scheme.onSurfaceVariant,
+                          Flexible(
+                            child: Text(
+                              '${entry.key}: ',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 2),
                         ],
-                        DropdownButtonHideUnderline(
-                          child: DropdownButton<int>(
-                            value: selectedOptions[entry.key] ??
-                                entry.value.first['option_id'] as int,
-                            isDense: true,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            items: [
-                              for (final option in entry.value)
-                                DropdownMenuItem<int>(
-                                  value: option['option_id'] as int,
-                                  child: Text(
-                                    ((option['price_delta'] as num?) ?? 0) > 0
-                                        ? '${option['name']} +${formatMoney(currency, (option['price_delta'] as num?) ?? 0)}'
-                                        : '${option['name']}',
+                        Flexible(
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<int>(
+                              value: selectedOptions[entry.key] ??
+                                  entry.value.first['option_id'] as int,
+                              isDense: true,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              items: [
+                                for (final option in entry.value)
+                                  DropdownMenuItem<int>(
+                                    value: option['option_id'] as int,
+                                    child: Text(
+                                      ((option['price_delta'] as num?) ?? 0) > 0
+                                          ? '${option['name']} +${formatMoney(currency, (option['price_delta'] as num?) ?? 0)}'
+                                          : '${option['name']}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                ),
-                            ],
-                            onChanged: (value) {
-                              if (value != null) {
-                                onOptionChanged?.call(entry.key, value);
-                              }
-                            },
+                              ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  onOptionChanged?.call(entry.key, value);
+                                }
+                              },
+                            ),
                           ),
                         ),
                       ],
@@ -667,16 +1668,89 @@ class _ServiceRow extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            onPressed: quantity <= 0 ? null : () => onChanged(quantity - 1),
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
-          Text('$quantity'),
-          IconButton(
-            onPressed: canAdd ? () => onChanged(quantity + 1) : null,
-            icon: const Icon(Icons.add_circle_outline),
-          ),
+          const SizedBox(width: 4),
+          if (quantity <= 0)
+            SizedBox(
+              width: 30,
+              height: 30,
+              child: IconButton.filledTonal(
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(),
+                tooltip: UiText.t(context, 'Tambah'),
+                onPressed: canAdd ? () => onChanged(1) : null,
+                icon: const Icon(Icons.add, size: 18),
+              ),
+            )
+          else
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _QtyButton(
+                      icon: Icons.remove,
+                      onTap: () => onChanged(quantity - 1),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '$quantity',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    _QtyButton(
+                      icon: Icons.add,
+                      onTap: canAdd ? () => onChanged(quantity + 1) : null,
+                    ),
+                  ],
+                ),
+                if (onRemove != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: onRemove,
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Icon(
+                          Icons.delete_outline,
+                          size: 17,
+                          color: scheme.error,
+                          semanticLabel: UiText.t(context, 'Hapus item'),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _QtyButton extends StatelessWidget {
+  const _QtyButton({required this.icon, this.onTap});
+
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 28,
+      height: 28,
+      child: IconButton.outlined(
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(),
+        onPressed: onTap,
+        icon: Icon(icon, size: 15),
       ),
     );
   }
