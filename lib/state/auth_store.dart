@@ -340,6 +340,19 @@ class AuthStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Permanently deletes the signed-in account, then clears the local session.
+  Future<void> deleteAccount({
+    required String password,
+    required String email,
+  }) async {
+    await api.post('me/delete', {
+      'password': password,
+      'email': email,
+    });
+    await _clearSession();
+    notifyListeners();
+  }
+
   /// Local 6-digit PIN, hashed on this device only (never sent to the server).
   /// One PIN per user per device.
   static const _pinRounds = 30000;

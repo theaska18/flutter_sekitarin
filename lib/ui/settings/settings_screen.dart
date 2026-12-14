@@ -13,6 +13,8 @@ import '../common.dart';
 import '../profile/business_location_screen.dart';
 import '../auth/change_password_screen.dart';
 import '../auth/change_pin_screen.dart';
+import '../auth/verify_email_screen.dart';
+import 'session_devices_screen.dart';
 import 'appearance_settings_screen.dart';
 import '../profile/business_verification_screen.dart';
 import '../profile/create_account_screen.dart';
@@ -276,14 +278,205 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<void> _activateAccount(Map<String, dynamic> account) async {
+    final auth = context.read<AuthStore>();
+    try {
+      await auth.api.patch('accounts/${account['account_id']}', {
+        'is_active': true,
+      });
+      await auth.refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Aktifkan'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _openBusinessVerification(Map<String, dynamic> account) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => BusinessVerificationScreen(
+          accountId: account['account_id'] as int,
+        ),
+      ),
+    );
+    if (context.mounted) await context.read<AuthStore>().refresh();
+  }
+
+  Future<void> _openBusinessSettings(Map<String, dynamic> account) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BusinessLocationScreen(
+          accountId: account['account_id'] as int,
+        ),
+      ),
+    );
+    if (changed == true && context.mounted) {
+      await context.read<AuthStore>().refresh();
+    }
+  }
+
+  void _showAbout() {
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                UiText.t(sheetContext, 'Tentang aplikasi'),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'ByDerr Beta · v${UpdateService.instance.installedVersion} '
+                '(build ${UpdateService.instance.installedBuild})',
+                style: const TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              const Divider(height: 1),
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(UiText.t(sheetContext, 'Kebijakan privasi')),
+                onTap: () => launchUrl(
+                  Uri.parse(AppConfig.privacyUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.description_outlined),
+                title: Text(UiText.t(sheetContext, 'Syarat & Ketentuan')),
+                onTap: () => launchUrl(
+                  Uri.parse(AppConfig.termsUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.support_agent),
+                title: Text(UiText.t(sheetContext, 'Bantuan')),
+                subtitle: Text(l10n.appVersion),
+                onTap: _contactSupport,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _contactSupport() async {
+    await launchUrl(
+      Uri.parse('mailto:support@byderr.com?subject=ByDerr%20Help'),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
+  Future<void> _deleteAccount() async {
+    final auth = context.read<AuthStore>();
+    final password = TextEditingController();
+    final email = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Hapus akun')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                UiText.t(dialogContext,
+                    'Akun dan semua datanya akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.'),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                UiText.t(dialogContext,
+                    'Masukkan password dan ketik email Anda untuk mengonfirmasi.'),
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: UiText.t(dialogContext, 'Password'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: UiText.t(dialogContext, 'Email'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Hapus permanen')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      password.dispose();
+      email.dispose();
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await auth.deleteAccount(
+        password: password.text,
+        email: email.text,
+      );
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      password.dispose();
+      email.dispose();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
     final identityVerified = auth.user?['identity_verified'] == true ||
         auth.user?['identity_status'] == 'verified';
     final l10n = AppLocalizations.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final sidePadding =
+        screenWidth > 944 ? (screenWidth - 920) / 2 : 12.0;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 36),
+      padding: EdgeInsets.fromLTRB(sidePadding, 12, sidePadding, 36),
       children: [
         Card(
           child: ListTile(
@@ -335,12 +528,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(
-                        '${auth.user?['email'] ?? ''}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${auth.user?['email'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          if (auth.user?['email_verified'] == true) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.verified,
+                              size: 13,
+                              color: Color(0xFF16A34A),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                   ),
@@ -351,14 +562,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     label: Text(l10n.notVerified,
                         style: const TextStyle(fontSize: 10)),
-                    onPressed: () {},
+                    onPressed: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const VerifyEmailScreen(),
+                        ),
+                      );
+                      if (context.mounted) await auth.refresh();
+                    },
                   ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 14),
-        _SectionTitle(l10n.sectionDisplay),
         AnimatedBuilder(
           animation: Listenable.merge(
               [ThemeController.instance, LocaleController.instance]),
@@ -465,42 +682,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                         ),
-                      if (_isDriverAccount(account))
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: UiText.t(context, 'Verifikasi bisnis'),
-                          icon: _businessVerifyIcon(account),
-                          onPressed: () async {
-                            await Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (_) => BusinessVerificationScreen(
-                                  accountId: account['account_id'] as int,
-                                ),
-                              ),
-                            );
-                            if (context.mounted) {
-                              await context.read<AuthStore>().refresh();
-                            }
-                          },
-                        ),
                       if (account['type_code'] != 'personal')
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
+                        PopupMenuButton<String>(
+                          padding: EdgeInsets.zero,
+                          iconSize: 19,
                           tooltip: l10n.businessSettings,
-                          icon: const Icon(Icons.settings_outlined, size: 19),
-                          onPressed: () async {
-                            final changed =
-                                await Navigator.of(context).push<bool>(
-                              MaterialPageRoute(
-                                builder: (_) => BusinessLocationScreen(
-                                  accountId: account['account_id'] as int,
-                                ),
-                              ),
-                            );
-                            if (changed == true && context.mounted) {
-                              await context.read<AuthStore>().refresh();
+                          onSelected: (value) async {
+                            switch (value) {
+                              case 'activate':
+                                await _activateAccount(account);
+                              case 'verify':
+                                await _openBusinessVerification(account);
+                              case 'settings':
+                                await _openBusinessSettings(account);
                             }
                           },
+                          itemBuilder: (_) => [
+                            if (account['is_active'] == false)
+                              PopupMenuItem(
+                                height: 40,
+                                value: 'activate',
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.play_circle_outline,
+                                        size: 18),
+                                    const SizedBox(width: 8),
+                                    Text(UiText.t(context, 'Aktifkan')),
+                                  ],
+                                ),
+                              ),
+                            if (_isDriverAccount(account))
+                              PopupMenuItem(
+                                height: 40,
+                                value: 'verify',
+                                child: Row(
+                                  children: [
+                                    _businessVerifyIcon(account),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      UiText.t(
+                                          context, 'Verifikasi bisnis'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            PopupMenuItem(
+                              height: 40,
+                              value: 'settings',
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.settings_outlined,
+                                      size: 18),
+                                  const SizedBox(width: 8),
+                                  Text(l10n.businessSettings),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       if (account['account_id'] == auth.activeAccountId)
                         Icon(
@@ -566,6 +804,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   secondary: const Icon(Icons.my_location_outlined, size: 20),
                   title: Text(l10n.backgroundLocation,
                       style: const TextStyle(fontSize: 13)),
+                  subtitle: Text(
+                    UiText.t(context,
+                        'Perbarui lokasi tiap 5 menit saat aplikasi di belakang.'),
+                    style: const TextStyle(fontSize: 10.5),
+                  ),
                 ),
               ),
               SwitchListTile(
@@ -577,6 +820,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: Text(
                   UiText.t(context, 'Notifikasi'),
                   style: const TextStyle(fontSize: 13),
+                ),
+                subtitle: Text(
+                  UiText.t(context,
+                      'Terima notifikasi chat, order, dan promo.'),
+                  style: const TextStyle(fontSize: 10.5),
                 ),
               ),
               if (auth.pinSet)
@@ -604,6 +852,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const ChangePasswordScreen(),
+                  ),
+                ),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.devices_outlined, size: 20),
+                title: Text(
+                  UiText.t(context, 'Perangkat & sesi'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SessionDevicesScreen(),
                   ),
                 ),
               ),
@@ -641,6 +904,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Card(
           child: Column(
             children: [
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.info_outline, size: 20),
+                title: Text(
+                  UiText.t(context, 'Tentang aplikasi'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: _showAbout,
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.support_agent, size: 20),
+                title: Text(
+                  UiText.t(context, 'Bantuan'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                onTap: _contactSupport,
+              ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 dense: true,
@@ -728,6 +1012,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             : null,
                   ),
                 ),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: Icon(
+                  Icons.delete_forever_outlined,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: Text(
+                  UiText.t(context, 'Hapus akun'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+                onTap: _busy ? null : _deleteAccount,
+              ),
               const Divider(height: 1),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
