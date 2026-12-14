@@ -277,12 +277,34 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                 Expanded(
                   child: _filtered.isEmpty
                       ? Center(child: Text(l10n.emptyServices))
-                      : ListView.separated(
-                          padding: const EdgeInsets.only(bottom: 120),
-                          itemCount: _filtered.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (_, index) =>
-                              _row(_filtered[index], scheme),
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            final columns = constraints.maxWidth >= 1000
+                                ? 4
+                                : (constraints.maxWidth >= 680 ? 3 : 2);
+                            final grid = GridView.builder(
+                              padding: const EdgeInsets.fromLTRB(
+                                  10, 4, 10, 130),
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: 0.66,
+                              ),
+                              itemCount: _filtered.length,
+                              itemBuilder: (_, index) =>
+                                  _productCard(_filtered[index], scheme),
+                            );
+                            if (constraints.maxWidth <= 1100) return grid;
+                            return Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 1100),
+                                child: grid,
+                              ),
+                            );
+                          },
                         ),
                 ),
               ],
@@ -311,7 +333,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     );
   }
 
-  Widget _row(Map<String, dynamic> service, ColorScheme scheme) {
+  Widget _productCard(Map<String, dynamic> service, ColorScheme scheme) {
     final id = service['service_id'] as int;
     final qty = _qty[id] ?? 0;
     final price = _unitPrice(service);
@@ -321,135 +343,385 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     final canAdd = !closed &&
         (service['track_stock'] != true || stock == null || qty < stock);
     final imageId = service['image_media_id'];
-    return ListTile(
-      contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 8),
-      leading: imageId is int
-          ? ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: AppNetworkImage(
-                url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
-                headers: {
-                  'Authorization':
-                      'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                },
-                width: 44,
-                height: 44,
-                fit: BoxFit.cover,
-                lowQuality: true,
-                thumbnailWidth: 120,
-              ),
-            )
-          : const Icon(Icons.inventory_2_outlined),
-      title: Text(
-        '${service['name'] ?? ''}',
-        style: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-        children: [
-          if (price < original) ...[
-            Text(
-              formatMoney(_currency, original),
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-                decoration: TextDecoration.lineThrough,
+    final category = '${service['category'] ?? ''}'.trim();
+    final hasDiscount = original > 0 && price < original;
+    final discount = hasDiscount
+        ? (100 - (price / original * 100)).round().clamp(1, 99)
+        : 0;
+    final lowStock = stock != null && stock <= 5;
+    final token = context.read<AuthStore>().api.accessToken;
+    final icon = _categoryIcon(category);
+    return Material(
+      color: scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: widget.preview ? null : () => _openProductPreview(service),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (imageId is int)
+                    AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
+                      headers: token == null || token.isEmpty
+                          ? null
+                          : {'Authorization': 'Bearer $token'},
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 300,
+                    )
+                  else
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            scheme.primaryContainer.withValues(alpha: 0.55),
+                            scheme.surfaceContainerHighest,
+                          ],
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(icon,
+                            size: 44,
+                            color: scheme.primary.withValues(alpha: 0.75)),
+                      ),
+                    ),
+                  if (hasDiscount)
+                    PositionedDirectional(
+                      top: 6,
+                      start: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE11D48),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '-$discount%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (closed)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              AppLocalizations.of(context).unavailableNow,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            formatMoney(_currency, price),
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: price < original ? scheme.primary : null,
-            ),
-          ),
-          if (stock != null) ...[
-            const SizedBox(width: 8),
-            Text('· ${UiText.t(context, 'stok')} $stock'),
-          ],
-        ],
-          ),
-          if (closed)
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Text(
-                AppLocalizations.of(context).unavailableNow,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.error,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${service['name'] ?? ''}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                    const Spacer(),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                formatMoney(_currency, price),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: hasDiscount
+                                      ? const Color(0xFFE11D48)
+                                      : scheme.onSurface,
+                                ),
+                              ),
+                              if (hasDiscount)
+                                Text(
+                                  formatMoney(_currency, original),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: scheme.onSurfaceVariant,
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  if (lowStock)
+                                    '${UiText.t(context, 'stok')} $stock'
+                                  else if (service['track_stock'] == true &&
+                                      stock != null)
+                                    '${UiText.t(context, 'stok')} $stock',
+                                  if (service['sold_count'] is num &&
+                                      (service['sold_count'] as num) > 0)
+                                    '${service['sold_count']} ${UiText.t(context, 'terjual')}',
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: lowStock
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
+                                  color: lowStock
+                                      ? const Color(0xFFD97706)
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!widget.preview) ...[
+                          const SizedBox(width: 4),
+                          qty == 0
+                              ? SizedBox(
+                                  width: 32,
+                                  height: 32,
+                                  child: IconButton.filledTonal(
+                                    padding: EdgeInsets.zero,
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(),
+                                    tooltip: UiText.t(context, 'Tambah'),
+                                    onPressed: canAdd
+                                        ? () {
+                                            setState(() => _qty[id] = qty + 1);
+                                            _persistCart();
+                                          }
+                                        : null,
+                                    icon: const Icon(Icons.add, size: 18),
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _qtyButton(
+                                      icon: Icons.remove,
+                                      onTap: () {
+                                        setState(() {
+                                          if (qty <= 1) {
+                                            _qty.remove(id);
+                                          } else {
+                                            _qty[id] = qty - 1;
+                                          }
+                                        });
+                                        _persistCart();
+                                      },
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 5),
+                                      child: Text(
+                                        '$qty',
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    _qtyButton(
+                                      icon: Icons.add,
+                                      onTap: canAdd
+                                          ? () {
+                                              setState(() => _qty[id] = qty + 1);
+                                              _persistCart();
+                                            }
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-          if ('${service['category'] ?? ''}'.isNotEmpty ||
-              '${service['sku'] ?? ''}'.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Text(
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _qtyButton({required IconData icon, VoidCallback? onTap}) {
+    return SizedBox(
+      width: 26,
+      height: 26,
+      child: IconButton.outlined(
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(),
+        onPressed: onTap,
+        icon: Icon(icon, size: 14),
+      ),
+    );
+  }
+
+  IconData _categoryIcon(String category) {
+    final value = category.toLowerCase();
+    if (value.contains('minum') || value.contains('kopi') || value.contains('teh')) {
+      return Icons.local_cafe_outlined;
+    }
+    if (value.contains('makan') || value.contains('snack') || value.contains('kue')) {
+      return Icons.restaurant_outlined;
+    }
+    return Icons.inventory_2_outlined;
+  }
+
+  Future<void> _openProductPreview(Map<String, dynamic> service) async {
+    final scheme = Theme.of(context).colorScheme;
+    final imageId = service['image_media_id'];
+    final price = _unitPrice(service);
+    final original = (service['price'] as num?) ?? 0;
+    final stock = (service['stock_quantity'] as num?)?.toInt();
+    final closed = !_openNow(service);
+    final token = context.read<AuthStore>().api.accessToken;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (imageId is int)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
+                      headers: token == null || token.isEmpty
+                          ? null
+                          : {'Authorization': 'Bearer $token'},
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 600,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Text(
+                '${service['name'] ?? ''}',
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                formatMoney(_currency, price),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: price < original
+                      ? const Color(0xFFE11D48)
+                      : scheme.onSurface,
+                ),
+              ),
+              if (original > price)
+                Text(
+                  formatMoney(_currency, original),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              const SizedBox(height: 6),
+              Text(
                 [
                   if ('${service['category'] ?? ''}'.isNotEmpty)
                     '${service['category']}',
                   if ('${service['sku'] ?? ''}'.isNotEmpty)
-                    '${service['sku']}',
+                    'SKU ${service['sku']}',
+                  if (stock != null) '${UiText.t(sheetContext, 'stok')} $stock',
+                  if (service['sold_count'] is num &&
+                      (service['sold_count'] as num) > 0)
+                    '${service['sold_count']} ${UiText.t(sheetContext, 'terjual')}',
                 ].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 10.5,
-                  color: scheme.onSurfaceVariant,
-                ),
+                    fontSize: 11.5, color: scheme.onSurfaceVariant),
               ),
-            ),
-        ],
-      ),
-      trailing: widget.preview ? null : Stack(
-        clipBehavior: Clip.none,
-        children: [
-          OutlinedButton.icon(
-            onPressed: canAdd
-                ? () {
-                    setState(() => _qty[id] = qty + 1);
-                    _persistCart();
-                  }
-                : null,
-            icon: const Icon(Icons.add_shopping_cart, size: 16),
-            label: Text(UiText.t(context, 'Tambah')),
-            style: OutlinedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-            ),
-          ),
-          if (qty > 0)
-            PositionedDirectional(
-              top: -7,
-              end: -7,
-              child: Container(
-                constraints:
-                    const BoxConstraints(minWidth: 20, minHeight: 20),
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: scheme.surface, width: 1.5),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '$qty',
+              if (closed) ...[
+                const SizedBox(height: 8),
+                Text(
+                  AppLocalizations.of(context).unavailableNow,
                   style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onPrimary,
-                    height: 1.1,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.error,
                   ),
                 ),
-              ),
-            ),
-        ],
+              ],
+              const SizedBox(height: 12),
+              if (!widget.preview)
+                FilledButton.icon(
+                  onPressed: closed ||
+                          (service['track_stock'] == true &&
+                              stock != null &&
+                              (_qty[service['service_id'] as int] ?? 0) >=
+                                  stock)
+                      ? null
+                      : () {
+                          final id = service['service_id'] as int;
+                          setState(() => _qty[id] = (_qty[id] ?? 0) + 1);
+                          _persistCart();
+                          Navigator.of(sheetContext).pop();
+                        },
+                  icon: const Icon(Icons.add_shopping_cart, size: 18),
+                  label: Text(UiText.t(sheetContext, 'Tambah')),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
