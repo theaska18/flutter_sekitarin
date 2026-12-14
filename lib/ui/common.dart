@@ -246,6 +246,39 @@ String chatMessageTime(dynamic iso) {
 }
 
 /// Human-readable distance for nearby posts: "850 m" or "1,2 km".
+/// Encodes normalized voice-note amplitude samples (0..1) into a compact
+/// waveform string stored in the message body ("wv:1,4,9,...").
+String encodeVoiceWaveform(List<double> samples, {int bars = 28}) {
+  if (samples.isEmpty) return '';
+  final result = <int>[];
+  for (var i = 0; i < bars; i++) {
+    final start = (i * samples.length / bars).floor();
+    final end = (((i + 1) * samples.length / bars).ceil())
+        .clamp(start + 1, samples.length);
+    var peak = 0.0;
+    for (var j = start; j < end && j < samples.length; j++) {
+      if (samples[j] > peak) peak = samples[j];
+    }
+    result.add((peak.clamp(0.0, 1.0) * 9).round().clamp(1, 9));
+  }
+  return 'wv:${result.join(',')}';
+}
+
+/// Parses the waveform stored by [encodeVoiceWaveform]; returns an empty list
+/// for ordinary text bodies (older voice notes have no waveform).
+List<int> decodeVoiceWaveform(String? body) {
+  final text = '${body ?? ''}'.trim();
+  if (!text.startsWith('wv:')) return const [];
+  final parts = text.substring(3).split(',');
+  final bars = <int>[];
+  for (final part in parts) {
+    final value = int.tryParse(part.trim());
+    if (value == null) return const [];
+    bars.add(value.clamp(1, 9));
+  }
+  return bars.length >= 4 ? bars : const [];
+}
+
 /// OSRM has no traffic data, so its duration is only the free-flow driving
 /// time. Clamp it to a realistic cruising speed and add the delays a real
 /// trip in Indonesia hits: traffic lights/junctions, urban density and the

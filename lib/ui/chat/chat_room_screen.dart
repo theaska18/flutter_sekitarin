@@ -95,6 +95,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _loading = true;
   bool _sending = false;
   final AudioRecorder _recorder = AudioRecorder();
+  StreamSubscription<Amplitude>? _ampSub;
+  List<double> _ampSamples = [];
   bool _recording = false;
   String _galleryTab = 'photo';
   bool _chatSearchActive = false;
@@ -434,6 +436,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _message.dispose();
     _scroll.dispose();
     _chatSearch.dispose();
+    _ampSub?.cancel();
     _recordTimer?.cancel();
     _recorder.dispose();
     super.dispose();
@@ -1027,6 +1030,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000),
         path: path,
       );
+      _ampSub?.cancel();
+      _ampSamples = [];
+      try {
+        _ampSub = _recorder
+            .onAmplitudeChanged(const Duration(milliseconds: 120))
+            .listen((amp) {
+          final db = amp.current.isFinite ? amp.current : -55.0;
+          _ampSamples.add(((db + 55) / 55).clamp(0.0, 1.0));
+        });
+      } catch (_) {}
       _recordTimer?.cancel();
       if (!mounted) return;
       setState(() {
@@ -1050,6 +1063,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _cancelVoiceRecording() async {
+    _ampSub?.cancel();
+    _ampSamples = [];
     _recordTimer?.cancel();
     try {
       await _recorder.stop();
@@ -1072,6 +1087,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _finishVoiceRecording() async {
     if (!_recording) return;
+    _ampSub?.cancel();
+    final waveform = encodeVoiceWaveform(_ampSamples, bars: 28);
+    _ampSamples = [];
     _recordTimer?.cancel();
     String? path;
     try {
@@ -1096,13 +1114,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       return;
     }
     final seconds = elapsed.inSeconds;
-    await _sendVoiceNote(path, seconds);
+    await _sendVoiceNote(path, seconds, waveform);
   }
 
-  Future<void> _sendVoiceNote(String path, int seconds) async {
+  Future<void> _sendVoiceNote(String path, int seconds, String waveform) async {
     if (_sending) return;
     final api = context.read<AuthStore>().api;
-    final pending = _pendingMessage(type: 'audio', body: '');
+    final pending = _pendingMessage(type: 'audio', body: waveform);
     final localId = pending['message_id'] as int;
     _addPending(pending);
     setState(() => _sending = true);
@@ -1121,7 +1139,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         {
           'type': 'audio',
           'media_id': payload['media_id'],
-          'body': '',
+          'body': waveform,
           if (_replyTo?['message_id'] is int)
             'reply_to_message_id': _replyTo!['message_id'],
         },
@@ -4279,6 +4297,7 @@ class _MessageBubble extends StatelessWidget {
               mediaId: mediaId,
               token: token,
               color: bubbleTextColor,
+              waveform: decodeVoiceWaveform('${message['body'] ?? ''}'),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
@@ -5693,11 +5712,13 @@ class _VoiceNoteBubble extends StatefulWidget {
     required this.mediaId,
     required this.token,
     required this.color,
+    this.waveform = const [],
   });
 
   final int mediaId;
   final String? token;
   final Color color;
+  final List<int> waveform;
 
   @override
   State<_VoiceNoteBubble> createState() => _VoiceNoteBubbleState();
@@ -5871,27 +5892,55 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
                       _seekTo(details.localPosition.dx),
                   child: SizedBox(
                     width: 120,
-                    height: 16,
-                    child: Center(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: SizedBox(
-                          width: 120,
-                          height: 3,
-                          child: Stack(
+                    height: 24,
+                    child: widget.waveform.isEmpty
+                        ? Center(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: SizedBox(
+                                width: 120,
+                                height: 3,
+                                child: Stack(
+                                  children: [
+                                    Container(
+                                      color: color.withValues(alpha: 0.25),
+                                    ),
+                                    FractionallySizedBox(
+                                      widthFactor: progress,
+                                      child: Container(color: color),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Container(
-                                color: color.withValues(alpha: 0.25),
-                              ),
-                              FractionallySizedBox(
-                                widthFactor: progress,
-                                child: Container(color: color),
-                              ),
+                              for (var i = 0;
+                                  i < widget.waveform.length;
+                                  i++)
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 0.8),
+                                    child: Container(
+                                      height:
+                                          4 + (widget.waveform[i] / 9) * 20,
+                                      decoration: BoxDecoration(
+                                        color:
+                                            (i / widget.waveform.length) <=
+                                                    progress
+                                                ? color
+                                                : color.withValues(alpha: 0.4),
+                                        borderRadius:
+                                            BorderRadius.circular(1.5),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
-                        ),
-                      ),
-                    ),
                   ),
                 ),
               ],

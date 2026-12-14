@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-15 | 0.12.615+631 | **Waveform pesan suara**: saat merekam, amplitudo mikrofon dicatat tiap 120 ms dan diringkas jadi **28 batang waveform** yang disimpan di body pesan (`wv:…`); gelembung menampilkan waveform dengan bagian yang sudah diputar lebih terang, tetap bisa diketuk/digeser; pesan lama tanpa waveform memakai progress bar biasa. Helper `encodeVoiceWaveform`/`decodeVoiceWaveform` + tes (`test/voice_waveform_test.dart`, total 23 tes). **Belum dirilis** (hot reload). |
 | 2026-12-15 | 0.12.614+630 | **Chat siap tablet**: isi ruang chat (daftar pesan, kolom ketik, bar cari) dibatasi **900 dp** dan terpusat di layar lebar; panel kanan dua-panel tidak terpengaruh. **Rilis APK** arm64 build **2630** (sha256 `b26cc11…3c8c`, 45,5 MB), `latest.json` versi **0.12.614**. |
 | 2026-12-15 | 0.12.613+629 | **Cari pesan di dalam chat (inline) & geser posisi audio**: menu **Cari pesan** menampilkan kolom cari di atas daftar dan menyaring pesan yang cocok (tanggal tetap tampil, tombol tutup mengembalikan semua); progress bar pesan suara bisa **diketuk/digeser** untuk lompat ke posisi tertentu. Ditambah tes unit **estimasi rute** (`test/route_eta_test.dart`, total 20 tes). **Belum dirilis** (hot reload). |
 | 2026-12-15 | 0.12.612+628 | **Galeri media bertab**: Foto · File · Audio dengan jumlah per tab; file dibuka lewat penampil media, audio diputar langsung di daftar. Teks **Audio** dilokalkan. **Belum dirilis** (hot reload). |
