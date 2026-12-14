@@ -3811,7 +3811,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           ),
         ],
       ),
-      body: Column(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
         children: [
           if (isGroup) _GroupCallBanner(conversationId: _conversationId),
           if (_liveMineExpiresAt != null || _liveOthers > 0)
@@ -4148,6 +4151,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ),
           ),
         ],
+          ),
+        ),
       ),
     );
   }

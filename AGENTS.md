@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-15 | 0.12.614+630 | **Chat siap tablet**: isi ruang chat (daftar pesan, kolom ketik, bar cari) dibatasi **900 dp** dan terpusat di layar lebar; panel kanan dua-panel tidak terpengaruh. **Belum dirilis** (hot reload). |
 | 2026-12-15 | 0.12.613+629 | **Cari pesan di dalam chat (inline) & geser posisi audio**: menu **Cari pesan** menampilkan kolom cari di atas daftar dan menyaring pesan yang cocok (tanggal tetap tampil, tombol tutup mengembalikan semua); progress bar pesan suara bisa **diketuk/digeser** untuk lompat ke posisi tertentu. Ditambah tes unit **estimasi rute** (`test/route_eta_test.dart`, total 20 tes). **Belum dirilis** (hot reload). |
 | 2026-12-15 | 0.12.612+628 | **Galeri media bertab**: Foto · File · Audio dengan jumlah per tab; file dibuka lewat penampil media, audio diputar langsung di daftar. Teks **Audio** dilokalkan. **Belum dirilis** (hot reload). |
 | 2026-12-15 | 0.12.611+627 | **Polesan voice note**: hanya **satu pesan suara berbunyi dalam satu waktu** (notifier global `_activeVoiceMediaId`), gelembung audio yang masih **mengunggah** menampilkan placeholder “Pesan suara” (bukan kosong), dan rekaman dibatasi **maks 5 menit** (otomatis terkirim). **Rilis APK** arm64 build **2627** (sha256 `8e69dbc…c33a`, 45,5 MB), `latest.json` versi **0.12.611**. |
