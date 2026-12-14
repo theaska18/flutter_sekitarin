@@ -1235,8 +1235,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _arrowTimer = Timer(const Duration(milliseconds: 280), _updateRouteArrows);
   }
 
-  /// Direction arrows are drawn with a visible stem, and only before real
-  /// turns. Long straight sections stay clean (no arrows on a straight line).
+  /// Direction arrows along the route, spaced evenly in screen pixels
+  /// (like Google Maps): consistent spacing keeps tight bends clean.
   void _updateRouteArrows() {
     if (!mounted || !_mapReady) return;
     final points = _route;
@@ -1245,55 +1245,72 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       return;
     }
     final camera = _map.camera;
-    final bounds = camera.visibleBounds;
     final arrows = <Marker>[];
-    LatLng? lastPoint;
-    for (var i = 2; i < points.length - 1 && arrows.length < 80; i++) {
-      final angle = _turnAngleAt(i);
-      if (angle.abs() < 25) continue;
-      final turn = points[i];
-      // Find a point roughly 35 m before the turn on the incoming segment.
-      var j = i - 1;
-      var travelled = 0.0;
-      while (j > 0) {
-        travelled += _distance.as(LengthUnit.Meter, points[j], points[j + 1]);
-        if (travelled >= 35) break;
-        j--;
+
+    Offset? screenOf(LatLng point) {
+      try {
+        return camera.latLngToScreenOffset(point);
+      } catch (_) {
+        return null;
       }
-      final before = points[math.max(0, j)];
-      final segment = _distance.as(LengthUnit.Meter, before, turn);
-      if (segment <= 0.5) continue;
-      final back = math.min(35.0, segment * 0.55);
-      final fraction = (segment - back) / segment;
+    }
+
+    const spacing = 110.0;
+    final startScreen = screenOf(points.first);
+    final endScreen = screenOf(points.last);
+    Offset? lastScreen;
+    var carried = 0.0;
+
+    void addArrow(LatLng from, LatLng to, double t) {
       final point = LatLng(
-        before.latitude + (turn.latitude - before.latitude) * fraction,
-        before.longitude + (turn.longitude - before.longitude) * fraction,
+        from.latitude + (to.latitude - from.latitude) * t,
+        from.longitude + (to.longitude - from.longitude) * t,
       );
-      if (!bounds.contains(point) && !bounds.contains(turn)) continue;
-      if (lastPoint != null &&
-          _distance.as(LengthUnit.Meter, lastPoint, point) < 30) {
-        continue;
+      final screen = screenOf(point);
+      if (screen == null) return;
+      if (startScreen != null && (screen - startScreen).distance < 48) return;
+      if (endScreen != null && (screen - endScreen).distance < 42) return;
+      final previous = lastScreen;
+      if (previous != null && (screen - previous).distance < spacing * 0.7) {
+        return;
       }
-      lastPoint = point;
-      final bearing = _bearing(before, turn) + camera.rotation;
+      lastScreen = screen;
+      final bearing = _bearing(from, to) + camera.rotation;
       arrows.add(
         Marker(
           point: point,
-          width: 20,
-          height: 20,
+          width: 15,
+          height: 15,
           alignment: Alignment.center,
           rotate: true,
           child: Transform.rotate(
             angle: bearing * math.pi / 180,
             child: const Icon(
-              Icons.arrow_upward,
-              size: 13,
-              color: Colors.white,
-              shadows: [Shadow(color: Colors.black54, blurRadius: 2)],
+              Icons.navigation,
+              size: 12,
+              color: Color(0xFF0B3B36),
             ),
           ),
         ),
       );
+    }
+
+    for (var i = 1; i < points.length && arrows.length < 40; i++) {
+      final from = points[i - 1];
+      final to = points[i];
+      final a = screenOf(from);
+      final b = screenOf(to);
+      if (a == null || b == null) continue;
+      final segment = (b - a).distance;
+      if (segment <= 0.01) continue;
+      var pos = 0.0;
+      while (carried + (segment - pos) >= spacing) {
+        pos += spacing - carried;
+        carried = 0;
+        addArrow(from, to, pos / segment);
+        if (arrows.length >= 40) break;
+      }
+      carried += segment - pos;
     }
     if (!mounted) return;
     setState(() => _routeArrows = arrows);
