@@ -28,6 +28,14 @@ class ThemeMapTileLayer extends StatelessWidget {
     0, 0, 0, 1, 0,
   ]);
 
+  /// Lift the very dark inverted tiles so streets remain readable at night.
+  static const ColorFilter _brighten = ColorFilter.matrix(<double>[
+    1, 0, 0, 0, 34,
+    0, 1, 0, 0, 34,
+    0, 0, 1, 0, 34,
+    0, 0, 0, 1, 0,
+  ]);
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -46,8 +54,11 @@ class ThemeMapTileLayer extends StatelessWidget {
     );
     if (!dark) return tiles;
     return ColorFiltered(
-      colorFilter: _hueRotate180,
-      child: ColorFiltered(colorFilter: _invert, child: tiles),
+      colorFilter: _brighten,
+      child: ColorFiltered(
+        colorFilter: _hueRotate180,
+        child: ColorFiltered(colorFilter: _invert, child: tiles),
+      ),
     );
   }
 }

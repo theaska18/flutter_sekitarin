@@ -1857,7 +1857,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  '© OpenStreetMap contributors',
+                  '© Google · © OpenStreetMap contributors',
                   style: TextStyle(
                     fontSize: 10,
                     color: dark ? Colors.white70 : Colors.black87,
@@ -1902,6 +1902,18 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           style: const TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w600),
                         ),
+                        if (!_locatingMe && _locationFailed) ...[
+                          const SizedBox(width: 6),
+                          TextButton(
+                            onPressed: _focusLocation,
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              minimumSize: const Size(0, 28),
+                            ),
+                            child: Text(UiText.t(context, 'Coba lagi')),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1913,7 +1925,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           left: 12,
           right: 12,
           top: 10,
-          child: Column(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth:
+                    MediaQuery.sizeOf(context).width >= 900 ? 680 : double.infinity,
+              ),
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Material(
@@ -1974,6 +1992,33 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ],
                 ],
               ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    avatar: const Icon(Icons.storefront_outlined, size: 15),
+                    label: Text(
+                      UiText.t(context, '{0} bisnis', ['${_places.length}']),
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    onPressed: _showNearbyPlaces,
+                  ),
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    avatar: const Icon(Icons.refresh, size: 15),
+                    label: Text(
+                      UiText.t(context, 'Cari di area ini'),
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    onPressed: () => _loadPlaces(),
+                  ),
+                ],
+              ),
               if (_query.trim().length >= 2) ...[
                 const SizedBox(height: 6),
                 if (_businessResults.isEmpty && _addressResults.isEmpty)
@@ -2014,39 +2059,56 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ),
               ],
             ],
+              ),
+            ),
           ),
         ),
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 180 + navInset,
-            child: FloatingActionButton.small(
-              heroTag: 'broadcast-order',
-              onPressed: _openBroadcast,
-              tooltip: UiText.t(context, 'Cari driver otomatis'),
-              child: const Icon(Icons.local_taxi_outlined),
+            bottom: 214 + navInset,
+            child: Column(
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'broadcast-order',
+                  onPressed: _openBroadcast,
+                  tooltip: UiText.t(context, 'Cari driver otomatis'),
+                  child: const Icon(Icons.local_taxi_outlined),
+                ),
+                _fabLabel(context, UiText.t(context, 'Cari driver otomatis')),
+              ],
             ),
           ),
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 126 + navInset,
-            child: FloatingActionButton.small(
-              heroTag: 'favourite-places',
-              onPressed: _showFavorites,
-              tooltip: UiText.t(context, 'Titik favorit'),
-              child: const Icon(Icons.bookmark_border),
+            bottom: 150 + navInset,
+            child: Column(
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'favourite-places',
+                  onPressed: _showFavorites,
+                  tooltip: UiText.t(context, 'Titik favorit'),
+                  child: const Icon(Icons.bookmark_border),
+                ),
+                _fabLabel(context, UiText.t(context, 'Titik favorit')),
+              ],
             ),
           ),
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 72 + navInset,
-            child: FloatingActionButton.small(
-              heroTag: 'pick-destination',
-              onPressed: () => setState(() => _pickingPoint = true),
-              tooltip: UiText.t(context, 'Pilih tujuan'),
-              child: const Icon(Icons.add_location_alt_outlined),
+            bottom: 86 + navInset,
+            child: Column(
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'pick-destination',
+                  onPressed: () => setState(() => _pickingPoint = true),
+                  tooltip: UiText.t(context, 'Pilih tujuan'),
+                  child: const Icon(Icons.add_location_alt_outlined),
+                ),
+                _fabLabel(context, UiText.t(context, 'Pilih tujuan')),
+              ],
             ),
           ),
         if (_pickingPoint) ...[
@@ -2120,16 +2182,194 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         ],
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
+            left: 12,
+            bottom: 150 + navInset,
+            child: Column(
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'map-zoom-in',
+                  onPressed: () => _zoomBy(1),
+                  tooltip: UiText.t(context, 'Perbesar'),
+                  child: const Icon(Icons.add),
+                ),
+                const SizedBox(height: 6),
+                FloatingActionButton.small(
+                  heroTag: 'map-zoom-out',
+                  onPressed: () => _zoomBy(-1),
+                  tooltip: UiText.t(context, 'Perkecil'),
+                  child: const Icon(Icons.remove),
+                ),
+                const SizedBox(height: 6),
+                FloatingActionButton.small(
+                  heroTag: 'map-legend',
+                  onPressed: _showLegend,
+                  tooltip: UiText.t(context, 'Legenda'),
+                  child: const Icon(Icons.legend_toggle),
+                ),
+              ],
+            ),
+          ),
+        if (!_pickingPoint && !_resultsVisible)
+          Positioned(
             right: 14,
             bottom: 18 + navInset,
-            child: FloatingActionButton.small(
-              heroTag: 'map-focus',
+            child: Column(
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'map-focus',
               onPressed: _focusLocation,
               tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
-              child: const Icon(Icons.my_location),
+                  child: const Icon(Icons.my_location),
+                ),
+                _fabLabel(context, UiText.t(context, 'Fokus ke lokasi saya')),
+              ],
             ),
           ),
       ],
+    );
+  }
+
+  void _zoomBy(double delta) {
+    try {
+      final camera = _mapController.camera;
+      final zoom = (camera.zoom + delta).clamp(4.0, 19.0);
+      _mapController.move(camera.center, zoom);
+    } catch (_) {}
+  }
+
+  Widget _fabLabel(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showLegend() {
+    final scheme = Theme.of(context).colorScheme;
+    Widget row(IconData icon, Color color, String label) => ListTile(
+          dense: true,
+          leading: Icon(icon, color: color, size: 22),
+          title: Text(label, style: const TextStyle(fontSize: 13)),
+        );
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 0, 6),
+                  child: Text(
+                    UiText.t(sheetContext, 'Legenda'),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              row(Icons.location_on, const Color(0xFF1D4ED8),
+                  UiText.t(sheetContext, 'Lokasi Anda')),
+              row(Icons.business, const Color(0xFF16A34A),
+                  UiText.t(sheetContext, 'Area / bangunan')),
+              row(Icons.storefront, scheme.primary,
+                  UiText.t(sheetContext, 'Bisnis')),
+              row(Icons.local_taxi, const Color(0xFF2563EB),
+                  UiText.t(sheetContext, 'Driver')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showNearbyPlaces() {
+    final places = [..._places]
+      ..sort((a, b) => ((a['distance_m'] as num?) ?? double.infinity)
+          .compareTo((b['distance_m'] as num?) ?? double.infinity));
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.62,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Row(
+                  children: [
+                    Text(
+                      UiText.t(sheetContext, '{0} bisnis', ['${places.length}']),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: places.isEmpty
+                    ? Center(
+                        child: Text(UiText.t(
+                            sheetContext, 'Tidak ada bisnis di sekitar')),
+                      )
+                    : ListView.separated(
+                        itemCount: places.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final place = places[index];
+                          final type =
+                              '${place['type_code'] ?? 'personal'}';
+                          return ListTile(
+                            dense: true,
+                            leading: Icon(
+                              typeIcon(type),
+                              color: typeColor(type),
+                              size: 22,
+                            ),
+                            title: Text(
+                              '${place['display_name'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              [
+                                businessTypeName(context, type, ''),
+                                if (place['distance_m'] != null)
+                                  formatDistance(place['distance_m']),
+                              ].where((part) => part.isNotEmpty).join(' · '),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            trailing: const Icon(Icons.chevron_right, size: 18),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              _openPlace(place);
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
