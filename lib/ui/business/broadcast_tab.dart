@@ -391,7 +391,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
       km >= 1
           ? '${km.toStringAsFixed(1)} km'
           : '${(job['distance_m'] as num? ?? 0).round()} m',
-      if (job['kind'] == 'delivery') 'Delivery',
+      if (job['kind'] == 'delivery') UiText.t(context, 'Diantar'),
     ];
     return Text(
       bits.join(' · '),

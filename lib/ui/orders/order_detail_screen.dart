@@ -625,6 +625,42 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Text(
+                        UiText.t(context, 'Subtotal'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        formatMoney(
+                          '${order['currency'] ?? 'IDR'}',
+                          (order['subtotal'] as num?) ?? 0,
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  if (((order['delivery_fee'] as num?) ?? 0) > 0) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          UiText.t(context, 'Ongkir'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Text(
+                          formatMoney(
+                            '${order['currency'] ?? 'IDR'}',
+                            (order['delivery_fee'] as num?) ?? 0,
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
                       Text(UiText.t(context, 'Pembayaran'),
                           style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text(

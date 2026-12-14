@@ -51,6 +51,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   LatLng? _dropoff;
   LatLng? _delivery;
   DateTime? _scheduledAt;
+  Map<String, dynamic>? _deliveryQuote;
+  bool _deliveryQuoteLoading = false;
+  int _deliveryQuoteSeq = 0;
   bool _notesExpanded = false;
   bool _busy = false;
 
@@ -117,6 +120,57 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final position = await LocationService.current();
     if (position != null && mounted) {
       setState(() => _delivery = position);
+      await _refreshDeliveryQuote();
+    }
+  }
+
+  Future<void> _refreshDeliveryQuote() async {
+    final point = _delivery;
+    if (_type != 'food' || _fulfillment != 'delivery' || point == null) {
+      if (mounted) {
+        setState(() {
+          _deliveryQuote = null;
+          _deliveryQuoteLoading = false;
+        });
+      }
+      return;
+    }
+    final seq = ++_deliveryQuoteSeq;
+    setState(() {
+      _deliveryQuoteLoading = true;
+      _deliveryQuote = null;
+    });
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'orders/delivery-estimate',
+            {
+              'provider_account_id': widget.account['account_id'],
+              'delivery': {
+                'lat': point.latitude,
+                'lng': point.longitude,
+              },
+            },
+          );
+      if (!mounted || seq != _deliveryQuoteSeq) return;
+      final current = _delivery;
+      if (current == null ||
+          current.latitude != point.latitude ||
+          current.longitude != point.longitude) {
+        return;
+      }
+      final quote = data['quote'] is Map
+          ? Map<String, dynamic>.from(data['quote'] as Map)
+          : null;
+      setState(() {
+        _deliveryQuote = quote;
+        _deliveryQuoteLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || seq != _deliveryQuoteSeq) return;
+      setState(() {
+        _deliveryQuote = null;
+        _deliveryQuoteLoading = false;
+      });
     }
   }
 
@@ -258,6 +312,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   num get _deliveryFeeEstimate {
     if (_type != 'food' || _fulfillment != 'delivery') return 0;
+    final quote = _deliveryQuote;
+    if (quote != null && quote['delivery_fee'] is num) {
+      return quote['delivery_fee'] as num;
+    }
     final meters = _roadDistanceMeters();
     if (meters == null) return 0;
     final km = meters / 1000;
@@ -265,13 +323,29 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return fee.clamp(0, 50000);
   }
 
+  int? get _deliveryDistanceMeters {
+    final quote = _deliveryQuote;
+    if (quote != null && quote['distance_m'] is num) {
+      return (quote['distance_m'] as num).round();
+    }
+    return _roadDistanceMeters()?.round();
+  }
+
   int? get _deliveryEtaMinutes {
     if (_type != 'food' || _fulfillment != 'delivery') return null;
+    final quote = _deliveryQuote;
+    if (quote != null && quote['eta_min'] is num) {
+      final eta = (quote['eta_min'] as num).round();
+      if (eta > 0) return eta;
+    }
     final meters = _roadDistanceMeters();
     if (meters == null) return null;
     final seconds = realisticRouteSeconds(meters, meters / 8.3);
     return (seconds / 60).ceil().clamp(1, 600);
   }
+
+  bool get _deliveryQuoteIsAi =>
+      _deliveryQuote != null && '${_deliveryQuote!['source']}' == 'ai';
 
   num get _grandTotal =>
       _itemsTotal + (_type == 'food' && _fulfillment == 'delivery'
@@ -335,7 +409,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         builder: (_) => LocationPickerScreen(initial: _delivery ?? _pickup),
       ),
     );
-    if (point != null && mounted) setState(() => _delivery = point);
+    if (point != null && mounted) {
+      setState(() => _delivery = point);
+      await _refreshDeliveryQuote();
+    }
   }
 
   Future<void> _pickDropoff() async {
@@ -762,16 +839,24 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           ),
         ],
         selected: {_fulfillment},
-        onSelectionChanged: (selection) => setState(() {
-          _fulfillment = selection.first;
+        onSelectionChanged: (selection) {
+          setState(() {
+            _fulfillment = selection.first;
+            if (_fulfillment == 'delivery') {
+              _payment = 'transfer';
+            } else {
+              _deliveryQuote = null;
+              _deliveryQuoteLoading = false;
+            }
+          });
           if (_fulfillment == 'delivery') {
-            _payment = 'transfer';
+            _refreshDeliveryQuote();
           }
-        }),
+        },
       ));
       children.add(const SizedBox(height: 10));
       if (_fulfillment == 'delivery') {
-        final distance = _roadDistanceMeters();
+        final distance = _deliveryDistanceMeters;
         final eta = _deliveryEtaMinutes;
         children.add(Card(
           margin: EdgeInsets.zero,
@@ -784,8 +869,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   ? UiText.t(context, 'Ketuk untuk memilih di peta')
                   : [
                       '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}',
-                      if (distance != null)
-                        formatDistance(distance.round()),
+                      if (distance != null) formatDistance(distance),
                       if (eta != null)
                         UiText.t(context, '±{0} mnt berkendara', ['$eta']),
                     ].join(' · '),
@@ -829,6 +913,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       _address.text =
                           address.isNotEmpty ? address : '${favorite['name'] ?? ''}';
                     });
+                    _refreshDeliveryQuote();
                   },
                 ),
             ],
@@ -1086,7 +1171,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     final isDelivery = _type == 'food' && _fulfillment == 'delivery';
     final error = _validationError(context);
-    final distance = _roadDistanceMeters();
+    final distance = _deliveryDistanceMeters;
     final eta = _deliveryEtaMinutes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1122,20 +1207,52 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   _priceRow(
                     context,
                     UiText.t(context, 'Estimasi ongkir'),
-                    distance == null
-                        ? '—'
-                        : formatMoney(currency, _deliveryFeeEstimate),
+                    _deliveryQuoteLoading
+                        ? UiText.t(context, 'Menghitung ongkir…')
+                        : distance == null
+                            ? '—'
+                            : formatMoney(currency, _deliveryFeeEstimate),
                   ),
-                if (isDelivery && distance != null && eta != null)
-                  Text(
-                    [
-                      formatDistance(distance.round()),
-                      UiText.t(context, '±{0} mnt berkendara', ['$eta']),
-                    ].join(' · '),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
+                if (isDelivery &&
+                    !_deliveryQuoteLoading &&
+                    distance != null &&
+                    eta != null)
+                  Row(
+                    children: [
+                      if (_deliveryQuoteIsAi) ...[
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 11,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          UiText.t(context, 'Dihitung AI'),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                      ],
+                      Expanded(
+                        child: Text(
+                          [
+                            formatDistance(distance),
+                            UiText.t(
+                              context,
+                              '±{0} mnt berkendara',
+                              ['$eta'],
+                            ),
+                          ].join(' · '),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 const Divider(height: 16),
                 Row(
