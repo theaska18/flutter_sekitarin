@@ -1325,13 +1325,13 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   }
 
   /// Places to stop on the way: quick categories searched along the route.
-  static const List<(String, IconData, String)> _poiCategories = [
-    ('SPBU', Icons.local_gas_station, 'SPBU'),
-    ('ATM', Icons.local_atm, 'ATM'),
-    ('Tempat ibadah', Icons.mosque, 'masjid'),
-    ('Restoran', Icons.restaurant, 'rumah makan'),
-    ('Minimarket', Icons.storefront, 'minimarket'),
-    ('Apotek', Icons.local_pharmacy, 'apotek'),
+  static const List<(String, IconData, List<String>)> _poiCategories = [
+    ('SPBU', Icons.local_gas_station, ['SPBU', 'Pertamina']),
+    ('ATM', Icons.local_atm, ['ATM']),
+    ('Tempat ibadah', Icons.mosque, ['masjid', 'mushola', 'gereja']),
+    ('Restoran', Icons.restaurant, ['rumah makan', 'restoran', 'warung']),
+    ('Minimarket', Icons.storefront, ['minimarket', 'alfamart', 'indomaret']),
+    ('Apotek', Icons.local_pharmacy, ['apotek', 'farmasi']),
   ];
 
   final Map<String, List<_StopByPlace>> _stopByCache = {};
@@ -1345,70 +1345,108 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return best;
   }
 
-  /// Searches points of interest inside the route bounding box with Photon
-  /// (OSM search with no API key) and keeps the ones near the drawn route.
-  Future<List<_StopByPlace>> _fetchStopByPlaces(String query) async {
-    final cached = _stopByCache[query];
+  /// Searches points of interest with Photon (OSM, no API key). The route is
+  /// split into a few windows and each category tries several local keywords
+  /// (stations are named "SPBU" or "Pertamina", minimarkets by brand, …) so
+  /// the list is not limited to a handful of matches.
+  Future<List<_StopByPlace>> _fetchStopByPlaces(List<String> keywords) async {
+    final cacheKey = keywords.join('|');
+    final cached = _stopByCache[cacheKey];
     if (cached != null) return cached;
     if (_route.length < 2) return const [];
+
     final bounds = LatLngBounds.fromPoints(_route);
-    // Keep a usable box even for very short routes.
-    final centerLat = (bounds.north + bounds.south) / 2;
-    final centerLng = (bounds.east + bounds.west) / 2;
-    final halfLat = ((bounds.north - bounds.south) / 2).clamp(0.06, 5.0);
-    final halfLng = ((bounds.east - bounds.west) / 2).clamp(0.06, 5.0);
-    final bbox = '${centerLng - halfLng},${centerLat - halfLat},'
-        '${centerLng + halfLng},${centerLat + halfLat}';
-    final uri = Uri.https('photon.komoot.io', '/api', {
-      'q': query,
-      'bbox': bbox,
-      'limit': '40',
-      'lang': 'en',
-    });
-    final response = await http.get(
-      uri,
-      headers: const {
-        'User-Agent': 'Sekitarin/1.0 (support@byderr.com)',
-      },
-    ).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) {
-      throw Exception('http_${response.statusCode}');
+    final spanLat = bounds.north - bounds.south;
+    final spanLng = bounds.east - bounds.west;
+    final km = _distance
+        .as(LengthUnit.Meter, LatLng(bounds.north, bounds.west),
+            LatLng(bounds.south, bounds.east)) /
+        1000;
+    final windowCount = (km / 45).ceil().clamp(1, 3);
+    final windows = <String>[];
+    for (var w = 0; w < windowCount; w++) {
+      if (windowCount == 1) {
+        final halfLat = (spanLat / 2).clamp(0.06, 5.0);
+        final halfLng = (spanLng / 2).clamp(0.06, 5.0);
+        final centerLat = (bounds.north + bounds.south) / 2;
+        final centerLng = (bounds.east + bounds.west) / 2;
+        windows.add('${centerLng - halfLng},${centerLat - halfLat},'
+            '${centerLng + halfLng},${centerLat + halfLat}');
+      } else {
+        final f0 = w / windowCount;
+        final f1 = (w + 1) / windowCount;
+        final north = bounds.north - spanLat * f0;
+        final south = bounds.north - spanLat * f1;
+        final padLng = (spanLng * 0.12).clamp(0.06, 0.8);
+        final west = (bounds.west - padLng).clamp(-179.0, 179.0);
+        final east = (bounds.east + padLng).clamp(-179.0, 179.0);
+        windows.add('$west,${south - 0.03},$east,${north + 0.03}');
+      }
     }
-    final decoded = jsonDecode(response.body);
-    final features = decoded is Map && decoded['features'] is List
-        ? decoded['features'] as List
-        : const [];
+
     final places = <_StopByPlace>[];
-    for (final feature in features) {
-      if (feature is! Map) continue;
-      final properties = feature['properties'];
-      final geometry = feature['geometry'];
-      if (properties is! Map || geometry is! Map) continue;
-      final coords = geometry['coordinates'];
-      if (coords is! List || coords.length < 2) continue;
-      final lng = (coords[0] as num?)?.toDouble();
-      final lat = (coords[1] as num?)?.toDouble();
-      if (lat == null || lng == null) continue;
-      final name = '${properties['name'] ?? ''}'.trim();
-      if (name.isEmpty) continue;
-      final point = LatLng(lat, lng);
-      final distance = _distanceToRoute(point);
-      if (distance > 8000) continue;
-      places.add(_StopByPlace(
-        name: name,
-        point: point,
-        distanceMeters: distance,
-      ));
+    final seen = <String>{};
+    for (final bbox in windows) {
+      for (final keyword in keywords) {
+        final uri = Uri.https('photon.komoot.io', '/api', {
+          'q': keyword,
+          'bbox': bbox,
+          'limit': '50',
+          'lang': 'en',
+        });
+        try {
+          final response = await http.get(
+            uri,
+            headers: const {
+              'User-Agent': 'Sekitarin/1.0 (support@byderr.com)',
+            },
+          ).timeout(const Duration(seconds: 12));
+          if (response.statusCode != 200) continue;
+          final decoded = jsonDecode(response.body);
+          final features = decoded is Map && decoded['features'] is List
+              ? decoded['features'] as List
+              : const [];
+          for (final feature in features) {
+            if (feature is! Map) continue;
+            final properties = feature['properties'];
+            final geometry = feature['geometry'];
+            if (properties is! Map || geometry is! Map) continue;
+            final coords = geometry['coordinates'];
+            if (coords is! List || coords.length < 2) continue;
+            final lng = (coords[0] as num?)?.toDouble();
+            final lat = (coords[1] as num?)?.toDouble();
+            if (lat == null || lng == null) continue;
+            final name = '${properties['name'] ?? ''}'.trim();
+            if (name.isEmpty) continue;
+            final key = '${name.toLowerCase()}|'
+                '${lat.toStringAsFixed(3)}|${lng.toStringAsFixed(3)}';
+            if (!seen.add(key)) continue;
+            final point = LatLng(lat, lng);
+            final distance = _distanceToRoute(point);
+            if (distance > 10000) continue;
+            final area = '${properties['street'] ?? properties['district'] ?? properties['city'] ?? ''}'
+                .trim();
+            places.add(_StopByPlace(
+              name: name,
+              point: point,
+              distanceMeters: distance,
+              area: area,
+            ));
+          }
+        } catch (_) {
+          // Try the next window/keyword; partial results are still useful.
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      }
     }
     places.sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
-    final result = places.length > 40 ? places.sublist(0, 40) : places;
-    // Keep successful results, but retry next time when nothing was found.
-    if (result.isNotEmpty) _stopByCache[query] = result;
+    final result = places.length > 60 ? places.sublist(0, 60) : places;
+    if (result.isNotEmpty) _stopByCache[cacheKey] = result;
     return result;
   }
 
   Future<void> _openStopBy(
-      String label, IconData icon, String query) async {
+      String label, IconData icon, List<String> keywords) async {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1417,7 +1455,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       builder: (sheetContext) => _StopBySheet(
         label: label,
         icon: icon,
-        load: () => _fetchStopByPlaces(query),
+        load: () => _fetchStopByPlaces(keywords),
         onPick: (place) async {
           Navigator.of(sheetContext).pop();
           await _confirmReplaceTarget(place);
@@ -2305,11 +2343,15 @@ class _StopByPlace {
     required this.name,
     required this.point,
     required this.distanceMeters,
+    this.area = '',
   });
 
   final String name;
   final LatLng point;
   final double distanceMeters;
+
+  /// Street / district from OSM so duplicate brand names ("Pertamina") differ.
+  final String area;
 }
 
 /// Bottom sheet listing places to stop on the way, sorted by how far they are
@@ -2449,8 +2491,14 @@ class _StopBySheetState extends State<_StopBySheet> {
                               fontSize: 13.5, fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
-                          '${UiText.t(context, '{0} dari rute', [formatDistance(place.distanceMeters.round())])}'
-                          ' · +$minutes ${UiText.t(context, 'mnt')}',
+                          [
+                            if (place.area.isNotEmpty) place.area,
+                            UiText.t(context, '{0} dari rute',
+                                [formatDistance(place.distanceMeters.round())]),
+                            '+$minutes ${UiText.t(context, 'mnt')}',
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11),
                         ),
                         trailing: const Icon(Icons.chevron_right, size: 18),
