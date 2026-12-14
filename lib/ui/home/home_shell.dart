@@ -1195,10 +1195,29 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                                 : NavigationRailLabelType.all,
                             groupAlignment: -0.92,
                             minWidth: _railCompact ? 64 : 88,
-                            selectedIconTheme:
-                                const IconThemeData(size: 24),
-                            unselectedIconTheme:
-                                const IconThemeData(size: 22),
+                            // Always pass an explicit colour: an
+                            // IconThemeData with only a size overrides the
+                            // Material defaults and leaves the glyphs black
+                            // (invisible on the dark rail).
+                            indicatorColor: scheme.primaryContainer,
+                            selectedIconTheme: IconThemeData(
+                              size: 24,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                            unselectedIconTheme: IconThemeData(
+                              size: 22,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            selectedLabelTextStyle: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                            unselectedLabelTextStyle: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.onSurfaceVariant,
+                            ),
                             destinations: _railDestinations(
                               _index == 0 ? 0 : auth.unreadChatNotifications,
                               l10n,

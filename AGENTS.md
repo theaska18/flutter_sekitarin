@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-14 | 0.12.594+610 | **Ikon rail tablet terlihat di dark mode**: `selectedIconTheme`/`unselectedIconTheme` sebelumnya hanya menyetel ukuran sehingga warna ikon jatuh ke hitam; kini warna eksplisit (`onPrimaryContainer`/`onSurfaceVariant`), indikator **primaryContainer**, dan gaya label rail ikut ditentukan. **Belum dirilis** (hot reload). |
 | 2026-12-14 | 0.12.593+609 | **Daftar chat dirapikan**: label kecil di bawah FAB **Log Telepon / Kontak / Chat baru** (posisi otomatis naik agar tidak tertutup menu bawah), dan panel kosong tablet kini punya tombol **Chat baru** (maks 220 dp) yang membuka sheet chat baru. **Belum dirilis** (hot reload). |
 | 2026-12-14 | 0.12.592+608 | **Log Telepon dirapikan**: tanggal seksi memakai **9 Desember** (bukan `09/12/2026`) dengan chip ringan, baris lebih ringkas (`Video · 58 dtk · 5 h`, arah lewat ikon), nama penelepon tak terjawab **merah**, aksi kanan jadi **⋮** (suara/video/chat/hapus), dan empty state dengan judul + petunjuk. **Belum dirilis** (hot reload). |
 | 2026-12-14 | 0.12.591+607 | **Halaman Order ke (peta order) dirapikan**: kolom cari, chip saran, hasil pencarian, dan panel bawah dibatasi (**680/620 dp**) dan terpusat di tablet, tombol **+/− zoom**, atribusi **© Google · © OpenStreetMap**, tombol **Tukar titik** di antara titik awal/tujuan, label **Lokasi saya** di FAB, dan label tombol dirapikan. **Belum dirilis** (hot reload). |
