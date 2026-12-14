@@ -114,6 +114,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   String? _error;
   Timer? _poll;
   bool _fitted = false;
+
+  /// Keeps the whole route between the top card and the bottom button.
+  static const EdgeInsets _fitPadding =
+      EdgeInsets.fromLTRB(28, 130, 28, 120);
   bool _mapReady = false;
   String? _currentStreet;
   LatLng? _streetAt;
@@ -797,6 +801,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       _error = null;
     });
     _rememberRoute();
+    _fitted = false;
     if (!_navigating) _fitRoute();
     _queueArrowUpdate();
   }
@@ -1319,19 +1324,26 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     setState(() => _routeArrows = arrows);
   }
 
+  /// Fits the whole route between the top card and the bottom button.
+  /// `move` is used instead of `fitCamera`: the fitted camera sometimes only
+  /// repainted after the next gesture, leaving the route half off-screen.
+  void _fitWholeRoute() {
+    if (_route.length < 2) return;
+    final bounds = LatLngBounds.fromPoints(_route);
+    try {
+      final fitted = CameraFit.bounds(bounds: bounds, padding: _fitPadding)
+          .fit(_map.camera);
+      _map.move(fitted.center, fitted.zoom);
+    } catch (_) {}
+  }
+
   void _fitRoute() {
     if (_fitted || _route.isEmpty || !mounted) return;
     _fitted = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      try {
-        _map.fitCamera(
-          CameraFit.bounds(
-            bounds: LatLngBounds.fromPoints(_route),
-            padding: const EdgeInsets.fromLTRB(40, 150, 40, 190),
-          ),
-        );
-      } catch (_) {}
+      _fitWholeRoute();
+      _queueArrowUpdate();
     });
   }
 
@@ -1616,12 +1628,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       _map.move(_target, 16);
       return;
     }
-    _map.fitCamera(
-      CameraFit.bounds(
-        bounds: LatLngBounds.fromPoints(_route),
-        padding: const EdgeInsets.fromLTRB(40, 150, 40, 190),
-      ),
-    );
+    _fitWholeRoute();
   }
 
   Future<void> _stop() async {
@@ -1672,7 +1679,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             options: MapOptions(
               initialCenter: _user ?? _target,
               initialZoom: _navigating ? 18 : 15,
-              minZoom: 10,
+              // Long intercity routes need a lower zoom: with minZoom 10 a
+              // 180 km route could not be fitted and the start/end were cut.
+              minZoom: 5,
               maxZoom: 19,
               // A manual pan/zoom stops auto-following until the user taps the
               // recenter button (dragging used to snap back after a few seconds).
