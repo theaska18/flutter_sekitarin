@@ -262,18 +262,28 @@ class _CallLogScreenState extends State<CallLogScreen> {
         ? UiText.t(context, 'Hari ini')
         : day == yesterday
             ? UiText.t(context, 'Kemarin')
-            : '${day.day.toString().padLeft(2, '0')}/'
-                '${day.month.toString().padLeft(2, '0')}/${day.year}';
-    return Container(
-      width: double.infinity,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+            : chatDateLabel(day.toIso8601String());
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 2),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -407,7 +417,28 @@ class _CallLogScreenState extends State<CallLogScreen> {
               Icon(Icons.phone_in_talk_outlined,
                   size: 48, color: scheme.outline),
               const SizedBox(height: 12),
-              Center(child: Text(UiText.t(context, 'Belum ada log panggilan'))),
+              Center(
+                child: Text(
+                  UiText.t(context, 'Belum ada log panggilan'),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 40),
+                  child: Text(
+                    UiText.t(context,
+                        'Panggilan suara dan video akan muncul di sini.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -548,6 +579,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: missed ? FontWeight.w600 : FontWeight.w500,
+                  color: missed ? scheme.error : null,
                 ),
               ),
             ),
@@ -570,11 +602,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
               )
             : PopupMenuButton<String>(
                 tooltip: UiText.t(context, 'Aksi panggilan'),
-                icon: Icon(
-                  item['kind'] == 'video'
-                      ? Icons.videocam_outlined
-                      : Icons.call_outlined,
-                ),
+                icon: const Icon(Icons.more_vert),
                 onSelected: (value) {
                   if (value == 'voice') _callBack(item, kind: 'voice');
                   if (value == 'video') _callBack(item, kind: 'video');
@@ -642,17 +670,14 @@ class _CallLogScreenState extends State<CallLogScreen> {
             ? _duration(context, seconds)
             : UiText.t(context, 'Selesai');
     }
-    final prefix = item['direction'] == 'outgoing'
-        ? UiText.t(context, 'Panggilan keluar')
-        : UiText.t(context, 'Panggilan masuk');
     final when = timeAgoShort(item['created_at']);
     if (count > 1) {
       final noun = status == 'canceled'
           ? UiText.t(context, 'Dibatalkan')
           : UiText.t(context, 'Tidak terjawab');
-      return '$prefix · $kind · $noun $count× · $when';
+      return '$kind · $noun $count× · $when';
     }
-    return '$prefix · $kind · $label · $when';
+    return '$kind · $label · $when';
   }
 
   String _duration(BuildContext context, int seconds) {
