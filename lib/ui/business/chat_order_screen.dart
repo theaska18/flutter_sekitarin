@@ -465,6 +465,27 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
     }
   }
 
+  void _zoomBy(double delta) {
+    try {
+      final camera = _map.camera;
+      _map.move(camera.center, (camera.zoom + delta).clamp(4.0, 19.0));
+    } catch (_) {}
+  }
+
+  void _swapPoints() {
+    final start = _start;
+    final startLabel = _startLabel;
+    setState(() {
+      _start = _end;
+      _startLabel = _endLabel;
+      _end = start;
+      _endLabel = startLabel;
+      _routePoints = const [];
+      _review = false;
+    });
+    if (_start != null && _end != null) _route();
+  }
+
   String get _distanceText {
     if (_start == null || _end == null) {
       return UiText.t(context, 'Pilih titik awal dan tujuan');
@@ -501,7 +522,10 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                   UiText.t(context, 'Order'),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 )
-              : Padding(
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: Padding(
                   padding: EdgeInsets.only(
                     left: _searchFocused ? 4 : 0,
                     right: 8,
@@ -579,6 +603,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                     ),
                   ),
                 ),
+                  ),
+                ),
         ),
         body: Stack(
           children: [
@@ -641,7 +667,10 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 left: 10,
                 right: 10,
                 top: 8,
-                child: SizedBox(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: SizedBox(
                   height: 44,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
@@ -695,6 +724,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                       );
                     },
                   ),
+                    ),
+                  ),
                 ),
               ),
             if (!_review &&
@@ -704,7 +735,10 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 left: 10,
                 right: 10,
                 top: 8,
-                child: Material(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: Material(
                   elevation: 3,
                   borderRadius: BorderRadius.circular(16),
                   color: scheme.surface,
@@ -741,6 +775,50 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                       },
                     ),
                   ),
+                    ),
+                  ),
+                ),
+              ),
+            if (!_searchFocused && !_review)
+              Positioned(
+                left: 12,
+                top: 62,
+                child: Column(
+                  children: [
+                    FloatingActionButton.small(
+                      heroTag: 'order-zoom-in',
+                      tooltip: UiText.t(context, 'Perbesar peta'),
+                      onPressed: () => _zoomBy(1),
+                      child: const Icon(Icons.add),
+                    ),
+                    const SizedBox(height: 6),
+                    FloatingActionButton.small(
+                      heroTag: 'order-zoom-out',
+                      tooltip: UiText.t(context, 'Perkecil peta'),
+                      onPressed: () => _zoomBy(-1),
+                      child: const Icon(Icons.remove),
+                    ),
+                  ],
+                ),
+              ),
+            if (!_searchFocused)
+              Positioned(
+                right: 10,
+                top: 62,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.surface.withValues(alpha: 0.82),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 2),
+                    child: Text(
+                      '© Google · © OpenStreetMap',
+                      style: TextStyle(
+                          fontSize: 8.5, color: scheme.onSurfaceVariant),
+                    ),
+                  ),
                 ),
               ),
             if (!_searchFocused)
@@ -748,22 +826,51 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 left: 12,
                 right: 12,
                 bottom: 12,
-                child: Column(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (!_review)
-                      FloatingActionButton.small(
-                        heroTag: 'order-my-location',
-                        onPressed: _locating ? null : _useMyLocation,
-                        child: _locating
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.my_location, size: 20),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          FloatingActionButton.small(
+                            heroTag: 'order-my-location',
+                            onPressed: _locating ? null : _useMyLocation,
+                            tooltip: UiText.t(context, 'Lokasi saya'),
+                            child: _locating
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.my_location, size: 20),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: scheme.surface
+                                    .withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 1),
+                                child: Text(
+                                  UiText.t(context, 'Lokasi saya'),
+                                  style: const TextStyle(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     const SizedBox(height: 8),
                     Material(
@@ -810,7 +917,22 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                               editable: !_review,
                               onTap: () => setState(() => _pickStart = true),
                             ),
-                            _DottedConnector(color: scheme.outlineVariant),
+                            Stack(
+                              alignment: Alignment.centerRight,
+                              children: [
+                                _DottedConnector(color: scheme.outlineVariant),
+                                IconButton(
+                                  tooltip: UiText.t(context, 'Tukar titik'),
+                                  onPressed: _review ? null : _swapPoints,
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 30, minHeight: 30),
+                                  icon:
+                                      const Icon(Icons.swap_vert, size: 18),
+                                ),
+                              ],
+                            ),
                             _PointRow(
                               icon: Icons.location_on,
                               color: const Color(0xFFE11D48),
@@ -967,6 +1089,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                       ),
                     ),
                   ],
+                ),
+                  ),
                 ),
               ),
           ],
