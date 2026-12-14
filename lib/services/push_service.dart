@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
 import '../l10n/ui_text.dart';
@@ -44,9 +45,30 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
 }
 
+const _pushSupportedLocales = [
+  'id', 'en', 'ms', 'th', 'es', 'zh', 'ar', 'ja', 'ko',
+  'hi', 'vi', 'de', 'fr', 'pt', 'nl', 'fil',
+];
+
+/// Uses the language chosen in the app (persisted in SharedPreferences) for
+/// CallKit labels and notifications; falls back to the device language.
+Future<void> _applyBackgroundLocale() async {
+  String? saved;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    saved = prefs.getString('sekitar_locale');
+  } catch (_) {}
+  var code = PlatformDispatcher.instance.locale.languageCode;
+  if (saved != null && saved != 'system' && saved.isNotEmpty) {
+    code = saved;
+  }
+  if (code == 'tl') code = 'fil';
+  if (!_pushSupportedLocales.contains(code)) code = 'en';
+  UiText.languageCode = code;
+}
+
 Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
-  final systemLocale = PlatformDispatcher.instance.locale.languageCode;
-  UiText.languageCode = systemLocale == 'tl' ? 'fil' : systemLocale;
+  await _applyBackgroundLocale();
   final callId = data['call_id'];
   if (callId == null) return;
   final avatarId = int.tryParse('${data['caller_avatar_media_id'] ?? ''}');
@@ -106,14 +128,17 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
 }
 
 Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
+  await _applyBackgroundLocale();
   final isOffer = '${data['kind'] ?? ''}' == 'broadcast_offer';
   final orderId = isOffer ? data['job_id'] : data['order_id'];
   if (orderId == null) return;
   final params = CallKitParams(
     id: 'order-$orderId',
-    nameCaller: isOffer ? 'Tawaran baru' : 'Order baru',
+    nameCaller:
+        UiText.global(isOffer ? 'Tawaran baru' : 'Order baru'),
     appName: 'ByDerr Beta',
-    handle: '${data['order_label'] ?? 'Pesanan masuk'}',
+    handle:
+        '${data['order_label'] ?? UiText.global('Pesanan masuk')}',
     type: 0,
     duration: 60000,
     extra: {
@@ -124,12 +149,12 @@ Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
       'provider_account_id': '${data['provider_account_id'] ?? 0}',
       'job_id': '${data['job_id'] ?? 0}',
     },
-    missedCallNotification: const NotificationParams(
+    missedCallNotification: NotificationParams(
       showNotification: true,
       isShowCallback: false,
-      subtitle: 'Order menunggu',
+      subtitle: UiText.global('Order menunggu'),
     ),
-    android: const AndroidParams(
+    android: AndroidParams(
       isCustomNotification: true,
       isShowLogo: false,
       ringtonePath: 'system_ringtone_default',
@@ -137,8 +162,8 @@ Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
       actionColor: '#0F6B57',
       textAccept: 'OK',
       textDecline: '__hide__',
-      incomingCallNotificationChannelName: 'Order masuk',
-      missedCallNotificationChannelName: 'Order menunggu',
+      incomingCallNotificationChannelName: UiText.global('Order masuk'),
+      missedCallNotificationChannelName: UiText.global('Order menunggu'),
     ),
     ios: const IOSParams(
       handleType: 'generic',
