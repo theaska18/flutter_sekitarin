@@ -23,6 +23,7 @@ import '../widgets/photo_viewer.dart';
 import 'comments_sheet.dart';
 import 'create_post_screen.dart';
 import 'post_detail_screen.dart';
+import '../live/live_list_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -583,11 +584,25 @@ class _FeedScreenState extends State<FeedScreen> {
               ? 86 + MediaQuery.viewPaddingOf(context).bottom
               : 0,
         ),
-        child: FloatingActionButton(
-          heroTag: 'feed-create',
-          onPressed: _createPost,
-          tooltip: UiText.t(context, 'Buat post'),
-          child: const Icon(Icons.add_a_photo_outlined),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FloatingActionButton.small(
+              heroTag: 'feed-live',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const LiveListScreen()),
+              ),
+              tooltip: UiText.t(context, 'Live sekarang'),
+              child: const Icon(Icons.videocam_outlined),
+            ),
+            const SizedBox(height: 10),
+            FloatingActionButton(
+              heroTag: 'feed-create',
+              onPressed: _createPost,
+              tooltip: UiText.t(context, 'Buat post'),
+              child: const Icon(Icons.add_a_photo_outlined),
+            ),
+          ],
         ),
       ),
       body: Stack(

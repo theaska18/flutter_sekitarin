@@ -12,6 +12,7 @@ import 'modules/map_strings.dart';
 import 'modules/common_strings.dart';
 import 'modules/identity_strings.dart';
 import 'modules/onboarding_strings.dart';
+import 'modules/live_strings.dart';
 
 /// Transitional translator for legacy UI strings that have not been moved to
 /// `AppLocalizations` yet. Keys are the original Indonesian text so screens can
@@ -39,6 +40,7 @@ class UiText {
     commonStrings,
     identityStrings,
     onboardingStrings,
+    liveStrings,
   ];
 
   /// Like [t] but for helpers without a context (no rebuild dependency).

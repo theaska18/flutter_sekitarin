@@ -19,11 +19,13 @@ class BusinessCatalogScreen extends StatefulWidget {
     required this.accountId,
     this.initialName,
     this.preview = false,
+    this.liveId,
   });
 
   final int accountId;
   final String? initialName;
   final bool preview;
+  final int? liveId;
 
   @override
   State<BusinessCatalogScreen> createState() => _BusinessCatalogScreenState();
@@ -190,6 +192,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           services: _services,
           initialItems: Map<int, int>.from(_qty)..removeWhere((_, v) => v <= 0),
           showOnlySelected: true,
+          liveId: widget.liveId,
         ),
       ),
     );

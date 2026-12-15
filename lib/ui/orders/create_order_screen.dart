@@ -22,6 +22,7 @@ class CreateOrderScreen extends StatefulWidget {
     required this.services,
     this.initialItems = const {},
     this.showOnlySelected = false,
+    this.liveId,
   });
 
   final Map<String, dynamic> account;
@@ -32,6 +33,9 @@ class CreateOrderScreen extends StatefulWidget {
 
   /// Checkout shows only the items already added to the cart.
   final bool showOnlySelected;
+
+  /// Optional live shopping session that referred this order.
+  final int? liveId;
 
   @override
   State<CreateOrderScreen> createState() => _CreateOrderScreenState();
@@ -630,6 +634,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         'items': items,
         'payment_method': _payment,
       };
+      if (widget.liveId != null) {
+        body['live_id'] = widget.liveId;
+      }
       if (_scheduledAt != null) {
         body['scheduled_at'] = _scheduledAt!.toUtc().toIso8601String();
       }
