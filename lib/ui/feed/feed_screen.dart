@@ -29,6 +29,7 @@ import 'post_detail_screen.dart';
 import '../live/live_list_screen.dart';
 import '../live/live_host_screen.dart';
 import '../live/live_viewer_screen.dart';
+import '../live/live_widgets.dart';
 import '../contacts/contacts_screen.dart';
 
 class FeedScreen extends StatefulWidget {
@@ -57,6 +58,7 @@ class _FeedScreenState extends State<FeedScreen> {
   final Set<int> _hiddenIds = {};
   List<Map<String, dynamic>> _newPosts = [];
   List<Map<String, dynamic>> _lives = [];
+  bool _livesLoading = true;
   Timer? _refreshTimer;
 
   @override
@@ -140,9 +142,13 @@ class _FeedScreenState extends State<FeedScreen> {
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
           : <Map<String, dynamic>>[];
-      setState(() => _lives = rows);
+      setState(() {
+        _lives = rows;
+        _livesLoading = false;
+      });
     } catch (_) {
       // The live tray is optional; keep the existing list on failure.
+      if (mounted) setState(() => _livesLoading = false);
     }
   }
 
@@ -276,7 +282,8 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _liveStrip(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final itemCount = 1 + (_lives.isEmpty ? 1 : _lives.length);
+    final itemCount =
+        1 + (_lives.isEmpty ? (_livesLoading ? 2 : 1) : _lives.length);
     return SizedBox(
       height: 88,
       child: ListView.separated(
@@ -289,9 +296,11 @@ class _FeedScreenState extends State<FeedScreen> {
             return SizedBox(
               width: 76,
               child: Semantics(
+                container: true,
                 button: true,
                 label: UiText.t(context, 'Mulai Live'),
                 excludeSemantics: true,
+                onTap: _startLiveFromFeed,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: _startLiveFromFeed,
@@ -329,6 +338,33 @@ class _FeedScreenState extends State<FeedScreen> {
             );
           }
           if (_lives.isEmpty) {
+            if (_livesLoading) {
+              return SizedBox(
+                width: 76,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.surfaceContainerHighest,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: 48,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
             return Container(
               width: 176,
               height: 68,
@@ -356,11 +392,13 @@ class _FeedScreenState extends State<FeedScreen> {
           return SizedBox(
             width: 76,
             child: Semantics(
+              container: true,
               button: true,
               label: title.isEmpty
                   ? hostName
                   : '${UiText.t(context, 'Live sekarang')}: $title',
               excludeSemantics: true,
+              onTap: () => _openLiveFromTray(live),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => _openLiveFromTray(live),
@@ -375,27 +413,12 @@ class _FeedScreenState extends State<FeedScreen> {
                         Positioned(
                           bottom: -2,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
+                            padding: const EdgeInsets.all(1.2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE11D48),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: scheme.surface,
-                                width: 1.2,
-                              ),
+                              color: scheme.surface,
+                              borderRadius: BorderRadius.circular(7),
                             ),
-                            child: const Text(
-                              'LIVE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
+                            child: const LiveBadge(compact: true),
                           ),
                         ),
                       ],
@@ -2173,7 +2196,7 @@ class _FeedSkeleton extends StatelessWidget {
         children: [
           ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 58, bottom: 190),
+            padding: const EdgeInsets.only(top: 146, bottom: 190),
             itemCount: 3,
             separatorBuilder: (_, __) =>
                 const Divider(height: 1, thickness: 0.5),
@@ -2216,6 +2239,44 @@ class _FeedSkeleton extends StatelessWidget {
                     ],
                   ),
                 ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 58,
+            height: 88,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+              itemCount: 3,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, __) => SizedBox(
+                width: 76,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: color,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: 48,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
