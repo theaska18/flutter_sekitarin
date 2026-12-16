@@ -906,6 +906,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       radius: radius,
       token: auth.api.accessToken,
       showStatusDot: false,
+      showBadge: false,
     );
   }
 

@@ -1271,14 +1271,41 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
+  Widget _createPostAction(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: UiText.t(context, 'Buat post'),
+      child: IconButton.filledTonal(
+        tooltip: UiText.t(context, 'Buat post'),
+        onPressed: _createPost,
+        style: IconButton.styleFrom(
+          backgroundColor: scheme.primaryContainer,
+          foregroundColor: scheme.onPrimaryContainer,
+          minimumSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        icon: const Icon(Icons.edit_outlined, size: 20),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const _FeedSkeleton();
     _measureFilter();
     final posts = _visiblePosts;
+    final wide = MediaQuery.sizeOf(context).width >= 700;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Stack(
+      body: Semantics(
+        container: true,
+        header: true,
+        label: UiText.t(context, 'Post'),
+        child: Stack(
         children: [
           Positioned.fill(
             child: LayoutBuilder(
@@ -1299,8 +1326,13 @@ class _FeedScreenState extends State<FeedScreen> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             SliverPadding(
-                              padding: EdgeInsets.only(top: _filterHeight + 2),
-                              sliver: SliverToBoxAdapter(child: strip),
+                              padding: EdgeInsets.only(
+                                  top: wide ? 80 : _filterHeight + 2),
+                              sliver: SliverToBoxAdapter(
+                                child: wide
+                                    ? const SizedBox.shrink()
+                                    : strip,
+                              ),
                             ),
                             SliverFillRemaining(
                               hasScrollBody: false,
@@ -1326,8 +1358,13 @@ class _FeedScreenState extends State<FeedScreen> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             SliverPadding(
-                              padding: EdgeInsets.only(top: _filterHeight + 2),
-                              sliver: SliverToBoxAdapter(child: strip),
+                              padding: EdgeInsets.only(
+                                  top: wide ? 80 : _filterHeight + 2),
+                              sliver: SliverToBoxAdapter(
+                                child: wide
+                                    ? const SizedBox.shrink()
+                                    : strip,
+                              ),
                             ),
                             SliverPadding(
                               padding:
@@ -1372,8 +1409,11 @@ class _FeedScreenState extends State<FeedScreen> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
                           SliverPadding(
-                            padding: EdgeInsets.only(top: _filterHeight + 2),
-                            sliver: SliverToBoxAdapter(child: strip),
+                            padding: EdgeInsets.only(
+                                top: wide ? 80 : _filterHeight + 2),
+                            sliver: SliverToBoxAdapter(
+                              child: wide ? const SizedBox.shrink() : strip,
+                            ),
                           ),
                           SliverPadding(
                             padding: const EdgeInsets.fromLTRB(12, 2, 12, 190),
@@ -1406,7 +1446,7 @@ class _FeedScreenState extends State<FeedScreen> {
               },
             ),
           ),
-          if (MediaQuery.sizeOf(context).width < 700)
+          if (!wide)
             Positioned(
               left: 0,
               right: 0,
@@ -1439,7 +1479,7 @@ class _FeedScreenState extends State<FeedScreen> {
             left: 0,
             right: 0,
             top: 0,
-            height: _filterHeight + 16,
+            height: wide ? 92 : _filterHeight + 16,
             child: IgnorePointer(
               child: AnimatedOpacity(
                 opacity: _filterElevated ? 1 : 0,
@@ -1514,46 +1554,83 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               ),
             ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: Container(
-              key: _filterKey,
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-              decoration: const BoxDecoration(color: Colors.transparent),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: _scopeChips(context),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 12,
-            top: 10,
-            child: Semantics(
-              button: true,
-              label: UiText.t(context, 'Buat post'),
-              child: IconButton.filledTonal(
-                tooltip: UiText.t(context, 'Buat post'),
-                onPressed: _createPost,
-                style: IconButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  foregroundColor:
-                      Theme.of(context).colorScheme.onPrimaryContainer,
-                  minimumSize: const Size(44, 44),
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+          if (wide)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Container(
+                height: 80,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1360),
+                    child: LayoutBuilder(
+                      builder: (context, header) {
+                        final w = header.maxWidth;
+                        final trayWidth =
+                            (((w - 216) / 2) - 24).clamp(120.0, 320.0);
+                        return Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: SizedBox(
+                                width: trayWidth,
+                                height: 72,
+                                child: Center(child: _liveStrip(context)),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.center,
+                              child: Container(
+                                key: _filterKey,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 4),
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 360),
+                                  child: _scopeChips(context),
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: _createPostAction(context),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
-                icon: const Icon(Icons.edit_outlined, size: 20),
+              ),
+            )
+          else ...[
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Container(
+                key: _filterKey,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                decoration: const BoxDecoration(color: Colors.transparent),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: _scopeChips(context),
+                  ),
+                ),
               ),
             ),
-          ),
+            Positioned(
+              right: 12,
+              top: 10,
+              child: _createPostAction(context),
+            ),
+          ],
         ],
+        ),
       ),
     );
   }
@@ -2248,6 +2325,7 @@ class _FeedSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = scheme.surfaceContainerHighest;
+    final wide = MediaQuery.sizeOf(context).width >= 700;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: LayoutBuilder(
@@ -2262,7 +2340,7 @@ class _FeedSkeleton extends StatelessWidget {
             children: [
               ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(top: 102, bottom: 190),
+                padding: EdgeInsets.only(top: wide ? 84 : 102, bottom: 190),
                 children: [
                   if (columns == 1)
                     for (var i = 0; i < 3; i++) ...[
@@ -2292,35 +2370,62 @@ class _FeedSkeleton extends StatelessWidget {
                     ),
                 ],
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 54,
-                height: 48,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 108,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(20),
+              if (!wide)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 54,
+                  height: 48,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 108,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Container(height: 10, width: 90, color: color),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Container(height: 10, width: 90, color: color),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else ...[
+                Positioned(
+                  left: 24,
+                  top: 16,
+                  child: Container(
+                    width: 108,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                   ),
                 ),
-              ),
+                Positioned(
+                  right: 24,
+                  top: 12,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                ),
+              ],
               Positioned(
                 left: 0,
                 right: 0,
-                top: 0,
+                top: wide ? 12 : 0,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                   child: Center(
@@ -2338,6 +2443,19 @@ class _FeedSkeleton extends StatelessWidget {
                   ),
                 ),
               ),
+              if (!wide)
+                Positioned(
+                  right: 12,
+                  top: 10,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                ),
             ],
           );
         },
