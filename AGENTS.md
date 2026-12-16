@@ -707,6 +707,26 @@ the manifest and downloads/installs the APK.
 | 2026-11-24 | 0.10.0+13 | Chat + WebSocket, contacts/blocks, group create/manage, profile photo, usernames, feed. |
 | 2026-11-23 | 0.9.0+12 | MVP auth, chat list, map, feed, profile, settings. |
 
+## Compact UI / Space Efficiency Rule
+
+When designing, reviewing, or modifying UI, prioritize compact and space-efficient layouts.
+
+- Avoid oversized elements, excessive padding, margins, and gaps.
+- Use compact typography and reasonable font sizes.
+- Keep buttons, inputs, cards, tables, and navigation appropriately sized.
+- Avoid unnecessarily tall headers, toolbars, and sections.
+- Display more useful information within the available screen area.
+- Prefer dense but readable layouts over oversized, spacious designs.
+- Optimize especially for desktop and tablet landscape screens.
+- Use available screen space efficiently without sacrificing readability or usability.
+- Avoid excessive whitespace and unnecessary decorative elements.
+- Maintain consistent sizing and spacing across the application.
+
+**Important:**
+Compact does not mean cramped. Preserve readability, accessibility, visual hierarchy, and usability.
+
+When I say **"audit design"**, read and follow `docs/ui-ux-audit.md`, paying special attention to space efficiency and oversized UI elements.
+
 ## UI/UX Design Audit Rule
 
 When I say **"audit design"**, **"audit UI"**, or **"audit UI/UX"**, you MUST:
