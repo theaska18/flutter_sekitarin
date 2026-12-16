@@ -278,10 +278,10 @@ class _FeedScreenState extends State<FeedScreen> {
     final scheme = Theme.of(context).colorScheme;
     final itemCount = 1 + (_lives.isEmpty ? 1 : _lives.length);
     return SizedBox(
-      height: 104,
+      height: 88,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
         itemCount: itemCount,
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
@@ -311,7 +311,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         UiText.t(context, 'Mulai Live'),
                         maxLines: 1,
@@ -400,7 +400,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 3),
                     Text(
                       hostName.isNotEmpty ? hostName : title,
                       maxLines: 1,
@@ -1346,7 +1346,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             ),
                             SliverPadding(
                               padding:
-                                  const EdgeInsets.only(top: 4, bottom: 190),
+                                  const EdgeInsets.only(top: 2, bottom: 190),
                               sliver: SliverList.builder(
                                 itemCount: posts.length + (hasMoreTile ? 1 : 0),
                                 itemBuilder: (context, index) {
@@ -1391,7 +1391,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             sliver: SliverToBoxAdapter(child: strip),
                           ),
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(12, 6, 12, 190),
+                            padding: const EdgeInsets.fromLTRB(12, 2, 12, 190),
                             sliver: SliverMasonryGrid.count(
                               crossAxisCount: columns,
                               mainAxisSpacing: spacing,
