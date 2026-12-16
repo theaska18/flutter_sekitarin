@@ -62,12 +62,14 @@ class _LiveListScreenState extends State<LiveListScreen> {
           ? (data['data'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
+              .where((item) => item['is_host'] != true)
               .toList()
           : <Map<String, dynamic>>[];
       final upcoming = data is Map && data['upcoming'] is List
           ? (data['upcoming'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
+              .where((item) => item['is_host'] != true)
               .toList()
           : <Map<String, dynamic>>[];
       if (!mounted) return;

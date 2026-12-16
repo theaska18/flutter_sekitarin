@@ -149,6 +149,7 @@ class _FeedScreenState extends State<FeedScreen> {
           ? (data['data'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
+              .where((item) => item['is_host'] != true)
               .toList()
           : <Map<String, dynamic>>[];
       setState(() {
