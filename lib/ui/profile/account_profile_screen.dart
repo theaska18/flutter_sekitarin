@@ -11,6 +11,9 @@ import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../widgets/report_account_dialog.dart';
 import '../feed/post_detail_screen.dart';
+import '../../services/live_status.dart';
+import '../live/live_viewer_screen.dart';
+import '../live/live_widgets.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/expandable_bio.dart';
@@ -39,6 +42,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _posts = [];
   int? _postsTotal;
+  Map<String, dynamic>? _live;
   bool _loading = true;
   String? _error;
 
@@ -57,11 +61,13 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
           'accounts/${widget.accountId}/posts',
           query: {'limit': '50'},
         ),
+        fetchActiveLiveForAccount(api, widget.accountId),
       ]);
       if (!mounted) return;
       final account = results[0] is Map ? results[0]['account'] : null;
       final posts = results[1] is Map ? results[1]['data'] : null;
       final total = results[1] is Map ? results[1]['total'] : null;
+      final live = results[2];
       final parsedPosts = posts is List
           ? posts
               .whereType<Map>()
@@ -73,6 +79,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         _account = account is Map ? Map<String, dynamic>.from(account) : null;
         _posts = parsedPosts;
         _postsTotal = total is num ? total.toInt() : parsedPosts.length;
+        _live = live is Map ? Map<String, dynamic>.from(live) : null;
       });
     } catch (error) {
       if (mounted) setState(() => _error = apiErrorMessage(context, error));
@@ -206,6 +213,20 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _openLive() async {
+    final live = _live;
+    if (live == null || live['live_id'] is! int) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LiveViewerScreen(
+          liveId: live['live_id'] as int,
+          initialLive: live,
+        ),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _chat() async {
@@ -344,15 +365,30 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                AccountAvatar(
-                                  account: account,
-                                  radius: 28,
-                                  token: token,
-                                  fallbackIcon: typeIcon(type),
-                                  backgroundColor:
-                                      typeColor(type).withValues(alpha: 0.15),
-                                  foregroundColor: typeColor(type),
-                                ),
+                                if (_live != null)
+                                  LiveProfileRing(
+                                    onTap: _openLive,
+                                    label: UiText.t(context, 'Sedang live'),
+                                    child: AccountAvatar(
+                                      account: account,
+                                      radius: 28,
+                                      token: token,
+                                      fallbackIcon: typeIcon(type),
+                                      backgroundColor: typeColor(type)
+                                          .withValues(alpha: 0.15),
+                                      foregroundColor: typeColor(type),
+                                    ),
+                                  )
+                                else
+                                  AccountAvatar(
+                                    account: account,
+                                    radius: 28,
+                                    token: token,
+                                    fallbackIcon: typeIcon(type),
+                                    backgroundColor:
+                                        typeColor(type).withValues(alpha: 0.15),
+                                    foregroundColor: typeColor(type),
+                                  ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: ProfileStats(

@@ -12,6 +12,10 @@ import '../common.dart';
 import '../feed/create_post_screen.dart';
 import '../feed/post_detail_screen.dart';
 import '../feed/saved_posts_screen.dart';
+import '../../services/live_host_service.dart';
+import '../../services/live_status.dart';
+import '../live/live_host_screen.dart';
+import '../live/live_widgets.dart';
 import '../notifications/notifications_screen.dart';
 import '../business/order_history_screen.dart';
 import '../settings/settings_screen.dart';
@@ -33,6 +37,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   List<Map<String, dynamic>> _posts = [];
+  Map<String, dynamic>? _live;
   bool _loading = true;
   int? _loadedAccountId;
 
@@ -51,17 +56,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (accountId == null) {
       setState(() {
         _posts = [];
+        _live = null;
         _loading = false;
       });
       return;
     }
     setState(() => _loading = true);
     try {
-      final data = await context
-          .read<AuthStore>()
-          .api
-          .get('accounts/$accountId/posts', query: {'limit': '50'});
+      final api = context.read<AuthStore>().api;
+      final results = await Future.wait([
+        api.get('accounts/$accountId/posts', query: {'limit': '50'}),
+        fetchActiveLiveForAccount(api, accountId),
+      ]);
       if (!mounted || _loadedAccountId != accountId) return;
+      final data = results[0];
+      final live = results[1];
       setState(() {
         _posts = data is Map && data['data'] is List
             ? (data['data'] as List)
@@ -69,11 +78,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 .map((item) => Map<String, dynamic>.from(item))
                 .toList()
             : [];
+        _live = live is Map ? Map<String, dynamic>.from(live) : null;
       });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openOwnLive() async {
+    final live = _live;
+    final account = context.read<AuthStore>().activeAccount;
+    if (live == null || account == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
+        builder: (_) => LiveHostScreen(
+          account: account,
+          initialLive: live,
+          resumeSession: true,
+        ),
+      ),
+    );
+    if (mounted) {
+      _loadedAccountId = null;
+      didChangeDependencies();
     }
   }
 
@@ -406,16 +436,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             GestureDetector(
-                              onTap: () => _openProfilePhoto(account, token),
-                              child: AccountTypeAvatar(
-                                account: account,
-                                radius: 26,
-                                token: token,
-                                showBadge: true,
-                                backgroundColor:
-                                    typeColor(type).withValues(alpha: 0.15),
-                                foregroundColor: typeColor(type),
-                              ),
+                              onTap: _live != null
+                                  ? _openOwnLive
+                                  : () => _openProfilePhoto(account, token),
+                              child: _live != null
+                                  ? LiveProfileRing(
+                                      onTap: _openOwnLive,
+                                      label: UiText.t(context, 'Sedang live'),
+                                      size: 62,
+                                      child: AccountTypeAvatar(
+                                        account: account,
+                                        radius: 26,
+                                        token: token,
+                                        showBadge: true,
+                                        backgroundColor: typeColor(type)
+                                            .withValues(alpha: 0.15),
+                                        foregroundColor: typeColor(type),
+                                      ),
+                                    )
+                                  : AccountTypeAvatar(
+                                      account: account,
+                                      radius: 26,
+                                      token: token,
+                                      showBadge: true,
+                                      backgroundColor: typeColor(type)
+                                          .withValues(alpha: 0.15),
+                                      foregroundColor: typeColor(type),
+                                    ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -515,6 +562,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         ),
+                        if (_live != null) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Semantics(
+                                container: true,
+                                label: UiText.t(context, 'Sedang live'),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Color(0xFFE11D48),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      UiText.t(context, 'Sedang live'),
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFE11D48),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              TextButton.icon(
+                                onPressed: _openOwnLive,
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(0, 44),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                icon: const Icon(Icons.tune, size: 16),
+                                label: Text(
+                                  UiText.t(context, 'Kelola live'),
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Semantics(

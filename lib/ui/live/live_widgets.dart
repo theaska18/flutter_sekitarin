@@ -62,6 +62,83 @@ class LiveAvatar extends StatelessWidget {
   }
 }
 
+class LiveProfileRing extends StatelessWidget {
+  const LiveProfileRing({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.label,
+    this.size = 66,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? label;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final frame = SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            padding: const EdgeInsets.all(2.5),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFF43F5E), Color(0xFFF59E0B)],
+              ),
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: scheme.surface,
+              ),
+              padding: const EdgeInsets.all(2.5),
+              child: Center(child: child),
+            ),
+          ),
+          Positioned(
+            bottom: -2,
+            child: Container(
+              padding: const EdgeInsets.all(1.2),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: const LiveBadge(compact: true),
+            ),
+          ),
+        ],
+      ),
+    );
+    final tappable = onTap == null
+        ? frame
+        : Tooltip(
+            message: label ?? '',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: frame,
+            ),
+          );
+    return Semantics(
+      button: onTap != null,
+      label: label,
+      child: tappable,
+    );
+  }
+}
+
 class LiveBadge extends StatelessWidget {
   const LiveBadge({super.key, this.compact = false});
 
