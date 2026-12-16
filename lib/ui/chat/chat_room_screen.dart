@@ -5489,7 +5489,11 @@ class _GroupCallBanner extends StatelessWidget {
     try {
       await CallService.instance.joinGroupCall(conversationId, callId);
     } catch (error) {
-      if (context.mounted) showErrorSnack(context, error);
+      await CallService.instance.refreshGroupCall(conversationId);
+      if (context.mounted &&
+          CallService.instance.groupCall(conversationId) != null) {
+        showErrorSnack(context, error);
+      }
     }
   }
 

@@ -64,6 +64,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _heartbeat?.cancel();
     _heartbeat = null;
     if (_activeMeetCallId == callId) _activeMeetCallId = null;
+    final groupConversationId = _groupConversationForCall(callId);
     if (callId != null) {
       _mediaReadyCalls.remove(callId);
       _acceptedCalls.remove(callId);
@@ -73,6 +74,12 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       try {
         await _auth?.api.post('calls/$callId/end');
       } catch (_) {}
+      if (groupConversationId != null) {
+        try {
+          await _auth?.api.post('calls/$callId/leave');
+        } catch (_) {}
+        await _refreshGroupCall(groupConversationId);
+      }
     }
     if (_active != null && _asInt(_active!['call_id']) == callId) {
       _active = null;
@@ -81,6 +88,35 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       _outgoing = null;
     }
     notifyListeners();
+  }
+
+  int? _groupConversationForCall(int? callId) {
+    if (callId == null) return null;
+    for (final entry in _groupCalls.entries) {
+      if (_asInt(entry.value['call_id']) == callId) return entry.key;
+    }
+    return null;
+  }
+
+  /// Refresh one group call marker from the server and drop it when ended.
+  Future<void> refreshGroupCall(int conversationId) =>
+      _refreshGroupCall(conversationId);
+
+  Future<void> _refreshGroupCall(int conversationId) async {
+    final auth = _auth;
+    if (auth == null) return;
+    try {
+      final data = await auth.api.get('conversations/$conversationId/call');
+      final active = data is Map && data['active_call'] is Map
+          ? Map<String, dynamic>.from(data['active_call'] as Map)
+          : null;
+      if (active != null) {
+        _groupCalls[conversationId] = active;
+      } else {
+        _groupCalls.remove(conversationId);
+      }
+      notifyListeners();
+    } catch (_) {}
   }
 
   void markCallScreenVisible(int? callId) {
@@ -336,7 +372,11 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       case 'call.updated':
         final conversationId = data['conversation_id'];
         if (conversationId is int) {
-          _groupCalls[conversationId] = data;
+          if ('${data['status'] ?? 'active'}' == 'active') {
+            _groupCalls[conversationId] = data;
+          } else {
+            _groupCalls.remove(conversationId);
+          }
           notifyListeners();
         }
     }
@@ -942,15 +982,12 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         } catch (_) {}
       }
       if (group && callId != null) {
+        final conversationId = _groupConversationForCall(callId);
         try {
           await _auth?.api.post('calls/$callId/leave');
         } catch (_) {}
-        for (final entry in _groupCalls.entries) {
-          if (_asInt(entry.value['call_id']) == callId) {
-            entry.value['joined'] = false;
-            final count = _asInt(entry.value['participant_count']) ?? 1;
-            entry.value['participant_count'] = count > 0 ? count - 1 : 0;
-          }
+        if (conversationId != null) {
+          await _refreshGroupCall(conversationId);
         }
       } else if (callId != null) {
         try {
