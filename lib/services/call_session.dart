@@ -6,7 +6,7 @@ import '../ui/calls/mini_call_screen.dart';
 import '../ui/calls/webrtc_call_screen.dart';
 import 'call_service.dart';
 import 'pip_service.dart';
-import 'jitsi/jitsi_call_client.dart';
+import 'livekit/livekit_call_client.dart';
 
 /// Where the call screen was closed: ended (hang up) or minimised into the
 /// floating mini call window.
@@ -48,7 +48,7 @@ class CallSession extends ChangeNotifier {
 
   static final CallSession instance = CallSession._();
 
-  JitsiCallClient? client;
+  LiveKitCallClient? client;
   CallArgs? args;
   bool minimized = false;
   String? error;
@@ -64,7 +64,7 @@ class CallSession extends ChangeNotifier {
 
   /// Returns the running client for [a], creating and connecting it when this
   /// is a new call.
-  JitsiCallClient ensure(
+  LiveKitCallClient ensure(
     CallArgs a, {
     void Function(String stage, String payload)? onDebug,
   }) {
@@ -78,7 +78,7 @@ class CallSession extends ChangeNotifier {
     minimized = false;
     error = null;
     _ending = false;
-    final created = JitsiCallClient(
+    final created = LiveKitCallClient(
       serverUrl: a.serverUrl,
       host: a.host,
       xmppDomain: a.xmppDomain,

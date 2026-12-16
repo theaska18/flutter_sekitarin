@@ -905,18 +905,20 @@ When I say **"audit design"**, **"audit UI"**, or **"audit UI/UX"**, you MUST:
   menu (`conversations/{id}/pin`); pinned chats sort first and show a pin icon
   next to the name. Group mute (`/mute`) suppresses chat notifications.
 - **Calls:** 1:1 voice/video calls ring through CallKit (`flutter_callkit_incoming`)
-  and open the custom WebRTC call screen; group calls never ring, they only publish an
-  `active_call` marker on the group. Join uses a short-lived JWT minted by the
-  backend; never commit the Jitsi secret. Primary call path is the custom
-  WebRTC screen (`lib/services/jitsi/`, flutter_webrtc + Jitsi XMPP/Jingle).
-  There is no WebView fallback.
+  and open the custom call screen; group calls never ring, they only publish an
+  `active_call` marker on the group. Backend `Sek_calls` now mints LiveKit
+  tokens (`Sek_livekit`, `canPublish=true`, `canPublishData=true`, room
+  `sekitarin-*`) and returns them in the legacy `jitsi` payload key
+  (`server_url` is the LiveKit `wss://` URL). The Flutter client uses
+  `LiveKitCallClient` (`lib/services/livekit/livekit_call_client.dart`) on
+  LiveKit WebRTC SFU with 540p simulcast, camera/mic toggle, speaker routing,
+  reactions via data channel, and exposes Jitsi-compatible renderers so the
+  existing call screen/mini window keeps working. Jitsi XMPP/Jingle files are
+  legacy/unused; there is no WebView fallback.
 - **Call screen:** follow the InfinityOne design (top bar, gradient dock with
   labels, draggable PiP, grid/spotlight modes, reactions, participants sheet,
   diagnostics). Back/chevron shrinks the call into Android picture-in-picture
-  (`PipService`, auto-PiP on Android 12+) instead of closing it. Keep the
-  signalling socket alive: the public Jitsi endpoint sits behind a proxy that
-  closes idle WebSockets after 60 s, so `JitsiCallClient` sends an XMPP ping
-  every 20 s; without it the participant is removed and video freezes.
+  (`PipService`, auto-PiP on Android 12+) instead of closing it.
 - **Chat actions:** the three-dot menu exists in both the chat list and chat
   room (pin, mute for groups, clear all, add contact for unknown personal
   peers, delete/leave). Logout exits the app instead of showing login; login

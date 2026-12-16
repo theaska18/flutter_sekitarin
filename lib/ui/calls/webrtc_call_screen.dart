@@ -6,7 +6,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
-import '../../services/jitsi/jitsi_call_client.dart';
+import '../../services/livekit/livekit_call_client.dart';
 import '../../services/call_session.dart';
 import '../../services/pip_service.dart';
 import '../../services/proximity_service.dart';
@@ -107,7 +107,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   ];
 
   final CallSession _session = CallSession.instance;
-  JitsiCallClient get _client => _session.client!;
+  LiveKitCallClient get _client => _session.client!;
   bool _connected = false;
   bool _closing = false;
   bool _popped = false;
