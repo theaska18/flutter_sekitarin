@@ -59,8 +59,6 @@ class _FeedScreenState extends State<FeedScreen> {
   List<Map<String, dynamic>> _newPosts = [];
   List<Map<String, dynamic>> _lives = [];
   bool _livesLoading = true;
-  bool _fabVisible = true;
-  double _fabAnchor = 0;
   Timer? _refreshTimer;
 
   @override
@@ -109,15 +107,6 @@ class _FeedScreenState extends State<FeedScreen> {
     final elevated = pixels > 4;
     if (elevated != _filterElevated) {
       setState(() => _filterElevated = elevated);
-    }
-    if (_fabVisible) {
-      if (pixels > _fabAnchor + 32) {
-        setState(() => _fabVisible = false);
-        _fabAnchor = pixels;
-      }
-    } else if (pixels < _fabAnchor - 24 || pixels <= 24) {
-      setState(() => _fabVisible = true);
-      _fabAnchor = pixels;
     }
     if (_hasMore &&
         !_loadingMore &&
@@ -294,8 +283,9 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _liveStrip(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final itemCount =
-        1 + (_lives.isEmpty ? (_livesLoading ? 2 : 1) : _lives.length);
+    final middleCount =
+        _lives.isEmpty ? (_livesLoading ? 2 : 1) : _lives.length;
+    final itemCount = 2 + middleCount;
     return SizedBox(
       height: 88,
       child: ListView.separated(
@@ -341,6 +331,64 @@ class _FeedScreenState extends State<FeedScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          if (index == itemCount - 1) {
+            return SizedBox(
+              width: 76,
+              child: Semantics(
+                container: true,
+                button: true,
+                label: UiText.t(context, 'Semua live'),
+                excludeSemantics: true,
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LiveListScreen(),
+                    ),
+                  );
+                  if (mounted) _loadLives();
+                },
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LiveListScreen(),
+                      ),
+                    );
+                    if (mounted) _loadLives();
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _liveRing(
+                        live: false,
+                        child: Container(
+                          color: scheme.surfaceContainerHighest,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.live_tv_outlined,
+                            size: 26,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        UiText.t(context, 'Semua live'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -562,8 +610,6 @@ class _FeedScreenState extends State<FeedScreen> {
       _scopeFilter = value;
       _newPosts = [];
       _loadMoreFailed = false;
-      _fabVisible = true;
-      _fabAnchor = 0;
     });
     _load();
   }
@@ -1273,55 +1319,6 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  Widget _fabPill(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-    bool primary = false,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    final bg = primary ? scheme.primary : scheme.secondaryContainer;
-    final fg = primary ? scheme.onPrimary : scheme.onSecondaryContainer;
-    return Material(
-      color: bg,
-      elevation: 3,
-      shadowColor: Colors.black.withValues(alpha: 0.28),
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onPressed,
-        child: Semantics(
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 18, color: fg),
-                  const SizedBox(width: 5),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: fg,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_loading) return const _FeedSkeleton();
@@ -1329,56 +1326,6 @@ class _FeedScreenState extends State<FeedScreen> {
     final posts = _visiblePosts;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.sizeOf(context).width < 700
-              ? 86 + MediaQuery.viewPaddingOf(context).bottom
-              : 16,
-        ),
-        child: ExcludeSemantics(
-          excluding: !_fabVisible && posts.isNotEmpty,
-          child: AnimatedSlide(
-            offset: (_fabVisible || posts.isEmpty)
-                ? Offset.zero
-                : const Offset(0.25, 0.4),
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            child: AnimatedOpacity(
-              opacity: (_fabVisible || posts.isEmpty) ? 1 : 0,
-              duration: const Duration(milliseconds: 160),
-              child: IgnorePointer(
-                ignoring: !_fabVisible && posts.isNotEmpty,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _fabPill(
-                      context,
-                      icon: Icons.videocam_outlined,
-                      label: UiText.t(context, 'Live'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const LiveListScreen(),
-                        ),
-                      ),
-                    ),
-                    if (posts.isNotEmpty)
-                      _fabPill(
-                        context,
-                        icon: Icons.add,
-                        label: UiText.t(context, 'Buat'),
-                        primary: true,
-                        onPressed: _createPost,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
       body: Stack(
         children: [
           Positioned.fill(
