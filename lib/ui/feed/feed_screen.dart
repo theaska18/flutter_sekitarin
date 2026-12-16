@@ -78,7 +78,7 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   void didUpdateWidget(covariant FeedScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && !oldWidget.active) {
+    if (widget.active && !oldWidget.active && !_loading) {
       _load(silent: true);
     }
   }
@@ -509,7 +509,7 @@ class _FeedScreenState extends State<FeedScreen> {
         _loadMoreFailed = false;
       });
     } catch (error) {
-      if (!mounted || silent || seq != _loadSeq) return;
+      if (!mounted || seq != _loadSeq) return;
       final message = apiErrorMessage(context, error);
       setState(() {
         _loading = false;
@@ -517,9 +517,9 @@ class _FeedScreenState extends State<FeedScreen> {
           _error = message;
         }
       });
-      if (_posts.isNotEmpty) showErrorSnack(context, error);
+      if (!silent && _posts.isNotEmpty) showErrorSnack(context, error);
     } finally {
-      if (mounted && !silent && seq == _loadSeq) {
+      if (mounted && seq == _loadSeq && _loading) {
         setState(() => _loading = false);
       }
     }
