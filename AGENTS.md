@@ -26,6 +26,21 @@ flutter build apk --debug --split-per-abi
   after a device reboot/reconnect: without them the app sits on the loading
   spinner forever (looks like a network/internet problem).
 
+## Device-first workflow (mandatory)
+
+- Check for the connected phone (`adb devices` / `flutter devices`) before building anything.
+- When the phone is detected, after every change run the app with `flutter run` on that
+  device and verify via **hot reload** (`r`) or hot restart (`R`). Keep the running
+  session alive so the next change can be hot-reloaded.
+- **Do not build a release APK** (and do not bump/version/publish/update `latest.json`)
+  before the user explicitly commands a release. This rule overrides the mandatory
+  Release checklist below for iterative development while a device is connected.
+- Only when **no phone is detected** (or the user explicitly asks for a release) may
+  you build the signed release APK and follow the Release checklist.
+- Local API/WS testing on USB may need
+  `adb reverse tcp:8089 tcp:8089 && adb reverse tcp:8090 tcp:8090` plus
+  `--dart-define=API_BASE_URL=http://127.0.0.1:8089/api/v1 --dart-define=WS_URL=ws://127.0.0.1:8090`.
+
 ## Release signing
 
 - Release builds are signed with `android/app/sekitar-release.jks` (alias
