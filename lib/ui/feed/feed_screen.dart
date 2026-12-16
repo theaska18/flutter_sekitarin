@@ -26,7 +26,6 @@ import '../widgets/photo_viewer.dart';
 import 'comments_sheet.dart';
 import 'create_post_screen.dart';
 import 'post_detail_screen.dart';
-import '../live/live_list_screen.dart';
 import '../live/live_host_screen.dart';
 import '../live/live_viewer_screen.dart';
 import '../live/live_widgets.dart';
@@ -283,9 +282,8 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _liveStrip(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final middleCount =
-        _lives.isEmpty ? (_livesLoading ? 2 : 1) : _lives.length;
-    final itemCount = 2 + middleCount;
+    final itemCount =
+        1 + (_lives.isEmpty ? (_livesLoading ? 2 : 1) : _lives.length);
     return SizedBox(
       height: 88,
       child: ListView.separated(
@@ -331,64 +329,6 @@ class _FeedScreenState extends State<FeedScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }
-          if (index == itemCount - 1) {
-            return SizedBox(
-              width: 76,
-              child: Semantics(
-                container: true,
-                button: true,
-                label: UiText.t(context, 'Semua live'),
-                excludeSemantics: true,
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const LiveListScreen(),
-                    ),
-                  );
-                  if (mounted) _loadLives();
-                },
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const LiveListScreen(),
-                      ),
-                    );
-                    if (mounted) _loadLives();
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _liveRing(
-                        live: false,
-                        child: Container(
-                          color: scheme.surfaceContainerHighest,
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.live_tv_outlined,
-                            size: 26,
-                            color: scheme.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        UiText.t(context, 'Semua live'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
