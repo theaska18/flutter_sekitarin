@@ -53,17 +53,22 @@ class FloatingFilterBar extends StatelessWidget {
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: fontSize < 12 ? 12 : fontSize,
-                  fontWeight: selectedItem ? FontWeight.w700 : FontWeight.w500,
-                  color: selectedItem
-                      ? scheme.onSecondaryContainer
-                      : scheme.onSurfaceVariant,
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: fontSize < 12 ? 12 : fontSize,
+                    fontWeight:
+                        selectedItem ? FontWeight.w700 : FontWeight.w500,
+                    color: selectedItem
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
