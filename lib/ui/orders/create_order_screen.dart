@@ -23,6 +23,7 @@ class CreateOrderScreen extends StatefulWidget {
     this.initialItems = const {},
     this.showOnlySelected = false,
     this.liveId,
+    this.flashSales = const {},
   });
 
   final Map<String, dynamic> account;
@@ -36,6 +37,9 @@ class CreateOrderScreen extends StatefulWidget {
 
   /// Optional live shopping session that referred this order.
   final int? liveId;
+
+  /// Active flash sale prices keyed by service id (from the live session).
+  final Map<int, Map<String, dynamic>> flashSales;
 
   @override
   State<CreateOrderScreen> createState() => _CreateOrderScreenState();
@@ -60,6 +64,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   int _deliveryQuoteSeq = 0;
   bool _notesExpanded = false;
   bool _busy = false;
+  List<Map<String, dynamic>> _vouchers = [];
+  String? _voucherCode;
 
   String get _type =>
       orderTypeForAccount(widget.account['type_code'] as String?);
@@ -82,9 +88,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   LatLng? get _shopPoint {
     final location = widget.account['location'];
-    if (location is Map &&
-        location['lat'] is num &&
-        location['lng'] is num) {
+    if (location is Map && location['lat'] is num && location['lng'] is num) {
       return LatLng(
         (location['lat'] as num).toDouble(),
         (location['lng'] as num).toDouble(),
@@ -102,6 +106,37 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     } else if (_type == 'food') {
       _loadDelivery();
       _loadFavorites();
+    }
+    if (widget.liveId != null) _loadVouchers();
+  }
+
+  Future<void> _loadVouchers() async {
+    final liveId = widget.liveId;
+    if (liveId == null) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'live/$liveId/vouchers',
+          );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .where((item) =>
+                  item['claimed'] == true &&
+                  item['active'] == true &&
+                  item['used'] != true)
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (!mounted) return;
+      setState(() {
+        _vouchers = rows;
+        if (_voucherCode != null &&
+            !_vouchers.any((item) => item['code'] == _voucherCode)) {
+          _voucherCode = null;
+        }
+      });
+    } catch (_) {
+      // Checkout still works without vouchers.
     }
   }
 
@@ -146,15 +181,15 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     });
     try {
       final data = await context.read<AuthStore>().api.post(
-            'orders/delivery-estimate',
-            {
-              'provider_account_id': widget.account['account_id'],
-              'delivery': {
-                'lat': point.latitude,
-                'lng': point.longitude,
-              },
-            },
-          );
+        'orders/delivery-estimate',
+        {
+          'provider_account_id': widget.account['account_id'],
+          'delivery': {
+            'lat': point.latitude,
+            'lng': point.longitude,
+          },
+        },
+      );
       if (!mounted || seq != _deliveryQuoteSeq) return;
       final current = _delivery;
       if (current == null ||
@@ -240,10 +275,24 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   num _basePrice(Map<String, dynamic> service) {
     final price = (service['price'] as num?)?.toDouble() ?? 0;
+    var effective = price;
     final discount = (service['discount_price'] as num?)?.toDouble();
-    return discount != null && discount > 0 && discount < price
-        ? discount
-        : price;
+    if (discount != null && discount > 0 && discount < price) {
+      effective = discount;
+    }
+    final serviceId = service['service_id'];
+    if (serviceId is int) {
+      final flash = widget.flashSales[serviceId];
+      final flashPrice = (flash?['discount_price'] as num?)?.toDouble();
+      if (flash != null &&
+          flash['active'] == true &&
+          flashPrice != null &&
+          flashPrice > 0 &&
+          flashPrice < effective) {
+        effective = flashPrice;
+      }
+    }
+    return effective;
   }
 
   num _unitPrice(Map<String, dynamic> service) {
@@ -280,6 +329,33 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }
 
   num get _subtotalBeforeDiscount => _itemsTotal + _discountTotal;
+
+  Map<String, dynamic>? get _selectedVoucher {
+    final code = _voucherCode;
+    if (code == null) return null;
+    for (final voucher in _vouchers) {
+      if ('${voucher['code'] ?? ''}' == code) return voucher;
+    }
+    return null;
+  }
+
+  num get _voucherDiscount {
+    final voucher = _selectedVoucher;
+    if (voucher == null) return 0;
+    final minSpend = (voucher['min_spend'] as num?)?.toDouble() ?? 0;
+    if (_itemsTotal < minSpend) return 0;
+    final value = (voucher['discount_value'] as num?)?.toDouble() ?? 0;
+    num discount = 0;
+    if ('${voucher['discount_type']}' == 'percent') {
+      discount = _itemsTotal * value / 100;
+      final cap = (voucher['max_discount'] as num?)?.toDouble();
+      if (cap != null && cap > 0 && discount > cap) discount = cap;
+    } else {
+      discount = value;
+    }
+    final capped = discount.clamp(0, _itemsTotal);
+    return (capped * 100).round() / 100;
+  }
 
   int get _totalQty {
     var total = 0;
@@ -355,10 +431,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return name.isNotEmpty ? name : null;
   }
 
-  num get _grandTotal =>
-      _itemsTotal + (_type == 'food' && _fulfillment == 'delivery'
-          ? _deliveryFeeEstimate
-          : 0);
+  num get _grandTotal {
+    final delivery = _type == 'food' && _fulfillment == 'delivery'
+        ? _deliveryFeeEstimate
+        : 0;
+    final total = _itemsTotal - _voucherDiscount + delivery;
+    return total < 0 ? 0 : total;
+  }
 
   String? _validationError(BuildContext context) {
     if (_totalQty == 0) {
@@ -407,6 +486,16 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     }
     if (_scheduledAt != null && _scheduledAt!.isBefore(DateTime.now())) {
       return UiText.t(context, 'Jadwal tidak boleh di masa lalu.');
+    }
+    final voucher = _selectedVoucher;
+    if (_voucherCode != null && voucher == null) {
+      return UiText.t(context, 'Kode voucher tidak valid.');
+    }
+    if (voucher != null) {
+      final minSpend = (voucher['min_spend'] as num?)?.toDouble() ?? 0;
+      if (_itemsTotal < minSpend) {
+        return UiText.t(context, 'Minimal belanja voucher belum terpenuhi.');
+      }
     }
     return null;
   }
@@ -637,6 +726,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (widget.liveId != null) {
         body['live_id'] = widget.liveId;
       }
+      if (_voucherCode != null) {
+        body['voucher_code'] = _voucherCode;
+      }
       if (_scheduledAt != null) {
         body['scheduled_at'] = _scheduledAt!.toUtc().toIso8601String();
       }
@@ -709,7 +801,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               leading: const Icon(Icons.flash_on_outlined),
               title: Text(UiText.t(sheetContext, 'Sekarang')),
               trailing: _scheduledAt == null
-                  ? Icon(Icons.check, color: Theme.of(sheetContext).colorScheme.primary)
+                  ? Icon(Icons.check,
+                      color: Theme.of(sheetContext).colorScheme.primary)
                   : null,
               onTap: () => Navigator.of(sheetContext).pop('now'),
             ),
@@ -717,7 +810,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               leading: const Icon(Icons.event_outlined),
               title: Text(UiText.t(sheetContext, 'Pilih jadwal')),
               trailing: _scheduledAt != null
-                  ? Icon(Icons.check, color: Theme.of(sheetContext).colorScheme.primary)
+                  ? Icon(Icons.check,
+                      color: Theme.of(sheetContext).colorScheme.primary)
                   : null,
               onTap: () => Navigator.of(sheetContext).pop('pick'),
             ),
@@ -737,7 +831,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final current = _notes.text.trim();
     final parts = current.isEmpty
         ? <String>[]
-        : current.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        : current
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
     if (parts.contains(chip)) {
       parts.remove(chip);
     } else {
@@ -805,8 +903,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   unitPrice: _unitPrice(_available[i]),
                   optionGroups: _groupedOptions(_available[i]),
                   selectedOptions: {
-                    for (final group
-                        in _groupedOptions(_available[i]).keys)
+                    for (final group in _groupedOptions(_available[i]).keys)
                       group: _selectedFor(_available[i], group),
                   },
                   onOptionChanged: (group, value) => setState(() {
@@ -819,7 +916,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   onRemove: widget.showOnlySelected
                       ? () => setState(() {
                             _removed.add(_available[i]['service_id'] as int);
-                            _quantity.remove(_available[i]['service_id'] as int);
+                            _quantity
+                                .remove(_available[i]['service_id'] as int);
                           })
                       : null,
                 ),
@@ -921,8 +1019,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     setState(() {
                       _delivery = LatLng(lat.toDouble(), lng.toDouble());
                       final address = '${favorite['address'] ?? ''}'.trim();
-                      _address.text =
-                          address.isNotEmpty ? address : '${favorite['name'] ?? ''}';
+                      _address.text = address.isNotEmpty
+                          ? address
+                          : '${favorite['name'] ?? ''}';
                     });
                     _refreshDeliveryQuote();
                   },
@@ -1028,8 +1127,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 context,
                 _notesExpanded ? 'Tutup' : 'Tambah catatan',
               ),
-              onPressed: () =>
-                  setState(() => _notesExpanded = !_notesExpanded),
+              onPressed: () => setState(() => _notesExpanded = !_notesExpanded),
               icon: Icon(
                 _notesExpanded ? Icons.expand_less : Icons.expand_more,
                 size: 20,
@@ -1160,9 +1258,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 ),
                 const SizedBox(width: 4),
                 Icon(
-                  selected
-                      ? Icons.check_circle
-                      : Icons.radio_button_unchecked,
+                  selected ? Icons.check_circle : Icons.radio_button_unchecked,
                   size: 19,
                   color: selected ? scheme.primary : scheme.outlineVariant,
                 ),
@@ -1214,6 +1310,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     '-${formatMoney(currency, _discountTotal)}',
                     color: const Color(0xFF059669),
                   ),
+                if (_voucherDiscount > 0)
+                  _priceRow(
+                    context,
+                    UiText.t(context, 'Voucher'),
+                    '-${formatMoney(currency, _voucherDiscount)}',
+                    color: const Color(0xFF059669),
+                  ),
                 if (isDelivery)
                   _priceRow(
                     context,
@@ -1242,8 +1345,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         Flexible(
                           child: Text(
                             _deliveryZoneName != null
-                                ? UiText.t(context, 'Zona: {0}',
-                                    [_deliveryZoneName!])
+                                ? UiText.t(
+                                    context, 'Zona: {0}', [_deliveryZoneName!])
                                 : UiText.t(context, 'Tarif umum'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1295,12 +1398,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     ),
                   ],
                 ),
-                if (_discountTotal > 0)
+                if (_discountTotal + _voucherDiscount > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       UiText.t(context, 'Anda hemat {0}', [
-                        formatMoney(currency, _discountTotal),
+                        formatMoney(
+                            currency, _discountTotal + _voucherDiscount),
                       ]),
                       style: const TextStyle(
                         fontSize: 11,
@@ -1423,6 +1527,76 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
+  Widget _voucherSection(BuildContext context, ColorScheme scheme) {
+    if (_vouchers.isEmpty) return const SizedBox.shrink();
+    final currency = '${widget.account['currency_code'] ?? 'IDR'}';
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.confirmation_number_outlined,
+                    size: 18, color: scheme.primary),
+                const SizedBox(width: 7),
+                Text(
+                  UiText.t(context, 'Voucher'),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final voucher in _vouchers)
+                  ChoiceChip(
+                    selected: _voucherCode == voucher['code'],
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      final code = '${voucher['code'] ?? ''}';
+                      setState(() {
+                        _voucherCode = _voucherCode == code ? null : code;
+                      });
+                    },
+                    label: Text(
+                      _voucherLabel(context, voucher, currency),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _voucherLabel(
+    BuildContext context,
+    Map<String, dynamic> voucher,
+    String currency,
+  ) {
+    final type = '${voucher['discount_type']}';
+    final value = voucher['discount_value'] as num? ?? 0;
+    final discount =
+        type == 'percent' ? '$value%' : formatMoney(currency, value);
+    final minSpend = voucher['min_spend'] as num? ?? 0;
+    final base = '${voucher['code'] ?? ''} · $discount';
+    if (minSpend <= 0) return base;
+    return '$base · ${UiText.t(context, 'Min. belanja')} ${formatMoney(currency, minSpend)}';
+  }
+
   Widget _bottomBar(BuildContext context, ColorScheme scheme) {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     final error = _validationError(context);
@@ -1512,6 +1686,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final leftSections = <Widget>[
       _itemsSection(context, scheme),
       _fulfillmentSection(context, scheme),
+      _voucherSection(context, scheme),
       _notesSection(context, scheme),
     ];
     return Scaffold(
@@ -1586,9 +1761,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     _summarySection(context, scheme, showButton: false),
                   ],
                 ),
-      bottomNavigationBar: _available.isEmpty || wide
-          ? null
-          : _bottomBar(context, scheme),
+      bottomNavigationBar:
+          _available.isEmpty || wide ? null : _bottomBar(context, scheme),
     );
   }
 }

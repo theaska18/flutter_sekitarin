@@ -419,6 +419,133 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     );
   }
 
+  List<Map<String, dynamic>> _voucherList() {
+    return (_live?['vouchers'] as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  Map<int, Map<String, dynamic>> _activeFlashSales() {
+    final out = <int, Map<String, dynamic>>{};
+    final raw = _live?['flash_sales'];
+    if (raw is! List) return out;
+    for (final item in raw) {
+      if (item is Map && item['active'] == true && item['service_id'] is int) {
+        out[item['service_id'] as int] = Map<String, dynamic>.from(item);
+      }
+    }
+    return out;
+  }
+
+  Map<String, dynamic>? _flashFor(Map<String, dynamic>? product) {
+    if (product == null) return null;
+    final serviceId = product['service_id'];
+    if (serviceId is! int) return null;
+    return _activeFlashSales()[serviceId];
+  }
+
+  Future<Map<String, dynamic>?> _claimVoucher(
+    Map<String, dynamic> voucher,
+  ) async {
+    final voucherId = voucher['voucher_id'];
+    if (voucherId is! int) return null;
+    try {
+      final data = await context.read<AuthStore>().api.post(
+        'live/${widget.liveId}/voucher/$voucherId/claim',
+        const {},
+      );
+      if (!mounted) return null;
+      final fresh = data['voucher'] is Map
+          ? Map<String, dynamic>.from(data['voucher'] as Map)
+          : null;
+      if (fresh != null) {
+        setState(() {
+          final list = _voucherList();
+          final index = list.indexWhere(
+            (item) => item['voucher_id'] == voucherId,
+          );
+          if (index >= 0) {
+            list[index] = fresh;
+          } else {
+            list.add(fresh);
+          }
+          _live = {...?_live, 'vouchers': list};
+        });
+      }
+      final messenger = ScaffoldMessenger.of(context);
+      final message = UiText.t(context, 'Voucher berhasil diklaim.');
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+      return fresh;
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return null;
+    }
+  }
+
+  Future<void> _showVoucherSheet() async {
+    final vouchers = _voucherList()
+        .where((item) => item['active'] == true || item['claimed'] == true)
+        .toList();
+    if (vouchers.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => LiveVoucherClaimSheet(
+        vouchers: vouchers,
+        currency: '${_live?['currency'] ?? 'IDR'}',
+        onClaim: _claimVoucher,
+      ),
+    );
+  }
+
+  Widget _voucherControl() {
+    final vouchers = _voucherList()
+        .where((item) => item['active'] == true || item['claimed'] == true)
+        .toList();
+    if (vouchers.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.46),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: _showVoucherSheet,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.confirmation_number_outlined,
+                  size: 14,
+                  color: Color(0xFFFBBF24),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${UiText.t(context, 'Voucher')} (${vouchers.length})',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 15,
+                  color: Colors.white70,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openProduct(Map<String, dynamic> product) async {
     final live = _live;
     final host = live?['host'] is Map
@@ -432,6 +559,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           accountId: accountId,
           initialName: host['display_name'] as String?,
           liveId: widget.liveId,
+          flashSales: _activeFlashSales(),
         ),
       ),
     );
@@ -495,6 +623,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     return LivePinnedProductCard(
       product: pinned,
       label: UiText.t(context, 'Produk disematkan'),
+      flashSale: _flashFor(pinned),
       onTap: () => _openProduct(pinned),
       trailing: const Icon(Icons.chevron_right, color: Colors.black54),
     );
@@ -737,6 +866,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    _voucherControl(),
                     _pinnedCard(),
                     const SizedBox(height: 6),
                     ConstrainedBox(
@@ -877,9 +1007,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 if (status == 'live')
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: _pinnedCard()),
+                        _voucherControl(),
+                        const SizedBox(height: 4),
+                        _pinnedCard(),
                       ],
                     ),
                   ),

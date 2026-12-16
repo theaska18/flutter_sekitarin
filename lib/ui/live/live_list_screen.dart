@@ -19,6 +19,8 @@ class LiveListScreen extends StatefulWidget {
 
 class _LiveListScreenState extends State<LiveListScreen> {
   List<Map<String, dynamic>> _lives = [];
+  List<Map<String, dynamic>> _upcoming = [];
+  int? _busyUpcomingId;
   bool _loading = true;
   String? _error;
   String _query = '';
@@ -53,9 +55,16 @@ class _LiveListScreenState extends State<LiveListScreen> {
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
           : <Map<String, dynamic>>[];
+      final upcoming = data is Map && data['upcoming'] is List
+          ? (data['upcoming'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
         _lives = rows;
+        _upcoming = upcoming;
         _loading = false;
         _error = null;
       });
@@ -115,6 +124,283 @@ class _LiveListScreenState extends State<LiveListScreen> {
       ),
     );
     if (mounted) _load(silent: true);
+  }
+
+  String _formatScheduled(BuildContext context, Map<String, dynamic> live) {
+    final raw = '${live['scheduled_at'] ?? ''}';
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return '';
+    final loc = MaterialLocalizations.of(context);
+    final date = loc.formatMediumDate(dt);
+    final time = loc.formatTimeOfDay(
+      TimeOfDay.fromDateTime(dt),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '$date · $time';
+  }
+
+  Future<void> _toggleRemind(Map<String, dynamic> live) async {
+    final id = live['live_id'];
+    if (id is! int || _busyUpcomingId != null) return;
+    setState(() => _busyUpcomingId = id);
+    try {
+      final data = await context.read<AuthStore>().api.post(
+        'live/$id/remind',
+        const {},
+      );
+      if (!mounted) return;
+      setState(() {
+        _upcoming = _upcoming.map((item) {
+          if (item['live_id'] != id) return item;
+          final next = Map<String, dynamic>.from(item);
+          next['is_reminded'] = data['is_reminded'] == true;
+          next['reminder_count'] =
+              (data['reminder_count'] as num?)?.toInt() ?? 0;
+          return next;
+        }).toList();
+      });
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busyUpcomingId = null);
+    }
+  }
+
+  Future<void> _startScheduled(Map<String, dynamic> live) async {
+    final id = live['live_id'];
+    if (id is! int || _busyUpcomingId != null) return;
+    final auth = context.read<AuthStore>();
+    final host = live['host'] is Map
+        ? Map<String, dynamic>.from(live['host'] as Map)
+        : <String, dynamic>{};
+    final hostAccountId = host['account_id'] as int?;
+    if (hostAccountId == null) return;
+    Map<String, dynamic>? account;
+    for (final item in auth.accounts) {
+      if (item['account_id'] == hostAccountId) {
+        account = Map<String, dynamic>.from(item);
+        break;
+      }
+    }
+    account ??= auth.activeAccount == null
+        ? null
+        : Map<String, dynamic>.from(auth.activeAccount!);
+    if (account == null) return;
+    setState(() => _busyUpcomingId = id);
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'live/$id/start',
+            const {},
+            '$hostAccountId',
+          );
+      if (!mounted) return;
+      final fresh = data['live'] is Map
+          ? Map<String, dynamic>.from(data['live'] as Map)
+          : null;
+      if (fresh == null) return;
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => LiveHostScreen(
+            account: account!,
+            initialLive: fresh,
+          ),
+        ),
+      );
+      if (mounted) await _load(silent: true);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busyUpcomingId = null);
+    }
+  }
+
+  Widget _upcomingCard(BuildContext context, Map<String, dynamic> live) {
+    final scheme = Theme.of(context).colorScheme;
+    final id = live['live_id'];
+    final title = '${live['title'] ?? ''}';
+    final host = live['host'] is Map
+        ? Map<String, dynamic>.from(live['host'] as Map)
+        : <String, dynamic>{};
+    final isHost = live['is_host'] == true;
+    final reminded = live['is_reminded'] == true;
+    final reminderCount = (live['reminder_count'] as num?)?.toInt() ?? 0;
+    final busy = _busyUpcomingId == id;
+    return Container(
+      width: 264,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.event_available_rounded,
+                  size: 18,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      '${host['display_name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              Icon(Icons.schedule_rounded, size: 13, color: scheme.primary),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  _formatScheduled(context, live),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              Icon(
+                Icons.notifications_none_rounded,
+                size: 13,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                '$reminderCount',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const Spacer(),
+              if (isHost)
+                FilledButton(
+                  onPressed:
+                      busy || id is! int ? null : () => _startScheduled(live),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(
+                    UiText.t(context, 'Mulai sekarang'),
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed:
+                      busy || id is! int ? null : () => _toggleRemind(live),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: Icon(
+                    reminded
+                        ? Icons.notifications_active
+                        : Icons.notifications_none,
+                    size: 14,
+                  ),
+                  label: Text(
+                    UiText.t(
+                        context, reminded ? 'Diingatkan' : 'Ingatkan saya'),
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _upcomingSection(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+          child: Row(
+            children: [
+              Icon(Icons.event_note_rounded, size: 17, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                UiText.t(context, 'Segera hadir'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '(${_upcoming.length})',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 136,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: _upcoming.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) =>
+                _upcomingCard(context, _upcoming[index]),
+          ),
+        ),
+        const SizedBox(height: 4),
+      ],
+    );
   }
 
   List<Map<String, dynamic>> _productsOf(Map<String, dynamic> live) {
@@ -368,48 +654,40 @@ class _LiveListScreenState extends State<LiveListScreen> {
 
   Widget _noResultsState(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.search_off_rounded,
-                    size: 54,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    UiText.t(context, 'Tidak ada live yang cocok'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextButton.icon(
-                    onPressed: () {
-                      _search.clear();
-                      setState(() {
-                        _query = '';
-                        _filter = 'all';
-                      });
-                    },
-                    icon: const Icon(Icons.filter_alt_off_outlined),
-                    label: Text(UiText.t(context, 'Hapus filter')),
-                  ),
-                ],
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 54,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              UiText.t(context, 'Tidak ada live yang cocok'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
               ),
             ),
-          ),
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: () {
+                _search.clear();
+                setState(() {
+                  _query = '';
+                  _filter = 'all';
+                });
+              },
+              icon: const Icon(Icons.filter_alt_off_outlined),
+              label: Text(UiText.t(context, 'Hapus filter')),
+            ),
+          ],
         ),
       ),
     );
@@ -700,13 +978,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
     );
   }
 
-  Widget _liveGrid(BuildContext context, List<Map<String, dynamic>> rows) {
-    if (rows.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _load,
-        child: _noResultsState(context),
-      );
-    }
+  Widget _liveContent(BuildContext context, List<Map<String, dynamic>> rows) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -719,19 +991,71 @@ class _LiveListScreenState extends State<LiveListScreen> {
         const padding = 12.0;
         final cardWidth = (width - padding * 2 - spacing * (cols - 1)) / cols;
         final extent = cardWidth + 82;
+        final showUpcoming =
+            _upcoming.isNotEmpty && _query.trim().isEmpty && _filter == 'all';
         return RefreshIndicator(
           onRefresh: _load,
-          child: GridView.builder(
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(padding, padding, padding, 120),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: spacing,
-              mainAxisExtent: extent,
-            ),
-            itemCount: rows.length,
-            itemBuilder: (context, index) => _liveCard(context, rows[index]),
+            slivers: [
+              if (showUpcoming)
+                SliverToBoxAdapter(child: _upcomingSection(context)),
+              if (rows.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _lives.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.live_tv_outlined,
+                                  size: 44,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  UiText.t(context, 'Belum ada live'),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : _noResultsState(context),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    padding,
+                    4,
+                    padding,
+                    120,
+                  ),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: spacing,
+                      mainAxisExtent: extent,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _liveCard(context, rows[index]),
+                      childCount: rows.length,
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },
@@ -821,7 +1145,8 @@ class _LiveListScreenState extends State<LiveListScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hasData = !_loading && _error == null && _lives.isNotEmpty;
+    final hasAny = _lives.isNotEmpty || _upcoming.isNotEmpty;
+    final hasData = !_loading && _error == null && hasAny;
     final rows = _visibleLives();
     return Scaffold(
       appBar: AppBar(
@@ -841,14 +1166,14 @@ class _LiveListScreenState extends State<LiveListScreen> {
           : null,
       body: _loading
           ? _skeletonGrid(context)
-          : _error != null && _lives.isEmpty
+          : _error != null && !hasAny
               ? _errorState(context)
-              : _lives.isEmpty
+              : !hasAny
                   ? _emptyState(context)
                   : Column(
                       children: [
-                        _searchAndFilters(context),
-                        Expanded(child: _liveGrid(context, rows)),
+                        if (_lives.isNotEmpty) _searchAndFilters(context),
+                        Expanded(child: _liveContent(context, rows)),
                       ],
                     ),
     );

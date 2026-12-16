@@ -13,9 +13,14 @@ import '../common.dart';
 import 'live_widgets.dart';
 
 class LiveHostScreen extends StatefulWidget {
-  const LiveHostScreen({super.key, required this.account});
+  const LiveHostScreen({
+    super.key,
+    required this.account,
+    this.initialLive,
+  });
 
   final Map<String, dynamic> account;
+  final Map<String, dynamic>? initialLive;
 
   @override
   State<LiveHostScreen> createState() => _LiveHostScreenState();
@@ -37,6 +42,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   bool _streamConnected = false;
   String? _streamError;
   bool _ending = false;
+  DateTime? _scheduledAt;
 
   Timer? _poll;
   int _lastCommentId = 0;
@@ -58,7 +64,23 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   @override
   void initState() {
     super.initState();
-    _loadServices();
+    if (widget.initialLive != null) {
+      final live = Map<String, dynamic>.from(widget.initialLive!);
+      _live = live;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _applyLive(live, reset: true);
+          _streamConnected = false;
+          _streamError = null;
+          _ending = false;
+        });
+        _poll = Timer.periodic(const Duration(seconds: 3), (_) => _pollLive());
+        _initCamera(live);
+      });
+    } else {
+      _loadServices();
+    }
   }
 
   @override
@@ -173,6 +195,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               'title': title,
               'description': _description.text.trim(),
               'service_ids': _selected.toList(),
+              if (_scheduledAt != null)
+                'scheduled_at': _scheduledAt!.toUtc().toIso8601String(),
             },
             _accountId.toString(),
           );
@@ -181,6 +205,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           ? Map<String, dynamic>.from(data['live'] as Map)
           : null;
       if (live == null) throw Exception('Live gagal dibuat.');
+      if ('${live['status']}' == 'scheduled') {
+        final message = UiText.t(context, 'Live dijadwalkan.');
+        final messenger = ScaffoldMessenger.of(context);
+        if (mounted) Navigator.of(context).pop(true);
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+        return;
+      }
       setState(() {
         _applyLive(live, reset: true);
         _streamConnected = false;
@@ -595,6 +626,88 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     if (mounted) Navigator.of(context).pop(true);
   }
 
+  Future<void> _pickSchedule() async {
+    final now = DateTime.now();
+    final initial = _scheduledAt ?? now.add(const Duration(minutes: 30));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted) return;
+    final picked =
+        DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (picked.isBefore(DateTime.now().add(const Duration(seconds: 30)))) {
+      showErrorSnack(
+        context,
+        Exception(UiText.t(context, 'Jadwal live harus di masa depan.')),
+      );
+      return;
+    }
+    setState(() => _scheduledAt = picked);
+  }
+
+  String _formatSchedule(BuildContext context) {
+    final dt = _scheduledAt;
+    if (dt == null) return '';
+    final loc = MaterialLocalizations.of(context);
+    final date = loc.formatMediumDate(dt);
+    final time = loc.formatTimeOfDay(
+      TimeOfDay.fromDateTime(dt),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '$date · $time';
+  }
+
+  Future<void> _openPromotions() async {
+    final live = _live;
+    final id = live?['live_id'];
+    if (live == null || id is! int) return;
+    List<Map<String, dynamic>> parseList(dynamic raw) {
+      return (raw as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => LivePromotionsSheet(
+        liveId: id,
+        accountId: '$_accountId',
+        products: _products,
+        flashSales: parseList(live['flash_sales']),
+        vouchers: parseList(live['vouchers']),
+        onLiveUpdated: (fresh) {
+          if (mounted) setState(() => _applyLive(fresh));
+        },
+      ),
+    );
+  }
+
+  Map<String, dynamic>? _flashFor(Map<String, dynamic>? product) {
+    if (product == null) return null;
+    final serviceId = product['service_id'];
+    final sales = _live?['flash_sales'];
+    if (sales is! List) return null;
+    for (final item in sales) {
+      if (item is Map &&
+          item['service_id'] == serviceId &&
+          item['active'] == true) {
+        return Map<String, dynamic>.from(item);
+      }
+    }
+    return null;
+  }
+
   Widget _setupBody(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final name = '${widget.account['display_name'] ?? ''}';
@@ -747,7 +860,32 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               ],
             ),
           ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: Icon(Icons.event_outlined, color: scheme.primary),
+            title: Text(
+              _scheduledAt == null
+                  ? UiText.t(context, 'Jadwalkan live')
+                  : _formatSchedule(context),
+              style:
+                  const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            ),
+            subtitle: _scheduledAt == null
+                ? Text(UiText.t(context, 'Pilih jadwal live'))
+                : null,
+            trailing: _scheduledAt == null
+                ? const Icon(Icons.chevron_right)
+                : IconButton(
+                    tooltip: UiText.t(context, 'Hapus'),
+                    onPressed: () => setState(() => _scheduledAt = null),
+                    icon: const Icon(Icons.close),
+                  ),
+            onTap: _pickSchedule,
+          ),
+        ),
+        const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _starting ? null : _startLive,
           icon: _starting
@@ -756,8 +894,17 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.videocam_outlined),
-          label: Text(UiText.t(context, 'Mulai siaran')),
+              : Icon(
+                  _scheduledAt == null
+                      ? Icons.videocam_outlined
+                      : Icons.event_available_outlined,
+                ),
+          label: Text(
+            UiText.t(
+              context,
+              _scheduledAt == null ? 'Mulai siaran' : 'Jadwalkan live',
+            ),
+          ),
         ),
       ],
     );
@@ -1026,14 +1173,20 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(
-                UiText.t(context, 'Produk live'),
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                ),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: _openPromotions,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minimumSize: const Size(0, 28),
+              ),
+              icon: const Icon(Icons.local_offer_outlined, size: 14),
+              label: Text(
+                UiText.t(context, 'Promo'),
+                style:
+                    const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
             ),
             TextButton.icon(
@@ -1041,7 +1194,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white,
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 7),
                 minimumSize: const Size(0, 28),
               ),
               icon: const Icon(Icons.grid_view_rounded, size: 14),
@@ -1057,6 +1210,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           LivePinnedProductCard(
             product: pinned,
             label: UiText.t(context, 'Produk disematkan'),
+            flashSale: _flashFor(pinned),
             onTap: _openProductSheet,
             trailing: IconButton(
               tooltip: UiText.t(context, 'Lepas sematan'),

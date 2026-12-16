@@ -20,12 +20,14 @@ class BusinessCatalogScreen extends StatefulWidget {
     this.initialName,
     this.preview = false,
     this.liveId,
+    this.flashSales = const {},
   });
 
   final int accountId;
   final String? initialName;
   final bool preview;
   final int? liveId;
+  final Map<int, Map<String, dynamic>> flashSales;
 
   @override
   State<BusinessCatalogScreen> createState() => _BusinessCatalogScreenState();
@@ -82,8 +84,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
       final services = rows
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
-          .where((item) =>
-              item['is_active'] != false && '${item['kind']}' == kind)
+          .where(
+              (item) => item['is_active'] != false && '${item['kind']}' == kind)
           .toList();
       if (!mounted) return;
       setState(() {
@@ -103,9 +105,24 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
 
   num _unitPrice(Map<String, dynamic> service) {
     final price = (service['price'] as num?)?.toDouble() ?? 0;
+    var effective = price;
     final discount = (service['discount_price'] as num?)?.toDouble();
-    if (discount != null && discount > 0 && discount < price) return discount;
-    return price;
+    if (discount != null && discount > 0 && discount < price) {
+      effective = discount;
+    }
+    final serviceId = service['service_id'];
+    if (serviceId is int) {
+      final flash = widget.flashSales[serviceId];
+      final flashPrice = (flash?['discount_price'] as num?)?.toDouble();
+      if (flash != null &&
+          flash['active'] == true &&
+          flashPrice != null &&
+          flashPrice > 0 &&
+          flashPrice < effective) {
+        effective = flashPrice;
+      }
+    }
+    return effective;
   }
 
   static int? _minutesOf(Object? raw) {
@@ -193,6 +210,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           initialItems: Map<int, int>.from(_qty)..removeWhere((_, v) => v <= 0),
           showOnlySelected: true,
           liveId: widget.liveId,
+          flashSales: widget.flashSales,
         ),
       ),
     );
@@ -346,8 +364,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                 ? 4
                                 : (constraints.maxWidth >= 680 ? 3 : 2);
                             final grid = GridView.builder(
-                              padding: const EdgeInsets.fromLTRB(
-                                  10, 4, 10, 130),
+                              padding:
+                                  const EdgeInsets.fromLTRB(10, 4, 10, 130),
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: columns,
@@ -410,13 +428,11 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     final duration = (service['duration_minutes'] as num?)?.toInt() ?? 0;
     final category = '${service['category'] ?? ''}'.trim();
     final hasDiscount = original > 0 && price < original;
-    final discount = hasDiscount
-        ? (100 - (price / original * 100)).round().clamp(1, 99)
-        : 0;
+    final discount =
+        hasDiscount ? (100 - (price / original * 100)).round().clamp(1, 99) : 0;
     final lowStock = stock != null && stock <= 5;
     final token = context.read<AuthStore>().api.accessToken;
-    final icon =
-        isService ? Icons.handyman_outlined : _categoryIcon(category);
+    final icon = isService ? Icons.handyman_outlined : _categoryIcon(category);
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(12),
@@ -504,8 +520,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            UiText.t(
-                                context, isService ? 'Jasa' : 'Barang'),
+                            UiText.t(context, isService ? 'Jasa' : 'Barang'),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 9.5,
@@ -674,7 +689,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                       icon: Icons.add,
                                       onTap: canAdd
                                           ? () {
-                                              setState(() => _qty[id] = qty + 1);
+                                              setState(
+                                                  () => _qty[id] = qty + 1);
                                               _persistCart();
                                             }
                                           : null,
@@ -710,10 +726,14 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
 
   IconData _categoryIcon(String category) {
     final value = category.toLowerCase();
-    if (value.contains('minum') || value.contains('kopi') || value.contains('teh')) {
+    if (value.contains('minum') ||
+        value.contains('kopi') ||
+        value.contains('teh')) {
       return Icons.local_cafe_outlined;
     }
-    if (value.contains('makan') || value.contains('snack') || value.contains('kue')) {
+    if (value.contains('makan') ||
+        value.contains('snack') ||
+        value.contains('kue')) {
       return Icons.restaurant_outlined;
     }
     return Icons.inventory_2_outlined;
@@ -758,8 +778,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
               const SizedBox(height: 10),
               Text(
                 '${service['name'] ?? ''}',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w800),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(
@@ -792,17 +812,16 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     'SKU ${service['sku']}',
                   if ('${service['kind']}' == 'service' &&
                       (service['duration_minutes'] as num? ?? 0) > 0)
-                    UiText.t(sheetContext, 'Durasi {0} mnt', [
-                      '${(service['duration_minutes'] as num).toInt()}'
-                    ]),
+                    UiText.t(sheetContext, 'Durasi {0} mnt',
+                        ['${(service['duration_minutes'] as num).toInt()}']),
                   if ('${service['kind']}' != 'service' && stock != null)
                     '${UiText.t(sheetContext, 'stok')} $stock',
                   if (service['sold_count'] is num &&
                       (service['sold_count'] as num) > 0)
                     '${service['sold_count']} ${UiText.t(sheetContext, 'terjual')}',
                 ].join(' · '),
-                style: TextStyle(
-                    fontSize: 11.5, color: scheme.onSurfaceVariant),
+                style:
+                    TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
               ),
               if (closed) ...[
                 const SizedBox(height: 8),

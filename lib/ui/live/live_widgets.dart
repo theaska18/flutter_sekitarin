@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -220,6 +221,57 @@ class _LiveDurationTextState extends State<LiveDurationText> {
   }
 }
 
+class LiveCountdownText extends StatefulWidget {
+  const LiveCountdownText({
+    super.key,
+    required this.endAt,
+    this.style,
+    this.onEnded,
+  });
+
+  final DateTime? endAt;
+  final TextStyle? style;
+  final VoidCallback? onEnded;
+
+  @override
+  State<LiveCountdownText> createState() => _LiveCountdownTextState();
+}
+
+class _LiveCountdownTextState extends State<LiveCountdownText> {
+  Timer? _timer;
+  bool _endedNotified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {});
+      if (_remaining <= 0 && !_endedNotified) {
+        _endedNotified = true;
+        widget.onEnded?.call();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  int get _remaining {
+    final end = widget.endAt;
+    if (end == null) return 0;
+    return end.difference(DateTime.now()).inSeconds.clamp(0, 86400 * 7);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(formatLiveDuration(_remaining), style: widget.style);
+  }
+}
+
 class LiveProductThumb extends StatelessWidget {
   const LiveProductThumb({super.key, required this.product, this.size = 44});
 
@@ -270,18 +322,26 @@ class LivePinnedProductCard extends StatelessWidget {
     required this.label,
     this.onTap,
     this.trailing,
+    this.flashSale,
   });
 
   final Map<String, dynamic> product;
   final String label;
   final VoidCallback? onTap;
   final Widget? trailing;
+  final Map<String, dynamic>? flashSale;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final price =
-        (product['discount_price'] as num?) ?? (product['price'] as num? ?? 0);
+    final activeFlash = flashSale != null &&
+        flashSale!['active'] == true &&
+        flashSale!['discount_price'] is num &&
+        (flashSale!['discount_price'] as num) > 0;
+    final price = activeFlash
+        ? flashSale!['discount_price'] as num
+        : ((product['discount_price'] as num?) ??
+            (product['price'] as num? ?? 0));
     final original = product['price'] as num?;
     final hasDiscount = original != null && original > price;
     final stock = product['track_stock'] == true
@@ -337,7 +397,9 @@ class LivePinnedProductCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w900,
-                              color: scheme.primary,
+                              color: activeFlash
+                                  ? const Color(0xFFDC2626)
+                                  : scheme.primary,
                             ),
                           ),
                         ),
@@ -372,6 +434,39 @@ class LivePinnedProductCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    if (activeFlash)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.bolt_rounded,
+                              size: 12,
+                              color: Color(0xFFDC2626),
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              UiText.t(context, 'Flash sale'),
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            LiveCountdownText(
+                              endAt: DateTime.tryParse(
+                                '${flashSale!['ends_at'] ?? ''}',
+                              )?.toLocal(),
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -877,4 +972,936 @@ Future<void> showLiveSummaryDialog(
       ],
     ),
   );
+}
+
+class LivePromotionsSheet extends StatefulWidget {
+  const LivePromotionsSheet({
+    super.key,
+    required this.liveId,
+    required this.accountId,
+    required this.products,
+    required this.flashSales,
+    required this.vouchers,
+    required this.onLiveUpdated,
+  });
+
+  final int liveId;
+  final String accountId;
+  final List<Map<String, dynamic>> products;
+  final List<Map<String, dynamic>> flashSales;
+  final List<Map<String, dynamic>> vouchers;
+  final ValueChanged<Map<String, dynamic>> onLiveUpdated;
+
+  @override
+  State<LivePromotionsSheet> createState() => _LivePromotionsSheetState();
+}
+
+class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
+  late List<Map<String, dynamic>> _flashSales;
+  late List<Map<String, dynamic>> _vouchers;
+  bool _busy = false;
+
+  String get _currency {
+    if (widget.products.isNotEmpty) {
+      return '${widget.products.first['currency'] ?? 'IDR'}';
+    }
+    return 'IDR';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _flashSales = widget.flashSales
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    _vouchers =
+        widget.vouchers.map((item) => Map<String, dynamic>.from(item)).toList();
+  }
+
+  void _applyLive(Map<String, dynamic> live) {
+    setState(() {
+      _flashSales = (live['flash_sales'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+      _vouchers = (live['vouchers'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    });
+    widget.onLiveUpdated(live);
+  }
+
+  Map<String, dynamic>? _activeFlash(int serviceId) {
+    for (final sale in _flashSales) {
+      if (sale['service_id'] == serviceId && sale['active'] == true) {
+        return sale;
+      }
+    }
+    return null;
+  }
+
+  double _effectivePrice(Map<String, dynamic> product) {
+    final price = (product['price'] as num?)?.toDouble() ?? 0;
+    final discount = (product['discount_price'] as num?)?.toDouble();
+    if (discount != null && discount > 0 && discount < price) return discount;
+    return price;
+  }
+
+  Future<void> _createFlash(Map<String, dynamic> product) async {
+    final serviceId = product['service_id'];
+    if (serviceId is! int) return;
+    final priceCtrl = TextEditingController(
+      text: (_effectivePrice(product) * 0.8).round().toString(),
+    );
+    final stockCtrl = TextEditingController();
+    var duration = 10;
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Buat flash sale')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${product['name'] ?? ''}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: priceCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: UiText.t(dialogContext, 'Harga flash sale'),
+                  prefixText: '$_currency ',
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<int>(
+                initialValue: duration,
+                decoration: InputDecoration(
+                  labelText:
+                      '${UiText.t(dialogContext, 'Durasi')} (${UiText.t(dialogContext, 'Menit')})',
+                ),
+                items: const [5, 10, 15, 30, 60]
+                    .map((minutes) => DropdownMenuItem<int>(
+                          value: minutes,
+                          child: Text('$minutes'),
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => duration = value);
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: stockCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: UiText.t(dialogContext, 'Stok'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () {
+                final price = num.tryParse(priceCtrl.text.trim());
+                if (price == null || price <= 0) return;
+                Navigator.of(dialogContext).pop({
+                  'service_id': serviceId,
+                  'discount_price': price,
+                  'duration_minutes': duration,
+                  if (stockCtrl.text.trim().isNotEmpty)
+                    'stock_limit': int.tryParse(stockCtrl.text.trim()),
+                });
+              },
+              child: Text(UiText.t(dialogContext, 'Simpan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    priceCtrl.dispose();
+    stockCtrl.dispose();
+    if (result == null || !mounted) return;
+    await _submitFlash(result);
+  }
+
+  Future<void> _submitFlash(Map<String, dynamic> body) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'live/${widget.liveId}/flash-sale',
+            body,
+            widget.accountId,
+          );
+      if (!mounted) return;
+      final live = data['live'] is Map
+          ? Map<String, dynamic>.from(data['live'] as Map)
+          : null;
+      if (live != null) _applyLive(live);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _stopFlash(int serviceId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final data = await context.read<AuthStore>().api.delete(
+            'live/${widget.liveId}/flash-sale/$serviceId',
+            accountId: widget.accountId,
+          );
+      if (!mounted) return;
+      final live = data['live'] is Map
+          ? Map<String, dynamic>.from(data['live'] as Map)
+          : null;
+      if (live != null) _applyLive(live);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _createVoucher() async {
+    final codeCtrl = TextEditingController();
+    final valueCtrl = TextEditingController(text: '10');
+    final minCtrl = TextEditingController(text: '0');
+    final maxCtrl = TextEditingController();
+    final quotaCtrl = TextEditingController();
+    var type = 'percent';
+    var duration = 30;
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Buat voucher')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SegmentedButton<String>(
+                  segments: [
+                    ButtonSegment<String>(
+                      value: 'percent',
+                      label: Text(UiText.t(dialogContext, 'Persen')),
+                    ),
+                    ButtonSegment<String>(
+                      value: 'fixed',
+                      label: Text(UiText.t(dialogContext, 'Nominal')),
+                    ),
+                  ],
+                  selected: {type},
+                  onSelectionChanged: (selection) =>
+                      setDialogState(() => type = selection.first),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: codeCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Kode voucher'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: valueCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Nilai diskon'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: minCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Min. belanja'),
+                    prefixText: '$_currency ',
+                  ),
+                ),
+                if (type == 'percent') ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: maxCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: UiText.t(dialogContext, 'Maks. diskon'),
+                      prefixText: '$_currency ',
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                TextField(
+                  controller: quotaCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Kuota'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int>(
+                  initialValue: duration,
+                  decoration: InputDecoration(
+                    labelText:
+                        '${UiText.t(dialogContext, 'Durasi')} (${UiText.t(dialogContext, 'Menit')})',
+                  ),
+                  items: const [15, 30, 60, 120, 240]
+                      .map((minutes) => DropdownMenuItem<int>(
+                            value: minutes,
+                            child: Text('$minutes'),
+                          ))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => duration = value);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = num.tryParse(valueCtrl.text.trim());
+                if (value == null || value <= 0) return;
+                Navigator.of(dialogContext).pop({
+                  if (codeCtrl.text.trim().isNotEmpty)
+                    'code': codeCtrl.text.trim(),
+                  'discount_type': type,
+                  'discount_value': value,
+                  'min_spend': num.tryParse(minCtrl.text.trim()) ?? 0,
+                  if (type == 'percent' && maxCtrl.text.trim().isNotEmpty)
+                    'max_discount': num.tryParse(maxCtrl.text.trim()),
+                  'quota': int.tryParse(quotaCtrl.text.trim()) ?? 0,
+                  'duration_minutes': duration,
+                });
+              },
+              child: Text(UiText.t(dialogContext, 'Simpan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    codeCtrl.dispose();
+    valueCtrl.dispose();
+    minCtrl.dispose();
+    maxCtrl.dispose();
+    quotaCtrl.dispose();
+    if (result == null || !mounted) return;
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'live/${widget.liveId}/voucher',
+            result,
+            widget.accountId,
+          );
+      if (!mounted) return;
+      final voucher = data['voucher'] is Map
+          ? Map<String, dynamic>.from(data['voucher'] as Map)
+          : null;
+      if (voucher != null) {
+        setState(() {
+          _vouchers.removeWhere(
+            (item) => item['voucher_id'] == voucher['voucher_id'],
+          );
+          _vouchers.insert(0, voucher);
+        });
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _stopVoucher(int voucherId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api.delete(
+            'live/${widget.liveId}/voucher/$voucherId',
+            accountId: widget.accountId,
+          );
+      if (!mounted) return;
+      setState(() {
+        _vouchers.removeWhere((item) => item['voucher_id'] == voucherId);
+      });
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _flashTab(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (widget.products.isEmpty) {
+      return Center(
+        child: Text(UiText.t(context, 'Tidak ada produk')),
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
+      itemCount: widget.products.length,
+      separatorBuilder: (_, __) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final product = widget.products[index];
+        final serviceId = product['service_id'];
+        final active = serviceId is int ? _activeFlash(serviceId) : null;
+        final price = _effectivePrice(product);
+        final flashPrice = active?['discount_price'] as num?;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              LiveProductThumb(product: product, size: 48),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${product['name'] ?? ''}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      active != null
+                          ? '${formatMoney(_currency, flashPrice)} · ${UiText.t(context, 'Flash sale')}'
+                          : formatMoney(_currency, price),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: active != null
+                            ? const Color(0xFFDC2626)
+                            : scheme.primary,
+                      ),
+                    ),
+                    if (active != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => Row(
+                            children: [
+                              LiveCountdownText(
+                                endAt: DateTime.tryParse(
+                                  '${active['ends_at'] ?? ''}',
+                                )?.toLocal(),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (active['remaining_stock'] != null) ...[
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    '${UiText.t(context, 'Stok')} ${active['remaining_stock']}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (active != null)
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _stopFlash(active['service_id'] as int),
+                  child: Text(UiText.t(context, 'Hentikan')),
+                )
+              else
+                FilledButton.tonal(
+                  onPressed: _busy ? null : () => _createFlash(product),
+                  child: Text(UiText.t(context, 'Buat flash sale')),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _voucherTab(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _createVoucher,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(UiText.t(context, 'Buat voucher')),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _vouchers.isEmpty
+              ? Center(
+                  child: Icon(
+                    Icons.confirmation_number_outlined,
+                    size: 48,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                  itemCount: _vouchers.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final voucher = _vouchers[index];
+                    final type = '${voucher['discount_type']}';
+                    final value = voucher['discount_value'] as num? ?? 0;
+                    final valueLabel = type == 'percent'
+                        ? '$value%'
+                        : formatMoney(_currency, value);
+                    final voucherId = voucher['voucher_id'];
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.confirmation_number_outlined,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      '${voucher['code'] ?? ''}',
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: scheme.primaryContainer,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        valueLabel,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: scheme.primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  [
+                                    if ((voucher['min_spend'] as num? ?? 0) > 0)
+                                      '${UiText.t(context, 'Min. belanja')} ${formatMoney(_currency, voucher['min_spend'] as num)}',
+                                    if ((voucher['quota'] as num? ?? 0) > 0)
+                                      '${UiText.t(context, 'Kuota')} ${voucher['claimed_count']}/${voucher['quota']}',
+                                  ].join(' · '),
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          OutlinedButton(
+                            onPressed: _busy || voucherId is! int
+                                ? null
+                                : () => _stopVoucher(voucherId),
+                            child: Text(UiText.t(context, 'Hentikan')),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: MediaQuery.sizeOf(context).height * 0.82,
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        child: DefaultTabController(
+          length: 2,
+          child: Column(
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
+                child: Row(
+                  children: [
+                    Icon(Icons.local_offer_outlined, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        UiText.t(context, 'Promo'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: UiText.t(context, 'Tutup'),
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              TabBar(
+                tabs: [
+                  Tab(text: UiText.t(context, 'Flash sale')),
+                  Tab(text: UiText.t(context, 'Voucher')),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _flashTab(context),
+                    _voucherTab(context),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LiveVoucherClaimSheet extends StatefulWidget {
+  const LiveVoucherClaimSheet({
+    super.key,
+    required this.vouchers,
+    required this.currency,
+    required this.onClaim,
+  });
+
+  final List<Map<String, dynamic>> vouchers;
+  final String currency;
+  final Future<Map<String, dynamic>?> Function(Map<String, dynamic> voucher)
+      onClaim;
+
+  @override
+  State<LiveVoucherClaimSheet> createState() => _LiveVoucherClaimSheetState();
+}
+
+class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
+  late List<Map<String, dynamic>> _vouchers;
+  int? _claimingId;
+
+  @override
+  void initState() {
+    super.initState();
+    _vouchers =
+        widget.vouchers.map((item) => Map<String, dynamic>.from(item)).toList();
+  }
+
+  Future<void> _claim(Map<String, dynamic> voucher) async {
+    final id = voucher['voucher_id'];
+    if (id is! int || _claimingId != null) return;
+    setState(() => _claimingId = id);
+    try {
+      final updated = await widget.onClaim(voucher);
+      if (!mounted) return;
+      if (updated != null) {
+        setState(() {
+          final index = _vouchers.indexWhere(
+            (item) => item['voucher_id'] == id,
+          );
+          if (index >= 0) {
+            _vouchers[index] = updated;
+          }
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _claimingId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+              child: Row(
+                children: [
+                  Icon(Icons.confirmation_number_outlined,
+                      color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Voucher'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: UiText.t(context, 'Tutup'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
+                itemCount: _vouchers.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final voucher = _vouchers[index];
+                  final type = '${voucher['discount_type']}';
+                  final value = voucher['discount_value'] as num? ?? 0;
+                  final valueLabel = type == 'percent'
+                      ? '$value%'
+                      : formatMoney(widget.currency, value);
+                  final claimed = voucher['claimed'] == true;
+                  final active = voucher['active'] == true;
+                  final minSpend = voucher['min_spend'] as num? ?? 0;
+                  final voucherId = voucher['voucher_id'];
+                  final busy = _claimingId == voucherId;
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            valueLabel,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${voucher['code'] ?? ''}',
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  if (minSpend > 0)
+                                    '${UiText.t(context, 'Min. belanja')} ${formatMoney(widget.currency, minSpend)}',
+                                  if (voucher['ends_at'] != null)
+                                    _formatEnd(
+                                      context,
+                                      '${voucher['ends_at']}',
+                                    ),
+                                ].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (claimed) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              UiText.t(context, 'Diklaim'),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: UiText.t(context, 'Salin'),
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                ClipboardData(
+                                  text: '${voucher['code'] ?? ''}',
+                                ),
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                      UiText.t(context, 'Tautan disalin.')),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                          ),
+                        ] else
+                          FilledButton(
+                            onPressed:
+                                active && !busy ? () => _claim(voucher) : null,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                            child: busy
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(UiText.t(context, 'Klaim')),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatEnd(BuildContext context, String raw) {
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return '';
+    final loc = MaterialLocalizations.of(context);
+    final time = loc.formatTimeOfDay(
+      TimeOfDay.fromDateTime(dt),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '${loc.formatMediumDate(dt)} $time';
+  }
 }
