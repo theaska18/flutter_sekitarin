@@ -48,11 +48,14 @@ class CreateOrderScreen extends StatefulWidget {
 class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final _notes = TextEditingController();
   final _address = TextEditingController();
+  final _addressFocus = FocusNode();
+  final _addressKey = GlobalKey();
   final _pickupInfo = TextEditingController();
   final Map<int, int> _quantity = {};
   final Map<int, Map<String, int>> _selectedOptions = {};
   final Set<int> _removed = {};
-  final List<Map<String, dynamic>> _favorites = [];
+  final List<Map<String, dynamic>> _addressHistory = [];
+  int? _selectedAddressId;
   String _payment = 'cash';
   String _fulfillment = 'pickup';
   bool _deliveryGps = true;
@@ -76,6 +79,17 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   bool get _deliveryAllowed => widget.account['fulfill_delivery'] != false;
   bool get _internalAllowed => widget.account['fulfill_internal'] == true;
   bool get _isDelivery => _fulfillment == 'delivery' || _fulfillment == 'internal';
+
+  String _fulfillmentLabel(BuildContext context) {
+    switch (_fulfillment) {
+      case 'delivery':
+        return UiText.t(context, 'Diantar');
+      case 'internal':
+        return UiText.t(context, 'Kirim internal');
+      default:
+        return UiText.t(context, 'Ambil di tempat');
+    }
+  }
 
   List<Map<String, dynamic>> get _available {
     final expected = _type == 'food' ? 'product' : _type;
@@ -108,6 +122,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   void initState() {
     super.initState();
     _quantity.addAll(widget.initialItems);
+    _addressFocus.addListener(_onAddressFocus);
     if (_type == 'ride') {
       _loadPickup();
     } else if (_type == 'food') {
@@ -118,7 +133,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       }
       if (_isDelivery) _payment = 'transfer';
       _loadDelivery();
-      _loadFavorites();
+      _loadAddressHistory();
     }
     if (widget.liveId != null) _loadVouchers();
   }
@@ -156,6 +171,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   void dispose() {
     _notes.dispose();
+    _addressFocus.removeListener(_onAddressFocus);
+    _addressFocus.dispose();
     _address.dispose();
     _pickupInfo.dispose();
     super.dispose();
@@ -234,30 +251,19 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final point = _delivery;
     final address = _address.text.trim();
     if (point == null || address.isEmpty) return;
-    final exists = _favorites.any((favorite) {
-      final favAddress = '${favorite['address'] ?? ''}'.trim().toLowerCase();
-      if (favAddress.isNotEmpty && favAddress == address.toLowerCase()) {
-        return true;
-      }
-      final lat = (favorite['lat'] as num?)?.toDouble();
-      final lng = (favorite['lng'] as num?)?.toDouble();
-      return lat != null &&
-          lng != null &&
-          (lat - point.latitude).abs() < 0.00025 &&
-          (lng - point.longitude).abs() < 0.00025;
-    });
-    if (exists) return;
     try {
-      final data = await auth.api.post('me/favorite-places', {
-        'name': address.length > 80 ? address.substring(0, 80) : address,
+      final data = await auth.api.post('me/delivery-addresses', {
         'address': address,
         'lat': point.latitude,
         'lng': point.longitude,
       });
-      final favorite = data['favorite'];
-      if (favorite is Map && mounted) {
+      final saved = data['address'];
+      if (saved is Map && mounted) {
+        final map = Map<String, dynamic>.from(saved);
         setState(() {
-          _favorites.insert(0, Map<String, dynamic>.from(favorite));
+          _addressHistory
+              .removeWhere((item) => item['address_id'] == map['address_id']);
+          _addressHistory.insert(0, map);
         });
       }
     } catch (_) {
@@ -315,10 +321,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     }
   }
 
-  Future<void> _loadFavorites() async {
+  Future<void> _loadAddressHistory() async {
     try {
       final data =
-          await context.read<AuthStore>().api.get('me/favorite-places');
+          await context.read<AuthStore>().api.get('me/delivery-addresses');
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
@@ -327,13 +333,181 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           : const <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
-        _favorites
+        _addressHistory
           ..clear()
           ..addAll(rows);
       });
     } catch (_) {
       // Saved addresses are an optional convenience.
     }
+  }
+
+  void _onAddressFocus() {
+    if (!_addressFocus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 160), () {
+        final ctx = _addressKey.currentContext;
+        if (ctx != null && mounted) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+            alignment: 0.2,
+          );
+        }
+      });
+    });
+  }
+
+  void _applySavedAddress(Map<String, dynamic> item) {
+    final lat = item['lat'];
+    final lng = item['lng'];
+    if (lat is! num || lng is! num) return;
+    setState(() {
+      _delivery = LatLng(lat.toDouble(), lng.toDouble());
+      _deliveryGps = false;
+      _selectedAddressId =
+          item['address_id'] is int ? item['address_id'] as int : null;
+      final address = '${item['address'] ?? ''}'.trim();
+      final label = '${item['label'] ?? ''}'.trim();
+      _address.text = address.isNotEmpty ? address : label;
+    });
+    _refreshDeliveryQuote();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(milliseconds: 1300),
+          content: Text(UiText.t(context, 'Alamat tersimpan dipakai.')),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteSavedAddress(int id) async {
+    try {
+      await context.read<AuthStore>().api.delete('me/delivery-addresses/$id');
+      if (!mounted) return;
+      setState(() {
+        _addressHistory.removeWhere((item) => item['address_id'] == id);
+        if (_selectedAddressId == id) _selectedAddressId = null;
+      });
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _openAddressManager() async {
+    if (_addressHistory.isEmpty) return;
+    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final scheme = Theme.of(ctx).colorScheme;
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          UiText.t(ctx, 'Alamat tersimpan'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: UiText.t(ctx, 'Tutup'),
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _addressHistory.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final item = _addressHistory[index];
+                      final id = item['address_id'];
+                      final selected = id != null && _selectedAddressId == id;
+                      return ListTile(
+                        dense: true,
+                        contentPadding:
+                            const EdgeInsets.only(left: 16, right: 6),
+                        leading: Icon(
+                          selected
+                              ? Icons.check_circle
+                              : Icons.bookmark_outline,
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                        title: Text(
+                          '${item['address'] ?? item['label'] ?? ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                        onTap: () => Navigator.of(ctx).pop(item),
+                        trailing: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: IconButton(
+                            tooltip: UiText.t(ctx, 'Hapus'),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: id is int
+                                ? () async {
+                                    final confirmed = await showDialog<bool>(
+                                      context: ctx,
+                                      builder: (dctx) => AlertDialog(
+                                        title: Text(UiText.t(
+                                          dctx,
+                                          'Hapus alamat tersimpan ini?',
+                                        )),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.of(dctx).pop(false),
+                                            child: Text(UiText.t(dctx, 'Batal')),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () =>
+                                                Navigator.of(dctx).pop(true),
+                                            child: Text(UiText.t(dctx, 'Hapus')),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirmed != true) return;
+                                    await _deleteSavedAddress(id);
+                                    if (mounted) setSheetState(() {});
+                                  }
+                                : null,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (picked != null && mounted) _applySavedAddress(picked);
   }
 
   List<Map<String, dynamic>> _optionsOf(Map<String, dynamic> service) {
@@ -993,7 +1167,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             child: Text(
               typeLabel,
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 color: scheme.onSecondaryContainer,
               ),
@@ -1042,14 +1216,308 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
+  Widget _fulfillmentTile(
+    BuildContext context,
+    ColorScheme scheme,
+    Map<String, dynamic> option,
+  ) {
+    final selected = _fulfillment == option['value'];
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        final value = option['value'] as String;
+        setState(() {
+          _fulfillment = value;
+          _payment = value == 'delivery' ? 'transfer' : 'cash';
+        });
+        if (_isDelivery) {
+          _refreshDeliveryQuote();
+        } else {
+          setState(() {
+            _deliveryQuote = null;
+            _deliveryQuoteLoading = false;
+          });
+        }
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 62),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? scheme.primaryContainer.withValues(alpha: 0.45)
+              : scheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              option['icon'] as IconData,
+              size: 20,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              option['title'] as String,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+                color: selected ? scheme.primary : scheme.onSurface,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addressChip(
+    BuildContext context,
+    ColorScheme scheme,
+    Map<String, dynamic> item,
+  ) {
+    final id = item['address_id'];
+    final selected = id != null && _selectedAddressId == id;
+    final text = '${item['address'] ?? item['label'] ?? ''}'.trim();
+    return Material(
+      color: selected
+          ? scheme.primaryContainer.withValues(alpha: 0.45)
+          : scheme.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? scheme.primary : scheme.outlineVariant,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => _applySavedAddress(item),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, maxWidth: 250),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  selected ? Icons.check_circle : Icons.bookmark_outline,
+                  size: 16,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? scheme.primary : scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _deliveryLocationCard(BuildContext context, ColorScheme scheme) {
+    final distance = _deliveryDistanceMeters;
+    final eta = _deliveryEtaMinutes;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.location_on_outlined,
+                    size: 18, color: scheme.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    UiText.t(context, 'Titik antar'),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (_delivery != null)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _deliveryGps ? 'GPS' : UiText.t(context, 'Manual'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(44),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: _locating ? null : _useGpsDelivery,
+                    icon: _locating
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.my_location, size: 17),
+                    label: Text(
+                      UiText.t(context, 'Lokasi GPS'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(44),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: _pickDelivery,
+                    icon: const Icon(Icons.place_outlined, size: 17),
+                    label: Text(
+                      UiText.t(context, 'Pilih di peta'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _delivery == null
+                  ? UiText.t(
+                      context, 'Ketuk Lokasi GPS atau Pilih di peta.')
+                  : [
+                      '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}',
+                      if (distance != null) formatDistance(distance),
+                      if (eta != null)
+                        UiText.t(context, '±{0} mnt berkendara', ['$eta']),
+                    ].join(' · '),
+              style: TextStyle(
+                fontSize: 12,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            if (_addressHistory.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Alamat tersimpan'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 44,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      onPressed: _openAddressManager,
+                      child: Text(
+                        UiText.t(context, 'Kelola'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _addressHistory.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 6),
+                  itemBuilder: (context, index) =>
+                      _addressChip(context, scheme, _addressHistory[index]),
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            TextField(
+              key: _addressKey,
+              controller: _address,
+              focusNode: _addressFocus,
+              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Alamat lengkap pengantaran'),
+                hintText: UiText.t(
+                    context, 'Contoh: Jl. Mawar No. 12, dekat masjid'),
+                prefixIcon: const Icon(Icons.place_outlined),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _fulfillment == 'internal'
+                  ? UiText.t(
+                      context,
+                      'Kirim internal dikirim sendiri oleh usaha. Bisa bayar di tempat atau transfer.',
+                    )
+                  : UiText.t(
+                      context,
+                      'Order antar wajib transfer dulu; diantar akan dikirim ke penawaran kurir makanan di sekitar.',
+                    ),
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.3,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _fulfillmentSection(BuildContext context, ColorScheme scheme) {
     if (_type != 'food' && _type != 'ride') return const SizedBox.shrink();
     final children = <Widget>[];
     if (_type == 'food') {
-      children.add(const SizedBox(height: 16));
+      children.add(const SizedBox(height: 14));
       children.add(_sectionTitle(
         context,
-        UiText.t(context, 'Metode pemenuhan'),
+        UiText.t(context, 'Cara pengiriman'),
       ));
       final options = <Map<String, dynamic>>[
         if (_pickupAllowed)
@@ -1069,7 +1537,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             'title': UiText.t(context, 'Diantar'),
             'subtitle': UiText.t(
               context,
-              'Dikirim ke penawaran kurir makanan di sekitar.',
+              'Dikirim ke penawaran kurir makanan di sekitar. Wajib transfer.',
             ),
           },
         if (_internalAllowed)
@@ -1079,265 +1547,43 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             'title': UiText.t(context, 'Kirim internal'),
             'subtitle': UiText.t(
               context,
-              'Dikirim sendiri oleh usaha (tanpa kurir).',
+              'Dikirim sendiri oleh usaha (tanpa kurir). Bisa bayar di tempat atau transfer.',
             ),
           },
       ];
-      for (final option in options) {
-        final selected = _fulfillment == option['value'];
+      if (options.isNotEmpty) {
+        final selectedOption = options.firstWhere(
+          (option) => option['value'] == _fulfillment,
+          orElse: () => options.first,
+        );
+        children.add(Row(
+          children: [
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: _fulfillmentTile(context, scheme, options[i]),
+              ),
+            ],
+          ],
+        ));
+        children.add(const SizedBox(height: 6));
         children.add(Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () {
-              final value = option['value'] as String;
-              setState(() {
-                _fulfillment = value;
-                if (_fulfillment == 'delivery') _payment = 'transfer';
-              });
-              if (_isDelivery) {
-                _refreshDeliveryQuote();
-              } else {
-                setState(() {
-                  _deliveryQuote = null;
-                  _deliveryQuoteLoading = false;
-                });
-              }
-            },
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: selected
-                    ? scheme.primaryContainer.withValues(alpha: 0.45)
-                    : scheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: selected ? scheme.primary : scheme.outlineVariant,
-                  width: selected ? 1.6 : 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    option['icon'] as IconData,
-                    size: 20,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          option['title'] as String,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: selected ? scheme.primary : scheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          option['subtitle'] as String,
-                          style: TextStyle(
-                            fontSize: 11,
-                            height: 1.25,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    selected ? Icons.check_circle : Icons.radio_button_unchecked,
-                    size: 19,
-                    color: selected ? scheme.primary : scheme.outlineVariant,
-                  ),
-                ],
-              ),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Text(
+            selectedOption['subtitle'] as String,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.3,
+              color: scheme.onSurfaceVariant,
             ),
           ),
         ));
       }
       if (_isDelivery) {
-        final distance = _deliveryDistanceMeters;
-        final eta = _deliveryEtaMinutes;
-        children.add(const SizedBox(height: 4));
-        children.add(Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                onPressed: _locating ? null : _useGpsDelivery,
-                icon: _locating
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location, size: 17),
-                label: Text(
-                  UiText.t(context, 'Lokasi GPS'),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                onPressed: _pickDelivery,
-                icon: const Icon(Icons.place_outlined, size: 17),
-                label: Text(
-                  UiText.t(context, 'Pilih di peta'),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ),
-          ],
-        ));
-        children.add(const SizedBox(height: 8));
-        children.add(Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              children: [
-                Icon(Icons.location_on_outlined,
-                    size: 18, color: scheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        UiText.t(context, 'Titik antar'),
-                        style: const TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        _delivery == null
-                            ? UiText.t(context,
-                                'Ketuk Lokasi GPS atau Pilih di peta.')
-                            : [
-                                '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}',
-                                if (distance != null) formatDistance(distance),
-                                if (eta != null)
-                                  UiText.t(context, '±{0} mnt berkendara',
-                                      ['$eta']),
-                              ].join(' · '),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (_delivery != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            _deliveryGps
-                                ? UiText.t(context, 'Sumber: GPS')
-                                : UiText.t(context, 'Sumber: manual'),
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ));
-        if (_favorites.isNotEmpty) {
-          children.add(const SizedBox(height: 8));
-          children.add(Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 4),
-            child: Text(
-              UiText.t(context, 'Alamat tersimpan'),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ));
-          children.add(Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              for (final favorite in _favorites)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 250),
-                  child: ActionChip(
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    avatar: const Icon(Icons.bookmark_outline, size: 15),
-                    label: Text(
-                      '${favorite['name'] ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5),
-                    ),
-                    onPressed: () {
-                      final lat = favorite['lat'];
-                      final lng = favorite['lng'];
-                      if (lat is! num || lng is! num) return;
-                      setState(() {
-                        _delivery = LatLng(lat.toDouble(), lng.toDouble());
-                        _deliveryGps = false;
-                        final address =
-                            '${favorite['address'] ?? ''}'.trim();
-                        _address.text = address.isNotEmpty
-                            ? address
-                            : '${favorite['name'] ?? ''}';
-                      });
-                      _refreshDeliveryQuote();
-                    },
-                  ),
-                ),
-            ],
-          ));
-        }
-        children.add(const SizedBox(height: 8));
-        children.add(TextField(
-          controller: _address,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Alamat lengkap pengantaran'),
-            hintText: UiText.t(
-                context, 'Contoh: Jl. Mawar No. 12, dekat masjid'),
-            prefixIcon: const Icon(Icons.place_outlined),
-          ),
-        ));
-        children.add(const SizedBox(height: 4));
-        children.add(Padding(
-          padding: const EdgeInsets.only(left: 2),
-          child: Text(
-            _fulfillment == 'internal'
-                ? UiText.t(
-                    context,
-                    'Kirim internal dikirim sendiri oleh usaha. Bisa bayar di tempat atau transfer.',
-                  )
-                : UiText.t(
-                    context,
-                    'Order antar wajib transfer dulu; diantar akan dikirim ke penawaran kurir makanan di sekitar.',
-                  ),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ));
+        children.add(const SizedBox(height: 10));
+        children.add(_deliveryLocationCard(context, scheme));
       } else {
-        children.add(const SizedBox(height: 4));
+        children.add(const SizedBox(height: 8));
         children.add(TextField(
           controller: _pickupInfo,
           decoration: InputDecoration(
@@ -1432,11 +1678,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             children: [
               for (final chip in chips)
                 ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                   label: Text(
                     UiText.t(context, chip),
-                    style: const TextStyle(fontSize: 11.5),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   onPressed: () => _applyNoteChip(UiText.t(context, chip)),
                 ),
@@ -1491,68 +1736,75 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     required bool enabled,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final selected = _payment == value;
+    final selected = _payment == value && enabled;
+    final disabled = !enabled;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: enabled ? () => setState(() => _payment = value) : null,
-        child: Opacity(
-          opacity: enabled ? 1 : 0.55,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-            decoration: BoxDecoration(
-              color: selected
-                  ? scheme.primaryContainer.withValues(alpha: 0.45)
-                  : scheme.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selected ? scheme.primary : scheme.outlineVariant,
-                width: selected ? 1.6 : 1,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+          decoration: BoxDecoration(
+            color: selected
+                ? scheme.primaryContainer.withValues(alpha: 0.45)
+                : (disabled
+                    ? scheme.surfaceContainerLow
+                    : scheme.surface),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? scheme.primary : scheme.outlineVariant,
+              width: selected ? 1.6 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: selected
+                    ? scheme.primary
+                    : scheme.onSurfaceVariant,
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: selected ? scheme.primary : scheme.onSurface,
-                        ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: selected
+                            ? scheme.primary
+                            : (disabled
+                                ? scheme.onSurfaceVariant
+                                : scheme.onSurface),
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          height: 1.2,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.25,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                Icon(
-                  selected ? Icons.check_circle : Icons.radio_button_unchecked,
-                  size: 19,
-                  color: selected ? scheme.primary : scheme.outlineVariant,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 19,
+                color: selected ? scheme.primary : scheme.outlineVariant,
+              ),
+            ],
           ),
         ),
       ),
@@ -1588,6 +1840,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                if (_type == 'food')
+                  _priceRow(
+                    context,
+                    UiText.t(context, 'Cara pengiriman'),
+                    _fulfillmentLabel(context),
+                  ),
                 _priceRow(
                   context,
                   UiText.t(context, 'Subtotal'),
@@ -1641,7 +1899,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: scheme.primary,
                             ),
@@ -1660,7 +1918,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                             ),
                           ].join(' · '),
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11.5,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -1742,21 +2000,22 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           UiText.t(context, 'Waktu pesan'),
           trailing: TextButton.icon(
             style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.padded,
             ),
             onPressed: _pickScheduleWithChoice,
             icon: Icon(
               _scheduledAt == null
                   ? Icons.schedule_outlined
                   : Icons.event_available,
-              size: 17,
+              size: 18,
             ),
             label: Text(
               _scheduledAt == null
                   ? UiText.t(context, 'Sekarang')
                   : UiText.t(context, 'Jadwalkan'),
-              style: const TextStyle(fontSize: 11.5),
+              style: const TextStyle(fontSize: 12.5),
             ),
           ),
         ),
@@ -1765,14 +2024,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             padding: const EdgeInsets.only(bottom: 6),
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                minimumSize: const Size.fromHeight(38),
+                minimumSize: const Size.fromHeight(44),
               ),
               onPressed: _pickSchedule,
-              icon: const Icon(Icons.edit_calendar_outlined, size: 17),
+              icon: const Icon(Icons.edit_calendar_outlined, size: 18),
               label: Text(
                 _scheduleLabel(context),
-                style: const TextStyle(fontSize: 11.5),
+                style: const TextStyle(fontSize: 12.5),
               ),
             ),
           ),
@@ -1912,7 +2170,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: scheme.error,
                       ),
@@ -1927,9 +2185,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          UiText.t(context, 'Total'),
+                          _type == 'food'
+                              ? '${UiText.t(context, 'Total')} · ${_fulfillmentLabel(context)}'
+                              : UiText.t(context, 'Total'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11.5,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -2185,7 +2447,7 @@ class _ServiceRow extends StatelessWidget {
                       Text(
                         '· ${UiText.t(context, 'stok')} $stock',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11.5,
                           color:
                               soldOut ? scheme.error : scheme.onSurfaceVariant,
                         ),
@@ -2198,7 +2460,7 @@ class _ServiceRow extends StatelessWidget {
                     child: Text(
                       UiText.t(context, 'Minimal {0}', ['$minOrder']),
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFFD97706),
                       ),
@@ -2211,7 +2473,7 @@ class _ServiceRow extends StatelessWidget {
                       '$quantity × ${formatMoney(currency, unitPrice)} = '
                       '${formatMoney(currency, unitPrice * quantity)}',
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -2227,7 +2489,7 @@ class _ServiceRow extends StatelessWidget {
                               '${entry.key}: ',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11.5,
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
