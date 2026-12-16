@@ -1077,6 +1077,38 @@ class _FeedScreenState extends State<FeedScreen> {
               },
             ),
           ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: _filterHeight + 16,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _filterElevated ? 1 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.72, 1],
+                      colors: [
+                        Theme.of(context).colorScheme.surface,
+                        Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withValues(alpha: 0.92),
+                        Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
           if (_newPosts.isNotEmpty)
             Positioned(
               left: 0,
@@ -1850,16 +1882,14 @@ class _FeedSkeleton extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.6),
-                      ),
+                child: Container(
+                  width: 224,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.6),
                     ),
                   ),
                 ),
