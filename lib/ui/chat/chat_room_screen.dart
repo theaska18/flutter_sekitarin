@@ -3565,6 +3565,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final currency = '${order['currency'] ?? 'IDR'}';
     final locked = order['price_locked'] == true;
     final rating = order['rating'] as int?;
+    final startData = order['start'] is Map
+        ? Map<String, dynamic>.from(order['start'] as Map)
+        : const <String, dynamic>{};
+    final endData = order['end'] is Map
+        ? Map<String, dynamic>.from(order['end'] as Map)
+        : const <String, dynamic>{};
+    final startLabel =
+        '${startData['label'] ?? order['start_label'] ?? ''}'.trim();
+    final endLabel = '${endData['label'] ?? order['end_label'] ?? ''}'.trim();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final amber = dark ? const Color(0xFFF59E0B) : const Color(0xFFB45309);
+    final green = dark ? const Color(0xFF16A34A) : const Color(0xFF166534);
     const statusLabels = {
       'mengirim': 'Mengirim',
       'terkirim': 'Terkirim',
@@ -3575,10 +3587,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       'selesai': 'Selesai',
     };
     final statusColor = switch (status) {
-      'selesai' => const Color(0xFF16A34A),
+      'selesai' => green,
       'dibatalkan' => scheme.error,
       'disetujui' => scheme.primary,
-      'ditawar' => const Color(0xFFF59E0B),
+      'ditawar' => amber,
       'batal_diminta' => scheme.error,
       _ => scheme.onSurfaceVariant,
     };
@@ -3596,18 +3608,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       buttons.add(TextButton.icon(
         onPressed: () => _orderAction(name, order),
         style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-          minimumSize: const Size(0, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          minimumSize: const Size(0, 44),
           backgroundColor:
               primary ? scheme.primary.withValues(alpha: 0.10) : null,
         ),
-        icon: Icon(icon, size: 17, color: color),
+        icon: Icon(icon, size: 18, color: color),
         label: Text(
           UiText.t(context, label),
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: color,
           ),
@@ -3662,11 +3672,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         action('map', Icons.route_outlined, 'Jalur');
         buttons.add(FilledButton.icon(
           onPressed: () => _rateOrder(order),
-          icon: const Icon(Icons.star_outline, size: 16),
-          label: Text(UiText.t(context, 'Beri penilaian')),
+          icon: const Icon(Icons.star_outline, size: 18),
+          label: Text(
+            UiText.t(context, 'Beri penilaian'),
+            style: const TextStyle(fontSize: 12.5),
+          ),
           style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 36),
-            visualDensity: VisualDensity.compact,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
           ),
         ));
       }
@@ -3676,7 +3689,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       action('map', Icons.route_outlined, 'Jalur');
     }
 
-    return Container(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: SizedBox(
+          width: double.infinity,
+          child: Container(
       margin: const EdgeInsets.fromLTRB(10, 6, 10, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
@@ -3699,7 +3717,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               children: [
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(
                     color: statusColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(20),
@@ -3727,7 +3745,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                   : (statusLabels[status] ?? 'Order'),
                     ),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: statusColor,
                     ),
@@ -3735,35 +3753,99 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ),
                 const Spacer(),
                 if ((status == 'terkirim' || status == 'ditawar') &&
-                    '${order['expires_at'] ?? ''}'.isNotEmpty) ...[
+                    '${order['expires_at'] ?? ''}'.isNotEmpty)
                   CountdownText(
                     expiresAt: order['expires_at'],
                     onFinished: _loadActiveOrder,
                   ),
-                  const SizedBox(width: 6),
-                ],
-                Tooltip(
-                  message: UiText.t(context, 'Jarak diverifikasi server'),
-                  child: Icon(Icons.verified_outlined,
-                      size: 14, color: scheme.onSurfaceVariant),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                if (((order['duration_s'] as num? ?? 0) / 60).round() > 0) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    '· ${((order['duration_s'] as num? ?? 0) / 60).round()} ${UiText.t(context, 'mnt')}',
-                    style: Theme.of(context).textTheme.bodySmall,
+              ],
+            ),
+            if (startLabel.isNotEmpty || endLabel.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(Icons.place_outlined,
+                      size: 15, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      [
+                        if (startLabel.isNotEmpty) startLabel,
+                        if (endLabel.isNotEmpty) endLabel,
+                      ].join(' → '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ],
-                if (chatMessageTime(order['created_at']).isNotEmpty) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    '· ${chatMessageTime(order['created_at'])}',
-                    style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 2,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Tooltip(
+                            message: UiText.t(
+                                context, 'Jarak diverifikasi server'),
+                            child: Icon(Icons.verified_rounded,
+                                size: 16, color: scheme.onSurfaceVariant),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                      if (((order['duration_s'] as num? ?? 0) / 60).round() >
+                          0)
+                        Text(
+                          '· ${((order['duration_s'] as num? ?? 0) / 60).round()} ${UiText.t(context, 'mnt')}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      if (chatMessageTime(order['created_at']).isNotEmpty)
+                        Text(
+                          '· ${chatMessageTime(order['created_at'])}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                if (price != null) ...[
+                  const SizedBox(width: 8),
+                  PulsePrice(
+                    text: formatMoney(currency, price),
+                    active: status == 'ditawar' &&
+                        (() {
+                          final by = '${order['last_offer_by'] ?? ''}';
+                          return driver ? by == 'requester' : by == 'driver';
+                        })(),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: status == 'ditawar' &&
+                              (() {
+                                final by = '${order['last_offer_by'] ?? ''}';
+                                return driver
+                                    ? by == 'requester'
+                                    : by == 'driver';
+                              })()
+                          ? amber
+                          : scheme.primary,
+                    ),
                   ),
                 ],
               ],
@@ -3772,49 +3854,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 15, color: const Color(0xFFD97706)),
+                  Icon(Icons.warning_amber_rounded, size: 15, color: amber),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
                       UiText.t(context,
                           'Jarak dari aplikasi tidak sesuai dengan rute server.'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFB45309),
+                        color: amber,
                       ),
                     ),
                   ),
                 ],
               ),
             ],
-            const SizedBox(height: 6),
-            if (price != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: PulsePrice(
-                  text: formatMoney(currency, price),
-                  active: status == 'ditawar' &&
-                      (() {
-                        final by = '${order['last_offer_by'] ?? ''}';
-                        return driver ? by == 'requester' : by == 'driver';
-                      })(),
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: status == 'ditawar' &&
-                            (() {
-                              final by = '${order['last_offer_by'] ?? ''}';
-                              return driver
-                                  ? by == 'requester'
-                                  : by == 'driver';
-                            })()
-                        ? const Color(0xFFB45309)
-                        : scheme.primary,
-                  ),
-                ),
-              ),
             if (order['driver_location_blocked'] == true) ...[
               const SizedBox(height: 6),
               Row(
@@ -3839,15 +3894,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.verified_outlined,
-                      size: 15, color: Color(0xFF16A34A)),
+                  Icon(Icons.verified_outlined, size: 16, color: green),
                   const SizedBox(width: 5),
                   Text(
                     UiText.t(context, 'Sudah dibayar'),
-                    style: const TextStyle(
-                      fontSize: 11.5,
+                    style: TextStyle(
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF16A34A),
+                      color: green,
                     ),
                   ),
                 ],
@@ -3897,10 +3951,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
             ],
             if (buttons.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Wrap(spacing: 6, runSpacing: 4, children: buttons),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 6, children: buttons),
             ],
           ],
+        ),
+      ),
+          ),
         ),
       ),
     );
