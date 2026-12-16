@@ -81,6 +81,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-16 | 0.12.633+649 | **Feed/Post dirombak sesuai audit UI/UX**: target sentuh aksi & filter minimal 44 dp dan teks meta/promo diperbesar; state error awal terpisah dengan tombol **Coba lagi**; empty state punya CTA **Buat post** dan **Muat ulang**; duplikasi jumlah komentar dihapus; FAB ganda diganti satu FAB **Buat** dengan sheet **Buat post / Live sekarang**; caption mendeteksi overflow nyata via `TextPainter`; carousel media memakai rasio asli + latar blur + `BoxFit.contain` + badge `1/N` dan titik; filter dibatasi 520 dp di tengah, grid tablet maks 1360 dp, aksi kartu memakai `Wrap`, dan Chat/Rute 44 dp; pagination `before_id` + **Muat lagi** (auto muat saat mendekati bawah) dan polling 60 dtk hanya saat tab Post aktif; like optimistis dengan rollback + snackbar galat; semantik aksesibilitas tombol dan filter; skeleton memuat placeholder filter. Ditambah bagian **UI/UX Design Audit Rule** di `AGENTS.md` dan `docs/ui-ux-audit.md`. **Rilis APK** arm64 build **2649** (sha256 `aa3fece…c68a`, 51,6 MB), `latest.json` versi **0.12.633**. |
 | 2026-12-16 | 0.12.632+648 | **Live tetap jalan saat kembali + mini live melayang**: sesi host dipindah ke `LiveHostService` (controller RTMP, polling komentar/statistik, aksi pin/komentar tetap hidup saat layar host ditutup). Di layar host ditambah tombol **kembali** (hanya mengecilkan) terpisah dari tombol merah **Akhiri Live**. Setelah kembali, muncul **mini jendela live** yang bisa digeser di atas semua halaman (termasuk lewat `MaterialApp.builder` overlay + `LiveHostRouteTracker`), menampilkan preview kamera, badge LIVE, durasi, judul, jumlah penonton, tombol stop, dan tap untuk membuka layar host lagi. Preview kamera memakai `LiveCameraPreview` sendiri agar dispose tidak memanggil `stopPreview()` plugin yang mematikan stream. **Rilis APK** arm64 build **2648** (sha256 `ff1e9e0…061c`, 51,6 MB), `latest.json` versi **0.12.632**. |
 | 2026-12-16 | 0.12.631+647 | **Halaman Mulai Live dirombak**: pratinjau kartu live langsung, pilihan **Cover live** (otomatis/foto), pre-check aktif **Kamera/Mikrofon/Internet** dengan tombol izinkan/periksa ulang, daftar produk dengan thumbnail/harga/diskon/stok, pencarian produk, **Pilih semua/Kosongkan**, ringkasan jumlah dipilih, tombol **Kelola katalog** saat kosong, validasi inline judul/produk, pengaturan **Izinkan komentar** dan **Audiens (Publik/Kontak)**, jadwal cepat +15/30/60 menit + penjelasan pengingat, **Simpan draf** manual & otomatis (SharedPreferences), edit/batalkan live terjadwal dari daftar, serta **layout tablet landscape dua kolom** dengan tombol aksi sticky. Backend: kolom `cover_media_id`, `comments_enabled`, `visibility`, endpoint `POST /live/{id}/update` & `/cancel`, komentar ditolak saat dimatikan, filter audiens Kontak. **Rilis APK** arm64 build **2647** (sha256 `da8fae1…dc31`, 51,6 MB), `latest.json` versi **0.12.631**. |
 | 2026-12-16 | 0.12.630+646 | **Jadwal & pengingat live + Flash sale + Voucher**: host bisa menjadwalkan live (tanggal/jam) dari halaman Mulai Live; daftar live menampilkan seksi **Segera hadir** dengan tombol **Ingatkan saya/Diingatkan** untuk penonton dan **Mulai sekarang** untuk host; endpoint `POST /live/{id}/start` & `remind`; push worker mengirim pengingat host saat jadwal tiba dan penonton yang mengingatkan mendapat notifikasi saat live dimulai. Host punya tombol **Promo** dengan tab **Flash sale** (harga khusus, durasi, stok, countdown, hentikan) dan **Voucher** (kode, persen/nominal, min. belanja, maks. diskon, kuota, durasi). Penonton bisa melihat flash sale (badge countdown & harga coret di kartu produk) serta **Klaim** voucher; checkout menampilkan voucher yang diklaim, menghitung diskon, memakai harga flash sale, dan mengirim `voucher_code`; backend memvalidasi kuota/stok/klaim dan menyimpan `discount_total`/`voucher_code` di order. Teks baru dilokalkan 16 bahasa. **Rilis APK** arm64 build **2646** (sha256 `4971af0…65b0`, 51,6 MB), `latest.json` versi **0.12.630**. |
@@ -704,6 +705,24 @@ the manifest and downloads/installs the APK.
 | 2026-11-25 | 0.11.0+14 | Orders/rides, provider catalog, business location settings, notifications, comments and post detail. |
 | 2026-11-24 | 0.10.0+13 | Chat + WebSocket, contacts/blocks, group create/manage, profile photo, usernames, feed. |
 | 2026-11-23 | 0.9.0+12 | MVP auth, chat list, map, feed, profile, settings. |
+
+## UI/UX Design Audit Rule
+
+When I say **"audit design"**, **"audit UI"**, or **"audit UI/UX"**, you MUST:
+
+1. Read the entire `docs/ui-ux-audit.md` file before starting the audit.
+2. Follow all instructions, evaluation criteria, workflow, and constraints defined in that file.
+3. Audit the current application's UI/UX based on the specified criteria.
+4. Inspect the existing implementation and relevant project files before making recommendations.
+5. Do not modify, create, or delete any code or files during the audit.
+6. Present the audit findings, scores, issues, and prioritized recommendations.
+7. Wait for my explicit approval before implementing any recommended changes.
+
+**Important:**
+- Never skip reading `docs/ui-ux-audit.md`.
+- Do not rely on memory or previous audit results instead of reading the file.
+- If `docs/ui-ux-audit.md` does not exist or cannot be read, inform me and ask how to proceed.
+- This rule applies whenever I use the phrase "audit design", regardless of the language or context of the request.
 
 ## Localization (mandatory)
 

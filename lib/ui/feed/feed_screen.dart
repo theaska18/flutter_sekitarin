@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,7 +28,9 @@ import 'post_detail_screen.dart';
 import '../live/live_list_screen.dart';
 
 class FeedScreen extends StatefulWidget {
-  const FeedScreen({super.key});
+  const FeedScreen({super.key, this.active = true});
+
+  final bool active;
 
   @override
   State<FeedScreen> createState() => _FeedScreenState();
@@ -38,6 +42,9 @@ class _FeedScreenState extends State<FeedScreen> {
   double _filterHeight = 44;
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
+  String? _error;
+  bool _hasMore = false;
+  bool _loadingMore = false;
   bool _filterElevated = false;
   String _scopeFilter = 'all';
   final Set<int> _savedIds = {};
@@ -52,12 +59,20 @@ class _FeedScreenState extends State<FeedScreen> {
     _loadPrefs();
     _scroll.addListener(_onScroll);
     _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (!mounted || _newPosts.isNotEmpty) return;
+      if (!mounted || !widget.active || _newPosts.isNotEmpty) return;
       if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
       }
       _load(silent: true);
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant FeedScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      _load(silent: true);
+    }
   }
 
   Future<void> _loadPrefs() async {
@@ -83,6 +98,12 @@ class _FeedScreenState extends State<FeedScreen> {
     if (elevated != _filterElevated) {
       setState(() => _filterElevated = elevated);
     }
+    if (_hasMore &&
+        !_loadingMore &&
+        _scroll.position.maxScrollExtent > 0 &&
+        _scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
+      _loadMore();
+    }
   }
 
   @override
@@ -93,7 +114,12 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _load({bool silent = false}) async {
-    if (!silent) setState(() => _loading = true);
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     final auth = context.read<AuthStore>();
     final api = auth.api;
     try {
@@ -114,11 +140,11 @@ class _FeedScreenState extends State<FeedScreen> {
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
           : <Map<String, dynamic>>[];
+      final hasMore = data is Map && data['has_more'] == true;
       if (silent && _posts.isNotEmpty) {
         final known = _posts.map((item) => item['post_id']).toSet();
-        final fresh = fetched
-            .where((item) => !known.contains(item['post_id']))
-            .toList();
+        final fresh =
+            fetched.where((item) => !known.contains(item['post_id'])).toList();
         if (fresh.isNotEmpty) {
           setState(() => _newPosts = fresh);
         }
@@ -127,11 +153,61 @@ class _FeedScreenState extends State<FeedScreen> {
       setState(() {
         _posts = fetched;
         _newPosts = [];
+        _error = null;
+        _hasMore = hasMore;
       });
     } catch (error) {
-      if (mounted && !silent) showErrorSnack(context, error);
+      if (!mounted || silent) return;
+      final message = apiErrorMessage(context, error);
+      setState(() {
+        _loading = false;
+        if (_posts.isEmpty) {
+          _error = message;
+        }
+      });
+      if (_posts.isNotEmpty) showErrorSnack(context, error);
     } finally {
       if (mounted && !silent) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore || _posts.isEmpty) return;
+    setState(() => _loadingMore = true);
+    try {
+      final position = await LocationService.current();
+      final query = <String, String>{
+        'limit': '20',
+        'before_id': '${_posts.last['post_id']}',
+      };
+      if (position != null) {
+        query['lat'] = '${position.latitude}';
+        query['lng'] = '${position.longitude}';
+        query['radius'] = '2000';
+      }
+      final data = await context.read<AuthStore>().api.get(
+            'feed',
+            query: query,
+          );
+      if (!mounted) return;
+      final fetched = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+      final known = _posts.map((item) => item['post_id']).toSet();
+      final fresh =
+          fetched.where((item) => !known.contains(item['post_id'])).toList();
+      setState(() {
+        _posts.addAll(fresh);
+        _hasMore = data is Map && data['has_more'] == true && fresh.isNotEmpty;
+        _loadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
+      showErrorSnack(context, error);
     }
   }
 
@@ -200,7 +276,9 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _hidePost(Map<String, dynamic> post) async {
     final id = post['post_id'] as int;
     final prefs = await SharedPreferences.getInstance();
-    final hidden = {...(prefs.getStringList('hidden_posts') ?? const <String>[])};
+    final hidden = {
+      ...(prefs.getStringList('hidden_posts') ?? const <String>[])
+    };
     hidden.add('$id');
     await prefs.setStringList('hidden_posts', hidden.toList());
     if (!mounted) return;
@@ -245,7 +323,12 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _toggleLike(Map<String, dynamic> post) async {
     final liked = post['liked'] == true;
+    final previousCount = (post['like_count'] as num? ?? 0).toInt();
     final api = context.read<AuthStore>().api;
+    setState(() {
+      post['liked'] = !liked;
+      post['like_count'] = math.max(0, previousCount + (liked ? -1 : 1));
+    });
     try {
       final data = liked
           ? await api.delete('posts/${post['post_id']}/like')
@@ -256,7 +339,12 @@ class _FeedScreenState extends State<FeedScreen> {
         post['like_count'] = data['like_count'] ?? post['like_count'];
       });
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (!mounted) return;
+      setState(() {
+        post['liked'] = liked;
+        post['like_count'] = previousCount;
+      });
+      showErrorSnack(context, error);
     }
   }
 
@@ -522,19 +610,153 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _emptyState() {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(top: _filterHeight + 40, bottom: 140),
       children: [
-        const SizedBox(height: 110),
-        const Icon(Icons.photo_library_outlined, size: 44),
-        const SizedBox(height: 10),
-        Center(child: Text(UiText.t(context, 'Belum ada post di sekitar'))),
-        const SizedBox(height: 4),
+        Icon(
+          Icons.photo_library_outlined,
+          size: 52,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(height: 12),
         Center(
           child: Text(
-            UiText.t(context, 'Post dari kontak dan akun dalam radius 2 km.'),
-            style: const TextStyle(fontSize: 12),
+            UiText.t(context, 'Belum ada post di sekitar'),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text(
+              UiText.t(
+                context,
+                'Post dari kontak dan akun dalam radius 2 km.',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Center(
+          child: FilledButton.icon(
+            onPressed: _createPost,
+            icon: const Icon(Icons.add_a_photo_outlined),
+            label: Text(UiText.t(context, 'Buat post')),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: OutlinedButton.icon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(UiText.t(context, 'Muat ulang')),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _errorState() {
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(top: _filterHeight + 44, bottom: 140),
+      children: [
+        Icon(
+          Icons.cloud_off_rounded,
+          size: 52,
+          color: scheme.onSurfaceVariant,
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text(
+              _error ?? UiText.global('Permintaan gagal.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.4,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: FilledButton.tonalIcon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(UiText.t(context, 'Coba lagi')),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openCreateMenu() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.add_a_photo_outlined),
+              title: Text(UiText.t(sheetContext, 'Buat post')),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _createPost();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined),
+              title: Text(UiText.t(sheetContext, 'Live sekarang')),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LiveListScreen(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _loadMoreTile(BuildContext context) {
+    if (_loadingMore) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 18),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Center(
+        child: OutlinedButton.icon(
+          onPressed: _loadMore,
+          icon: const Icon(Icons.expand_more_rounded, size: 18),
+          label: Text(
+            UiText.t(context, 'Muat lagi'),
+            style: const TextStyle(fontSize: 12.5),
+          ),
+        ),
+      ),
     );
   }
 
@@ -559,15 +781,21 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _scopeChips(BuildContext context) {
-    return FloatingFilterBar(
-      items: {
-        'all': UiText.t(context, 'Semua'),
-        'nearby': UiText.t(context, 'Sekitar'),
-        'contact': UiText.t(context, 'Kontak'),
-      },
-      selected: _scopeFilter,
-      elevated: _filterElevated,
-      onChanged: (value) => setState(() => _scopeFilter = value),
+    return Tooltip(
+      message: UiText.t(
+        context,
+        'Post dari kontak dan akun dalam radius 2 km.',
+      ),
+      child: FloatingFilterBar(
+        items: {
+          'all': UiText.t(context, 'Semua'),
+          'nearby': UiText.t(context, 'Sekitar'),
+          'contact': UiText.t(context, 'Kontak'),
+        },
+        selected: _scopeFilter,
+        elevated: _filterElevated,
+        onChanged: (value) => setState(() => _scopeFilter = value),
+      ),
     );
   }
 
@@ -584,25 +812,11 @@ class _FeedScreenState extends State<FeedScreen> {
               ? 86 + MediaQuery.viewPaddingOf(context).bottom
               : 0,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FloatingActionButton.small(
-              heroTag: 'feed-live',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const LiveListScreen()),
-              ),
-              tooltip: UiText.t(context, 'Live sekarang'),
-              child: const Icon(Icons.videocam_outlined),
-            ),
-            const SizedBox(height: 10),
-            FloatingActionButton(
-              heroTag: 'feed-create',
-              onPressed: _createPost,
-              tooltip: UiText.t(context, 'Buat post'),
-              child: const Icon(Icons.add_a_photo_outlined),
-            ),
-          ],
+        child: FloatingActionButton.extended(
+          heroTag: 'feed-create-menu',
+          onPressed: _openCreateMenu,
+          icon: const Icon(Icons.add),
+          label: Text(UiText.t(context, 'Buat')),
         ),
       ),
       body: Stack(
@@ -610,53 +824,86 @@ class _FeedScreenState extends State<FeedScreen> {
           Positioned.fill(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Tablets in landscape show the feed as a grid of columns and rows.
-                // The shell leaves room for the tablet navigation rail, so use
-                // lower breakpoints than the raw screen width.
-                final columns = constraints.maxWidth >= 1000
-                    ? 3
-                    : (constraints.maxWidth >= 520 ? 2 : 1);
+                final contentWidth = math.min(constraints.maxWidth, 1360.0);
+                final columns =
+                    contentWidth >= 1000 ? 3 : (contentWidth >= 520 ? 2 : 1);
+                final hasMoreTile = _hasMore || _loadingMore;
                 if (posts.isEmpty) {
-                  return ReadableWidth(
-                    maxWidth: 760,
-                    child: RefreshIndicator(
-                      onRefresh: _load,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 48),
-                        child: _emptyState(),
+                  return Center(
+                    child: SizedBox(
+                      width: contentWidth,
+                      height: constraints.maxHeight,
+                      child: RefreshIndicator(
+                        onRefresh: _load,
+                        child: _error != null ? _errorState() : _emptyState(),
                       ),
                     ),
                   );
                 }
                 if (columns == 1) {
-                  return RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView.separated(
-                      controller: _scroll,
-                      padding:
-                          EdgeInsets.only(top: _filterHeight + 14, bottom: 130),
-                      itemCount: posts.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(height: 1, thickness: 0.5),
-                      itemBuilder: (context, index) =>
-                          _buildPostCard(posts[index], fullBleed: true),
+                  return Center(
+                    child: SizedBox(
+                      width: contentWidth,
+                      height: constraints.maxHeight,
+                      child: RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView.separated(
+                          controller: _scroll,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.only(
+                            top: _filterHeight + 14,
+                            bottom: 140,
+                          ),
+                          itemCount: posts.length + (hasMoreTile ? 1 : 0),
+                          separatorBuilder: (_, __) =>
+                              const Divider(height: 1, thickness: 0.5),
+                          itemBuilder: (context, index) {
+                            if (index >= posts.length) {
+                              return _loadMoreTile(context);
+                            }
+                            return _buildPostCard(
+                              posts[index],
+                              fullBleed: true,
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   );
                 }
                 const spacing = 10.0;
-                return RefreshIndicator(
-                  onRefresh: _load,
-                  child: MasonryGridView.count(
-                    controller: _scroll,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding:
-                        EdgeInsets.fromLTRB(12, _filterHeight + 14, 12, 130),
-                    crossAxisCount: columns,
-                    mainAxisSpacing: spacing,
-                    crossAxisSpacing: spacing,
-                    itemCount: posts.length,
-                    itemBuilder: (context, index) =>
-                        _buildPostCard(posts[index], grid: true),
+                return Center(
+                  child: SizedBox(
+                    width: contentWidth,
+                    height: constraints.maxHeight,
+                    child: RefreshIndicator(
+                      onRefresh: _load,
+                      child: MasonryGridView.count(
+                        controller: _scroll,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          12,
+                          _filterHeight + 14,
+                          12,
+                          140,
+                        ),
+                        crossAxisCount: columns,
+                        mainAxisSpacing: spacing,
+                        crossAxisSpacing: spacing,
+                        itemCount: posts.length + (hasMoreTile ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index >= posts.length) {
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: _loadMoreTile(context),
+                              ),
+                            );
+                          }
+                          return _buildPostCard(posts[index], grid: true);
+                        },
+                      ),
+                    ),
                   ),
                 );
               },
@@ -675,31 +922,34 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),
                     onTap: _showNewPosts,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.arrow_upward,
-                            size: 15,
-                            color: Theme.of(context).colorScheme.onPrimary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            UiText.t(context, '{0} post baru', [
-                              '${_newPosts.length}',
-                            ]),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.arrow_upward,
+                              size: 15,
                               color: Theme.of(context).colorScheme.onPrimary,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              UiText.t(context, '{0} post baru', [
+                                '${_newPosts.length}',
+                              ]),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.onPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -716,7 +966,7 @@ class _FeedScreenState extends State<FeedScreen> {
               decoration: const BoxDecoration(color: Colors.transparent),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
+                  constraints: const BoxConstraints(maxWidth: 520),
                   child: _scopeChips(context),
                 ),
               ),
@@ -752,20 +1002,20 @@ class _MetaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 10, color: scheme.onSurfaceVariant),
+          Icon(icon, size: 11, color: scheme.onSurfaceVariant),
           const SizedBox(width: 3),
           Text(
             label,
             style: TextStyle(
-              fontSize: 9.5,
+              fontSize: 10.5,
               fontWeight: FontWeight.w600,
               color: scheme.onSurfaceVariant,
             ),
@@ -908,7 +1158,7 @@ class _PostCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -921,7 +1171,8 @@ class _PostCard extends StatelessWidget {
                             children: [
                               _MetaChip(
                                 icon: visibilityIcon(post['visibility']),
-                                label: visibilityLabel(context, post['visibility']),
+                                label: visibilityLabel(
+                                    context, post['visibility']),
                               ),
                               if (showDistance && distanceLabel.isNotEmpty)
                                 _MetaChip(
@@ -938,16 +1189,16 @@ class _PostCard extends StatelessWidget {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 1),
+                                      horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF59E0B),
+                                    color: const Color(0xFFD97706),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
                                     UiText.t(context, 'Promo'),
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 9,
+                                      fontSize: 10,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -962,9 +1213,9 @@ class _PostCard extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFFB45309),
+                                        color: Color(0xFF92400E),
                                       ),
                                     ),
                                   ),
@@ -1061,50 +1312,52 @@ class _PostCard extends StatelessWidget {
             const SizedBox(height: 7),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: bleed ? 10 : 0),
-              child: GestureDetector(
-                onTap: onOpen,
-                child: Text(
-                  '${post['caption']}',
-                  maxLines: 6,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, height: 1.35),
-                ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final caption = '${post['caption']}';
+                  const captionStyle = TextStyle(fontSize: 14, height: 1.35);
+                  final painter = TextPainter(
+                    text: TextSpan(text: caption, style: captionStyle),
+                    maxLines: 6,
+                    textDirection: Directionality.of(context),
+                  )..layout(maxWidth: constraints.maxWidth);
+                  final overflows = painter.didExceedMaxLines;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      GestureDetector(
+                        onTap: onOpen,
+                        child: Text(
+                          caption,
+                          maxLines: 6,
+                          overflow: TextOverflow.ellipsis,
+                          style: captionStyle,
+                        ),
+                      ),
+                      if (overflows)
+                        Padding(
+                          padding: EdgeInsets.only(left: bleed ? 0 : 0),
+                          child: TextButton(
+                            onPressed: onOpen,
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              minimumSize: const Size(0, 40),
+                            ),
+                            child: Text(
+                              UiText.t(context, 'Selengkapnya'),
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
-            if ('${post['caption']}'.length > 220)
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: bleed ? 6 : 0),
-                child: TextButton(
-                  onPressed: onOpen,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    minimumSize: const Size(0, 28),
-                  ),
-                  child: Text(
-                    UiText.t(context, 'Selengkapnya'),
-                    style: const TextStyle(fontSize: 11.5),
-                  ),
-                ),
-              ),
           ],
-          if ((post['comment_count'] as num? ?? 0) > 0)
-            Padding(
-              padding: EdgeInsets.fromLTRB(bleed ? 10 : 0, 4, 0, 0),
-              child: GestureDetector(
-                onTap: onComments,
-                child: Text(
-                  UiText.t(context, 'Lihat {0} komentar', [
-                    '${post['comment_count']}',
-                  ]),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
           if (media.isNotEmpty) ...[
             const SizedBox(height: 8),
             _PostMediaCarousel(
@@ -1116,27 +1369,28 @@ class _PostCard extends StatelessWidget {
           ],
           const SizedBox(height: 2),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: bleed ? 10 : 0),
-            child: Row(
+            padding: EdgeInsets.symmetric(horizontal: bleed ? 6 : 0),
+            child: Wrap(
+              spacing: 2,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _ActionButton(
                   icon: liked ? Icons.favorite : Icons.favorite_border,
                   color: liked ? Colors.red : null,
                   count: '${post['like_count'] ?? 0}',
                   onTap: onLike,
+                  label: UiText.t(context, 'Suka'),
                 ),
-                const SizedBox(width: 14),
                 _ActionButton(
                   icon: Icons.mode_comment_outlined,
                   count: '${post['comment_count'] ?? 0}',
                   onTap: onComments,
+                  label: UiText.t(context, 'Komentar'),
                 ),
-                const SizedBox(width: 6),
                 _IconButton(
                   icon: saved ? Icons.bookmark : Icons.bookmark_border,
-                  color: saved
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
+                  color: saved ? Theme.of(context).colorScheme.primary : null,
                   onTap: onSave,
                   tooltip: UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
                 ),
@@ -1146,16 +1400,16 @@ class _PostCard extends StatelessWidget {
                   tooltip: UiText.t(context, 'Bagikan'),
                 ),
                 if (!own && type != null && type != 'personal') ...[
-                  const Spacer(),
                   if (onChat != null)
                     TextButton.icon(
                       onPressed: onChat,
-                      icon: const Icon(Icons.chat_bubble_outline, size: 15),
+                      icon: const Icon(Icons.chat_bubble_outline, size: 16),
                       label: Text(UiText.t(context, 'Chat'),
-                          style: const TextStyle(fontSize: 11)),
+                          style: const TextStyle(fontSize: 12)),
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                     ),
                   if (onRoute != null &&
@@ -1163,12 +1417,13 @@ class _PostCard extends StatelessWidget {
                       account['lng'] is num)
                     TextButton.icon(
                       onPressed: onRoute,
-                      icon: const Icon(Icons.directions, size: 15),
+                      icon: const Icon(Icons.directions, size: 16),
                       label: Text(UiText.t(context, 'Rute'),
-                          style: const TextStyle(fontSize: 11)),
+                          style: const TextStyle(fontSize: 12)),
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                     ),
                 ],
@@ -1228,65 +1483,132 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
     super.dispose();
   }
 
+  double _aspectRatio(dynamic item) {
+    if (item is! Map) return 4 / 3;
+    final w = (item['width'] as num?)?.toDouble() ?? 0;
+    final h = (item['height'] as num?)?.toDouble() ?? 0;
+    if (w > 0 && h > 0) return w / h;
+    return 4 / 3;
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = widget.media;
-    return Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        SizedBox(
-          height: widget.maxHeight,
+    if (media.isEmpty) return const SizedBox.shrink();
+    final current = media[_index.clamp(0, media.length - 1)];
+    final ratio = _aspectRatio(current);
+    final currentUrl = current is Map ? '${current['url'] ?? ''}' : '';
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = (width / ratio).clamp(180.0, widget.maxHeight);
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          height: height,
           width: double.infinity,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: media.length,
-            onPageChanged: (index) => setState(() => _index = index),
-            itemBuilder: (context, index) {
-              final item = media[index];
-              final url = item is Map ? '${item['url'] ?? ''}' : '';
-              return GestureDetector(
-                onTap: () => showPhotoViewer(
-                  context,
-                  url: AppConfig.absoluteUrl(url),
-                  headers: widget.headers,
-                ),
-                onDoubleTap: widget.onDoubleTap,
-                child: AppNetworkImage(
-                  url: AppConfig.absoluteUrl(url),
-                  headers: widget.headers,
-                  fit: BoxFit.cover,
-                  lowQuality: true,
-                  thumbnailWidth: 600,
-                ),
-              );
-            },
-          ),
-        ),
-        if (media.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < media.length; i++)
-                  Container(
-                    width: i == _index ? 7 : 6,
-                    height: i == _index ? 7 : 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                    decoration: BoxDecoration(
-                      color: i == _index
-                          ? Colors.white
-                          : Colors.white.withValues(alpha: 0.55),
-                      shape: BoxShape.circle,
-                      boxShadow: const [
-                        BoxShadow(color: Colors.black26, blurRadius: 2),
-                      ],
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ClipRect(
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Transform.scale(
+                    scale: 1.16,
+                    child: AppNetworkImage(
+                      url: AppConfig.absoluteUrl(currentUrl),
+                      headers: widget.headers,
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 320,
                     ),
                   ),
+                ),
+              ),
+              const ColoredBox(color: Color(0x55000000)),
+              PageView.builder(
+                controller: _controller,
+                itemCount: media.length,
+                onPageChanged: (index) => setState(() => _index = index),
+                itemBuilder: (context, index) {
+                  final item = media[index];
+                  final url = item is Map ? '${item['url'] ?? ''}' : '';
+                  return Semantics(
+                    image: true,
+                    label:
+                        '${UiText.t(context, 'Foto')} ${index + 1}/${media.length}',
+                    child: GestureDetector(
+                      onTap: () => showPhotoViewer(
+                        context,
+                        url: AppConfig.absoluteUrl(url),
+                        headers: widget.headers,
+                      ),
+                      onDoubleTap: widget.onDoubleTap,
+                      child: AppNetworkImage(
+                        url: AppConfig.absoluteUrl(url),
+                        headers: widget.headers,
+                        fit: BoxFit.contain,
+                        lowQuality: true,
+                        thumbnailWidth: 720,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (media.length > 1) ...[
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${_index + 1}/${media.length}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 10,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < media.length; i++)
+                        Container(
+                          width: i == _index ? 8 : 7,
+                          height: i == _index ? 8 : 7,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          decoration: BoxDecoration(
+                            color: i == _index
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.6),
+                            shape: BoxShape.circle,
+                            boxShadow: const [
+                              BoxShadow(color: Colors.black38, blurRadius: 2),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
-      ],
+        );
+      },
     );
   }
 }
@@ -1296,42 +1618,85 @@ class _FeedSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 130),
-      children: [
-        for (var i = 0; i < 3; i++)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(radius: 18, backgroundColor: color),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(height: 12, width: 140, color: color),
-                          const SizedBox(height: 6),
-                          Container(height: 9, width: 90, color: color),
-                        ],
+    final scheme = Theme.of(context).colorScheme;
+    final color = scheme.surfaceContainerHighest;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 68, bottom: 130),
+            itemCount: 3,
+            separatorBuilder: (_, __) =>
+                const Divider(height: 1, thickness: 0.5),
+            itemBuilder: (context, index) => Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(radius: 17, backgroundColor: color),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(height: 12, width: 140, color: color),
+                            const SizedBox(height: 6),
+                            Container(height: 9, width: 90, color: color),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(height: 12, width: double.infinity, color: color),
-                const SizedBox(height: 6),
-                Container(height: 12, width: 240, color: color),
-                const SizedBox(height: 10),
-                Container(height: 180, width: double.infinity, color: color),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(height: 12, width: double.infinity, color: color),
+                  const SizedBox(height: 6),
+                  Container(height: 12, width: 240, color: color),
+                  const SizedBox(height: 10),
+                  AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: Container(width: double.infinity, color: color),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Container(height: 14, width: 56, color: color),
+                      const SizedBox(width: 12),
+                      Container(height: 14, width: 56, color: color),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-      ],
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1351,18 +1716,22 @@ class _IconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip ?? '',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Icon(
-            icon,
-            size: 19,
-            color: color ??
-                Theme.of(context).colorScheme.onSurfaceVariant,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip ?? '',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              icon,
+              size: 20,
+              color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
@@ -1375,33 +1744,54 @@ class _ActionButton extends StatelessWidget {
     required this.icon,
     required this.count,
     required this.onTap,
+    required this.label,
     this.color,
   });
 
   final IconData icon;
   final String count;
   final VoidCallback onTap;
+  final String label;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        child: Row(
-          children: [
-            Icon(icon, size: 19, color: color),
-            const SizedBox(width: 4),
-            Text(
-              count,
-              style: TextStyle(
-                fontSize: 12,
-                color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+    final tint = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      label: '$label $count',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: Tween<double>(begin: 0.8, end: 1).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: Icon(
+                    icon,
+                    key: ValueKey<IconData>(icon),
+                    size: 20,
+                    color: tint,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  count,
+                  style: TextStyle(fontSize: 12.5, color: tint),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

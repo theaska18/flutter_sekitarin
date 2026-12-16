@@ -25,8 +25,7 @@ class FloatingFilterBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(20),
-        border:
-            Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
         boxShadow: elevated
             ? [
                 BoxShadow(
@@ -42,34 +41,42 @@ class FloatingFilterBar extends StatelessWidget {
         children: [
           for (final entry in items.entries)
             Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => onChanged(entry.key),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    curve: Curves.easeOut,
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    decoration: BoxDecoration(
-                      color: selected == entry.key
-                          ? scheme.secondaryContainer
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Center(
-                      child: Text(
-                        entry.value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: fontSize,
-                          fontWeight: selected == entry.key
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+              child: Semantics(
+                button: true,
+                selected: selected == entry.key,
+                label: entry.value,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => onChanged(entry.key),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        curve: Curves.easeOut,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(
                           color: selected == entry.key
-                              ? scheme.onSecondaryContainer
-                              : scheme.onSurfaceVariant,
+                              ? scheme.secondaryContainer
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Center(
+                          child: Text(
+                            entry.value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: fontSize < 12 ? 12 : fontSize,
+                              fontWeight: selected == entry.key
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: selected == entry.key
+                                  ? scheme.onSecondaryContainer
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                       ),
                     ),

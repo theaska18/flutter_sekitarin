@@ -64,6 +64,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   int get _profileIndex => _businessActive ? 4 : 3;
 
+  int get _feedIndex => _businessActive ? 3 : 2;
+
   @override
   void initState() {
     super.initState();
@@ -1139,7 +1141,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         : ChatListScreen(active: _index == 0),
                     MapScreen(active: _index == 1),
                     if (_businessActive) BusinessScreen(active: _index == 2),
-                    const FeedScreen(),
+                    FeedScreen(active: _index == _feedIndex),
                     const ProfileScreen(),
                   ],
                 ),

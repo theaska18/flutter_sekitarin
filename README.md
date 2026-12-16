@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.632+648** (APK rilis terbaru 0.12.632 build 2648) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.633+649** (APK rilis terbaru 0.12.633 build 2649) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:

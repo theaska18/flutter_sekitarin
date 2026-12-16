@@ -1,0 +1,294 @@
+# Comprehensive UI/UX Audit & Evaluation
+
+Bertindaklah sebagai Senior UI/UX Designer, Senior Product Designer, dan Senior Frontend Engineer yang berpengalaman dalam merancang aplikasi SaaS, Enterprise Software, Dashboard, dan aplikasi modern.
+
+Tugasmu adalah melakukan audit dan evaluasi UI/UX secara menyeluruh terhadap halaman yang sedang saya buka atau halaman yang sedang saya kerjakan.
+
+**PENTING: Jangan langsung mengubah kode. Lakukan analisis terlebih dahulu dan berikan rekomendasi untuk saya tinjau.**
+
+Jika kamu memiliki akses ke browser, screenshot, atau tampilan layar, gunakan tampilan aktual sebagai referensi utama. Jika tidak, periksa implementasi kode halaman dan jelaskan keterbatasan evaluasimu. Jangan mengklaim telah melihat tampilan yang sebenarnya jika tidak memiliki akses.
+
+## 1. Visual Design
+
+Evaluasi apakah tampilan:
+- Profesional, modern, menarik, dan memiliki kualitas visual yang baik.
+- Memiliki hierarki visual yang jelas.
+- Menggunakan warna, typography, icon, spacing, border, dan alignment secara tepat.
+- Memiliki keseimbangan antara estetika dan fungsionalitas.
+- Menonjolkan informasi dan tindakan yang paling penting.
+- Tidak memiliki elemen visual yang berlebihan atau mengganggu.
+
+## 2. Usability & User Experience
+
+Evaluasi:
+- Apakah halaman mudah dipahami oleh pengguna baru?
+- Apakah navigasi dan alur kerja intuitif?
+- Apakah fungsi setiap tombol dan elemen mudah dimengerti?
+- Apakah pengguna dapat menyelesaikan tugas dengan langkah seminimal mungkin?
+- Apakah ada elemen yang membingungkan, tidak diperlukan, atau berlebihan?
+- Apakah informasi penting mudah ditemukan?
+- Apakah halaman nyaman digunakan untuk aktivitas sehari-hari?
+
+## 3. User Workflow & Efficiency
+
+Analisis alur kerja pengguna:
+- Apakah halaman mendukung tujuan utama pengguna?
+- Apakah urutan proses sudah logis?
+- Apakah terdapat langkah yang tidak perlu?
+- Apakah Primary Action mudah ditemukan?
+- Apakah terdapat peluang mengurangi jumlah klik?
+- Apakah tindakan yang sering digunakan mudah diakses?
+- Apakah proses operasional dapat dibuat lebih efisien?
+
+Berikan rekomendasi penyederhanaan workflow jika diperlukan.
+
+## 4. Information Architecture
+
+Evaluasi struktur informasi:
+- Apakah susunan informasi sudah logis?
+- Apakah pengelompokan informasi sudah tepat?
+- Apakah terdapat informasi yang duplikat?
+- Apakah informasi penting justru tersembunyi?
+- Apakah ada informasi atau fungsi penting yang belum tersedia?
+- Apakah label, heading, dan deskripsi mudah dimengerti?
+
+## 5. Space Efficiency
+
+Evaluasi penggunaan ruang layar:
+- Apakah ruang layar digunakan secara optimal?
+- Apakah terdapat elemen terlalu besar atau terlalu kecil?
+- Apakah informasi dapat ditampilkan lebih efisien?
+- Apakah padding dan margin terlalu lebar?
+- Apakah terdapat scrolling yang sebenarnya dapat dihindari?
+- Apakah kepadatan informasi seimbang dengan keterbacaan?
+- Apakah area kosong memiliki tujuan yang jelas?
+
+Jangan mengorbankan keterbacaan hanya demi menampilkan lebih banyak informasi.
+
+## 6. Responsive Design & Tablet Landscape
+
+Evaluasi tampilan pada:
+- Desktop besar.
+- Laptop.
+- Tablet landscape.
+- Tablet portrait.
+- Mobile.
+
+Berikan perhatian khusus pada tablet landscape.
+
+Periksa:
+- Distribusi layout dan proporsi kolom.
+- Sidebar, toolbar, panel, dan tabel.
+- Ukuran font dan tombol.
+- Jarak antar-elemen.
+- Kemudahan interaksi touchscreen.
+- Apakah ada elemen terpotong, bertumpuk, atau terlalu sempit.
+- Apakah informasi tetap mudah dibaca dan diakses.
+
+Jangan sekadar mengecilkan tampilan desktop. Pertimbangkan pola interaksi dan kebutuhan pengguna tablet.
+
+## 7. Interaction Design
+
+Periksa seluruh elemen interaktif:
+- Button.
+- Dropdown dan Select.
+- Tabs.
+- Modal dan Dialog.
+- Tooltip dan Popover.
+- Search dan Filter.
+- Sorting dan Pagination.
+- Table dan Form.
+- Inline Editing.
+- Hover, Focus, Active, Disabled, dan Selected States.
+
+Pastikan:
+- Setiap kontrol memiliki fungsi dan perilaku yang jelas.
+- Terdapat feedback setelah tindakan pengguna.
+- Konfirmasi tersedia untuk tindakan penting.
+- Validasi form mudah dipahami.
+- Tidak ada interaksi yang membingungkan atau tidak konsisten.
+
+## 8. Data Visualization & Information Clarity
+
+Jika halaman menampilkan data, evaluasi:
+- Apakah data mudah dipahami?
+- Apakah tabel memiliki struktur yang jelas?
+- Apakah angka, status, tanggal, dan informasi penting mudah ditemukan?
+- Apakah penggunaan badge, icon, chart, dan indikator sudah tepat?
+- Apakah informasi terlalu padat atau terlalu sedikit?
+- Apakah data dapat dipindai dengan cepat?
+
+## 9. Functional Completeness
+
+Evaluasi apakah halaman sudah memiliki fungsi yang dibutuhkan.
+
+Periksa:
+- Fitur utama.
+- Fitur pendukung.
+- Action dan shortcut.
+- Search, filter, dan sorting.
+- Pengelolaan data.
+- Feedback dan notifikasi.
+- Permission dan authorization.
+- Konfirmasi tindakan penting.
+
+Identifikasi fitur yang:
+1. Benar-benar diperlukan.
+2. Berguna tetapi opsional.
+3. Tidak diperlukan.
+4. Berpotensi meningkatkan produktivitas pengguna.
+
+Jangan menyarankan fitur hanya karena aplikasi lain memilikinya. Setiap fitur harus memiliki alasan dan manfaat yang jelas.
+
+## 10. Edge Cases & Application States
+
+Periksa apakah desain sudah mempertimbangkan:
+- Empty State.
+- Loading State.
+- Error State.
+- Offline atau koneksi lambat.
+- Data dalam jumlah besar.
+- Teks atau nama yang panjang.
+- Pengguna tanpa permission.
+- Session expired.
+- Proses berhasil dan gagal.
+- Confirmation dan destructive action.
+
+## 11. Accessibility
+
+Evaluasi:
+- Kontras warna.
+- Keterbacaan teks.
+- Ukuran target sentuh.
+- Konsistensi icon dan label.
+- Penggunaan warna sebagai indikator status.
+- Focus state dan navigasi keyboard.
+- Kemudahan penggunaan bagi berbagai kategori pengguna.
+
+## 12. Design System & Design Continuity
+
+Sebelum memberikan rekomendasi, pelajari design system dan komponen yang sudah ada di project.
+
+Periksa:
+- Konsistensi warna.
+- Typography.
+- Spacing.
+- Border dan radius.
+- Icon.
+- Button dan form.
+- Table dan card.
+- Navigasi.
+- Reusable components.
+
+**Design Continuity Rule:**
+
+- Gunakan kembali komponen yang sudah tersedia.
+- Jangan menciptakan gaya visual baru tanpa alasan kuat.
+- Jangan membuat komponen duplikat jika komponen serupa sudah tersedia.
+- Jangan mengubah pola navigasi tanpa mempertimbangkan dampaknya.
+- Jangan menghilangkan fitur yang sudah ada tanpa analisis.
+- Pertahankan business logic dan behavior yang berjalan.
+- Pastikan perubahan satu halaman tidak merusak konsistensi halaman lainnya.
+- Design system yang sudah ada merupakan single source of truth.
+
+## 13. Product & Feature Completeness
+
+Evaluasi dari perspektif kebutuhan bisnis dan pengguna:
+- Apakah halaman sudah memenuhi tujuan produknya?
+- Apakah terdapat fitur penting yang belum tersedia?
+- Apakah terdapat peluang meningkatkan produktivitas?
+- Apakah ada fungsi yang seharusnya dipindahkan, digabungkan, atau disederhanakan?
+- Apakah halaman sudah mendukung kebutuhan operasional sehari-hari?
+- Apakah ada konsep atau pendekatan UX yang lebih baik?
+
+Jangan mengasumsikan kebutuhan bisnis yang tidak diketahui. Tandai asumsi dan mintalah klarifikasi jika diperlukan.
+
+## 14. Competitive & Best Practice Evaluation
+
+Jika relevan, bandingkan pola UI/UX dengan aplikasi SaaS atau Enterprise modern yang memiliki fungsi serupa.
+
+Identifikasi:
+- Pola desain yang sudah mengikuti praktik baik.
+- Peluang meningkatkan usability.
+- Pendekatan alternatif yang lebih efisien.
+- Fitur atau pola interaksi yang dapat menjadi referensi.
+
+Jangan meniru desain aplikasi lain secara langsung. Gunakan hanya sebagai referensi dan pertahankan identitas desain project.
+
+## 15. Final Assessment & Recommendations
+
+Berikan hasil evaluasi dengan format berikut:
+
+### A. Overall Assessment
+Penilaian umum mengenai kualitas halaman.
+
+### B. UI/UX Score
+Berikan skor 1–10 untuk:
+- Visual Design.
+- Usability.
+- User Workflow.
+- Information Architecture.
+- Space Efficiency.
+- Responsive Design.
+- Interaction Design.
+- Accessibility.
+- Functional Completeness.
+- Design Consistency.
+
+Berikan alasan singkat untuk setiap skor.
+
+### C. What Works Well
+Daftar bagian yang sudah baik dan harus dipertahankan.
+
+### D. Problems Identified
+Daftar masalah yang ditemukan, dampak terhadap pengguna, dan alasan mengapa perlu diperbaiki.
+
+### E. Missing Features
+Fitur atau fungsi yang belum tersedia dan berpotensi dibutuhkan.
+
+### F. Tablet Landscape Assessment
+Evaluasi khusus penggunaan pada tablet landscape.
+
+### G. Recommended Improvements
+Kelompokkan rekomendasi berdasarkan prioritas:
+
+- Critical: Mengganggu fungsi atau usability.
+- High: Berdampak signifikan terhadap pengalaman pengguna.
+- Medium: Meningkatkan efisiensi dan kualitas.
+- Low: Penyempurnaan visual atau detail.
+
+Untuk setiap rekomendasi, jelaskan:
+1. Masalah.
+2. Dampak.
+3. Solusi yang disarankan.
+4. Manfaat setelah diperbaiki.
+
+### H. Final Verdict
+Tentukan apakah halaman:
+- Sudah layak digunakan.
+- Layak dengan beberapa perbaikan.
+- Membutuhkan perbaikan signifikan.
+- Membutuhkan redesign.
+
+Berikan alasan yang jelas.
+
+---
+
+# ATURAN PENTING
+
+1. Jangan mengubah kode sebelum saya menyetujui rekomendasi.
+2. Jangan memberikan pujian generik tanpa analisis.
+3. Jangan mengarang masalah atau fitur yang tidak ditemukan.
+4. Bedakan masalah yang terkonfirmasi, asumsi, dan saran pengembangan.
+5. Jangan melakukan redesign keseluruhan jika perbaikan kecil sudah cukup.
+6. Jangan mengorbankan usability demi estetika.
+7. Jangan menambahkan fitur yang tidak memberikan manfaat nyata.
+8. Pertahankan design system dan konsistensi seluruh aplikasi.
+9. Utamakan solusi yang praktis, efisien, dan mudah dipelihara.
+10. Jangan hanya mengevaluasi tampilan, evaluasi juga fungsi dan pengalaman pengguna.
+
+**TUJUAN AKHIR:**
+
+Menghasilkan halaman yang profesional, modern, informatif, intuitif, mudah digunakan, efisien dalam penggunaan ruang, memiliki fungsi yang lengkap sesuai kebutuhan, konsisten dengan design system, dan nyaman digunakan pada desktop maupun tablet landscape.
+
+Mulai dengan memeriksa halaman dan implementasi yang relevan. Setelah itu, berikan hasil audit lengkap tanpa melakukan perubahan kode.
