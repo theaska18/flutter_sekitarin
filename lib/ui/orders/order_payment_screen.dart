@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:qr/qr.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/ui_text.dart';
@@ -10,10 +11,11 @@ import '../../config.dart';
 import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/countdown_text.dart';
 import 'payment_webview_screen.dart';
 
 /// Duitku checkout for an approved chat order: pick a channel, show the VA /
-/// payment URL, then poll until the callback marks it paid.
+/// QR / payment URL, then poll until the callback marks it paid.
 class OrderPaymentScreen extends StatefulWidget {
   const OrderPaymentScreen({super.key, required this.order, this.kind = 'chat'});
 
@@ -41,6 +43,10 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   String? _error;
   Map<String, dynamic>? _payment;
   Timer? _poll;
+  Timer? _copiedTimer;
+  String? _copiedKey;
+  bool _checking = false;
+  bool _pollFailed = false;
 
   String get _selectedChannelName {
     final code = '${_payment?['channel'] ?? _channel}';
@@ -48,6 +54,27 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       if (row['code'] == code) return row['name'] ?? code;
     }
     return code;
+  }
+
+  String get _displayChannelName {
+    final raw = _selectedChannelName;
+    final upper = raw.toUpperCase();
+    if (upper.contains('VA') && !upper.contains('QR')) {
+      return raw.replaceAll(RegExp(r'\bVA\b'), 'Virtual Account');
+    }
+    return raw;
+  }
+
+  bool get _isQrChannel {
+    final name = _selectedChannelName.toUpperCase();
+    return '${_payment?['qr_string'] ?? ''}'.trim().isNotEmpty ||
+        name.contains('QR');
+  }
+
+  bool get _isWaitingPayment {
+    if (_payment == null) return false;
+    final status = '${_payment!['status'] ?? ''}';
+    return status != 'paid' && status != 'failed' && status != 'expired';
   }
 
   int get _orderId => widget.kind == 'broadcast'
@@ -65,7 +92,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     return 0;
   }
 
-  String _t(String text) => UiText.t(context, text);
+  String _t(String text, [List<String>? args]) =>
+      UiText.t(context, text, args);
 
   @override
   void initState() {
@@ -114,6 +142,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    _copiedTimer?.cancel();
     super.dispose();
   }
 
@@ -135,7 +164,10 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       final payment =
           data['payment'] is Map ? Map<String, dynamic>.from(data['payment'] as Map) : null;
       if (!mounted) return;
-      setState(() => _payment = payment);
+      setState(() {
+        _payment = payment;
+        _pollFailed = false;
+      });
       _schedulePoll();
     } catch (error) {
       if (mounted) {
@@ -152,37 +184,78 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     _poll?.cancel();
     if (!mounted) return;
     final status = '${_payment?['status'] ?? ''}';
-    if (status == 'paid' || status == 'expired' || status == 'failed') return;
-    _poll = Timer.periodic(const Duration(seconds: 5), (timer) async {
-      final paymentId = (_payment?['payment_id'] as num?)?.toInt();
-      if (paymentId == null || paymentId <= 0) {
-        timer.cancel();
-        return;
-      }
-      try {
-        final data = await context.read<AuthStore>().api.get('payments/$paymentId');
-        if (!mounted) return;
-        final payment = data['payment'] is Map
-            ? Map<String, dynamic>.from(data['payment'] as Map)
-            : null;
-        if (payment != null) {
-          setState(() => _payment = payment);
-          if ('${payment['status']}' != 'pending') {
-            timer.cancel();
-            if ('${payment['status']}' == 'paid') {
-              await context.read<AuthStore>().refresh();
-            }
-          }
-        }
-      } catch (_) {}
+    if (status != 'pending') return;
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) {
+      _checkPayment();
     });
   }
 
-  Future<void> _copy(String value) async {
+  Future<void> _checkPayment({bool manual = false}) async {
+    final paymentId = (_payment?['payment_id'] as num?)?.toInt();
+    if (paymentId == null || paymentId <= 0 || _checking) return;
+    _checking = true;
+    if (manual && mounted) {
+      setState(() => _pollFailed = false);
+    }
+    try {
+      final data = await context.read<AuthStore>().api.get('payments/$paymentId');
+      if (!mounted) return;
+      final payment = data['payment'] is Map
+          ? Map<String, dynamic>.from(data['payment'] as Map)
+          : null;
+      if (payment == null) return;
+      final previous = '${_payment?['status'] ?? ''}';
+      setState(() {
+        _payment = payment;
+        _pollFailed = false;
+      });
+      final status = '${payment['status'] ?? ''}';
+      if (status != 'pending') {
+        _poll?.cancel();
+        if (status == 'paid' && previous != 'paid') {
+          await context.read<AuthStore>().refresh();
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _pollFailed = true);
+    } finally {
+      _checking = false;
+    }
+  }
+
+  void _onPaymentCountdownFinished() {
+    if (!mounted) return;
+    if ('${_payment?['status'] ?? ''}' != 'pending') return;
+    _poll?.cancel();
+    setState(() {
+      _payment = {...?_payment, 'status': 'expired'};
+    });
+  }
+
+  Future<void> _copy(String value, {String? key}) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(_t('Tersalin'))));
+    if (key != null) {
+      setState(() => _copiedKey = key);
+      _copiedTimer?.cancel();
+      _copiedTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted) setState(() => _copiedKey = null);
+      });
+    }
+  }
+
+  Future<void> _openPaymentPage(String url) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PaymentWebViewScreen(
+          url: url,
+          returnUrl: AppConfig.baseUrl,
+        ),
+      ),
+    );
+    if (mounted) await _checkPayment(manual: true);
   }
 
   IconData _methodIcon(String name) {
@@ -203,6 +276,199 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     return parts.join(' · ');
   }
 
+  Widget _bottomAction(Widget child) {
+    return SafeArea(
+      top: false,
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            child: SizedBox(width: double.infinity, height: 48, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _waitingContent(BuildContext context, ColorScheme scheme) {
+    final payment = _payment!;
+    final amountText =
+        formatMoney('${widget.order['currency'] ?? 'IDR'}', _amount);
+    final expiresAt = '${payment['expires_at'] ?? ''}'.trim();
+    final va = '${payment['va_number'] ?? ''}'.trim();
+    final qr = '${payment['qr_string'] ?? ''}'.trim();
+    final url = '${payment['payment_url'] ?? ''}'.trim();
+    final hasVa = va.isNotEmpty && !_isQrChannel;
+    final hasQr = qr.isNotEmpty;
+    final muted = TextStyle(
+      fontSize: 12.5,
+      color: scheme.onSurfaceVariant,
+      height: 1.35,
+    );
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _t('Menunggu pembayaran'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            if (_displayChannelName.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  '${_t('Metode pembayaran')}: $_displayChannelName',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            if (expiresAt.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.event_outlined,
+                      size: 15, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      '${_t('Bayar sebelum')} ${formatWhen(expiresAt)}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  CountdownText(
+                    expiresAt: expiresAt,
+                    onFinished: _onPaymentCountdownFinished,
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+            if (hasVa) ...[
+              Text(
+                _t('Nomor Virtual Account'),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 2),
+              SelectableText(
+                va,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 44,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => _copy(va, key: 'va'),
+                  icon: Icon(
+                    _copiedKey == 'va' ? Icons.check : Icons.copy,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _copiedKey == 'va' ? _t('Tersalin') : _t('Salin nomor VA'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _t(
+                  'Transfer tepat {0} ke nomor VA di atas sebelum batas waktu. Pembayaran terverifikasi otomatis.',
+                  [amountText],
+                ),
+                style: muted,
+              ),
+            ] else if (hasQr) ...[
+              Text(
+                _t('Scan QRIS'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    // QR codes need a light quiet zone to stay scannable.
+                    color: const Color(0xFFFFFFFF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: SizedBox(
+                    width: 196,
+                    height: 196,
+                    child: _QrView(data: qr),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _t('Scan QR ini dengan aplikasi e-wallet atau m-banking.'),
+                style: muted,
+              ),
+              if (url.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 44,
+                  child: TextButton.icon(
+                    onPressed: () => _openPaymentPage(url),
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: Text(_t('Buka halaman pembayaran (opsional)')),
+                  ),
+                ),
+              ],
+            ] else if (url.isNotEmpty) ...[
+              Text(
+                _t(
+                  'Selesaikan pembayaran di halaman pembayaran sebelum batas waktu. Status diperbarui otomatis.',
+                ),
+                style: muted,
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  onPressed: () => _openPaymentPage(url),
+                  icon: const Icon(Icons.lock_outline, size: 18),
+                  label: Text(_t('Buka halaman pembayaran')),
+                ),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: TextButton(
+                  onPressed: () => launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: Text(
+                    _t('Buka di browser'),
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -213,341 +479,307 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     final successFg =
         dark ? const Color(0xFF4ADE80) : const Color(0xFF166534);
     final orderSubtitle = _orderSubtitle();
+    final waiting = _isWaitingPayment;
     return Scaffold(
       appBar: AppBar(title: Text(_t('Bayar order'))),
       bottomNavigationBar: _payment == null
-          ? SafeArea(
-              top: false,
-              child: Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: _busy ? null : _start,
-                        child: _busy
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: scheme.onPrimary,
-                                ),
-                              )
-                            : Text(_t('Buat pembayaran')),
-                      ),
-                    ),
-                  ),
-                ),
+          ? _bottomAction(
+              FilledButton(
+                onPressed: _busy ? null : _start,
+                child: _busy
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: scheme.onPrimary,
+                        ),
+                      )
+                    : Text(_t('Buat pembayaran')),
               ),
             )
-          : null,
+          : waiting
+              ? _bottomAction(
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: Text(_t('Tutup')),
+                  ),
+                )
+              : null,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Icon(paid ? Icons.check_circle : Icons.payments_outlined,
-                      color: paid ? successFg : scheme.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          paid
-                              ? _t('Pembayaran diterima')
-                              : _t('Total pembayaran'),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          formatMoney(
-                            '${widget.order['currency'] ?? 'IDR'}',
-                            _amount,
-                          ),
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (orderSubtitle.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              orderSubtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        paid ? Icons.check_circle : Icons.payments_outlined,
+                        color: paid ? successFg : scheme.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              paid
+                                  ? _t('Pembayaran diterima')
+                                  : _t('Total pembayaran'),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w600),
+                            ),
+                            Text(
+                              formatMoney(
+                                '${widget.order['currency'] ?? 'IDR'}',
+                                _amount,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_payment == null) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(_t('Pilih metode pembayaran'),
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-                if (_channelsLoading && _channels.isEmpty)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (index, channel) in (_channels.isEmpty
-                          ? _fallbackChannels
-                          : _channels)
-                      .indexed) ...[
-                    if (index > 0) const Divider(height: 1),
-                    _MethodRow(
-                      name: channel['name'] ?? '',
-                      icon: _methodIcon(channel['name'] ?? ''),
-                      selected: _channel == channel['code'],
-                      onTap: _busy
-                          ? null
-                          : () => setState(() {
-                                _userPickedChannel = true;
-                                _channel = channel['code']!;
-                              }),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: scheme.errorContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.error_outline,
-                        size: 18, color: scheme.onErrorContainer),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _error!,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: scheme.onErrorContainer,
+                            if (orderSubtitle.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  orderSubtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ] else if (const ['failed', 'expired'].contains('${_payment?['status'] ?? ''}')) ...[
-            Card(
-              color: scheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 12),
+              if (_payment == null) ...[
+                Row(
                   children: [
-                    Row(
+                    Expanded(
+                      child: Text(_t('Pilih metode pembayaran'),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    if (_channelsLoading && _channels.isEmpty)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (index, channel) in (_channels.isEmpty
+                              ? _fallbackChannels
+                              : _channels)
+                          .indexed) ...[
+                        if (index > 0) const Divider(height: 1),
+                        _MethodRow(
+                          name: channel['name'] ?? '',
+                          icon: _methodIcon(channel['name'] ?? ''),
+                          selected: _channel == channel['code'],
+                          onTap: _busy
+                              ? null
+                              : () => setState(() {
+                                    _userPickedChannel = true;
+                                    _channel = channel['code']!;
+                                  }),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
                       children: [
                         Icon(Icons.error_outline,
-                            color: scheme.onErrorContainer),
+                            size: 18, color: scheme.onErrorContainer),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${_payment?['status']}' == 'expired'
-                                ? _t('Pembayaran kedaluwarsa')
-                                : _t('Pembayaran gagal'),
+                            _error!,
                             style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                              fontSize: 12.5,
                               color: scheme.onErrorContainer,
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _t('Silakan coba lagi atau pilih metode pembayaran lain.'),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: scheme.onErrorContainer.withValues(alpha: 0.85),
+                  ),
+                ],
+              ] else if (const ['failed', 'expired']
+                  .contains('${_payment?['status'] ?? ''}')) ...[
+                Card(
+                  color: scheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.error_outline,
+                                color: scheme.onErrorContainer),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${_payment?['status']}' == 'expired'
+                                    ? _t('Pembayaran kedaluwarsa')
+                                    : _t('Pembayaran gagal'),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  color: scheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _t('Silakan coba lagi atau pilih metode pembayaran lain.'),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: scheme.onErrorContainer
+                                .withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () {
+                    _poll?.cancel();
+                    setState(() {
+                      _payment = null;
+                      _error = null;
+                    });
+                  },
+                  child: Text(_t('Coba lagi')),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text(_t('Tutup')),
+                ),
+              ] else if (paid) ...[
+                Card(
+                  color: successBg,
+                  child: ListTile(
+                    leading: Icon(Icons.check_circle, color: successFg),
+                    title: Text(_t('Pembayaran diterima')),
+                    subtitle: Text(_t(
+                        'Pembayaran sudah dikonfirmasi. Lanjutkan sesuai status order.')),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text(_t('Selesai')),
+                ),
+              ] else ...[
+                _waitingContent(context, scheme),
+                const SizedBox(height: 10),
+                if (_pollFailed) ...[
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.wifi_off_outlined,
+                            size: 18, color: scheme.onErrorContainer),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _t(
+                              'Status belum bisa diperbarui. Periksa koneksi lalu coba lagi.',
+                            ),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: scheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _checkPayment(manual: true),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            foregroundColor: scheme.onErrorContainer,
+                          ),
+                          child: Text(_t('Perbarui')),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                Row(
+                  children: [
+                    Icon(Icons.sync, size: 16, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _t(
+                          'Pembayaran diperiksa otomatis. Halaman ini memperbarui status setiap beberapa detik.',
+                        ),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        iconSize: 20,
+                        tooltip: _t('Perbarui status'),
+                        onPressed: () => _checkPayment(manual: true),
+                        icon: const Icon(Icons.refresh),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () {
-                _poll?.cancel();
-                setState(() {
-                  _payment = null;
-                  _error = null;
-                });
-              },
-              child: Text(_t('Coba lagi')),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(_t('Tutup')),
-            ),
-          ] else if (paid) ...[
-            Card(
-              color: successBg,
-              child: ListTile(
-                leading: Icon(Icons.check_circle, color: successFg),
-                title: Text(_t('Pembayaran diterima')),
-                subtitle: Text(_t(
-                    'Pembayaran sudah dikonfirmasi. Lanjutkan sesuai status order.')),
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(_t('Selesai')),
-            ),
-          ] else ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_t('Menunggu pembayaran'),
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    if (_selectedChannelName.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          '${_t('Pilih metode pembayaran')}: $_selectedChannelName',
-                          style: TextStyle(
-                              fontSize: 12, color: scheme.onSurfaceVariant),
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                    if (('${_payment!['va_number'] ?? ''}').isNotEmpty) ...[
-                      Text(_t('Nomor Virtual Account'),
-                          style: TextStyle(
-                              fontSize: 12, color: scheme.onSurfaceVariant)),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SelectableText(
-                              '${_payment!['va_number']}',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: _t('Salin'),
-                            onPressed: () =>
-                                _copy('${_payment!['va_number']}'),
-                            icon: const Icon(Icons.copy),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if (('${_payment!['payment_url'] ?? ''}').isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      FilledButton.tonalIcon(
-                        onPressed: () async {
-                          final url = '${_payment!['payment_url']}';
-                          await Navigator.of(context).push<bool>(
-                            MaterialPageRoute(
-                              builder: (_) => PaymentWebViewScreen(
-                                url: url,
-                                returnUrl: AppConfig.baseUrl,
-                              ),
-                            ),
-                          );
-                          final paymentId =
-                              (_payment?['payment_id'] as num?)?.toInt();
-                          if (paymentId != null && mounted) {
-                            try {
-                              final data = await context
-                                  .read<AuthStore>()
-                                  .api
-                                  .get('payments/$paymentId');
-                              if (mounted && data['payment'] is Map) {
-                                setState(() => _payment =
-                                    Map<String, dynamic>.from(
-                                        data['payment'] as Map));
-                              }
-                            } catch (_) {}
-                          }
-                        },
-                        icon: const Icon(Icons.lock_outline, size: 18),
-                        label: Text(_t('Buka halaman pembayaran')),
-                      ),
-                      const SizedBox(height: 4),
-                      TextButton(
-                        onPressed: () => launchUrl(
-                          Uri.parse('${_payment!['payment_url']}'),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                        child: Text(_t('Buka di browser'),
-                            style: const TextStyle(fontSize: 12)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _t('Pembayaran diperiksa otomatis. Halaman ini memperbarui status setiap beberapa detik.'),
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(_t('Tutup')),
-            ),
-          ],
-        ],
-      ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
-
 
 class _MethodRow extends StatelessWidget {
   const _MethodRow({
@@ -606,4 +838,78 @@ class _MethodRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _QrView extends StatefulWidget {
+  const _QrView({required this.data});
+
+  final String data;
+
+  @override
+  State<_QrView> createState() => _QrViewState();
+}
+
+class _QrViewState extends State<_QrView> {
+  QrImage? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    _build();
+  }
+
+  @override
+  void didUpdateWidget(covariant _QrView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data != widget.data) _build();
+  }
+
+  void _build() {
+    try {
+      final code = QrCode.fromData(
+        data: widget.data,
+        errorCorrectLevel: QrErrorCorrectLevel.M,
+      );
+      _image = QrImage(code);
+    } catch (_) {
+      _image = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    if (image == null) return const SizedBox.shrink();
+    return CustomPaint(
+      painter: _QrPainter(image),
+      size: const Size(196, 196),
+    );
+  }
+}
+
+class _QrPainter extends CustomPainter {
+  const _QrPainter(this.image);
+
+  final QrImage image;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final count = image.moduleCount;
+    if (count <= 0) return;
+    final cell = size.width / count;
+    final paint = Paint()..color = const Color(0xFF000000);
+    for (var row = 0; row < count; row++) {
+      for (var col = 0; col < count; col++) {
+        if (!image.isDark(row, col)) continue;
+        canvas.drawRect(
+          Rect.fromLTWH(col * cell, row * cell, cell + 0.5, cell + 0.5),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _QrPainter oldDelegate) =>
+      oldDelegate.image != image;
 }
