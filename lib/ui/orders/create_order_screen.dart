@@ -292,6 +292,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         'orders/delivery-estimate',
         {
           'provider_account_id': widget.account['account_id'],
+          'delivery_mode':
+              _fulfillment == 'internal' ? 'internal' : 'external',
           'delivery': {
             'lat': point.latitude,
             'lng': point.longitude,
@@ -666,6 +668,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return 2 * earthRadius * math.asin(math.sqrt(h));
   }
 
+  num get _internalBaseFee =>
+      (widget.account['internal_delivery_base'] as num?) ?? 0;
+  num get _internalPerKm =>
+      (widget.account['internal_delivery_per_km'] as num?) ?? 0;
+
   num get _deliveryFeeEstimate {
     if (_type != 'food' || !_isDelivery) return 0;
     final quote = _deliveryQuote;
@@ -673,6 +680,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       return quote['delivery_fee'] as num;
     }
     final meters = _roadDistanceMeters();
+    if (_fulfillment == 'internal') {
+      if (meters == null) return _internalBaseFee;
+      final fee = _internalBaseFee + _internalPerKm * (meters / 1000);
+      return ((fee * 100).round() / 100).clamp(0, 100000000);
+    }
     if (meters == null) return 0;
     final km = meters / 1000;
     final fee = 5000 + (km * 2500 / 500).ceil() * 500;
@@ -1882,20 +1894,33 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   Row(
                     children: [
                       if (_deliveryQuote != null) ...[
-                        Icon(
-                          _deliveryZoneName != null
-                              ? Icons.location_on_outlined
-                              : Icons.receipt_long_outlined,
-                          size: 11,
-                          color: scheme.primary,
-                        ),
+                        Builder(builder: (context) {
+                          final internalQuote =
+                              '${_deliveryQuote?['source'] ?? ''}' ==
+                                  'internal';
+                          final zoneName = _deliveryZoneName;
+                          return Icon(
+                            internalQuote
+                                ? Icons.home_work_outlined
+                                : zoneName != null
+                                    ? Icons.location_on_outlined
+                                    : Icons.receipt_long_outlined,
+                            size: 12,
+                            color: scheme.primary,
+                          );
+                        }),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(
-                            _deliveryZoneName != null
-                                ? UiText.t(
-                                    context, 'Zona: {0}', [_deliveryZoneName!])
-                                : UiText.t(context, 'Tarif umum'),
+                            '${_deliveryQuote?['source'] ?? ''}' == 'internal'
+                                ? UiText.t(context, 'Tarif internal')
+                                : _deliveryZoneName != null
+                                    ? UiText.t(
+                                        context,
+                                        'Zona: {0}',
+                                        [_deliveryZoneName!],
+                                      )
+                                    : UiText.t(context, 'Tarif umum'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

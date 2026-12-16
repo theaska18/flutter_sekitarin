@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +31,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   final _descriptionController = TextEditingController();
   final _unitController = TextEditingController();
   final _plateController = TextEditingController();
+  final _internalBaseController = TextEditingController();
+  final _internalPerKmController = TextEditingController();
+  String _currencyCode = 'IDR';
   int? _avatarMediaId;
   bool _avatarBusy = false;
   String _typeCode = 'warung';
@@ -57,10 +61,18 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       _descriptionController,
       _unitController,
       _plateController,
+      _internalBaseController,
+      _internalPerKmController,
     ]) {
       controller.addListener(_markDirty);
     }
     _load();
+  }
+
+  String _moneyInput(dynamic value) {
+    final number = (value as num?)?.toDouble() ?? 0;
+    if (number == number.roundToDouble()) return number.toInt().toString();
+    return number.toString();
   }
 
   bool get _isFulfillmentDriver {
@@ -83,6 +95,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     _descriptionController.dispose();
     _unitController.dispose();
     _plateController.dispose();
+    _internalBaseController.dispose();
+    _internalPerKmController.dispose();
     super.dispose();
   }
 
@@ -111,6 +125,11 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           _descriptionController.text = '${account['bio'] ?? ''}';
           _unitController.text = '${account['unit_label'] ?? ''}';
           _plateController.text = '${account['vehicle_plate'] ?? ''}';
+          _currencyCode = '${account['currency_code'] ?? 'IDR'}';
+          _internalBaseController.text =
+              _moneyInput(account['internal_delivery_base']);
+          _internalPerKmController.text =
+              _moneyInput(account['internal_delivery_per_km']);
           _addressController.text = '${account['address'] ?? ''}';
           if (location is Map) {
             _location = LatLng(
@@ -231,6 +250,10 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           context, UiText.t(context, 'Username bisnis tidak valid.'));
       return;
     }
+    final internalBase =
+        double.tryParse(_internalBaseController.text.trim()) ?? 0;
+    final internalPerKm =
+        double.tryParse(_internalPerKmController.text.trim()) ?? 0;
     if (!_isFulfillmentDriver &&
         _typeCode != 'personal' &&
         !_fulfillPickup &&
@@ -269,6 +292,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           'fulfill_pickup': _fulfillPickup,
           'fulfill_delivery': _fulfillDelivery,
           'fulfill_internal': _fulfillInternal,
+          'internal_delivery_base': internalBase,
+          'internal_delivery_per_km': internalPerKm,
         },
       };
       if (position != null) {
@@ -546,6 +571,66 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 ),
                 secondary: const Icon(Icons.local_shipping_outlined, size: 19),
               ),
+              if (_fulfillInternal) ...[
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _internalBaseController,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: InputDecoration(
+                                isDense: true,
+                                labelText: UiText.t(context, 'Nilai awal'),
+                                prefixText: '$_currencyCode ',
+                                prefixStyle: TextStyle(
+                                  fontSize: 12.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _internalPerKmController,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: InputDecoration(
+                                isDense: true,
+                                labelText: UiText.t(context, 'Harga per KM'),
+                                prefixText: '$_currencyCode ',
+                                prefixStyle: TextStyle(
+                                  fontSize: 12.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      _fieldHint(
+                        context,
+                        UiText.t(
+                          context,
+                          'Ongkir kirim internal = nilai awal + harga per KM × jarak.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
