@@ -1,23 +1,37 @@
 /// Localized strings for the profile screens.
 /// Key = Indonesian source text, value = language code -> translation.
 const Map<String, Map<String, String>> profileStrings = {
-  'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.': {
-    'id': 'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.',
-    'en': 'I agree to the processing of my identity and vehicle documents for verification in accordance with the privacy policy.',
-    'ms': 'Saya bersetuju dengan pemprosesan dokumen identiti dan kenderaan saya untuk pengesahan menurut dasar privasi.',
-    'th': 'ฉันยินยอมให้ประมวลผลเอกสารระบุตัวตนและเอกสารรถของฉันเพื่อการยืนยันตามนโยบายความเป็นส่วนตัว',
-    'es': 'Acepto el tratamiento de mis documentos de identidad y del vehículo para la verificación conforme a la política de privacidad.',
+  'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.':
+      {
+    'id':
+        'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.',
+    'en':
+        'I agree to the processing of my identity and vehicle documents for verification in accordance with the privacy policy.',
+    'ms':
+        'Saya bersetuju dengan pemprosesan dokumen identiti dan kenderaan saya untuk pengesahan menurut dasar privasi.',
+    'th':
+        'ฉันยินยอมให้ประมวลผลเอกสารระบุตัวตนและเอกสารรถของฉันเพื่อการยืนยันตามนโยบายความเป็นส่วนตัว',
+    'es':
+        'Acepto el tratamiento de mis documentos de identidad y del vehículo para la verificación conforme a la política de privacidad.',
     'zh': '我同意按照隐私政策处理我的身份和车辆证件以进行认证。',
-    'ar': 'أوافق على معالجة مستندات هويتي والمركبة للتحقق وفقًا لسياسة الخصوصية.',
+    'ar':
+        'أوافق على معالجة مستندات هويتي والمركبة للتحقق وفقًا لسياسة الخصوصية.',
     'ja': '本人確認のため、プライバシーポリシーに従って身分証と車両書類を処理することに同意します。',
     'ko': '개인정보 처리방침에 따라 인증을 위해 신분 및 차량 서류를 처리하는 데 동의합니다.',
-    'hi': 'मैं गोपनीयता नीति के अनुसार सत्यापन के लिए अपने पहचान और वाहन दस्तावेज़ों के प्रसंस्करण से सहमत हूँ।',
-    'vi': 'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.',
-    'de': 'Ich stimme der Verarbeitung meiner Identitäts- und Fahrzeugdokumente zur Verifizierung gemäß der Datenschutzrichtlinie zu.',
-    'fr': 'J’accepte le traitement de mes documents d’identité et de véhicule pour la vérification conformément à la politique de confidentialité.',
-    'pt': 'Concordo com o tratamento dos meus documentos de identidade e do veículo para verificação conforme a política de privacidade.',
-    'nl': 'Ik stem in met de verwerking van mijn identiteits- en voertuigdocumenten voor verificatie volgens het privacybeleid.',
-    'fil': 'Sumasang-ayon ako sa pagproseso ng aking mga dokumento ng pagkakakilanlan at sasakyan para sa pagpapatunay ayon sa patakaran sa privacy.',
+    'hi':
+        'मैं गोपनीयता नीति के अनुसार सत्यापन के लिए अपने पहचान और वाहन दस्तावेज़ों के प्रसंस्करण से सहमत हूँ।',
+    'vi':
+        'Saya menyetujui pemrosesan dokumen identitas dan kendaraan saya untuk verifikasi sesuai kebijakan privasi.',
+    'de':
+        'Ich stimme der Verarbeitung meiner Identitäts- und Fahrzeugdokumente zur Verifizierung gemäß der Datenschutzrichtlinie zu.',
+    'fr':
+        'J’accepte le traitement de mes documents d’identité et de véhicule pour la vérification conformément à la politique de confidentialité.',
+    'pt':
+        'Concordo com o tratamento dos meus documentos de identidade e do veículo para verificação conforme a política de privacidade.',
+    'nl':
+        'Ik stem in met de verwerking van mijn identiteits- en voertuigdocumenten voor verificatie volgens het privacybeleid.',
+    'fil':
+        'Sumasang-ayon ako sa pagproseso ng aking mga dokumento ng pagkakakilanlan at sasakyan para sa pagpapatunay ayon sa patakaran sa privacy.',
   },
   'Syarat & Ketentuan': {
     'id': 'Syarat & Ketentuan',
@@ -37,7 +51,6 @@ const Map<String, Map<String, String>> profileStrings = {
     'nl': 'Algemene voorwaarden',
     'fil': 'Mga Tuntunin at Kundisyon',
   },
-
   'Verifikasi bisnis': {
     'id': 'Verifikasi bisnis',
     'en': 'Business verification',
@@ -176,7 +189,8 @@ const Map<String, Map<String, String>> profileStrings = {
     'ko': '서류와 얼굴이 일치합니다. 녹색 배지가 활성화되었습니다.',
     'hi': 'दस्तावेज़ और चेहरा मेल खाते हैं। हरा बैज सक्रिय है।',
     'vi': 'Dokumen dan wajah cocok. Badge hijau aktif.',
-    'de': 'Dokumente und Gesicht stimmen überein. Das grüne Abzeichen ist aktiv.',
+    'de':
+        'Dokumente und Gesicht stimmen überein. Das grüne Abzeichen ist aktiv.',
     'fr': 'Documents et visage correspondent. Le badge vert est actif.',
     'pt': 'Documentos e rosto coincidem. O selo verde está ativo.',
     'nl': 'Documenten en gezicht komen overeen. De groene badge is actief.',
@@ -205,9 +219,11 @@ const Map<String, Map<String, String>> profileStrings = {
     'en': 'AI checks the documents and face; an admin can review again.',
     'ms': 'AI menyemak dokumen dan wajah; admin boleh menyemak semula.',
     'th': 'AI ตรวจสอบเอกสารและใบหน้า ผู้ดูแลสามารถตรวจสอบซ้ำได้',
-    'es': 'La IA revisa documentos y rostro; un administrador puede revisar de nuevo.',
+    'es':
+        'La IA revisa documentos y rostro; un administrador puede revisar de nuevo.',
     'zh': 'AI 检查文件和面部；管理员可再次审核。',
-    'ar': 'يتحقق الذكاء الاصطناعي من المستندات والوجه؛ ويمكن للمشرف المراجعة مجددًا.',
+    'ar':
+        'يتحقق الذكاء الاصطناعي من المستندات والوجه؛ ويمكن للمشرف المراجعة مجددًا.',
     'ja': 'AI が書類と顔を確認します。管理者が再審査できます。',
     'ko': 'AI가 서류와 얼굴을 확인하며 관리자가 다시 검토할 수 있습니다.',
     'hi': 'AI दस्तावेज़ और चेहरा जाँचता है; एडमिन फिर से समीक्षा कर सकता है।',
@@ -215,8 +231,10 @@ const Map<String, Map<String, String>> profileStrings = {
     'de': 'KI prüft Dokumente und Gesicht; ein Admin kann erneut prüfen.',
     'fr': 'L’IA vérifie les documents et le visage ; un admin peut réexaminer.',
     'pt': 'A IA verifica documentos e rosto; um admin pode revisar novamente.',
-    'nl': 'AI controleert documenten en gezicht; een beheerder kan opnieuw beoordelen.',
-    'fil': 'Sinusuri ng AI ang dokumento at mukha; maaaring muling suriin ng admin.',
+    'nl':
+        'AI controleert documenten en gezicht; een beheerder kan opnieuw beoordelen.',
+    'fil':
+        'Sinusuri ng AI ang dokumento at mukha; maaaring muling suriin ng admin.',
   },
   'Plat nomor belum diisi': {
     'id': 'Plat nomor belum diisi',
@@ -248,10 +266,13 @@ const Map<String, Map<String, String>> profileStrings = {
     'ko': '먼저 비즈니스 계정 설정에서 차량 번호를 입력하세요.',
     'hi': 'पहले व्यवसाय खाता सेटिंग में प्लेट नंबर डालें।',
     'vi': 'Isi plat nomor di pengaturan akun bisnis terlebih dahulu.',
-    'de': 'Tragen Sie zuerst das Kennzeichen in den Geschäftskontoeinstellungen ein.',
-    'fr': 'Renseignez d’abord la plaque dans les paramètres du compte professionnel.',
+    'de':
+        'Tragen Sie zuerst das Kennzeichen in den Geschäftskontoeinstellungen ein.',
+    'fr':
+        'Renseignez d’abord la plaque dans les paramètres du compte professionnel.',
     'pt': 'Informe a placa nas configurações da conta comercial primeiro.',
-    'nl': 'Vul eerst het kenteken in bij de instellingen van het zakelijke account.',
+    'nl':
+        'Vul eerst het kenteken in bij de instellingen van het zakelijke account.',
     'fil': 'Ilagay muna ang plate number sa settings ng business account.',
   },
   'Foto STNK': {
@@ -380,23 +401,37 @@ const Map<String, Map<String, String>> profileStrings = {
     'nl': 'Verificatie versturen',
     'fil': 'Isumite ang pagpapatunay',
   },
-  'Dokumen diperiksa AI lalu dapat ditinjau admin. Pastikan STNK dan kendaraan milik Anda.': {
-    'id': 'Dokumen diperiksa AI lalu dapat ditinjau admin. Pastikan STNK dan kendaraan milik Anda.',
-    'en': 'Documents are checked by AI and can be reviewed by an admin. Make sure the registration and vehicle belong to you.',
-    'ms': 'Dokumen disemak AI dan boleh disemak admin. Pastikan geran dan kenderaan milik anda.',
-    'th': 'AI ตรวจสอบเอกสารและผู้ดูแลอาจตรวจซ้ำ โปรดแน่ใจว่าเอกสารและรถเป็นของคุณ',
-    'es': 'La IA revisa los documentos y un administrador puede revisarlos. Asegúrese de que el vehículo sea suyo.',
+  'Dokumen diperiksa AI lalu dapat ditinjau admin. Pastikan STNK dan kendaraan milik Anda.':
+      {
+    'id':
+        'Dokumen diperiksa AI lalu dapat ditinjau admin. Pastikan STNK dan kendaraan milik Anda.',
+    'en':
+        'Documents are checked by AI and can be reviewed by an admin. Make sure the registration and vehicle belong to you.',
+    'ms':
+        'Dokumen disemak AI dan boleh disemak admin. Pastikan geran dan kenderaan milik anda.',
+    'th':
+        'AI ตรวจสอบเอกสารและผู้ดูแลอาจตรวจซ้ำ โปรดแน่ใจว่าเอกสารและรถเป็นของคุณ',
+    'es':
+        'La IA revisa los documentos y un administrador puede revisarlos. Asegúrese de que el vehículo sea suyo.',
     'zh': '文件由 AI 审核，管理员可复审。请确保车辆归您所有。',
-    'ar': 'يفحص الذكاء الاصطناعي المستندات ويمكن للمشرف مراجعتها. تأكد من أن المركبة ملكك.',
+    'ar':
+        'يفحص الذكاء الاصطناعي المستندات ويمكن للمشرف مراجعتها. تأكد من أن المركبة ملكك.',
     'ja': '書類は AI が確認し、管理者が再審査できます。車両がご本人のものであることを確認してください。',
     'ko': '서류는 AI가 확인하며 관리자가 재검토할 수 있습니다. 차량이 본인 소유인지 확인하세요.',
-    'hi': 'दस्तावेज़ AI जाँचता है और एडमिन समीक्षा कर सकता है। सुनिश्चित करें कि वाहन आपका है।',
-    'vi': 'Dokumen diperiksa AI dan dapat ditinjau admin. Pastikan STNK dan kendaraan milik Anda.',
-    'de': 'Dokumente werden von KI geprüft und können von einem Admin kontrolliert werden. Stellen Sie sicher, dass das Fahrzeug Ihnen gehört.',
-    'fr': 'Les documents sont vérifiés par l’IA et peuvent être réexaminés par un admin. Vérifiez que le véhicule vous appartient.',
-    'pt': 'Os documentos são verificados pela IA e podem ser revisados por um admin. Certifique-se de que o veículo é seu.',
-    'nl': 'Documenten worden door AI gecontroleerd en kunnen door een beheerder worden beoordeeld. Zorg dat het voertuig van u is.',
-    'fil': 'Sinusuri ng AI ang dokumento at maaaring suriin ng admin. Siguraduhing pag-aari mo ang sasakyan.',
+    'hi':
+        'दस्तावेज़ AI जाँचता है और एडमिन समीक्षा कर सकता है। सुनिश्चित करें कि वाहन आपका है।',
+    'vi':
+        'Dokumen diperiksa AI dan dapat ditinjau admin. Pastikan STNK dan kendaraan milik Anda.',
+    'de':
+        'Dokumente werden von KI geprüft und können von einem Admin kontrolliert werden. Stellen Sie sicher, dass das Fahrzeug Ihnen gehört.',
+    'fr':
+        'Les documents sont vérifiés par l’IA et peuvent être réexaminés par un admin. Vérifiez que le véhicule vous appartient.',
+    'pt':
+        'Os documentos são verificados pela IA e podem ser revisados por um admin. Certifique-se de que o veículo é seu.',
+    'nl':
+        'Documenten worden door AI gecontroleerd en kunnen door een beheerder worden beoordeeld. Zorg dat het voertuig van u is.',
+    'fil':
+        'Sinusuri ng AI ang dokumento at maaaring suriin ng admin. Siguraduhing pag-aari mo ang sasakyan.',
   },
   'Verifikasi identitas pribadi dahulu': {
     'id': 'Verifikasi identitas pribadi dahulu',
@@ -416,23 +451,34 @@ const Map<String, Map<String, String>> profileStrings = {
     'nl': 'Verifieer eerst uw persoonlijke identiteit',
     'fil': 'I-verify muna ang personal na pagkakakilanlan',
   },
-  'Verifikasi bisnis memerlukan identitas pribadi yang sudah disetujui, agar wajah pada selfie kendaraan dapat dicocokkan.': {
-    'id': 'Verifikasi bisnis memerlukan identitas pribadi yang sudah disetujui, agar wajah pada selfie kendaraan dapat dicocokkan.',
-    'en': 'Business verification requires an approved personal identity so the face in the vehicle selfie can be matched.',
-    'ms': 'Pengesahan perniagaan memerlukan identiti peribadi yang diluluskan supaya wajah dalam swafoto kenderaan dapat dipadankan.',
-    'th': 'การยืนยันธุรกิจต้องมีตัวตนส่วนบุคคลที่อนุมัติแล้ว เพื่อจับคู่ใบหน้าในเซลฟี่กับรถ',
-    'es': 'La verificación del negocio requiere una identidad personal aprobada para comparar el rostro.',
+  'Verifikasi bisnis memerlukan identitas pribadi yang sudah disetujui, agar wajah pada selfie kendaraan dapat dicocokkan.':
+      {
+    'id':
+        'Verifikasi bisnis memerlukan identitas pribadi yang sudah disetujui, agar wajah pada selfie kendaraan dapat dicocokkan.',
+    'en':
+        'Business verification requires an approved personal identity so the face in the vehicle selfie can be matched.',
+    'ms':
+        'Pengesahan perniagaan memerlukan identiti peribadi yang diluluskan supaya wajah dalam swafoto kenderaan dapat dipadankan.',
+    'th':
+        'การยืนยันธุรกิจต้องมีตัวตนส่วนบุคคลที่อนุมัติแล้ว เพื่อจับคู่ใบหน้าในเซลฟี่กับรถ',
+    'es':
+        'La verificación del negocio requiere una identidad personal aprobada para comparar el rostro.',
     'zh': '企业认证需要已通过的个人身份，以便比对自拍中的面部。',
     'ar': 'يتطلب التحقق من النشاط التجاري هوية شخصية معتمدة لمطابقة الوجه.',
     'ja': 'ビジネス認証には承認済みの本人確認が必要です。',
     'ko': '비즈니스 인증에는 승인된 개인 신원이 필요합니다.',
     'hi': 'व्यवसाय सत्यापन के लिए स्वीकृत व्यक्तिगत पहचान आवश्यक है।',
-    'vi': 'Verifikasi bisnis memerlukan identitas pribadi yang sudah disetujui.',
-    'de': 'Für die Geschäftsverifizierung ist eine bestätigte persönliche Identität erforderlich.',
-    'fr': 'La vérification professionnelle nécessite une identité personnelle approuvée.',
+    'vi':
+        'Verifikasi bisnis memerlukan identitas pribadi yang sudah disetujui.',
+    'de':
+        'Für die Geschäftsverifizierung ist eine bestätigte persönliche Identität erforderlich.',
+    'fr':
+        'La vérification professionnelle nécessite une identité personnelle approuvée.',
     'pt': 'A verificação comercial exige uma identidade pessoal aprovada.',
-    'nl': 'Bedrijfsverificatie vereist een goedgekeurde persoonlijke identiteit.',
-    'fil': 'Kailangan ng aprubadong personal na pagkakakilanlan para sa business verification.',
+    'nl':
+        'Bedrijfsverificatie vereist een goedgekeurde persoonlijke identiteit.',
+    'fil':
+        'Kailangan ng aprubadong personal na pagkakakilanlan para sa business verification.',
   },
   'Buka verifikasi identitas': {
     'id': 'Buka verifikasi identitas',
@@ -464,7 +510,8 @@ const Map<String, Map<String, String>> profileStrings = {
     'ko': '제출 전에 계정 설정에서 차량 번호를 입력하세요.',
     'hi': 'भेजने से पहले खाता सेटिंग में प्लेट नंबर डालें।',
     'vi': 'Isi plat nomor di pengaturan akun sebelum mengirim.',
-    'de': 'Tragen Sie das Kennzeichen vor dem Senden in den Kontoeinstellungen ein.',
+    'de':
+        'Tragen Sie das Kennzeichen vor dem Senden in den Kontoeinstellungen ein.',
     'fr': 'Renseignez la plaque dans les paramètres avant d’envoyer.',
     'pt': 'Informe a placa nas configurações antes de enviar.',
     'nl': 'Vul het kenteken in bij de instellingen voordat u verstuurt.',
@@ -578,12 +625,10 @@ const Map<String, Map<String, String>> profileStrings = {
     'nl': 'Foto wijzigen',
     'fil': 'Palitan ang larawan',
   },
-
   'Plat nomor': {
     'id': 'Plat nomor',
     'en': 'License plate',
   },
-
   'Pilih akun': {
     'id': 'Pilih akun',
     'en': 'Select account',
@@ -2223,7 +2268,8 @@ const Map<String, Map<String, String>> profileStrings = {
     'hi': 'व्यवसाय-विशेष उपयोगकर्ता नाम, लॉगिन के लिए उपयोग नहीं।',
     'vi': 'Tên người dùng riêng cho doanh nghiệp, không dùng để đăng nhập.',
     'de': 'Nur für das Geschäft, nicht zum Anmelden geeignet.',
-    'fr': 'Nom d’utilisateur de l’entreprise, non utilisable pour se connecter.',
+    'fr':
+        'Nom d’utilisateur de l’entreprise, non utilisable pour se connecter.',
     'pt': 'Nome de usuário do negócio, não pode ser usado para entrar.',
     'nl': 'Alleen voor het bedrijf, niet bruikbaar om in te loggen.',
     'fil': 'Username para sa negosyo lamang, hindi magagamit sa pag-log in.',
@@ -2374,21 +2420,30 @@ const Map<String, Map<String, String>> profileStrings = {
   },
   'Akun aktif otomatis 24 jam; bisa diubah di Pengaturan usaha.': {
     'id': 'Akun aktif otomatis 24 jam; bisa diubah di Pengaturan usaha.',
-    'en': 'The account is active for 24 hours automatically; change it in Business settings.',
+    'en':
+        'The account is active for 24 hours automatically; change it in Business settings.',
     'ms': 'Akun aktif otomatis 24 jam; bisa diubah di Pengaturan usaha.',
     'th': 'บัญชีจะเปิดใช้งานอัตโนมัติ 24 ชั่วโมง; เปลี่ยนได้ในการตั้งค่าธุรกิจ',
-    'es': 'La cuenta se activa 24 horas automáticamente; cámbialo en Ajustes del negocio.',
+    'es':
+        'La cuenta se activa 24 horas automáticamente; cámbialo en Ajustes del negocio.',
     'zh': '账号自动激活 24 小时；可在商家设置中更改。',
-    'ar': 'يتم تنشيط الحساب تلقائيًا لمدة 24 ساعة؛ يمكن تغييره من إعدادات النشاط.',
+    'ar':
+        'يتم تنشيط الحساب تلقائيًا لمدة 24 ساعة؛ يمكن تغييره من إعدادات النشاط.',
     'ja': 'アカウントは自動で24時間有効です。ビジネス設定で変更できます。',
     'ko': '계정은 자동으로 24시간 활성화됩니다. 비즈니스 설정에서 변경할 수 있습니다.',
     'hi': 'खाता अपने आप 24 घंटे सक्रिय रहता है; व्यवसाय सेटिंग में बदलें।',
-    'vi': 'Tài khoản tự động hoạt động 24 giờ; thay đổi trong Cài đặt doanh nghiệp.',
-    'de': 'Das Konto ist automatisch 24 Stunden aktiv; änderbar in den Geschäftseinstellungen.',
-    'fr': 'Le compte est actif 24 h automatiquement ; modifiable dans les paramètres de l’entreprise.',
-    'pt': 'A conta fica ativa por 24 h automaticamente; altere nas configurações do negócio.',
-    'nl': 'Het account is automatisch 24 uur actief; wijzig dit in Bedrijfsinstellingen.',
-    'fil': 'Awtomatikong aktibo ang account nang 24 oras; baguhin sa Mga setting ng negosyo.',
+    'vi':
+        'Tài khoản tự động hoạt động 24 giờ; thay đổi trong Cài đặt doanh nghiệp.',
+    'de':
+        'Das Konto ist automatisch 24 Stunden aktiv; änderbar in den Geschäftseinstellungen.',
+    'fr':
+        'Le compte est actif 24 h automatiquement ; modifiable dans les paramètres de l’entreprise.',
+    'pt':
+        'A conta fica ativa por 24 h automaticamente; altere nas configurações do negócio.',
+    'nl':
+        'Het account is automatisch 24 uur actief; wijzig dit in Bedrijfsinstellingen.',
+    'fil':
+        'Awtomatikong aktibo ang account nang 24 oras; baguhin sa Mga setting ng negosyo.',
   },
   'Makanan & minuman': {
     'id': 'Makanan & minuman',
@@ -3451,5 +3506,23 @@ const Map<String, Map<String, String>> profileStrings = {
     'pt': 'Ainda não segue ninguém',
     'nl': 'Volgt nog niemand',
     'fil': 'Wala pang sinusundan',
+  },
+  'Tidak ada akun yang cocok': {
+    'id': 'Tidak ada akun yang cocok',
+    'en': 'No matching accounts',
+    'ms': 'Tiada akaun sepadan',
+    'th': 'ไม่พบบัญชีที่ตรงกัน',
+    'es': 'No hay cuentas que coincidan',
+    'zh': '没有匹配的账号',
+    'ar': 'لا توجد حسابات مطابقة',
+    'ja': '一致するアカウントがありません',
+    'ko': '일치하는 계정이 없습니다',
+    'hi': 'कोई मेल खाता नहीं',
+    'vi': 'Không có tài khoản phù hợp',
+    'de': 'Keine passenden Konten',
+    'fr': 'Aucun compte correspondant',
+    'pt': 'Nenhuma conta correspondente',
+    'nl': 'Geen overeenkomende accounts',
+    'fil': 'Walang tumutugmang account',
   },
 };

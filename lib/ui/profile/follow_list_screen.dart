@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/app_search_field.dart';
+import '../widgets/highlight_text.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/follow_button.dart';
 import 'account_profile_route.dart';
@@ -35,6 +38,8 @@ class FollowListScreen extends StatefulWidget {
 class _FollowListScreenState extends State<FollowListScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tab;
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
@@ -55,6 +60,7 @@ class _FollowListScreenState extends State<FollowListScreen>
   void dispose() {
     _tab.removeListener(_onTabChanged);
     _tab.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -84,11 +90,44 @@ class _FollowListScreenState extends State<FollowListScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tab,
+      body: Column(
         children: [
-          _FollowList(accountId: widget.accountId, type: 'followers'),
-          _FollowList(accountId: widget.accountId, type: 'following'),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = math.min(constraints.maxWidth, 800.0);
+              final side = math.max(0.0, (constraints.maxWidth - width) / 2);
+              return Padding(
+                padding: EdgeInsets.fromLTRB(side + 12, 8, side + 12, 4),
+                child: AppSearchField(
+                  controller: _search,
+                  hint: UiText.t(context, 'Cari nama atau username…'),
+                  showClear: _query.isNotEmpty,
+                  onClear: () {
+                    _search.clear();
+                    setState(() => _query = '');
+                  },
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              );
+            },
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tab,
+              children: [
+                _FollowList(
+                  accountId: widget.accountId,
+                  type: 'followers',
+                  query: _query,
+                ),
+                _FollowList(
+                  accountId: widget.accountId,
+                  type: 'following',
+                  query: _query,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -96,10 +135,15 @@ class _FollowListScreenState extends State<FollowListScreen>
 }
 
 class _FollowList extends StatefulWidget {
-  const _FollowList({required this.accountId, required this.type});
+  const _FollowList({
+    required this.accountId,
+    required this.type,
+    required this.query,
+  });
 
   final int accountId;
   final String type;
+  final String query;
 
   @override
   State<_FollowList> createState() => _FollowListState();
@@ -114,6 +158,7 @@ class _FollowListState extends State<_FollowList> {
   bool _hasMore = false;
   int _nextOffset = 0;
   String? _error;
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -123,7 +168,25 @@ class _FollowListState extends State<_FollowList> {
   }
 
   @override
+  void didUpdateWidget(covariant _FollowList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.query != widget.query) {
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(milliseconds: 250), () {
+        if (!mounted) return;
+        setState(() {
+          _loadingMore = false;
+          _hasMore = false;
+          _error = null;
+        });
+        _load();
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _debounce?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -154,13 +217,16 @@ class _FollowListState extends State<_FollowList> {
       });
     }
     try {
+      final q = widget.query.trim();
+      final query = <String, String>{
+        'limit': '$_pageSize',
+        'offset': '${append ? _nextOffset : 0}',
+      };
+      if (q.isNotEmpty) query['q'] = q;
       final data = await context.read<AuthStore>().api.get(
-        'accounts/${widget.accountId}/${widget.type}',
-        query: {
-          'limit': '$_pageSize',
-          'offset': '${append ? _nextOffset : 0}',
-        },
-      );
+            'accounts/${widget.accountId}/${widget.type}',
+            query: query,
+          );
       if (!mounted) return;
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
@@ -263,17 +329,29 @@ class _FollowListState extends State<_FollowList> {
         ),
       );
     }
-    if (_rows.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            UiText.t(
+    final needle = widget.query.trim().toLowerCase();
+    final visibleRows = needle.isEmpty
+        ? _rows
+        : _rows.where((account) {
+            return '${account['display_name'] ?? ''} '
+                    '${account['handle'] ?? ''}'
+                .toLowerCase()
+                .contains(needle);
+          }).toList();
+    if (_rows.isEmpty || visibleRows.isEmpty) {
+      final message = needle.isNotEmpty
+          ? UiText.t(context, 'Tidak ada akun yang cocok')
+          : UiText.t(
               context,
               widget.type == 'followers'
                   ? 'Belum ada pengikut'
                   : 'Belum ada yang diikuti',
-            ),
+            );
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            message,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
@@ -291,14 +369,14 @@ class _FollowListState extends State<_FollowList> {
             controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(side, 6, side, 6),
-            itemCount: _rows.length + (showFooter ? 1 : 0),
+            itemCount: visibleRows.length + (showFooter ? 1 : 0),
             separatorBuilder: (_, __) => Divider(
               height: 1,
               indent: 62,
               color: scheme.outlineVariant.withValues(alpha: 0.5),
             ),
             itemBuilder: (context, index) {
-              if (index >= _rows.length) {
+              if (index >= visibleRows.length) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Center(
@@ -323,7 +401,7 @@ class _FollowListState extends State<_FollowList> {
                   ),
                 );
               }
-              final account = _rows[index];
+              final account = visibleRows[index];
               final id = account['account_id'] as int? ?? 0;
               final type = account['type_code'] as String?;
               final name = accountName(account);
@@ -365,8 +443,9 @@ class _FollowListState extends State<_FollowList> {
                                       Row(
                                         children: [
                                           Flexible(
-                                            child: Text(
+                                            child: HighlightText(
                                               name,
+                                              query: widget.query,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
@@ -385,8 +464,9 @@ class _FollowListState extends State<_FollowList> {
                                           ],
                                         ],
                                       ),
-                                      Text(
+                                      HighlightText(
                                         '@$handle · $typeLabel',
+                                        query: widget.query,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
