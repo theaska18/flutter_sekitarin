@@ -32,6 +32,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   int? _accountId;
   String _visibility = 'nearby';
   bool _dirty = false;
+  bool _hasDraft = false;
   Timer? _draftTimer;
 
   @override
@@ -81,11 +82,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         'is_promo': _isPromo,
       }),
     );
+    if (mounted && !_hasDraft) {
+      setState(() => _hasDraft = true);
+    }
   }
 
   Future<void> _clearDraft() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_draftKey);
+    if (mounted && _hasDraft) {
+      setState(() => _hasDraft = false);
+    }
   }
 
   Future<void> _loadDraft() async {
@@ -104,6 +111,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ? data['account_id'] as int
             : int.tryParse('${data['account_id'] ?? ''}');
         _isPromo = data['is_promo'] == true;
+        _hasDraft = true;
         _dirty = false;
       });
     } catch (_) {
@@ -228,7 +236,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             children: [
               TextButton(
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
                 onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -237,7 +245,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const SizedBox(width: 6),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                 ),
                 onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -359,9 +367,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   Text(
@@ -397,12 +405,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         const SizedBox(height: 12),
         TextField(
           controller: _caption,
-          minLines: 5,
+          minLines: 4,
           maxLines: 10,
           maxLength: 2200,
           decoration: InputDecoration(
             hintText: UiText.t(context, 'Apa yang terjadi di sekitar?'),
             alignLabelWithHint: true,
+            helperText: _hasDraft
+                ? UiText.t(context, 'Draf tersimpan otomatis')
+                : null,
+            helperStyle: TextStyle(
+              fontSize: 11.5,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ),
         if (business) ...[
@@ -469,10 +484,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   _markDirty();
                   _scheduleDraft();
                 },
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
                 labelStyle: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                 ),
                 showCheckmark: false,
@@ -482,7 +496,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         const SizedBox(height: 4),
         Text(
           _audienceHint(l10n),
-          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         if (_images.isNotEmpty)
@@ -549,26 +563,50 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             index == 0 ? l10n.postCover : '${index + 1}',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
                       Positioned(
-                        right: -6,
-                        top: -6,
-                        child: IconButton(
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 18,
-                          icon: const Icon(Icons.cancel, color: Colors.red),
-                          tooltip: UiText.t(context, 'Hapus foto'),
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() {
-                                    _images.removeAt(index);
-                                    _dirty = true;
-                                  }),
+                        right: -8,
+                        top: -8,
+                        child: Semantics(
+                          button: true,
+                          label: UiText.t(context, 'Hapus foto'),
+                          child: Tooltip(
+                            message: UiText.t(context, 'Hapus foto'),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _busy
+                                  ? null
+                                  : () => setState(() {
+                                        _images.removeAt(index);
+                                        _dirty = true;
+                                      }),
+                              child: SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Center(
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
+                                      color: scheme.surface
+                                          .withValues(alpha: 0.88),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.cancel,
+                                      size: 18,
+                                      color: scheme.error,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -676,7 +714,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11.5,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -694,7 +732,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       child: Text(
                         UiText.t(context, 'Promo'),
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: scheme.primary,
                         ),
@@ -705,7 +743,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const SizedBox(height: 8),
               Text(
                 caption.isEmpty
-                    ? UiText.t(context, 'Apa yang terjadi di sekitar?')
+                    ? UiText.t(context, 'Belum ada teks')
                     : caption,
                 maxLines: 6,
                 overflow: TextOverflow.ellipsis,
@@ -790,6 +828,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final auth = context.watch<AuthStore>();
     final account = _selectedAccount(auth);
     final business = _isBusinessAccount(account);
+    final isWide = MediaQuery.sizeOf(context).width >= 900;
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, result) async {
@@ -797,26 +836,109 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         await _handleBack();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
-          title: Text(UiText.t(context, 'Buat Post')),
-          leading: IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: _busy ? null : _handleBack,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          actions: [
-            TextButton(
-              onPressed: _busy || !_canShare ? null : _submit,
-              child: _busy
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(UiText.t(context, 'Bagikan')),
+          automaticallyImplyLeading: false,
+          titleSpacing: 0,
+          title: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 56,
+                    child: IconButton(
+                      tooltip:
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: _busy ? null : _handleBack,
+                      icon: const Icon(Icons.arrow_back),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Buat Post'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (isWide)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: TextButton(
+                        onPressed: _busy || !_canShare ? null : _submit,
+                        child: _busy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2),
+                              )
+                            : Text(UiText.t(context, 'Bagikan')),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
+        bottomNavigationBar: isWide
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: SafeArea(
+                top: false,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    border: Border(
+                      top: BorderSide(
+                        color:
+                            scheme.outlineVariant.withValues(alpha: 0.4),
+                      ),
+                    ),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!_canShare)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            UiText.t(
+                              context,
+                              'Tulis teks atau pilih foto untuk membagikan',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton.icon(
+                          onPressed: _busy || !_canShare ? null : _submit,
+                          icon: _busy
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                )
+                              : const Icon(Icons.send_rounded, size: 18),
+                          label: Text(UiText.t(context, 'Bagikan')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              ),
         body: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
@@ -840,12 +962,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ],
                   );
             return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                8,
-                16,
-                24 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
