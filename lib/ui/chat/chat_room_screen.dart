@@ -3737,8 +3737,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       if (startLabel.isNotEmpty) startLabel,
       if (endLabel.isNotEmpty) endLabel,
     ].join(' → ');
+    final peer = widget.conversation['peer'];
+    final peerType = peer is Map ? '${peer['type_code'] ?? ''}' : '';
     final vehicleType =
-        '${order['vehicle'] ?? order['driver_type'] ?? ''}'.toLowerCase();
+        '${order['vehicle'] ?? order['driver_type'] ?? peerType}'.toLowerCase();
     final vehicleIcon = vehicleType.contains('motor')
         ? Icons.two_wheeler
         : (vehicleType.contains('kurir') || vehicleType.contains('courier'))
