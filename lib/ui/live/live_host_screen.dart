@@ -1,15 +1,21 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:apivideo_live_stream/apivideo_live_stream.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../config.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../business/business_manage_screen.dart';
 import '../common.dart';
+import '../widgets/app_network_image.dart';
 import 'live_widgets.dart';
 
 class LiveHostScreen extends StatefulWidget {
@@ -17,10 +23,12 @@ class LiveHostScreen extends StatefulWidget {
     super.key,
     required this.account,
     this.initialLive,
+    this.editLive,
   });
 
   final Map<String, dynamic> account;
   final Map<String, dynamic>? initialLive;
+  final Map<String, dynamic>? editLive;
 
   @override
   State<LiveHostScreen> createState() => _LiveHostScreenState();
@@ -30,10 +38,22 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _comment = TextEditingController();
+  final _productSearch = TextEditingController();
   final Set<int> _selected = <int>{};
   List<Map<String, dynamic>> _services = [];
   bool _loadingServices = true;
   bool _starting = false;
+  Map<String, dynamic>? _editingLive;
+  int? _coverMediaId;
+  bool _commentsEnabled = true;
+  String _visibility = 'public';
+  bool _cameraGranted = false;
+  bool _micGranted = false;
+  bool _networkOnline = true;
+  bool _titleTouched = false;
+  bool _showValidation = false;
+  String _productQuery = '';
+  Timer? _draftTimer;
 
   Map<String, dynamic>? _live;
   ApiVideoLiveStreamController? _controller;
@@ -78,22 +98,54 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         _poll = Timer.periodic(const Duration(seconds: 3), (_) => _pollLive());
         _initCamera(live);
       });
-    } else {
-      _loadServices();
+      return;
+    }
+    if (widget.editLive != null) {
+      final live = Map<String, dynamic>.from(widget.editLive!);
+      _editingLive = live;
+      _title.text = '${live['title'] ?? ''}';
+      _description.text = '${live['description'] ?? ''}';
+      if (live['scheduled_at'] != null) {
+        _scheduledAt = DateTime.tryParse('${live['scheduled_at']}')?.toLocal();
+      }
+      if (live['cover_media_id'] is int) {
+        _coverMediaId = live['cover_media_id'] as int;
+      }
+      _commentsEnabled = live['comments_enabled'] != false;
+      _visibility = '${live['visibility'] ?? 'public'}';
+    }
+    _title.addListener(_onSetupChanged);
+    _description.addListener(_onSetupChanged);
+    _productSearch.addListener(() {
+      if (mounted) setState(() => _productQuery = _productSearch.text);
+    });
+    _loadServices();
+    _refreshPreflight();
+  }
+
+  void _onSetupChanged() {
+    if (!mounted) return;
+    if (widget.editLive == null && _live == null) {
+      setState(() {});
+      _queueDraftSave();
     }
   }
 
   @override
   void dispose() {
     _poll?.cancel();
+    _draftTimer?.cancel();
     final controller = _controller;
     if (controller != null) {
       controller.stopStreaming();
       controller.dispose();
     }
+    _title.removeListener(_onSetupChanged);
+    _description.removeListener(_onSetupChanged);
     _title.dispose();
     _description.dispose();
     _comment.dispose();
+    _productSearch.dispose();
     super.dispose();
   }
 
@@ -101,6 +153,47 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final raw = '${live?['started_at'] ?? ''}';
     if (raw.isEmpty) return null;
     return DateTime.tryParse(raw)?.toLocal();
+  }
+
+  Future<Map<String, dynamic>?> _readDraft() async {
+    if (widget.editLive != null) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('live_draft_$_accountId');
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _applyDraft(Map<String, dynamic> draft, List<int> validIds) {
+    if (_title.text.trim().isEmpty && draft['title'] is String) {
+      _title.text = '${draft['title']}';
+    }
+    if (_description.text.trim().isEmpty && draft['description'] is String) {
+      _description.text = '${draft['description']}';
+    }
+    if (draft['scheduled_at'] is String) {
+      _scheduledAt = DateTime.tryParse('${draft['scheduled_at']}')?.toLocal();
+    }
+    if (draft['cover_media_id'] is int) {
+      _coverMediaId = draft['cover_media_id'] as int;
+    }
+    if (draft['comments_enabled'] is bool) {
+      _commentsEnabled = draft['comments_enabled'] as bool;
+    }
+    if (draft['visibility'] is String) {
+      _visibility = '${draft['visibility']}';
+    }
+    if (draft['service_ids'] is List) {
+      _selected.clear();
+      for (final raw in draft['service_ids'] as List) {
+        final id = raw is int ? raw : int.tryParse('$raw');
+        if (id != null && validIds.contains(id)) _selected.add(id);
+      }
+    }
   }
 
   Future<void> _loadServices() async {
@@ -117,12 +210,26 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   item['is_active'] != false && '${item['kind']}' != 'ride')
               .toList()
           : <Map<String, dynamic>>[];
+      final validIds = rows.map((item) => item['service_id'] as int).toList();
+      final draft = await _readDraft();
+      final editing = _editingLive;
       if (!mounted) return;
       setState(() {
         _services = rows;
-        _selected
-          ..clear()
-          ..addAll(rows.map((item) => item['service_id'] as int));
+        _selected.clear();
+        if (editing != null) {
+          final products = editing['products'];
+          if (products is List) {
+            for (final item in products) {
+              if (item is Map && item['service_id'] is int) {
+                final id = item['service_id'] as int;
+                if (validIds.contains(id)) _selected.add(id);
+              }
+            }
+          }
+        } else if (draft != null) {
+          _applyDraft(draft, validIds);
+        }
         _loadingServices = false;
       });
     } catch (error) {
@@ -130,6 +237,70 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       setState(() => _loadingServices = false);
       showErrorSnack(context, error);
     }
+  }
+
+  Future<void> _refreshPreflight() async {
+    try {
+      final cam = await Permission.camera.status;
+      final mic = await Permission.microphone.status;
+      List<ConnectivityResult> results;
+      try {
+        results = await Connectivity().checkConnectivity();
+      } catch (_) {
+        results = const [ConnectivityResult.wifi];
+      }
+      if (!mounted) return;
+      setState(() {
+        _cameraGranted = cam.isGranted;
+        _micGranted = mic.isGranted;
+        _networkOnline = results.any((item) => item != ConnectivityResult.none);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _requestPreflightPermissions() async {
+    await [Permission.camera, Permission.microphone].request();
+    await _refreshPreflight();
+  }
+
+  void _queueDraftSave() {
+    if (widget.editLive != null || _live != null) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 700), () {
+      _saveDraft(showSnack: false);
+    });
+  }
+
+  Future<void> _saveDraft({bool showSnack = false}) async {
+    if (widget.editLive != null || _live != null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'live_draft_$_accountId',
+        jsonEncode({
+          'title': _title.text,
+          'description': _description.text,
+          'service_ids': _selected.toList(),
+          'scheduled_at': _scheduledAt?.toUtc().toIso8601String(),
+          'cover_media_id': _coverMediaId,
+          'comments_enabled': _commentsEnabled,
+          'visibility': _visibility,
+        }),
+      );
+      if (showSnack && mounted) {
+        final message = UiText.t(context, 'Draf tersimpan.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _clearDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('live_draft_$_accountId');
+    } catch (_) {}
   }
 
   String _friendlyStreamError() => UiText.t(
@@ -170,17 +341,20 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     }
   }
 
+  bool get _canSubmit =>
+      !_starting &&
+      _title.text.trim().isNotEmpty &&
+      _selected.isNotEmpty &&
+      !_loadingServices;
+
   Future<void> _startLive() async {
+    setState(() => _showValidation = true);
     final title = _title.text.trim();
-    if (title.isEmpty) {
-      showErrorSnack(context, UiText.t(context, 'Judul live'));
-      return;
-    }
-    if (_selected.isEmpty) {
-      showErrorSnack(context, UiText.t(context, 'Pilih minimal satu produk.'));
-      return;
-    }
+    if (title.isEmpty) return;
+    if (_selected.isEmpty) return;
     final statuses = await [Permission.camera, Permission.microphone].request();
+    if (!mounted) return;
+    await _refreshPreflight();
     if (!mounted) return;
     if (statuses[Permission.camera] != PermissionStatus.granted ||
         statuses[Permission.microphone] != PermissionStatus.granted) {
@@ -188,23 +362,37 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       return;
     }
     setState(() => _starting = true);
+    final editing = _editingLive;
     try {
-      final data = await context.read<AuthStore>().api.post(
-            'live',
-            {
-              'title': title,
-              'description': _description.text.trim(),
-              'service_ids': _selected.toList(),
-              if (_scheduledAt != null)
-                'scheduled_at': _scheduledAt!.toUtc().toIso8601String(),
-            },
-            _accountId.toString(),
-          );
+      final body = <String, dynamic>{
+        'title': title,
+        'description': _description.text.trim(),
+        'service_ids': _selected.toList(),
+        'cover_media_id': _coverMediaId,
+        'comments_enabled': _commentsEnabled,
+        'visibility': _visibility,
+        if (_scheduledAt != null)
+          'scheduled_at': _scheduledAt!.toUtc().toIso8601String(),
+      };
+      final api = context.read<AuthStore>().api;
+      if (editing != null) {
+        final id = editing['live_id'];
+        if (id is! int) throw Exception('Live tidak ditemukan.');
+        await api.post('live/$id/update', body, _accountId.toString());
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
+      final data = await api.post(
+        'live',
+        body,
+        _accountId.toString(),
+      );
       if (!mounted) return;
       final live = data['live'] is Map
           ? Map<String, dynamic>.from(data['live'] as Map)
           : null;
       if (live == null) throw Exception('Live gagal dibuat.');
+      unawaited(_clearDraft());
       if ('${live['status']}' == 'scheduled') {
         final message = UiText.t(context, 'Live dijadwalkan.');
         final messenger = ScaffoldMessenger.of(context);
@@ -708,162 +896,744 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     return null;
   }
 
-  Widget _setupBody(BuildContext context) {
+  List<int> _coverCandidates() {
+    final ids = <int>[];
+    final avatar = widget.account['avatar_media_id'];
+    if (avatar is int && avatar > 0) ids.add(avatar);
+    for (final product in _services) {
+      final id = product['image_media_id'];
+      if (id is int && id > 0 && !ids.contains(id)) ids.add(id);
+    }
+    return ids;
+  }
+
+  void _setQuickSchedule(int minutes) {
+    final now = DateTime.now();
+    final picked = now.add(Duration(minutes: minutes));
+    setState(() {
+      _scheduledAt = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        picked.hour,
+        picked.minute,
+      );
+    });
+    _queueDraftSave();
+  }
+
+  Widget _coverOption(BuildContext context, int? id) {
     final scheme = Theme.of(context).colorScheme;
-    final name = '${widget.account['display_name'] ?? ''}';
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-      children: [
-        Row(
-          children: [
-            LiveAvatar(host: widget.account, radius: 22),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    UiText.t(context, 'Siaran langsung'),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+    final token = context.read<AuthStore>().api.accessToken;
+    final selected = _coverMediaId == id;
+    final child = id == null
+        ? Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  scheme.primary.withValues(alpha: 0.86),
+                  const Color(0xFF0F172A),
                 ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(11),
+            alignment: Alignment.center,
+            child:
+                const Icon(Icons.auto_awesome, color: Colors.white, size: 22),
+          )
+        : AppNetworkImage(
+            url: AppConfig.absoluteUrl('/api/v1/media/$id'),
+            headers: token == null || token.isEmpty
+                ? null
+                : {'Authorization': 'Bearer $token'},
+            fit: BoxFit.cover,
+            lowQuality: true,
+            thumbnailWidth: 140,
+          );
+    return Tooltip(
+      message: id == null ? UiText.t(context, 'Otomatis') : '',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          setState(() => _coverMediaId = id);
+          _queueDraftSave();
+        },
+        child: Container(
+          width: 54,
+          height: 54,
           decoration: BoxDecoration(
-            color: scheme.primaryContainer.withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? scheme.primary : scheme.outlineVariant,
+              width: selected ? 2.5 : 1,
+            ),
           ),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Widget _coverPicker(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ids = _coverCandidates();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          UiText.t(context, 'Cover live'),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.fact_check_outlined, size: 20, color: scheme.primary),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      UiText.t(context, 'Periksa sebelum siaran'),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      UiText.t(
-                        context,
-                        'Pastikan internet stabil, kamera dan mikrofon diizinkan.',
-                      ),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
+              _coverOption(context, null),
+              for (final id in ids) ...[
+                const SizedBox(width: 8),
+                _coverOption(context, id),
+              ],
+              if (ids.isEmpty) ...[
+                const SizedBox(width: 8),
+                Text(
+                  UiText.t(context, 'Otomatis'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _previewCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final token = context.read<AuthStore>().api.accessToken;
+    final products = _services
+        .where((item) => _selected.contains(item['service_id']))
+        .toList();
+    Map<String, dynamic>? lead;
+    if (products.isNotEmpty) {
+      lead = products.first;
+    } else if (_services.isNotEmpty) {
+      lead = _services.first;
+    }
+    int? imageId = _coverMediaId;
+    if (imageId == null && lead != null && lead['image_media_id'] is int) {
+      final id = lead['image_media_id'] as int;
+      if (id > 0) imageId = id;
+    }
+    if (imageId == null && widget.account['avatar_media_id'] is int) {
+      final id = widget.account['avatar_media_id'] as int;
+      if (id > 0) imageId = id;
+    }
+    final title = _title.text.trim();
+    final hostName = '${widget.account['display_name'] ?? ''}';
+    final price = lead == null
+        ? null
+        : ((lead['discount_price'] as num?) ?? (lead['price'] as num?));
+    final currency = lead == null
+        ? '${widget.account['currency_code'] ?? 'IDR'}'
+        : '${lead['currency'] ?? 'IDR'}';
+    return Container(
+      height: 148,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (imageId != null)
+            AppNetworkImage(
+              url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
+              headers: token == null || token.isEmpty
+                  ? null
+                  : {'Authorization': 'Bearer $token'},
+              fit: BoxFit.cover,
+              lowQuality: true,
+              thumbnailWidth: 700,
+            )
+          else
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    scheme.primary.withValues(alpha: 0.9),
+                    const Color(0xFF0F172A),
                   ],
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.45, 1],
+                  colors: [
+                    Colors.black.withValues(alpha: 0.4),
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const Positioned(left: 10, top: 10, child: LiveBadge(compact: true)),
+          Positioned(
+            left: 10,
+            right: 10,
+            bottom: 10,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title.isEmpty ? UiText.t(context, 'Judul live') : title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    LiveAvatar(host: widget.account, radius: 10),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        hostName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (price != null)
+                      Text(
+                        formatMoney(currency, price),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _preflightRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    bool ok, {
+    String? notReadyLabel,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Icon(
+            ok ? Icons.check_circle : Icons.error_outline,
+            size: 16,
+            color: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            ok
+                ? UiText.t(context, 'Siap')
+                : (notReadyLabel ?? UiText.t(context, 'Belum diizinkan')),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _preflightCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final needsPermission = !_cameraGranted || !_micGranted;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.42),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Icon(Icons.fact_check_outlined, size: 19, color: scheme.primary),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  UiText.t(context, 'Periksa sebelum siaran'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: needsPermission
+                    ? _requestPreflightPermissions
+                    : _refreshPreflight,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 30),
+                ),
+                child: Text(
+                  needsPermission
+                      ? UiText.t(context, 'Izinkan')
+                      : UiText.t(context, 'Periksa ulang'),
+                  style: const TextStyle(fontSize: 11.5),
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _title,
-          maxLength: 150,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Judul live'),
-            prefixIcon: const Icon(Icons.title),
+          _preflightRow(
+            context,
+            Icons.videocam_outlined,
+            UiText.t(context, 'Kamera'),
+            _cameraGranted,
+          ),
+          _preflightRow(
+            context,
+            Icons.mic_none_rounded,
+            UiText.t(context, 'Mikrofon'),
+            _micGranted,
+          ),
+          _preflightRow(
+            context,
+            Icons.wifi_rounded,
+            UiText.t(context, 'Internet'),
+            _networkOnline,
+            notReadyLabel: UiText.t(context, 'Terputus'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Map<String, dynamic>> _filteredProducts() {
+    final query = _productQuery.trim().toLowerCase();
+    if (query.isEmpty) return _services;
+    return _services.where((item) {
+      final fields = [
+        '${item['name'] ?? ''}',
+        '${item['category'] ?? ''}',
+        '${item['sku'] ?? ''}',
+        '${item['description'] ?? ''}',
+      ];
+      return fields.any((field) => field.toLowerCase().contains(query));
+    }).toList();
+  }
+
+  Future<void> _openCatalogManager() async {
+    await _saveDraft();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => BusinessManageScreen(accountId: _accountId),
+      ),
+    );
+    if (mounted) await _loadServices();
+  }
+
+  Widget _productSection(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (_loadingServices) {
+      return const Padding(
+        padding: EdgeInsets.all(18),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_services.isEmpty) {
+      return Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Icon(
+                Icons.inventory_2_outlined,
+                size: 34,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                UiText.t(context, 'Belum ada produk aktif'),
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.tonalIcon(
+                onPressed: _openCatalogManager,
+                icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                label: Text(UiText.t(context, 'Kelola katalog')),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _description,
-          maxLines: 3,
-          maxLength: 500,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Deskripsi (opsional)'),
-            alignLabelWithHint: true,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          UiText.t(context, 'Pilih produk untuk live'),
-          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+      );
+    }
+    final filtered = _filteredProducts();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                UiText.t(context, 'Pilih produk untuk live'),
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Text(
+              UiText.t(context, '{0} produk dipilih', ['${_selected.length}']),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: scheme.primary,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 6),
-        if (_loadingServices)
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (_services.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Text(
-              UiText.t(context, 'Belum ada produk aktif'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
-          )
-        else
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var i = 0; i < _services.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  CheckboxListTile(
-                    dense: true,
-                    value: _selected.contains(_services[i]['service_id']),
-                    title: Text(
-                      '${_services[i]['name'] ?? ''}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    subtitle: Text(
-                      formatMoney(
-                        '${_services[i]['currency'] ?? 'IDR'}',
-                        (_services[i]['discount_price'] as num?) ??
-                            (_services[i]['price'] as num? ?? 0),
-                      ),
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                    onChanged: (checked) {
-                      final id = _services[i]['service_id'] as int;
-                      setState(() {
-                        if (checked == true) {
-                          _selected.add(id);
-                        } else {
-                          _selected.remove(id);
-                        }
-                      });
+        TextField(
+          controller: _productSearch,
+          decoration: InputDecoration(
+            hintText: UiText.t(context, 'Cari produk…'),
+            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            suffixIcon: _productQuery.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      _productSearch.clear();
                     },
+                    icon: const Icon(Icons.close_rounded, size: 18),
                   ),
-                ],
-              ],
+            isDense: true,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
-        const SizedBox(height: 12),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            TextButton.icon(
+              onPressed: () {
+                setState(() => _selected
+                  ..clear()
+                  ..addAll(_services.map((item) => item['service_id'] as int)));
+                _queueDraftSave();
+              },
+              icon: const Icon(Icons.select_all_rounded, size: 17),
+              label: Text(
+                UiText.t(context, 'Pilih semua'),
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () {
+                setState(() => _selected.clear());
+                _queueDraftSave();
+              },
+              icon: const Icon(Icons.deselect_rounded, size: 17),
+              label: Text(
+                UiText.t(context, 'Kosongkan'),
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+            ),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: _openCatalogManager,
+              icon: const Icon(Icons.settings_outlined, size: 16),
+              label: Text(
+                UiText.t(context, 'Kelola katalog'),
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+            ),
+          ],
+        ),
+        if (_selected.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              UiText.t(context, 'Pilih minimal satu produk.'),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: scheme.error,
+              ),
+            ),
+          ),
+        Container(
+          constraints: const BoxConstraints(maxHeight: 292),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: filtered.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Center(
+                    child: Text(
+                      UiText.t(context, 'Tidak ada produk'),
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) =>
+                      Divider(height: 1, color: scheme.outlineVariant),
+                  itemBuilder: (context, index) {
+                    final item = filtered[index];
+                    final id = item['service_id'] as int;
+                    final checked = _selected.contains(id);
+                    final price = (item['discount_price'] as num?) ??
+                        (item['price'] as num? ?? 0);
+                    final original = item['price'] as num?;
+                    final hasDiscount = original != null && original > price;
+                    final stock = item['track_stock'] == true
+                        ? '${UiText.t(context, 'Stok')} ${item['stock_quantity'] ?? 0}'
+                        : '';
+                    return InkWell(
+                      onTap: () {
+                        setState(() {
+                          if (checked) {
+                            _selected.remove(id);
+                          } else {
+                            _selected.add(id);
+                          }
+                        });
+                        _queueDraftSave();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 6, 10, 6),
+                        child: Row(
+                          children: [
+                            Checkbox(
+                              value: checked,
+                              visualDensity: VisualDensity.compact,
+                              onChanged: (value) {
+                                setState(() {
+                                  if (value == true) {
+                                    _selected.add(id);
+                                  } else {
+                                    _selected.remove(id);
+                                  }
+                                });
+                                _queueDraftSave();
+                              },
+                            ),
+                            LiveProductThumb(product: item, size: 44),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${item['name'] ?? ''}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          formatMoney(
+                                            '${item['currency'] ?? 'IDR'}',
+                                            price,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: scheme.primary,
+                                          ),
+                                        ),
+                                      ),
+                                      if (hasDiscount) ...[
+                                        const SizedBox(width: 5),
+                                        Flexible(
+                                          child: Text(
+                                            formatMoney(
+                                              '${item['currency'] ?? 'IDR'}',
+                                              original,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              color: scheme.onSurfaceVariant,
+                                              decoration:
+                                                  TextDecoration.lineThrough,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (stock.isNotEmpty) ...[
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            stock,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _settingsCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          SwitchListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            secondary:
+                Icon(Icons.chat_bubble_outline_rounded, color: scheme.primary),
+            title: Text(
+              UiText.t(context, 'Izinkan komentar'),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            value: _commentsEnabled,
+            onChanged: (value) {
+              setState(() => _commentsEnabled = value);
+              _queueDraftSave();
+            },
+          ),
+          Divider(height: 1, color: scheme.outlineVariant),
+          ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: Icon(Icons.public_rounded, color: scheme.primary),
+            title: Text(
+              UiText.t(context, 'Audiens'),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            trailing: DropdownButton<String>(
+              value: _visibility,
+              underline: const SizedBox.shrink(),
+              items: [
+                DropdownMenuItem(
+                  value: 'public',
+                  child: Text(UiText.t(context, 'Publik')),
+                ),
+                DropdownMenuItem(
+                  value: 'contacts',
+                  child: Text(UiText.t(context, 'Kontak')),
+                ),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() => _visibility = value);
+                _queueDraftSave();
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _scheduleCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          ListTile(
             leading: Icon(Icons.event_outlined, color: scheme.primary),
             title: Text(
               _scheduledAt == null
@@ -879,34 +1649,226 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 ? const Icon(Icons.chevron_right)
                 : IconButton(
                     tooltip: UiText.t(context, 'Hapus'),
-                    onPressed: () => setState(() => _scheduledAt = null),
+                    onPressed: () {
+                      setState(() => _scheduledAt = null);
+                      _queueDraftSave();
+                    },
                     icon: const Icon(Icons.close),
                   ),
             onTap: _pickSchedule,
           ),
-        ),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          onPressed: _starting ? null : _startLive,
-          icon: _starting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  _scheduledAt == null
-                      ? Icons.videocam_outlined
-                      : Icons.event_available_outlined,
+          if (_scheduledAt == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final minutes in const [15, 30, 60])
+                      ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(
+                          '+$minutes ${UiText.t(context, 'Menit')}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        onPressed: () => _setQuickSchedule(minutes),
+                      ),
+                  ],
                 ),
-          label: Text(
-            UiText.t(
-              context,
-              _scheduledAt == null ? 'Mulai siaran' : 'Jadwalkan live',
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  UiText.t(
+                    context,
+                    'Penonton bisa mengingatkan; host mendapat notifikasi saat waktunya tiba.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _setupBody(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final name = '${widget.account['display_name'] ?? ''}';
+    final editing = _editingLive != null;
+    final scheduleSelected = _scheduledAt != null;
+    final titleEmpty = _title.text.trim().isEmpty;
+    final accountRow = Row(
+      children: [
+        LiveAvatar(host: widget.account, radius: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                UiText.t(context, 'Siaran langsung'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    );
+    final titleField = TextField(
+      controller: _title,
+      maxLength: 150,
+      onChanged: (_) {
+        if (!_titleTouched) setState(() => _titleTouched = true);
+      },
+      decoration: InputDecoration(
+        labelText: UiText.t(context, 'Judul live'),
+        prefixIcon: const Icon(Icons.title),
+        errorText: (_titleTouched || _showValidation) && titleEmpty
+            ? UiText.t(context, 'Judul live wajib diisi.')
+            : null,
+      ),
+    );
+    final descField = TextField(
+      controller: _description,
+      maxLines: 3,
+      maxLength: 500,
+      decoration: InputDecoration(
+        labelText: UiText.t(context, 'Deskripsi (opsional)'),
+        alignLabelWithHint: true,
+      ),
+    );
+    final submitButton = FilledButton.icon(
+      onPressed: _canSubmit ? _startLive : null,
+      icon: _starting
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              editing
+                  ? Icons.save_outlined
+                  : (scheduleSelected
+                      ? Icons.event_available_outlined
+                      : Icons.videocam_outlined),
+            ),
+      label: Text(
+        UiText.t(
+          context,
+          editing
+              ? 'Simpan perubahan'
+              : (scheduleSelected ? 'Jadwalkan live' : 'Mulai siaran'),
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 840 &&
+            MediaQuery.orientationOf(context) == Orientation.landscape;
+        if (!wide) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            children: [
+              accountRow,
+              const SizedBox(height: 10),
+              _previewCard(context),
+              const SizedBox(height: 10),
+              _coverPicker(context),
+              const SizedBox(height: 12),
+              _preflightCard(context),
+              const SizedBox(height: 12),
+              titleField,
+              const SizedBox(height: 4),
+              descField,
+              const SizedBox(height: 4),
+              _productSection(context),
+              const SizedBox(height: 12),
+              _settingsCard(context),
+              const SizedBox(height: 10),
+              _scheduleCard(context),
+              const SizedBox(height: 14),
+              submitButton,
+            ],
+          );
+        }
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 16, 24),
+                    children: [
+                      accountRow,
+                      const SizedBox(height: 10),
+                      _previewCard(context),
+                      const SizedBox(height: 10),
+                      _coverPicker(context),
+                      const SizedBox(height: 12),
+                      _preflightCard(context),
+                      const SizedBox(height: 12),
+                      titleField,
+                      const SizedBox(height: 4),
+                      descField,
+                    ],
+                  ),
+                ),
+                VerticalDivider(width: 1, color: scheme.outlineVariant),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 20, 16),
+                          children: [
+                            _productSection(context),
+                            const SizedBox(height: 12),
+                            _settingsCard(context),
+                            const SizedBox(height: 10),
+                            _scheduleCard(context),
+                          ],
+                        ),
+                      ),
+                      SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 20, 12),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: submitButton,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -1224,6 +2186,21 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
+  Widget _commentArea() {
+    if (_live?['comments_enabled'] == false) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Center(
+          child: Text(
+            UiText.t(context, 'Komentar dimatikan.'),
+            style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+          ),
+        ),
+      );
+    }
+    return _commentInput();
+  }
+
   Widget _commentInput() {
     return Row(
       children: [
@@ -1385,7 +2362,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  _commentInput(),
+                  _commentArea(),
                 ],
               ),
             ),
@@ -1528,7 +2505,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  child: _commentInput(),
+                  child: _commentArea(),
                 ),
               ],
             ),
@@ -1557,6 +2534,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       appBar: live == null
           ? AppBar(
               title: Text(UiText.t(context, 'Mulai Live')),
+              actions: [
+                if (_editingLive == null)
+                  TextButton(
+                    onPressed: () => _saveDraft(showSnack: true),
+                    child: Text(UiText.t(context, 'Simpan draf')),
+                  ),
+              ],
             )
           : null,
       body: live == null ? _setupBody(context) : _broadcastBody(context),

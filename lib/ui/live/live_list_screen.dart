@@ -214,6 +214,74 @@ class _LiveListScreenState extends State<LiveListScreen> {
     }
   }
 
+  Future<void> _editScheduled(Map<String, dynamic> live) async {
+    final host = live['host'] is Map
+        ? Map<String, dynamic>.from(live['host'] as Map)
+        : <String, dynamic>{};
+    final hostAccountId = host['account_id'] as int?;
+    if (hostAccountId == null) return;
+    final auth = context.read<AuthStore>();
+    Map<String, dynamic>? account;
+    for (final item in auth.accounts) {
+      if (item['account_id'] == hostAccountId) {
+        account = Map<String, dynamic>.from(item);
+        break;
+      }
+    }
+    account ??= auth.activeAccount == null
+        ? null
+        : Map<String, dynamic>.from(auth.activeAccount!);
+    if (account == null) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => LiveHostScreen(
+          account: account!,
+          editLive: live,
+        ),
+      ),
+    );
+    if (changed == true && mounted) await _load(silent: true);
+  }
+
+  Future<void> _cancelScheduled(Map<String, dynamic> live) async {
+    final id = live['live_id'];
+    if (id is! int || _busyUpcomingId != null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Batalkan jadwal live?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Batalkan jadwal')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busyUpcomingId = id);
+    try {
+      await context.read<AuthStore>().api.post('live/$id/cancel', const {});
+      if (!mounted) return;
+      setState(() {
+        _upcoming.removeWhere((item) => item['live_id'] == id);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(UiText.t(context, 'Jadwal live dibatalkan.')),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busyUpcomingId = null);
+    }
+  }
+
   Widget _upcomingCard(BuildContext context, Map<String, dynamic> live) {
     final scheme = Theme.of(context).colorScheme;
     final id = live['live_id'];
@@ -316,7 +384,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                 ),
               ),
               const Spacer(),
-              if (isHost)
+              if (isHost) ...[
                 FilledButton(
                   onPressed:
                       busy || id is! int ? null : () => _startScheduled(live),
@@ -329,8 +397,29 @@ class _LiveListScreenState extends State<LiveListScreen> {
                     UiText.t(context, 'Mulai sekarang'),
                     style: const TextStyle(fontSize: 11),
                   ),
-                )
-              else
+                ),
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  iconSize: 20,
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      _editScheduled(live);
+                    } else if (value == 'cancel') {
+                      _cancelScheduled(live);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(UiText.t(context, 'Ubah jadwal')),
+                    ),
+                    PopupMenuItem(
+                      value: 'cancel',
+                      child: Text(UiText.t(context, 'Batalkan jadwal')),
+                    ),
+                  ],
+                ),
+              ] else
                 OutlinedButton.icon(
                   onPressed:
                       busy || id is! int ? null : () => _toggleRemind(live),
@@ -704,7 +793,11 @@ class _LiveListScreenState extends State<LiveListScreen> {
         ? Map<String, dynamic>.from(live['pinned_product'] as Map)
         : (products.isNotEmpty ? products.first : null);
     int? imageId;
-    if (pinned != null && pinned['image_media_id'] is int) {
+    if (live['cover_media_id'] is int) {
+      final coverId = live['cover_media_id'] as int;
+      if (coverId > 0) imageId = coverId;
+    }
+    if (imageId == null && pinned != null && pinned['image_media_id'] is int) {
       final id = pinned['image_media_id'] as int;
       if (id > 0) imageId = id;
     }

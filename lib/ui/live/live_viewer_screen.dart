@@ -629,6 +629,21 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     );
   }
 
+  Widget _commentArea() {
+    if (_live?['comments_enabled'] == false) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Center(
+          child: Text(
+            UiText.t(context, 'Komentar dimatikan.'),
+            style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+          ),
+        ),
+      );
+    }
+    return _commentInput();
+  }
+
   Widget _commentInput() {
     return Row(
       children: [
@@ -878,7 +893,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    _commentInput(),
+                    _commentArea(),
                   ],
                 ),
               ),
@@ -1039,7 +1054,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                           child: _likeButton(),
                         ),
                         const SizedBox(height: 4),
-                        _commentInput(),
+                        _commentArea(),
                       ],
                     ),
                   ),
