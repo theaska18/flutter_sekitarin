@@ -70,7 +70,8 @@ Every user-visible change must ship as a documented app update:
    `JAVA_HOME=/home/theaska/jdk17 PATH=/home/theaska/jdk17/bin:$PATH flutter build apk --release --split-per-abi --target-platform android-arm64`.
    (Use `--debug` only for local development, never for a published update.)
 4. Copy `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` to
-   `../cms_sekitarin/web/data/app/sekitar.apk` (server, readable by `www-data`).
+   `../cms_sekitarin/web/data/app/sekitar.apk` **and** `../cms_sekitarin/web/data/app/byderr.apk`
+   (the download API `/api/v1/app/download` serves `byderr.apk`; server, readable by `www-data`).
 5. Update `../cms_sekitarin/web/data/app/latest.json` with `version`, `build`,
    `notes`, `url` (`/api/v1/app/download`), `published_at`, plus `size` (bytes)
    and `sha256` of the APK (the app verifies the hash before offering install).
