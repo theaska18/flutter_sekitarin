@@ -2839,17 +2839,23 @@ class _HostVideoPreviewState extends State<_HostVideoPreview> {
       controller: controller,
       fit: BoxFit.contain,
     );
-    // Blurred mirror backdrop fills any letterbox space; never rebuilt by the
-    // periodic live poll.
+    // Lightweight mirror fill: same camera texture behind the contained
+    // preview, dimmed, without GPU blur (which was too heavy on low-end phones).
     // ignore: invalid_use_of_internal_member
     final textureId = controller.textureId;
-    return LiveVideoStage(
-      blurred: true,
-      foreground: preview,
-      background:
-          textureId == ApiVideoLiveStreamController.kUninitializedTextureId
-              ? null
-              : SizedBox.expand(
+    if (textureId == ApiVideoLiveStreamController.kUninitializedTextureId) {
+      return ColoredBox(color: Colors.black, child: preview);
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: ClipRect(
+            child: Transform.scale(
+              scale: 1.15,
+              child: Opacity(
+                opacity: 0.4,
+                child: SizedBox.expand(
                   child: FittedBox(
                     fit: BoxFit.cover,
                     clipBehavior: Clip.hardEdge,
@@ -2860,6 +2866,15 @@ class _HostVideoPreviewState extends State<_HostVideoPreview> {
                     ),
                   ),
                 ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: ColoredBox(color: Colors.black.withValues(alpha: 0.42)),
+        ),
+        Positioned.fill(child: preview),
+      ],
     );
   }
 }

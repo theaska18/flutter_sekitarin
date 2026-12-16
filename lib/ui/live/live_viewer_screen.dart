@@ -1033,17 +1033,38 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         ),
       );
     }
-    final foreground = RTCVideoView(
-      _remoteRenderer,
-      objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
-    );
-    return LiveVideoStage(
-      blurred: true,
-      foreground: foreground,
-      background: RTCVideoView(
-        _remoteRenderer,
-        objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-      ),
+    // Lightweight mirror fill: draw the same video texture behind the
+    // contained frame (dimmed) without GPU blur or a second decoder. The blur
+    // version doubled GPU work and could blank 720p streams on low-end phones.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: ClipRect(
+            child: Transform.scale(
+              scale: 1.15,
+              child: Opacity(
+                opacity: 0.4,
+                child: RTCVideoView(
+                  _remoteRenderer,
+                  objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: ColoredBox(color: Colors.black.withValues(alpha: 0.42)),
+        ),
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: RTCVideoView(
+              _remoteRenderer,
+              objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

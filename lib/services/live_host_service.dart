@@ -208,10 +208,16 @@ class LiveHostService extends ChangeNotifier {
     if (api == null || acc == null) return;
     late final ApiVideoLiveStreamController ctrl;
     ctrl = ApiVideoLiveStreamController(
-      initialAudioConfig: AudioConfig(),
-      initialVideoConfig: VideoConfig.withDefaultBitrate(
-        resolution: Resolution.RESOLUTION_720,
-        fps: 30,
+      // Mobile-friendly ingest: 480p/24fps at ~550 kbps total keeps cellular
+      // uploads real-time (720p/2 Mbps backed up and delayed the video).
+      initialAudioConfig: AudioConfig(
+        bitrate: 48000,
+        channel: Channel.mono,
+      ),
+      initialVideoConfig: VideoConfig(
+        bitrate: 500000,
+        resolution: Resolution.RESOLUTION_480,
+        fps: 24,
       ),
       initialCameraPosition: CameraPosition.front,
       onConnectionSuccess: () {
