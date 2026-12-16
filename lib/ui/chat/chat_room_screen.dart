@@ -39,6 +39,7 @@ import '../orders/order_payment_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/pulse_builder.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
@@ -61,6 +62,7 @@ class ChatRoomScreen extends StatefulWidget {
     super.key,
     required this.conversation,
     this.embedded = false,
+    this.active = true,
     this.onClosed,
   });
 
@@ -68,6 +70,9 @@ class ChatRoomScreen extends StatefulWidget {
 
   /// Tablet two-pane mode: the room is part of the shell, not a pushed route.
   final bool embedded;
+
+  /// Whether this embedded room's tab is currently visible (for animations).
+  final bool active;
 
   /// Called instead of popping when [embedded] and the room should close.
   final VoidCallback? onClosed;
@@ -3606,16 +3611,28 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       bool primary = false,
       bool danger = false,
     }) {
-      final color = danger
-          ? scheme.error
-          : (primary ? scheme.primary : scheme.onSurfaceVariant);
+      if (primary) {
+        buttons.add(FilledButton.tonalIcon(
+          onPressed: () => _orderAction(name, order),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            textStyle: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          icon: Icon(icon, size: 18),
+          label: Text(UiText.t(context, label)),
+        ));
+        return;
+      }
+      final color = danger ? scheme.error : scheme.onSurfaceVariant;
       buttons.add(TextButton.icon(
         onPressed: () => _orderAction(name, order),
         style: TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           minimumSize: const Size(0, 44),
-          backgroundColor:
-              primary ? scheme.primary.withValues(alpha: 0.10) : null,
         ),
         icon: Icon(icon, size: 18, color: color),
         label: Text(
@@ -3693,6 +3710,33 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       action('map', Icons.route_outlined, 'Jalur');
     }
 
+    final statusText = UiText.t(
+      context,
+      status == 'ditawar' && '${order['last_offer_by'] ?? ''}' == 'driver'
+          ? 'Penawaran driver'
+          : status == 'dibatalkan'
+              ? ('${order['cancelled_by'] ?? ''}' == 'driver'
+                  ? 'Ditolak driver'
+                  : '${order['cancelled_by'] ?? ''}' == 'system'
+                      ? 'Kedaluwarsa'
+                      : '${order['cancelled_by'] ?? ''}' == 'requester'
+                          ? 'Dibatalkan pemesan'
+                          : 'Dibatalkan')
+              : status == 'disetujui'
+                  ? ('${order['trip_phase'] ?? ''}' == 'delivering'
+                      ? 'Sedang diantar'
+                      : 'Sedang dijemput')
+                  : (statusLabels[status] ?? 'Order'),
+    );
+    final unpaidApproved = status == 'disetujui' &&
+        '${order['payment_status'] ?? 'unpaid'}' != 'paid';
+    final canPulse = status == 'disetujui' &&
+        widget.active &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    final routeText = [
+      if (startLabel.isNotEmpty) startLabel,
+      if (endLabel.isNotEmpty) endLabel,
+    ].join(' → ');
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -3718,50 +3762,86 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    UiText.t(
-                      context,
-                      status == 'ditawar' &&
-                              '${order['last_offer_by'] ?? ''}' == 'driver'
-                          ? 'Penawaran driver'
-                          : status == 'dibatalkan'
-                              ? ('${order['cancelled_by'] ?? ''}' == 'driver'
-                                  ? 'Ditolak driver'
-                                  : '${order['cancelled_by'] ?? ''}' == 'system'
-                                      ? 'Kedaluwarsa'
-                                      : '${order['cancelled_by'] ?? ''}' ==
-                                              'requester'
-                                          ? 'Dibatalkan pemesan'
-                                          : 'Dibatalkan')
-                              : status == 'disetujui'
-                                  ? ('${order['trip_phase'] ?? ''}' ==
-                                          'delivering'
-                                      ? 'Sedang diantar'
-                                      : 'Sedang dijemput')
-                                  : (statusLabels[status] ?? 'Order'),
-                    ),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: statusColor,
-                    ),
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      PulseBuilder(
+                        enabled: canPulse,
+                        builder: (context, t) {
+                          final chipAlpha = canPulse ? 0.14 + 0.10 * t : 0.14;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 3.5),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: chipAlpha),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (canPulse) ...[
+                                  Opacity(
+                                    opacity: 0.55 + 0.45 * t,
+                                    child: Transform.scale(
+                                      scale: 0.85 + 0.25 * t,
+                                      child: Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: statusColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  statusText,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: statusColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      if (unpaidApproved)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: amber.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            UiText.t(context, 'Belum dibayar'),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: amber,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                const Spacer(),
                 if ((status == 'terkirim' || status == 'ditawar') &&
-                    '${order['expires_at'] ?? ''}'.isNotEmpty)
+                    '${order['expires_at'] ?? ''}'.isNotEmpty) ...[
+                  const SizedBox(width: 6),
                   CountdownText(
                     expiresAt: order['expires_at'],
                     onFinished: _loadActiveOrder,
                   ),
+                ],
               ],
             ),
             if (startLabel.isNotEmpty || endLabel.isNotEmpty) ...[
@@ -3772,16 +3852,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       size: 15, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 5),
                   Expanded(
-                    child: Text(
-                      [
-                        if (startLabel.isNotEmpty) startLabel,
-                        if (endLabel.isNotEmpty) endLabel,
-                      ].join(' → '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
+                    child: Tooltip(
+                      message: routeText,
+                      child: Text(
+                        routeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),

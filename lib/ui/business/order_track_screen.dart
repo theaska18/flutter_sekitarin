@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/pulse_builder.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
 /// Live order tracking: driver position, pickup point and destination with the
@@ -252,6 +253,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
     final blueText =
         dark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
     final delivering = _isDelivering;
+    final phaseColor = delivering ? scheme.primary : blueText;
+    final status = '${widget.order['status'] ?? ''}';
+    final activePhase = status != 'selesai' && status != 'dibatalkan';
     return Scaffold(
       appBar: AppBar(title: Text(UiText.t(context, 'Lacak order'))),
       body: Stack(
@@ -498,15 +502,41 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                               .bodySmall
                                               ?.copyWith(fontSize: 12),
                                         ),
-                                      Text(
-                                        _phaseLabel(context),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: delivering
-                                              ? scheme.primary
-                                              : blueText,
-                                        ),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (activePhase) ...[
+                                            PulseBuilder(
+                                              enabled: ModalRoute.of(context)
+                                                      ?.isCurrent ??
+                                                  true,
+                                              builder: (context, t) =>
+                                                  Opacity(
+                                                opacity: 0.55 + 0.45 * t,
+                                                child: Transform.scale(
+                                                  scale: 0.85 + 0.25 * t,
+                                                  child: Container(
+                                                    width: 7,
+                                                    height: 7,
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      color: phaseColor,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 5),
+                                          ],
+                                          Text(
+                                            _phaseLabel(context),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: phaseColor,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),

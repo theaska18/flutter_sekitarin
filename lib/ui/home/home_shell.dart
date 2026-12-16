@@ -1108,6 +1108,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   key: ValueKey(conversation['conversation_id']),
                   conversation: conversation,
                   embedded: true,
+                  active: _index == 0,
                   onClosed: () {
                     setState(() => _selectedConversation = null);
                     chatListRefreshTick.value++;
