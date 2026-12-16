@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
@@ -36,6 +38,15 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Timer? _videoRetry;
   int _lastCommentId = 0;
   final List<Map<String, dynamic>> _comments = [];
+  List<Map<String, dynamic>> _recentOrders = [];
+  List<int> _joinedCounts = [];
+  int _prevViewerCount = 0;
+  bool _hasViewerBaseline = false;
+  int _likeCount = 0;
+  bool _liking = false;
+  double _heartScale = 1.0;
+  int _viewerCount = 0;
+  int _orderCount = 0;
   final TextEditingController _comment = TextEditingController();
   final Set<int> _seenComments = <int>{};
 
@@ -73,17 +84,38 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     super.dispose();
   }
 
-  void _applyLive(Map<String, dynamic> fresh, {bool replace = false}) {
+  void _applyLive(
+    Map<String, dynamic> fresh, {
+    bool trackEvents = false,
+  }) {
     _live = fresh;
+    _likeCount = (fresh['like_count'] as num?)?.toInt() ?? _likeCount;
+    _viewerCount = (fresh['viewer_count'] as num?)?.toInt() ?? _viewerCount;
+    _orderCount = (fresh['order_count'] as num?)?.toInt() ?? _orderCount;
+    _recentOrders = (fresh['recent_orders'] as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    if (trackEvents) {
+      if (!_hasViewerBaseline) {
+        _hasViewerBaseline = true;
+        _prevViewerCount = _viewerCount;
+      } else if (_viewerCount > _prevViewerCount) {
+        final diff = _viewerCount - _prevViewerCount;
+        if (_joinedCounts.length >= 8) _joinedCounts.removeAt(0);
+        _joinedCounts.add(diff);
+        _prevViewerCount = _viewerCount;
+      } else {
+        _prevViewerCount = _viewerCount;
+      }
+    } else {
+      _prevViewerCount = _viewerCount;
+      _hasViewerBaseline = true;
+    }
     final incoming = (fresh['comments'] as List? ?? const [])
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
-    if (replace) {
-      _comments.clear();
-      _seenComments.clear();
-      _lastCommentId = 0;
-    }
     for (final item in incoming) {
       final id = item['comment_id'];
       if (id is int && _seenComments.add(id)) {
@@ -108,7 +140,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           : null;
       if (fresh == null) return;
       final wasReady = _videoReady;
-      setState(() => _applyLive(fresh));
+      setState(() => _applyLive(fresh, trackEvents: true));
       final isLive = '${fresh['status']}' == 'live';
       if (isLive && !wasReady) _ensureVideo();
       if (!isLive) {
@@ -315,6 +347,78 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     }
   }
 
+  Future<void> _sendLike() async {
+    if (_liking) return;
+    _liking = true;
+    final before = _likeCount;
+    setState(() {
+      _likeCount = before + 1;
+      _heartScale = 1.35;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 160), () {
+      if (mounted) setState(() => _heartScale = 1.0);
+    });
+    try {
+      final data = await context.read<AuthStore>().api.post(
+        'live/${widget.liveId}/like',
+        const {},
+      );
+      if (!mounted) return;
+      if (data['like_count'] is num) {
+        setState(() => _likeCount = (data['like_count'] as num).toInt());
+      }
+    } catch (_) {
+      if (mounted) setState(() => _likeCount = before);
+    } finally {
+      _liking = false;
+    }
+  }
+
+  Future<void> _shareLive() async {
+    final live = _live;
+    if (live == null) return;
+    final title = '${live['title'] ?? ''}';
+    final text = '${UiText.t(context, 'Tonton live {0} di ByDerr sekarang!', [
+          title
+        ])}\nhttps://byderr.com';
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.share_outlined),
+              title: Text(UiText.t(sheetContext, 'Bagikan')),
+              subtitle:
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await Share.share(text, subject: title);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.link_outlined),
+              title: Text(UiText.t(sheetContext, 'Salin tautan')),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await Clipboard.setData(ClipboardData(text: text));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(UiText.t(context, 'Tautan disalin.')),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _openProduct(Map<String, dynamic> product) async {
     final live = _live;
     final host = live?['host'] is Map
@@ -334,150 +438,375 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     if (mounted) _fetchLive();
   }
 
-  Widget _videoArea(BuildContext context) {
-    final live = _live;
-    final status = '${live?['status'] ?? 'live'}';
-    if (status != 'live') {
+  Widget _videoStage({required bool glass}) {
+    if (!_videoReady || !_rendererReady) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.live_tv_outlined, color: Colors.white54, size: 46),
-            const SizedBox(height: 10),
-            Text(
-              UiText.t(context, 'Live berakhir'),
-              style: const TextStyle(
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
                 color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
+                strokeWidth: 2.5,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              UiText.t(context, 'Menunggu siaran…'),
+              style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _retryVideo,
+              child: Text(
+                UiText.t(context, 'Coba lagi'),
+                style: const TextStyle(color: Colors.white),
               ),
             ),
           ],
         ),
       );
     }
-    if (_videoReady && _rendererReady) {
-      return SizedBox.expand(
-        child: RTCVideoView(
-          _remoteRenderer,
-          objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-        ),
-      );
-    }
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 28,
-            height: 28,
-            child: CircularProgressIndicator(
-                color: Colors.white, strokeWidth: 2.5),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            UiText.t(context, 'Menunggu siaran…'),
-            style: const TextStyle(color: Colors.white70, fontSize: 12.5),
-          ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: _retryVideo,
-            child: Text(
-              UiText.t(context, 'Coba lagi'),
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-        ],
+    final foreground = RTCVideoView(
+      _remoteRenderer,
+      objectFit: glass
+          ? RTCVideoViewObjectFit.RTCVideoViewObjectFitContain
+          : RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+    );
+    if (!glass) return LiveVideoStage(foreground: foreground);
+    return LiveVideoStage(
+      blurred: true,
+      foreground: foreground,
+      background: RTCVideoView(
+        _remoteRenderer,
+        objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _pinnedCard() {
+    final live = _live;
+    final pinned = live?['pinned_product'] is Map
+        ? Map<String, dynamic>.from(live!['pinned_product'] as Map)
+        : null;
+    if (pinned == null) return const SizedBox.shrink();
+    return LivePinnedProductCard(
+      product: pinned,
+      label: UiText.t(context, 'Produk disematkan'),
+      onTap: () => _openProduct(pinned),
+      trailing: const Icon(Icons.chevron_right, color: Colors.black54),
+    );
+  }
+
+  Widget _commentInput() {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _comment,
+            style: const TextStyle(color: Colors.white),
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => _sendComment(),
+            decoration: InputDecoration(
+              hintText: UiText.t(context, 'Tulis komentar…'),
+              hintStyle: const TextStyle(color: Colors.white60),
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.16),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: UiText.t(context, 'Kirim komentar'),
+          onPressed: _sendComment,
+          icon: const Icon(Icons.send, color: Colors.white),
+        ),
+      ],
+    );
+  }
+
+  Widget _likeButton({bool compact = false}) {
+    final heart = AnimatedScale(
+      scale: _heartScale,
+      duration: const Duration(milliseconds: 120),
+      child: Icon(
+        Icons.favorite,
+        color: const Color(0xFFFB7185),
+        size: compact ? 22 : 26,
+      ),
+    );
+    if (compact) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Material(
+            color: Colors.black.withValues(alpha: 0.46),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _sendLike,
+              child: SizedBox(
+                width: 46,
+                height: 46,
+                child: Center(child: heart),
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '$_likeCount',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              shadows: [Shadow(color: Colors.black54, blurRadius: 3)],
+            ),
+          ),
+        ],
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: _sendLike,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white,
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        minimumSize: const Size(0, 36),
+      ),
+      icon: heart,
+      label: Text(
+        '${UiText.t(context, 'Suka')} · $_likeCount',
+        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _viewerHeader({bool showBack = true}) {
     final live = _live;
     final host = live?['host'] is Map
         ? Map<String, dynamic>.from(live!['host'] as Map)
         : <String, dynamic>{};
     final title = '${live?['title'] ?? ''}';
-    final viewers = (live?['viewer_count'] as num?)?.toInt() ?? 0;
-    final pinned = live?['pinned_product'] is Map
-        ? Map<String, dynamic>.from(live!['pinned_product'] as Map)
-        : null;
+    return Row(
+      children: [
+        if (showBack)
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+          ),
+        LiveAvatar(host: host, radius: 17),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${host['display_name'] ?? ''}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        const LiveBadge(compact: true),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.remove_red_eye_outlined,
+                  size: 12, color: Colors.white),
+              const SizedBox(width: 3),
+              Text(
+                '$_viewerCount',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 2),
+        IconButton(
+          tooltip: UiText.t(context, 'Bagikan'),
+          onPressed: _shareLive,
+          icon: const Icon(Icons.share_outlined, color: Colors.white, size: 20),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPhone(BuildContext context) {
+    final live = _live;
     final status = '${live?['status'] ?? 'live'}';
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _videoArea(context),
+    final topPad = MediaQuery.paddingOf(context).top;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        status == 'live'
+            ? _videoStage(glass: false)
+            : Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.live_tv_outlined,
+                        color: Colors.white54, size: 46),
+                    const SizedBox(height: 10),
+                    Text(
+                      UiText.t(context, 'Live berakhir'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: Container(
+            padding: EdgeInsets.fromLTRB(4, topPad + 4, 4, 12),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black54, Colors.transparent],
+              ),
+            ),
+            child: _viewerHeader(),
+          ),
+        ),
+        if (status == 'live') ...[
+          Positioned(
+            right: 10,
+            top: topPad + 112,
+            child: _likeButton(compact: true),
+          ),
           Positioned(
             left: 0,
             right: 0,
-            top: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.black54, Colors.transparent],
-                  ),
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.86),
+                  ],
                 ),
-                child: Row(
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    ),
-                    LiveAvatar(host: host, radius: 17),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '${host['display_name'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13,
-                            ),
-                          ),
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                    _pinnedCard(),
+                    const SizedBox(height: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 125),
+                      child: LiveCommentList(
+                        comments: _comments,
+                        recentOrders: _recentOrders,
+                        joinedCounts: _joinedCounts,
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    _commentInput(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTablet(BuildContext context) {
+    final live = _live;
+    final status = '${live?['status'] ?? 'live'}';
+    final topPad = MediaQuery.paddingOf(context).top;
+    final sideWidth = MediaQuery.sizeOf(context).width >= 1100 ? 400.0 : 360.0;
+    return Row(
+      children: [
+        Expanded(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              status == 'live'
+                  ? _videoStage(glass: true)
+                  : Center(
+                      child: Text(
+                        UiText.t(context, 'Live berakhir'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+              Positioned(
+                left: 12,
+                top: topPad + 10,
+                child: Row(
+                  children: [
                     const LiveBadge(compact: true),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(10),
+                        color: Colors.black.withValues(alpha: 0.42),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.remove_red_eye_outlined,
-                              size: 12, color: Colors.white),
+                          const Icon(Icons.timer_outlined,
+                              size: 13, color: Colors.white70),
                           const SizedBox(width: 3),
-                          Text(
-                            '$viewers',
+                          LiveDurationText(
+                            startedAt: _liveStartedAt(),
+                            alwaysHours: true,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -490,175 +819,118 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                   ],
                 ),
               ),
+            ],
+          ),
+        ),
+        Container(
+          width: sideWidth,
+          decoration: BoxDecoration(
+            color: const Color(0xFF0B0D12),
+            border: Border(
+              left: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
             ),
           ),
-          if (status == 'live')
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.86),
-                      ],
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+          child: SafeArea(
+            left: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+                  child: _viewerHeader(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+                  child: Row(
                     children: [
-                      if (pinned != null) ...[
-                        Material(
-                          color: Colors.white.withValues(alpha: 0.95),
-                          borderRadius: BorderRadius.circular(12),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => _openProduct(pinned),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: scheme.primaryContainer,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Icon(
-                                      Icons.shopping_bag_outlined,
-                                      size: 20,
-                                      color: scheme.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          UiText.t(
-                                              context, 'Produk disematkan'),
-                                          style: TextStyle(
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: scheme.primary,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${pinned['name'] ?? ''}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${formatMoney('${pinned['currency'] ?? 'IDR'}', (pinned['discount_price'] as num?) ?? (pinned['price'] as num? ?? 0))} · ${UiText.t(context, 'Ketuk untuk membeli')}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.black54,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(Icons.chevron_right,
-                                      color: scheme.primary),
-                                ],
-                              ),
-                            ),
-                          ),
+                      Text(
+                        liveViewerLabel(context, _viewerCount),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
-                        const SizedBox(height: 8),
-                      ],
-                      if (_comments.isNotEmpty)
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 120),
-                          child: ListView.builder(
-                            reverse: true,
-                            shrinkWrap: true,
-                            itemCount:
-                                _comments.length > 20 ? 20 : _comments.length,
-                            itemBuilder: (context, index) {
-                              final c = _comments[_comments.length - 1 - index];
-                              final sender = c['sender'] is Map
-                                  ? '${(c['sender'] as Map)['display_name'] ?? ''}'
-                                  : '';
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Text(
-                                  '$sender: ${c['body'] ?? ''}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11.5,
-                                    shadows: [
-                                      Shadow(
-                                          color: Colors.black54, blurRadius: 3),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _comment,
-                              style: const TextStyle(color: Colors.white),
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: (_) => _sendComment(),
-                              decoration: InputDecoration(
-                                hintText: UiText.t(context, 'Tulis komentar…'),
-                                hintStyle:
-                                    const TextStyle(color: Colors.white60),
-                                filled: true,
-                                fillColor: Colors.white.withValues(alpha: 0.16),
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(22),
-                                  borderSide: BorderSide.none,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          IconButton(
-                            tooltip: UiText.t(context, 'Kirim komentar'),
-                            onPressed: _sendComment,
-                            icon: const Icon(Icons.send, color: Colors.white),
-                          ),
-                        ],
                       ),
+                      const SizedBox(width: 10),
+                      Icon(Icons.favorite, size: 13, color: Color(0xFFFB7185)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$_likeCount',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (_orderCount > 0)
+                        Text(
+                          '${UiText.t(context, 'Order')} $_orderCount',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                     ],
                   ),
                 ),
-              ),
+                if (status == 'live')
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+                    child: Row(
+                      children: [
+                        Expanded(child: _pinnedCard()),
+                      ],
+                    ),
+                  ),
+                const Divider(color: Colors.white12, height: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+                    child: LiveCommentList(
+                      comments: _comments,
+                      recentOrders: _recentOrders,
+                      joinedCounts: _joinedCounts,
+                      expanded: true,
+                      padding: const EdgeInsets.only(bottom: 4),
+                    ),
+                  ),
+                ),
+                if (status == 'live')
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _likeButton(),
+                        ),
+                        const SizedBox(height: 4),
+                        _commentInput(),
+                      ],
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  DateTime? _liveStartedAt() {
+    final raw = '${_live?['started_at'] ?? ''}';
+    if (raw.isEmpty) return null;
+    return DateTime.tryParse(raw)?.toLocal();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final tabletLandscape = size.width >= 840 && size.width > size.height;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: tabletLandscape ? _buildTablet(context) : _buildPhone(context),
     );
   }
 }
