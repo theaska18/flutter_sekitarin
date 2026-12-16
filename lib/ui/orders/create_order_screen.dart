@@ -1880,7 +1880,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 if (isDelivery)
                   _priceRow(
                     context,
-                    UiText.t(context, 'Estimasi ongkir'),
+                    UiText.t(context, 'Ongkir'),
                     _deliveryQuoteLoading
                         ? UiText.t(context, 'Menghitung ongkir…')
                         : distance == null
