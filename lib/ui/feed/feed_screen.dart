@@ -697,41 +697,6 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  Future<void> _openCreateMenu() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.add_a_photo_outlined),
-              title: Text(UiText.t(sheetContext, 'Buat post')),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _createPost();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.videocam_outlined),
-              title: Text(UiText.t(sheetContext, 'Live sekarang')),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const LiveListScreen(),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _loadMoreTile(BuildContext context) {
     if (_loadingMore) {
       return const Padding(
@@ -812,11 +777,28 @@ class _FeedScreenState extends State<FeedScreen> {
               ? 86 + MediaQuery.viewPaddingOf(context).bottom
               : 0,
         ),
-        child: FloatingActionButton.extended(
-          heroTag: 'feed-create-menu',
-          onPressed: _openCreateMenu,
-          icon: const Icon(Icons.add),
-          label: Text(UiText.t(context, 'Buat')),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            FloatingActionButton.extended(
+              heroTag: 'feed-live',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LiveListScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.videocam_outlined),
+              label: Text(UiText.t(context, 'Live sekarang')),
+            ),
+            const SizedBox(height: 10),
+            FloatingActionButton.extended(
+              heroTag: 'feed-create',
+              onPressed: _createPost,
+              icon: const Icon(Icons.add),
+              label: Text(UiText.t(context, 'Buat')),
+            ),
+          ],
         ),
       ),
       body: Stack(
@@ -852,7 +834,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.only(
                             top: _filterHeight + 14,
-                            bottom: 140,
+                            bottom: 190,
                           ),
                           itemCount: posts.length + (hasMoreTile ? 1 : 0),
                           separatorBuilder: (_, __) =>
@@ -1626,7 +1608,7 @@ class _FeedSkeleton extends StatelessWidget {
         children: [
           ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 68, bottom: 130),
+            padding: const EdgeInsets.only(top: 68, bottom: 190),
             itemCount: 3,
             separatorBuilder: (_, __) =>
                 const Divider(height: 1, thickness: 0.5),
