@@ -408,3 +408,59 @@ At the end of the audit, provide:
 The goal is not merely to report scores. The goal is to provide a clear improvement roadmap that helps the application achieve 10/10 quality.
 
 Do not modify any code during the audit. Wait for explicit approval before implementation.
+
+## Layout Optimization & Space Utilization
+
+Evaluate the efficiency of element placement and screen space utilization.
+
+The goal is to maximize useful information and functionality within the available screen area without sacrificing readability or usability.
+
+### 1. Element Placement
+- Evaluate whether UI elements are positioned efficiently.
+- Identify elements occupying unnecessary space.
+- Group related information and actions logically.
+- Avoid excessive vertical stacking when a more efficient layout is possible.
+- Place frequently used actions where users can access them easily.
+- Avoid unnecessary separation between related components.
+
+### 2. Layout Efficiency
+- Prefer compact layouts over unnecessarily spacious layouts.
+- Use horizontal space effectively, especially on desktop and tablet landscape.
+- Avoid unnecessarily wide cards and containers.
+- Use multi-column layouts when they improve information density.
+- Optimize table column widths and row heights.
+- Avoid oversized headers, sidebars, toolbars, and navigation areas.
+- Keep important content visible without excessive scrolling.
+
+### 3. Information Density
+- Maximize useful information displayed above the fold.
+- Reduce unnecessary whitespace.
+- Combine related information when appropriate.
+- Avoid repeating the same information in multiple places.
+- Prioritize important information over decorative elements.
+
+### 4. Responsive Space Optimization
+Evaluate space utilization separately for:
+- Desktop.
+- Laptop.
+- Tablet landscape.
+- Tablet portrait.
+- Mobile.
+
+Ensure each screen size uses an appropriate layout rather than simply scaling down the desktop interface.
+
+### 5. Space Efficiency Scoring
+
+Evaluate:
+- Element placement.
+- Layout density.
+- Horizontal and vertical space utilization.
+- Scrolling efficiency.
+- Content visibility.
+- Component sizing.
+- Information grouping.
+
+For every score below 10/10, explain exactly how the layout and element placement should be improved to achieve 10/10.
+
+**Important:**
+Do not solve every space problem by simply shrinking components. Consider repositioning, regrouping, restructuring, and removing unnecessary elements.
