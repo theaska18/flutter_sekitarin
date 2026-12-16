@@ -70,8 +70,8 @@ class LiveBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 5 : 7,
-        vertical: compact ? 1.5 : 2.5,
+        horizontal: compact ? 6 : 8,
+        vertical: compact ? 2 : 3,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFFE11D48),
@@ -81,7 +81,7 @@ class LiveBadge extends StatelessWidget {
         'LIVE',
         style: TextStyle(
           color: Colors.white,
-          fontSize: compact ? 8.5 : 9.5,
+          fontSize: compact ? 9.5 : 10.5,
           fontWeight: FontWeight.w900,
           letterSpacing: 0.6,
         ),
@@ -370,7 +370,7 @@ class LivePinnedProductCard extends StatelessWidget {
                     Text(
                       label,
                       style: TextStyle(
-                        fontSize: 9.5,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         color: scheme.primary,
                       ),
@@ -380,7 +380,7 @@ class LivePinnedProductCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12.8,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         color: Colors.black87,
                       ),
@@ -397,7 +397,7 @@ class LivePinnedProductCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w900,
                               color: activeFlash
                                   ? const Color(0xFFDC2626)
@@ -413,7 +413,7 @@ class LivePinnedProductCard extends StatelessWidget {
                               original,
                             ),
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               color: Colors.black45,
                               decoration: TextDecoration.lineThrough,
                             ),
@@ -535,7 +535,11 @@ class LiveCommentList extends StatelessWidget {
         padding: padding,
         child: Text(
           UiText.t(context, 'Belum ada komentar'),
-          style: const TextStyle(color: Colors.white54, fontSize: 11.5),
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       );
     }
@@ -563,7 +567,7 @@ class LiveCommentList extends StatelessWidget {
               '${UiText.t(context, '{0} baru saja order', [name])} · $total',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -577,7 +581,7 @@ class LiveCommentList extends StatelessWidget {
               UiText.t(context, '{0} penonton bergabung', ['${entry['data']}']),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -590,11 +594,11 @@ class LiveCommentList extends StatelessWidget {
         final name = '${sender['display_name'] ?? ''}';
         final body = '${comment['body'] ?? ''}';
         final bubble = Container(
-          padding: const EdgeInsets.fromLTRB(9, 5, 9, 6),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.48),
+            color: Colors.black.withValues(alpha: 0.54),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
           ),
           child: Text.rich(
             TextSpan(
@@ -604,14 +608,15 @@ class LiveCommentList extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                   ),
                 ),
                 TextSpan(
                   text: body,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11.5,
+                    fontSize: 12.5,
+                    height: 1.25,
                   ),
                 ),
               ],
@@ -623,9 +628,9 @@ class LiveCommentList extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              LiveAvatar(host: sender, radius: 11),
+              LiveAvatar(host: sender, radius: 12),
               const SizedBox(width: 6),
-              Expanded(
+              Flexible(
                 child: canModerate && onDeleteComment != null
                     ? GestureDetector(
                         onLongPress: () => onDeleteComment!(comment),
@@ -670,13 +675,13 @@ class _LiveFeedRow extends StatelessWidget {
             child: Icon(icon, size: 12.5, color: iconColor),
           ),
           const SizedBox(width: 6),
-          Expanded(
+          Flexible(
             child: Container(
-              padding: const EdgeInsets.fromLTRB(9, 5, 9, 6),
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.48),
+                color: Colors.black.withValues(alpha: 0.54),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
               ),
               child: child,
             ),
@@ -1857,8 +1862,8 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(
-                                      UiText.t(context, 'Tautan disalin.')),
+                                  content: Text(UiText.t(
+                                      context, 'Kode voucher disalin.')),
                                 ),
                               );
                             },
