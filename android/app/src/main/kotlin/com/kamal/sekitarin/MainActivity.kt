@@ -2,6 +2,13 @@ package com.kamal.sekitarin
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
+import android.os.Handler
+import android.os.Looper
+import java.util.UUID
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -27,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var pipLandscape = false
     private var proximityWakeLock: PowerManager.WakeLock? = null
     private var pipChannel: MethodChannel? = null
+    private var thermalChannel: MethodChannel? = null
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun buildPipParams(landscape: Boolean = pipLandscape): PictureInPictureParams {
@@ -179,6 +187,106 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        thermalChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "sekitarin/thermal_printer"
+        )
+        thermalChannel!!.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "listPrinters" -> {
+                    try {
+                        val manager =
+                            getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+                        val adapter = manager.adapter
+                        if (adapter == null) {
+                            result.error("unsupported", "Bluetooth tidak didukung.", null)
+                            return@setMethodCallHandler
+                        }
+                        if (!adapter.isEnabled) {
+                            result.error("bluetooth_off", "Bluetooth mati.", null)
+                            return@setMethodCallHandler
+                        }
+                        val devices = adapter.bondedDevices.map { device ->
+                            mapOf(
+                                "name" to (device.name ?: device.address),
+                                "address" to device.address
+                            )
+                        }
+                        result.success(devices)
+                    } catch (error: SecurityException) {
+                        result.error("permission", error.message, null)
+                    } catch (error: Exception) {
+                        result.error("list_failed", error.message, null)
+                    }
+                }
+                "openBluetoothSettings" -> {
+                    try {
+                        startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.success(false)
+                    }
+                }
+                "print" -> {
+                    val address = call.argument<String>("address")
+                    val bytes = call.argument<ByteArray>("data")
+                    if (address.isNullOrBlank() || bytes == null) {
+                        result.error("validation", "Printer atau data tidak valid.", null)
+                        return@setMethodCallHandler
+                    }
+                    Thread {
+                        val main = Handler(Looper.getMainLooper())
+                        var socket: BluetoothSocket? = null
+                        try {
+                            val manager =
+                                getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+                            val adapter = manager.adapter
+                            if (adapter == null) {
+                                throw IllegalStateException("Bluetooth tidak didukung.")
+                            }
+                            if (!adapter.isEnabled) {
+                                throw IllegalStateException("Bluetooth mati.")
+                            }
+                            try {
+                                adapter.cancelDiscovery()
+                            } catch (_: Exception) {
+                            }
+                            val device: BluetoothDevice = adapter.getRemoteDevice(address)
+                            val uuid = UUID.fromString(
+                                "00001101-0000-1000-8000-00805F9B34FB"
+                            )
+                            socket = try {
+                                device.createRfcommSocketToServiceRecord(uuid)
+                            } catch (_: Exception) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD_MR1) {
+                                    device.createInsecureRfcommSocketToServiceRecord(uuid)
+                                } else {
+                                    throw IllegalStateException("Gagal membuat koneksi printer.")
+                                }
+                            }
+                            socket.connect()
+                            val output = socket.outputStream
+                            output.write(bytes)
+                            output.flush()
+                            Thread.sleep(300)
+                            main.post { result.success(true) }
+                        } catch (error: SecurityException) {
+                            main.post { result.error("permission", error.message, null) }
+                        } catch (error: Exception) {
+                            main.post {
+                                result.error("print_failed", error.message ?: "Gagal mencetak.", null)
+                            }
+                        } finally {
+                            try {
+                                socket?.close()
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }.start()
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onPictureInPictureModeChanged(

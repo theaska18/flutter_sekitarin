@@ -1,14 +1,20 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
+import '../../services/receipt_printer.dart';
+import '../../services/thermal_printer_service.dart';
 import '../common.dart';
+import 'order_payment_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({
@@ -156,8 +162,94 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             item is Map && '${item['options_text'] ?? ''}'.isNotEmpty)) {
       return false;
     }
-    return ['pending', 'accepted', 'in_progress'].contains(_status) &&
-        (_isProvider || _isCustomer);
+    if (_status != 'pending') return false;
+    if ('${order['payment_status'] ?? 'unpaid'}' == 'paid') return false;
+    return _isProvider || _isCustomer;
+  }
+
+  Future<void> _openMarketPayment() async {
+    final order = _order;
+    if (order == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderPaymentScreen(order: order, kind: 'market'),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  bool get _canPrintReceipt {
+    final order = _order;
+    if (order == null) return false;
+    final status = '${order['payment_status'] ?? 'unpaid'}';
+    final method = '${order['payment_method'] ?? 'cash'}';
+    return status == 'paid' || method == 'cash';
+  }
+
+  Future<void> _printReceipt() async {
+    final order = _order;
+    if (order == null) return;
+    if (!_canPrintReceipt) {
+      showErrorSnack(
+        context,
+        UiText.t(
+          context,
+          'Cetak struk hanya tersedia setelah pembayaran transfer lunas atau untuk pembayaran tunai.',
+        ),
+      );
+      return;
+    }
+    if (!Platform.isAndroid) {
+      showErrorSnack(
+        context,
+        UiText.t(context, 'Cetak struk hanya tersedia di Android.'),
+      );
+      return;
+    }
+    try {
+      final status = await Permission.bluetoothConnect.request();
+      if (!status.isGranted) {
+        if (mounted) {
+          showErrorSnack(
+            context,
+            UiText.t(context, 'Izin Bluetooth diperlukan untuk mencetak.'),
+          );
+        }
+        return;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final provider = order['provider'] is Map
+        ? Map<String, dynamic>.from(order['provider'] as Map)
+        : <String, dynamic>{};
+    final items = order['items'] is List ? order['items'] as List : const [];
+    final prefs = await SharedPreferences.getInstance();
+    final lastAddress = prefs.getString('sekitar_thermal_printer');
+    if (!mounted) return;
+    final printed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 480),
+      builder: (_) => _PrinterPickerSheet(
+        lastAddress: lastAddress,
+        onPrint: (device) async {
+          final bytes = buildMarketOrderReceipt(
+            context: context,
+            order: order,
+            provider: provider,
+            items: items,
+          );
+          await ThermalPrinterService.printBytes(device.address, bytes);
+          await prefs.setString('sekitar_thermal_printer', device.address);
+        },
+      ),
+    );
+    if (printed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Struk dicetak.'))),
+      );
+    }
   }
 
   Future<void> _editItems() async {
@@ -475,27 +567,34 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (order == null || !_isProvider) return false;
     if (_status == 'cancelled') return false;
     if ('${order['payment_status'] ?? 'unpaid'}' == 'paid') return false;
-    if ('${order['payment_method'] ?? 'cash'}' == 'cash') {
-      return ['accepted', 'in_progress', 'delivering', 'completed']
-          .contains(_status);
-    }
-    return true;
+    if ('${order['payment_method'] ?? 'cash'}' != 'cash') return false;
+    return ['accepted', 'in_progress', 'delivering', 'completed']
+        .contains(_status);
   }
 
-  bool get _prepaidPending {
+  bool get _transferUnpaid {
     final order = _order;
     if (order == null) return false;
-    if (order['delivery'] is! Map) return false;
-    final deliveryMode = '${order['delivery_mode'] ?? 'external'}';
-    final paymentMethod = '${order['payment_method'] ?? 'cash'}';
-    return (deliveryMode != 'internal' || paymentMethod == 'transfer') &&
+    return '${order['payment_method'] ?? 'cash'}' == 'transfer' &&
         '${order['payment_status'] ?? 'unpaid'}' != 'paid';
   }
 
-  Widget _prepaidHint(BuildContext context) {
-    if (_status != 'pending' || !_prepaidPending) {
-      return const SizedBox.shrink();
+  Widget _paymentHint(BuildContext context) {
+    String? message;
+    if (_status == 'accepted' && _transferUnpaid) {
+      if (_isCustomer) {
+        message = UiText.t(
+          context,
+          'Selesaikan pembayaran agar pesanan diproses.',
+        );
+      } else if (_isProvider) {
+        message = UiText.t(
+          context,
+          'Menunggu pemesan menyelesaikan pembayaran transfer.',
+        );
+      }
     }
+    if (message == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -509,10 +608,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              UiText.t(
-                context,
-                'Konfirmasi pembayaran transfer dulu untuk menerima order.',
-              ),
+              message,
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.25,
@@ -528,25 +624,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   List<Widget> _primaryActions(BuildContext context) {
     final widgets = <Widget>[];
-    if (!_isProvider) return widgets;
     final scheme = Theme.of(context).colorScheme;
-    if (_status == 'pending') {
-      if (_prepaidPending) {
+    if (_isCustomer) {
+      if (_status == 'accepted' && _transferUnpaid) {
         widgets.add(FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          onPressed: _busy
-              ? null
-              : () => _action('payment', {'status': 'paid'}),
+          onPressed: _busy ? null : _openMarketPayment,
           icon: const Icon(Icons.payments_outlined, size: 18),
-          label: Text(UiText.t(context, 'Tandai sudah dibayar')),
-        ));
-      } else {
-        widgets.add(FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          onPressed: _busy ? null : () => _action('accept'),
-          child: Text(UiText.t(context, 'Terima order')),
+          label: Text(UiText.t(context, 'Bayar sekarang')),
         ));
       }
+      return widgets;
+    }
+    if (!_isProvider) return widgets;
+    if (_status == 'pending') {
+      widgets.add(FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: _busy ? null : () => _action('accept'),
+        child: Text(UiText.t(context, 'Terima order')),
+      ));
       widgets.add(OutlinedButton(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
@@ -557,9 +653,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         child: Text(UiText.t(context, 'Tolak order')),
       ));
     } else if (_status == 'accepted') {
+      final waitingTransfer = _transferUnpaid;
       widgets.add(FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-        onPressed: _busy ? null : () => _action('progress'),
+        onPressed: _busy || waitingTransfer ? null : () => _action('progress'),
         child: Text(UiText.t(context, 'Mulai proses')),
       ));
     } else if (_status == 'in_progress' && _order?['type'] == 'food') {
@@ -595,6 +692,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final courier = _order?['courier'];
       if (_order?['delivery'] is Map &&
           '${_order?['delivery_mode'] ?? 'external'}' != 'internal' &&
+          !_transferUnpaid &&
           ['accepted', 'in_progress'].contains(_status) &&
           (courier == null ||
               ['batal', 'selesai'].contains('${(courier as Map)['status']}'))) {
@@ -1441,7 +1539,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _prepaidHint(context),
+                  _paymentHint(context),
                   _actionButtons(context),
                 ],
               ),
@@ -1510,18 +1608,49 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
+        leadingWidth: 48,
+        titleSpacing: 0,
         title: Text('${order['code'] ?? UiText.t(context, 'Order')}'),
+        actionsPadding: const EdgeInsets.only(right: 2),
         actions: [
           if (_isProvider && _customerPoint() != null)
-            IconButton(
-              onPressed: _navigateToCustomer,
-              icon: const Icon(Icons.directions_outlined),
-              tooltip: UiText.t(context, 'Rute ke pemesan'),
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                onPressed: _navigateToCustomer,
+                icon: const Icon(Icons.directions_outlined),
+                tooltip: UiText.t(context, 'Rute ke pemesan'),
+              ),
             ),
-          IconButton(
-            onPressed: _chat,
-            icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: UiText.t(context, 'Chat'),
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: _busy || !_canPrintReceipt ? null : _printReceipt,
+              icon: const Icon(Icons.print_outlined),
+              tooltip: _canPrintReceipt
+                  ? UiText.t(context, 'Cetak struk')
+                  : UiText.t(
+                      context,
+                      'Cetak struk hanya tersedia setelah pembayaran transfer lunas atau untuk pembayaran tunai.',
+                    ),
+            ),
+          ),
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: _chat,
+              icon: const Icon(Icons.chat_bubble_outline),
+              tooltip: UiText.t(context, 'Chat'),
+            ),
           ),
         ],
       ),
@@ -1553,7 +1682,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                       children: [
-                        if (hasPrimary) _prepaidHint(context),
+                        if (hasPrimary) _paymentHint(context),
                         if (hasPrimary) _actionButtons(context),
                         if (hasPrimary && secondary.isNotEmpty)
                           const SizedBox(height: 12),
@@ -1669,6 +1798,239 @@ class _ReceiptBarcodePainter extends CustomPainter {
       oldDelegate.code != code;
 }
 
+
+
+class _PrinterPickerSheet extends StatefulWidget {
+  const _PrinterPickerSheet({
+    required this.lastAddress,
+    required this.onPrint,
+  });
+
+  final String? lastAddress;
+  final Future<void> Function(PrinterDevice device) onPrint;
+
+  @override
+  State<_PrinterPickerSheet> createState() => _PrinterPickerSheetState();
+}
+
+class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
+  List<PrinterDevice> _devices = [];
+  bool _loading = true;
+  String? _error;
+  String? _printing;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  String _errorMessage(Object error) {
+    final code = error is ThermalPrinterException ? error.code : '';
+    return switch (code) {
+      'bluetooth_off' => UiText.t(
+          context,
+          'Bluetooth mati. Aktifkan Bluetooth lalu coba lagi.',
+        ),
+      'permission' => UiText.t(
+          context,
+          'Izin Bluetooth diperlukan untuk mencetak.',
+        ),
+      'unsupported' => UiText.t(context, 'Gagal mencetak struk.'),
+      _ => UiText.t(context, 'Gagal mencetak struk.'),
+    };
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await ThermalPrinterService.listPrinters();
+      if (!mounted) return;
+      setState(() {
+        _devices = rows;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = _errorMessage(error);
+      });
+    }
+  }
+
+  Future<void> _print(PrinterDevice device) async {
+    if (_printing != null) return;
+    setState(() {
+      _printing = device.address;
+      _error = null;
+    });
+    try {
+      await widget.onPrint(device);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _printing = null;
+        _error = _errorMessage(error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ordered = List<PrinterDevice>.from(_devices)
+      ..sort((a, b) {
+        if (a.address == widget.lastAddress) return -1;
+        if (b.address == widget.lastAddress) return 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    UiText.t(context, 'Pilih printer Bluetooth'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: UiText.t(context, 'Tutup'),
+                  onPressed: () => Navigator.of(context).pop(false),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null || ordered.isEmpty) ...[
+              const SizedBox(height: 8),
+              Icon(
+                _error != null
+                    ? Icons.print_disabled_outlined
+                    : Icons.bluetooth_searching,
+                size: 36,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _error ??
+                    UiText.t(
+                      context,
+                      'Tidak ada printer Bluetooth yang dipasangkan. Pasangkan printer dari Setelan Bluetooth terlebih dahulu.',
+                    ),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(UiText.t(context, 'Coba lagi')),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    onPressed: ThermalPrinterService.openBluetoothSettings,
+                    icon: const Icon(Icons.bluetooth, size: 18),
+                    label: Text(UiText.t(context, 'Buka setelan Bluetooth')),
+                  ),
+                ],
+              ),
+            ] else ...[
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: ordered.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (_, index) {
+                    final device = ordered[index];
+                    final busy = _printing == device.address;
+                    return ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 4),
+                      enabled: _printing == null,
+                      leading: const Icon(Icons.print_outlined),
+                      title: Text(
+                        device.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        device.address,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11.5,
+                        ),
+                      ),
+                      trailing: busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              device.address == widget.lastAddress
+                                  ? Icons.check_circle
+                                  : Icons.chevron_right,
+                              color: device.address == widget.lastAddress
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                      onTap: () => _print(device),
+                    );
+                  },
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: scheme.error),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _EditItemsSheet extends StatefulWidget {
   const _EditItemsSheet({

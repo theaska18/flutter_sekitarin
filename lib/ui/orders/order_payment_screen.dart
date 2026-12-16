@@ -21,7 +21,8 @@ class OrderPaymentScreen extends StatefulWidget {
 
   final Map<String, dynamic> order;
 
-  /// 'chat' for chat orders, 'broadcast' for automatic driver jobs.
+  /// 'chat' for chat orders, 'broadcast' for automatic driver jobs,
+  /// 'market' for marketplace orders (Sek_orders).
   final String kind;
 
   @override
@@ -87,6 +88,10 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       final price = widget.order['price'];
       if (price is num && price > 0) return price.toInt();
     }
+    if (widget.kind == 'market') {
+      final total = widget.order['total'];
+      if (total is num && total > 0) return total.round();
+    }
     final driver = widget.order['driver_price'];
     final requester = widget.order['requester_price'];
     if (driver is num && driver > 0) return driver.toInt();
@@ -117,7 +122,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       try {
         final path = widget.kind == 'broadcast'
             ? 'payments/for-job/$_orderId'
-            : 'payments/for-order/$_orderId';
+            : widget.kind == 'market'
+                ? 'payments/for-market-order/$_orderId'
+                : 'payments/for-order/$_orderId';
         final data = await api.get(path);
         if (data['payment'] is Map) {
           existing = Map<String, dynamic>.from(data['payment'] as Map);
@@ -192,7 +199,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           .post(
             widget.kind == 'broadcast'
                 ? 'broadcast/$_orderId/pay'
-                : 'chat-orders/$_orderId/pay',
+                : widget.kind == 'market'
+                    ? 'orders/$_orderId/pay'
+                    : 'chat-orders/$_orderId/pay',
             {'channel': _channel},
           );
       final payment =

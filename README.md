@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.672+688** (APK rilis terbaru 0.12.672 build 2688) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.673+689** (APK rilis terbaru 0.12.673 build 2689) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
@@ -28,10 +28,18 @@ Fitur utama:
   galeri; feed punya simpan/bagikan/salin tautan/laporkan/sembunyikan, suka
   ketuk-dua, badge audiens, dan pil “post baru”.
 - **Order warung**: keranjang qty +/−, harga diskon, stok & minimal order,
-  pilih **Ambil di tempat** atau **Diantar**, ongkir otomatis
-  (Rp5.000 + Rp2.500/km), delivery **prepaid transfer** (tanpa COD), tolak
-  order dengan alasan berkode, order pending batal otomatis 3 menit, timeline
-  pelacakan, dan tombol **Cari kurir**.
+  pilih **Ambil di tempat**, **Diantar**, atau **Kirim internal** (dikirim
+  sendiri oleh usaha), ongkir otomatis/AI, tolak order dengan alasan berkode,
+  order pending batal otomatis 3 menit, timeline pelacakan, dan tombol
+  **Cari kurir**. Alur baru: penerima mengecek/mengubah item saat order masih
+  **pending** lalu **Terima order** (item terkunci); untuk **transfer** pemesan
+  membayar via Duitku (VA/QRIS/e-wallet) setelah diterima dan penerima baru
+  bisa memproses setelah lunas, sedangkan **Bayar di tempat** bisa langsung
+  diproses lalu ditandai lunas.
+- **Struk thermal Bluetooth**: Detail Order menampilkan struk monokrom gaya
+  printer thermal dan tombol **Cetak struk** (ESC/POS 58 mm lewat Bluetooth
+  SPP); printer yang dipilih diingat. Cetak hanya aktif setelah transfer lunas
+  atau untuk pembayaran **Bayar di tempat**.
 - **Broadcast driver**: tab Broadcast di halaman Bisnis untuk akun
   driver/kurir — tawaran ride/delivery sekitar, geser kanan untuk menahan
   60 detik, **Lanjut ambil** atau **Lepas**, pengantaran aktif + riwayat.
@@ -133,8 +141,9 @@ Fitur utama:
   dalam layout ringkas. Akun bisnis aktif otomatis berakhir setelah 24 jam dan
   harus diaktifkan ulang dari Setelan.
 - Katalog & order: lihat layanan akun dari peta, order makanan/jasa/ride,
-  pembayaran tunai/transfer, dan alur status (terima → proses → antar →
-  selesai/batal).
+  pembayaran tunai/transfer (transfer marketplace via Duitku setelah order
+  diterima), cetak struk thermal Bluetooth, dan alur status (terima → proses →
+  antar → selesai/batal).
 - Notifikasi in-app: badge chat hilang saat tab Chat dibuka, dan daftar chat
   menandai percakapan yang belum dibaca (teks tebal + badge jumlah).
 
