@@ -202,6 +202,7 @@ class _FeedScreenState extends State<FeedScreen> {
     required Widget child,
     bool live = true,
     bool highlight = false,
+    double size = 52,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final decoration = highlight
@@ -221,8 +222,8 @@ class _FeedScreenState extends State<FeedScreen> {
             color: live ? null : scheme.outlineVariant,
           );
     return Container(
-      width: 68,
-      height: 68,
+      width: size,
+      height: size,
       padding: const EdgeInsets.all(2.5),
       decoration: decoration,
       child: Container(
@@ -257,7 +258,7 @@ class _FeedScreenState extends State<FeedScreen> {
         alignment: Alignment.center,
         child: Icon(
           Icons.storefront_rounded,
-          size: 26,
+          size: 22,
           color: Theme.of(context).colorScheme.primary,
         ),
       );
@@ -267,25 +268,86 @@ class _FeedScreenState extends State<FeedScreen> {
       headers: headers,
       fit: BoxFit.cover,
       lowQuality: true,
-      thumbnailWidth: 160,
+      thumbnailWidth: 120,
     );
   }
 
   Widget _liveStrip(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final itemCount =
-        1 + (_lives.isEmpty ? (_livesLoading ? 2 : 1) : _lives.length);
+    if (_lives.isEmpty && !_livesLoading) {
+      return SizedBox(
+        height: 48,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+          child: Row(
+            children: [
+              Semantics(
+                button: true,
+                label: UiText.t(context, 'Mulai Live'),
+                excludeSemantics: true,
+                child: SizedBox(
+                  height: 40,
+                  child: Material(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: _startLiveFromFeed,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.videocam_outlined,
+                              size: 18,
+                              color: scheme.onPrimary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              UiText.t(context, 'Mulai Live'),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  UiText.t(context, 'Belum ada live'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final itemCount = 1 + (_livesLoading && _lives.isEmpty ? 2 : _lives.length);
     return SizedBox(
-      height: 88,
+      height: 72,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
         itemCount: itemCount,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           if (index == 0) {
             return SizedBox(
-              width: 76,
+              width: 64,
               child: Semantics(
                 container: true,
                 button: true,
@@ -301,13 +363,14 @@ class _FeedScreenState extends State<FeedScreen> {
                       _liveRing(
                         highlight: true,
                         live: false,
+                        size: 52,
                         child: Container(
                           color: scheme.primary,
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.videocam_outlined,
-                            size: 26,
-                            color: Colors.white,
+                            size: 22,
+                            color: scheme.onPrimary,
                           ),
                         ),
                       ),
@@ -329,72 +392,30 @@ class _FeedScreenState extends State<FeedScreen> {
             );
           }
           if (_lives.isEmpty) {
-            if (_livesLoading) {
-              return SizedBox(
-                width: 76,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: scheme.surfaceContainerHighest,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      width: 48,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  height: 68,
-                  child: Center(
-                    widthFactor: 1,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.live_tv_outlined,
-                            size: 16,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            UiText.t(context, 'Belum ada live'),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+            return SizedBox(
+              width: 64,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: scheme.surfaceContainerHighest,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 44,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ),
             );
           }
           final live = _lives[index - 1];
@@ -408,7 +429,7 @@ class _FeedScreenState extends State<FeedScreen> {
             if (title.isNotEmpty) title,
           ].join(' · ');
           return SizedBox(
-            width: 76,
+            width: 64,
             child: Tooltip(
               message: title.isEmpty ? hostName : title,
               excludeFromSemantics: true,
@@ -431,7 +452,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         clipBehavior: Clip.none,
                         alignment: Alignment.bottomCenter,
                         children: [
-                          _liveRing(child: _liveTrayAvatar(live)),
+                          _liveRing(size: 52, child: _liveTrayAvatar(live)),
                           Positioned(
                             bottom: -2,
                             child: Container(
@@ -1385,6 +1406,35 @@ class _FeedScreenState extends State<FeedScreen> {
               },
             ),
           ),
+          if (MediaQuery.sizeOf(context).width < 700)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 110,
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.55, 1],
+                      colors: [
+                        Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withValues(alpha: 0),
+                        Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withValues(alpha: 0.78),
+                        Theme.of(context).colorScheme.surface,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
@@ -1480,6 +1530,29 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
             ),
           ),
+          Positioned(
+            right: 12,
+            top: 10,
+            child: Semantics(
+              button: true,
+              label: UiText.t(context, 'Buat post'),
+              child: IconButton.filledTonal(
+                tooltip: UiText.t(context, 'Buat post'),
+                onPressed: _createPost,
+                style: IconButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                  foregroundColor:
+                      Theme.of(context).colorScheme.onPrimaryContainer,
+                  minimumSize: const Size(44, 44),
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: const Icon(Icons.edit_outlined, size: 20),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1497,7 +1570,7 @@ IconData visibilityIcon(Object? visibility) {
   final value = '${visibility ?? 'nearby'}';
   if (value == 'public') return Icons.public;
   if (value == 'contacts') return Icons.people_outline;
-  return Icons.place_outlined;
+  return Icons.radar;
 }
 
 class _MetaChip extends StatelessWidget {
@@ -1518,12 +1591,12 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 11, color: scheme.onSurfaceVariant),
+          Icon(icon, size: 12, color: scheme.onSurfaceVariant),
           const SizedBox(width: 3),
           Text(
             label,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color: scheme.onSurfaceVariant,
             ),
@@ -1701,7 +1774,7 @@ class _PostCard extends StatelessWidget {
                                     UiText.t(context, 'Promo'),
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 10.5,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -2127,122 +2200,147 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
 class _FeedSkeleton extends StatelessWidget {
   const _FeedSkeleton();
 
+  Widget _card(BuildContext context, Color color) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(radius: 17, backgroundColor: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(height: 12, width: 140, color: color),
+                    const SizedBox(height: 6),
+                    Container(height: 9, width: 90, color: color),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(height: 12, width: double.infinity, color: color),
+          const SizedBox(height: 6),
+          Container(height: 12, width: 240, color: color),
+          const SizedBox(height: 10),
+          AspectRatio(
+            aspectRatio: 4 / 3,
+            child: Container(width: double.infinity, color: color),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(height: 14, width: 56, color: color),
+              const SizedBox(width: 12),
+              Container(height: 14, width: 56, color: color),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = scheme.surfaceContainerHighest;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Stack(
-        children: [
-          ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 146, bottom: 190),
-            itemCount: 3,
-            separatorBuilder: (_, __) =>
-                const Divider(height: 1, thickness: 0.5),
-            itemBuilder: (context, index) => Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final contentWidth = math.min(constraints.maxWidth, 1360.0);
+          final columns =
+              contentWidth >= 1000 ? 3 : (contentWidth >= 520 ? 2 : 1);
+          final cardWidth = columns == 1
+              ? contentWidth
+              : (contentWidth - 24 - 10 * (columns - 1)) / columns;
+          return Stack(
+            children: [
+              ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(top: 102, bottom: 190),
                 children: [
-                  Row(
-                    children: [
-                      CircleAvatar(radius: 17, backgroundColor: color),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(height: 12, width: 140, color: color),
-                            const SizedBox(height: 6),
-                            Container(height: 9, width: 90, color: color),
-                          ],
-                        ),
+                  if (columns == 1)
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0) const Divider(height: 1, thickness: 0.5),
+                      _card(context, color),
+                    ]
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (var i = 0; i < columns * 2; i++)
+                            SizedBox(
+                              width: cardWidth,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: _card(context, color),
+                              ),
+                            ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(height: 12, width: double.infinity, color: color),
-                  const SizedBox(height: 6),
-                  Container(height: 12, width: 240, color: color),
-                  const SizedBox(height: 10),
-                  AspectRatio(
-                    aspectRatio: 4 / 3,
-                    child: Container(width: double.infinity, color: color),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Container(height: 14, width: 56, color: color),
-                      const SizedBox(width: 12),
-                      Container(height: 14, width: 56, color: color),
-                    ],
-                  ),
+                    ),
                 ],
               ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 58,
-            height: 88,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-              itemCount: 3,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (_, __) => SizedBox(
-                width: 76,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: color,
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 54,
+                height: 48,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 108,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      width: 48,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(4),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Container(height: 10, width: 90, color: color),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-              child: Center(
-                child: Container(
-                  width: 224,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.6),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                  child: Center(
+                    child: Container(
+                      width: 216,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: scheme.outlineVariant.withValues(alpha: 0.6),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
