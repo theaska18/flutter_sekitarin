@@ -196,7 +196,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 subtitle: Text(
                   '@${account['handle'] ?? ''} · '
                   '${_typeLabel(sheetContext, account)}',
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: 11.5),
                 ),
                 trailing: (account['account_id'] ==
                         (_accountId ?? auth.activeAccountId))
@@ -563,7 +563,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             index == 0 ? l10n.postCover : '${index + 1}',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -732,7 +732,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       child: Text(
                         UiText.t(context, 'Promo'),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w800,
                           color: scheme.primary,
                         ),
@@ -760,7 +760,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 Text(
                   promo,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: scheme.primary,
                   ),
