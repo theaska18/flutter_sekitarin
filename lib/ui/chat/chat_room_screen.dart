@@ -3613,19 +3613,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       bool danger = false,
     }) {
       if (primary) {
-        buttons.add(FilledButton.tonalIcon(
-          onPressed: () => _orderAction(name, order),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            textStyle: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          icon: Icon(icon, size: 18),
-          label: Text(UiText.t(context, label)),
-        ));
+        const style = ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+          textStyle: WidgetStatePropertyAll(TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          )),
+        );
+        buttons.add(name == 'pay'
+            ? FilledButton.icon(
+                onPressed: () => _orderAction(name, order),
+                style: style,
+                icon: Icon(icon, size: 18),
+                label: Text(UiText.t(context, label)),
+              )
+            : FilledButton.tonalIcon(
+                onPressed: () => _orderAction(name, order),
+                style: style,
+                icon: Icon(icon, size: 18),
+                label: Text(UiText.t(context, label)),
+              ));
         return;
       }
       final color = danger ? scheme.error : scheme.onSurfaceVariant;
@@ -3799,10 +3807,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                   Opacity(
                                     opacity: 0.35 + 0.65 * edge,
                                     child: Transform.translate(
-                                      offset: Offset(-2 + 8 * t, 0),
+                                      offset: Offset(-4 + 8 * t, 0),
                                       child: SideVehicleIcon(
                                         type: vehicleType,
-                                        size: 16,
+                                        size: 17,
                                         color: statusColor,
                                       ),
                                     ),
@@ -4174,6 +4182,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !widget.embedded,
+        leadingWidth: 48,
         leading: widget.embedded
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),
@@ -4211,7 +4220,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   token: auth.api.accessToken,
                   showStatusDot: true,
                 ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Flexible(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -4250,15 +4259,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ],
           ),
         ),
-        actionsPadding: const EdgeInsets.only(right: 8),
+        actionsPadding: const EdgeInsets.only(right: 2),
         actions: [
           // Groups only support video calls, so the voice button is hidden.
-          if (!isGroup) ...[
+          if (!isGroup)
             SizedBox(
-              width: 30,
-              height: 40,
+              width: 44,
+              height: 44,
               child: IconButton(
-                visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
                 iconSize: 22,
@@ -4267,13 +4275,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 tooltip: UiText.t(context, 'Panggilan suara'),
               ),
             ),
-            const SizedBox(width: 4),
-          ],
           SizedBox(
-            width: 30,
-            height: 40,
+            width: 44,
+            height: 44,
             child: IconButton(
-              visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
               iconSize: 22,
@@ -4284,12 +4289,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               tooltip: UiText.t(context, 'Panggilan video'),
             ),
           ),
-          const SizedBox(width: 2),
           SizedBox(
-            width: 30,
-            height: 40,
+            width: 44,
+            height: 44,
             child: IconButton(
-              visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
               iconSize: 20,
@@ -4298,10 +4301,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               tooltip: UiText.t(context, 'Cari pesan'),
             ),
           ),
-          const SizedBox(width: 2),
           SizedBox(
-            width: 28,
-            height: 40,
+            width: 44,
+            height: 44,
             child: PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             iconSize: 20,
@@ -4471,6 +4473,38 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                   },
                                 ),
                               ),
+                              if (_messages.isEmpty &&
+                                  _orderHistory.isNotEmpty)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.chat_bubble_outline,
+                                            size: 28,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant
+                                                .withValues(alpha: 0.5),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            UiText.t(context, 'Belum ada pesan'),
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant
+                                                  .withValues(alpha: 0.7),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               if (_stickyDayLabel != null)
                                 Positioned(
                                   top: 4,

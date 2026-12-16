@@ -519,10 +519,10 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                                 return Opacity(
                                                   opacity: 0.35 + 0.65 * edge,
                                                   child: Transform.translate(
-                                                    offset: Offset(-2 + 8 * t, 0),
+                                                    offset: Offset(-4 + 8 * t, 0),
                                                     child: SideVehicleIcon(
                                                       type: vehicleType,
-                                                      size: 16,
+                                                      size: 17,
                                                       color: phaseColor,
                                                     ),
                                                   ),

@@ -79,7 +79,10 @@ class _PulseBuilderState extends State<PulseBuilder>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, _) => widget.builder(context, _controller.value),
+      builder: (context, _) => widget.builder(
+        context,
+        _shouldAnimate ? _controller.value : 0.5,
+      ),
     );
   }
 }

@@ -48,21 +48,24 @@ class _SideCarPainter extends CustomPainter {
       ..isAntiAlias = true;
 
     final body = Path()
-      ..moveTo(2.4, 15.8)
-      ..quadraticBezierTo(2.6, 13.4, 5.1, 12.9)
-      ..lineTo(6.9, 8.7)
-      ..quadraticBezierTo(7.6, 7.3, 9.3, 7.3)
-      ..lineTo(14.7, 7.3)
-      ..quadraticBezierTo(16.5, 7.3, 17.5, 8.6)
-      ..lineTo(19.1, 12.8)
-      ..quadraticBezierTo(21.2, 13.3, 21.4, 15.8)
-      ..lineTo(21.4, 16.4)
-      ..lineTo(2.4, 16.4)
+      ..moveTo(2.2, 15.2)
+      ..quadraticBezierTo(2.6, 13.1, 5.0, 12.5)
+      ..quadraticBezierTo(6.1, 10.4, 7.4, 8.5)
+      ..quadraticBezierTo(8.1, 7.4, 9.5, 7.4)
+      ..lineTo(14.4, 7.4)
+      ..quadraticBezierTo(16.0, 7.4, 17.0, 8.7)
+      ..quadraticBezierTo(18.5, 10.6, 19.3, 12.4)
+      ..quadraticBezierTo(21.2, 13.0, 21.6, 15.2)
+      ..quadraticBezierTo(21.7, 16.1, 21.2, 16.3)
+      ..lineTo(2.6, 16.3)
+      ..quadraticBezierTo(2.1, 16.1, 2.2, 15.2)
       ..close();
 
     final windows = Path()
-      ..addRRect(RRect.fromLTRBR(8.8, 8.8, 12.0, 12.1, const Radius.circular(0.9)))
-      ..addRRect(RRect.fromLTRBR(12.8, 8.8, 15.7, 12.1, const Radius.circular(0.9)));
+      ..addRRect(
+          RRect.fromLTRBR(8.9, 8.9, 12.1, 12.0, const Radius.circular(0.9)))
+      ..addRRect(
+          RRect.fromLTRBR(12.7, 8.9, 15.5, 12.0, const Radius.circular(0.9)));
 
     final silhouette =
         Path.combine(PathOperation.difference, body, windows);
