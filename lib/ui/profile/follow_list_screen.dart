@@ -57,21 +57,60 @@ class _FollowList extends StatefulWidget {
 }
 
 class _FollowListState extends State<_FollowList> {
+  static const int _pageSize = 50;
+  final ScrollController _scroll = ScrollController();
   List<Map<String, dynamic>> _rows = [];
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = false;
+  int _nextOffset = 0;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _load();
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients || !_hasMore || _loadingMore) return;
+    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 320) {
+      _fetchMore();
+    }
+  }
+
   Future<void> _load() async {
+    await _fetch(append: false);
+  }
+
+  Future<void> _fetchMore() async {
+    await _fetch(append: true);
+  }
+
+  Future<void> _fetch({required bool append}) async {
+    if (append) {
+      if (_loadingMore || !_hasMore) return;
+      setState(() => _loadingMore = true);
+    } else if (_rows.isEmpty) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final data = await context.read<AuthStore>().api.get(
         'accounts/${widget.accountId}/${widget.type}',
-        query: {'limit': '100'},
+        query: {
+          'limit': '$_pageSize',
+          'offset': '${append ? _nextOffset : 0}',
+        },
       );
       if (!mounted) return;
       final rows = data is Map && data['data'] is List
@@ -80,17 +119,37 @@ class _FollowListState extends State<_FollowList> {
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
           : <Map<String, dynamic>>[];
+      final hasMore = data is Map && data['has_more'] == true;
+      final nextOffset = data is Map && data['next_offset'] is num
+          ? (data['next_offset'] as num).toInt()
+          : (append ? _nextOffset : 0) + rows.length;
       setState(() {
-        _rows = rows;
+        if (append) {
+          final known = _rows.map((item) => item['account_id']).toSet();
+          _rows.addAll(
+            rows.where((item) => !known.contains(item['account_id'])),
+          );
+        } else {
+          _rows = rows;
+        }
+        _nextOffset = nextOffset;
+        _hasMore = hasMore;
         _error = null;
         _loading = false;
+        _loadingMore = false;
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = apiErrorMessage(context, error);
-      });
+      if (append) {
+        setState(() => _loadingMore = false);
+        showErrorSnack(context, error);
+      } else {
+        setState(() {
+          _loading = false;
+          _loadingMore = false;
+          _error = apiErrorMessage(context, error);
+        });
+      }
     }
   }
 
@@ -167,82 +226,113 @@ class _FollowListState extends State<_FollowList> {
         ),
       );
     }
+    final showFooter = _hasMore || _loadingMore;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
+        controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 6),
-        itemCount: _rows.length,
+        itemCount: _rows.length + (showFooter ? 1 : 0),
         separatorBuilder: (_, __) => Divider(
           height: 1,
           indent: 62,
           color: scheme.outlineVariant.withValues(alpha: 0.5),
         ),
         itemBuilder: (context, index) {
+          if (index >= _rows.length) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Center(
+                child: _loadingMore
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : OutlinedButton.icon(
+                        onPressed: _fetchMore,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                        ),
+                        icon: const Icon(Icons.expand_more_rounded, size: 18),
+                        label: Text(
+                          UiText.t(context, 'Muat lagi'),
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+              ),
+            );
+          }
           final account = _rows[index];
           final id = account['account_id'] as int? ?? 0;
           final type = account['type_code'] as String?;
-          return InkWell(
-            onTap: () => _open(account),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Row(
-                children: [
-                  AccountTypeAvatar(
-                    account: account,
-                    radius: 19,
-                    token: token,
-                    showBadge: true,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                accountName(account),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
+          final name = accountName(account);
+          return Semantics(
+            button: true,
+            label: name,
+            child: InkWell(
+              onTap: () => _open(account),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: Row(
+                  children: [
+                    AccountTypeAvatar(
+                      account: account,
+                      radius: 19,
+                      token: token,
+                      showBadge: true,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (account['verified'] == true) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified,
-                                size: 13,
-                                color: Color(0xFF16A34A),
-                              ),
+                              if (account['verified'] == true) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified,
+                                  size: 13,
+                                  color: Color(0xFF16A34A),
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                        Text(
-                          '@${account['handle'] ?? ''} · ${businessTypeName(context, type, '${account['type_label'] ?? ''}')}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: scheme.onSurfaceVariant,
                           ),
-                        ),
-                      ],
+                          Text(
+                            '@${account['handle'] ?? ''} · ${businessTypeName(context, type, '${account['type_label'] ?? ''}')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (account['is_self'] != true) ...[
-                    const SizedBox(width: 8),
-                    FollowButton(
-                      accountId: id,
-                      initialFollowing: account['is_following'] == true,
-                      onChanged: (result) => _applyFollow(id, result),
-                    ),
+                    if (account['is_self'] != true) ...[
+                      const SizedBox(width: 8),
+                      FollowButton(
+                        accountId: id,
+                        initialFollowing: account['is_following'] == true,
+                        onChanged: (result) => _applyFollow(id, result),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           );

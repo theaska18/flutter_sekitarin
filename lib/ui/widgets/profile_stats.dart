@@ -45,7 +45,7 @@ class ProfileStats extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -53,6 +53,7 @@ class ProfileStats extends StatelessWidget {
     );
     return Expanded(
       child: Semantics(
+        container: true,
         label: '$value $label',
         button: onTap != null,
         excludeSemantics: true,

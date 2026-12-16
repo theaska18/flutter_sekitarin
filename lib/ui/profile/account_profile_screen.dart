@@ -213,59 +213,39 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                        Semantics(
+                          container: true,
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (account?['verified'] == true) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified,
-                                size: 14,
-                                color: Color(0xFF16A34A),
-                              ),
+                              if (account?['verified'] == true) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified,
+                                  size: 14,
+                                  color: Color(0xFF16A34A),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 1),
-                        Row(
-                          children: [
-                            Text(
-                              '@${account?['handle'] ?? ''}',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                            Text(
-                              ' · ',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                            Flexible(
-                              child: Text(
-                                businessTypeName(
-                                  context,
-                                  type,
-                                  '${account?['type_label'] ?? ''}',
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                        Semantics(
+                          container: true,
+                          child: Row(
+                            children: [
+                              Text(
+                                '@${account?['handle'] ?? ''}',
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: Theme.of(context)
@@ -273,12 +253,41 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                       .onSurfaceVariant,
                                 ),
                               ),
-                            ),
-                          ],
+                              Text(
+                                ' · ',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                              Flexible(
+                                child: Text(
+                                  businessTypeName(
+                                    context,
+                                    type,
+                                    '${account?['type_label'] ?? ''}',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
                           const SizedBox(height: 6),
-                          ExpandableBio('${account?['bio']}'),
+                          Semantics(
+                            container: true,
+                            child: ExpandableBio('${account?['bio']}'),
+                          ),
                         ],
                         const SizedBox(height: 10),
                         Row(

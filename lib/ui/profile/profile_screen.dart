@@ -443,121 +443,139 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                accountName(account),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                        Semantics(
+                          container: true,
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  accountName(account),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (account?['verified'] == true) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified,
-                                size: 15,
-                                color: Color(0xFF16A34A),
-                              ),
+                              if (account?['verified'] == true) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified,
+                                  size: 15,
+                                  color: Color(0xFF16A34A),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 1),
-                        Row(
-                          children: [
-                            Text(
-                              '@${account?['handle'] ?? ''}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                            if (type != null && type != 'personal') ...[
+                        Semantics(
+                          container: true,
+                          child: Row(
+                            children: [
                               Text(
-                                ' · ',
+                                '@${account?['handle'] ?? ''}',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 12.5,
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant,
                                 ),
                               ),
-                              Icon(
-                                typeIcon(type),
-                                size: 13,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 3),
-                              Flexible(
-                                child: Text(
-                                  businessTypeName(context, type),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                              if (type != null && type != 'personal') ...[
+                                Text(
+                                  ' · ',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 12.5,
                                     color: Theme.of(context)
                                         .colorScheme
                                         .onSurfaceVariant,
                                   ),
                                 ),
-                              ),
+                                Icon(
+                                  typeIcon(type),
+                                  size: 13,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 3),
+                                Flexible(
+                                  child: Text(
+                                    businessTypeName(context, type),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                         if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
                           const SizedBox(height: 6),
-                          ExpandableBio('${account?['bio']}'),
+                          Semantics(
+                            container: true,
+                            child: ExpandableBio('${account?['bio']}'),
+                          ),
                         ],
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
                           children: [
-                            ActionChip(
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              avatar: const Icon(Icons.add, size: 16),
-                              label: Text(
-                                UiText.t(context, 'Buat post'),
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              onPressed: () async {
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const CreatePostScreen(),
-                                  ),
-                                );
-                                if (mounted) {
-                                  await auth.refresh();
-                                  await _load(auth.activeAccount?['account_id']
-                                      as int?);
-                                }
-                              },
-                            ),
-                            if (auth.accounts.length > 1)
-                              ActionChip(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 46),
+                              child: ActionChip(
                                 visualDensity: VisualDensity.compact,
                                 materialTapTargetSize:
                                     MaterialTapTargetSize.padded,
-                                avatar: const Icon(
-                                    Icons.switch_account_outlined,
-                                    size: 16),
+                                avatar: const Icon(Icons.add, size: 16),
                                 label: Text(
-                                  otherBusiness
-                                      ? UiText.t(context, 'Ganti ke bisnis')
-                                      : UiText.t(context, 'Ganti akun'),
+                                  UiText.t(context, 'Buat post'),
                                   style: const TextStyle(fontSize: 12),
                                 ),
-                                onPressed: _switchAccount,
+                                onPressed: () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const CreatePostScreen(),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    await auth.refresh();
+                                    await _load(
+                                      auth.activeAccount?['account_id'] as int?,
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                            if (auth.accounts.length > 1)
+                              ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(minHeight: 46),
+                                child: ActionChip(
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  avatar: const Icon(
+                                    Icons.switch_account_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    otherBusiness
+                                        ? UiText.t(context, 'Ganti ke bisnis')
+                                        : UiText.t(context, 'Ganti akun'),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  onPressed: _switchAccount,
+                                ),
                               ),
                           ],
                         ),
