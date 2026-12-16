@@ -482,7 +482,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return true;
   }
 
-  Widget _timeline() {
+  Widget _receiptTimeline(BuildContext context) {
     final order = _order;
     final isDelivery = order?['delivery'] is Map;
     final steps = <(String, String)>[
@@ -500,61 +500,54 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       'completed' => steps.length - 1,
       _ => 0,
     };
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        child: Row(
-          children: [
-            for (var i = 0; i < steps.length; i++) ...[
-              if (i > 0)
-                Expanded(
-                  flex: 1,
-                  child: Container(
-                    height: 2,
+    return Row(
+      children: [
+        for (var i = 0; i < steps.length; i++) ...[
+          if (i > 0)
+            Expanded(
+              flex: 1,
+              child: Container(
+                height: 1.5,
+                color: i <= orderIndex
+                    ? _ReceiptColors.accent
+                    : _ReceiptColors.line.withValues(alpha: 0.6),
+              ),
+            ),
+          Expanded(
+            flex: 3,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  i <= orderIndex
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
+                  size: 17,
+                  color: i <= orderIndex
+                      ? _ReceiptColors.accent
+                      : _ReceiptColors.line,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  UiText.t(context, steps[i].$2),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.15,
+                    fontWeight:
+                        i == orderIndex ? FontWeight.w800 : FontWeight.w500,
                     color: i <= orderIndex
-                        ? scheme.primary
-                        : scheme.outlineVariant,
+                        ? _ReceiptColors.accent
+                        : _ReceiptColors.muted,
                   ),
                 ),
-              Expanded(
-                flex: 3,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      i <= orderIndex
-                          ? Icons.check_circle
-                          : Icons.radio_button_unchecked,
-                      size: 18,
-                      color: i <= orderIndex
-                          ? scheme.primary
-                          : scheme.outlineVariant,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      UiText.t(context, steps[i].$2),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.15,
-                        fontWeight: i == orderIndex
-                            ? FontWeight.w800
-                            : FontWeight.w500,
-                        color: i <= orderIndex
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -606,6 +599,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   List<Widget> _secondaryActions(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final widgets = <Widget>[];
+    if (_canMarkPaid()) {
+      widgets.add(OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(44),
+        ),
+        onPressed:
+            _busy ? null : () => _action('payment', {'status': 'paid'}),
+        icon: const Icon(Icons.payments_outlined, size: 18),
+        label: Text(UiText.t(context, 'Tandai sudah dibayar')),
+      ));
+    }
     if (_isProvider) {
       final courier = _order?['courier'];
       if (_order?['delivery'] is Map &&
@@ -635,8 +639,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final pickupInProgress = _status == 'in_progress' &&
           _order?['type'] == 'food' &&
           _order?['delivery'] is! Map;
-      if (['accepted', 'in_progress', 'delivering']
-              .contains(_status) &&
+      if (['accepted', 'in_progress', 'delivering'].contains(_status) &&
           !pickupInProgress) {
         widgets.add(OutlinedButton(
           style: OutlinedButton.styleFrom(
@@ -676,189 +679,71 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return SizedBox(width: double.infinity, height: 48, child: primary.first);
   }
 
-  Widget _statusCard(
-    BuildContext context,
-    ColorScheme scheme,
-    Map<String, dynamic> order,
-  ) {
-    final statusColor = orderStatusColor(_status);
-    return Card(
-      color: statusColor.withValues(alpha: 0.10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Icon(
-              _status == 'completed'
-                  ? Icons.check_circle
-                  : _status == 'cancelled'
-                      ? Icons.cancel
-                      : Icons.local_shipping_outlined,
-              color: statusColor,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    orderStatusLabel(_status),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      color: statusColor,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    '${orderTypeLabel(order['type'] as String?)} • '
-                    '${UiText.t(context, 'Dibuat {0}', [formatWhen(order['created_at'])])}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurface.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              formatMoney(_currency, (order['total'] as num?) ?? 0),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-          ],
-        ),
-      ),
+  Widget _receiptDashed() {
+    return const SizedBox(
+      height: 1,
+      width: double.infinity,
+      child: CustomPaint(painter: _ReceiptDashedPainter()),
     );
   }
 
-  Widget _summaryRow(BuildContext context, String label, String value) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _receiptRow(BuildContext context, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 2.5),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: _ReceiptColors.muted,
+              ),
             ),
           ),
           Text(
             value,
-            style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            style: const TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: _ReceiptColors.ink,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _itemsCard(
+  Color _receiptStatusColor(String status) {
+    switch (status) {
+      case 'completed':
+        return const Color(0xFF15803D);
+      case 'cancelled':
+        return _ReceiptColors.danger;
+      case 'accepted':
+      case 'in_progress':
+      case 'delivering':
+        return const Color(0xFF1D4ED8);
+      default:
+        return const Color(0xFF92400E);
+    }
+  }
+
+  Widget _receiptCard(
     BuildContext context,
-    ColorScheme scheme,
     Map<String, dynamic> order,
     Map<String, dynamic> provider,
     List items,
   ) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(typeIcon(provider['type_code'] as String?)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${provider['display_name'] ?? ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Text(
-                  '@${provider['handle'] ?? ''}',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-            const Divider(height: 20),
-            for (final item in items)
-              if (item is Map)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${item['quantity']}× ${item['name'] ?? ''}'),
-                            if ('${item['options_text'] ?? ''}'.isNotEmpty)
-                              Text(
-                                '${item['options_text']}',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Text(formatMoney(
-                        _currency,
-                        (item['subtotal'] as num?) ?? 0,
-                      )),
-                    ],
-                  ),
-                ),
-            const Divider(height: 20),
-            _summaryRow(
-              context,
-              UiText.t(context, 'Subtotal'),
-              formatMoney(_currency, (order['subtotal'] as num?) ?? 0),
-            ),
-            if (((order['delivery_fee'] as num?) ?? 0) > 0)
-              _summaryRow(
-                context,
-                UiText.t(context, 'Ongkir'),
-                formatMoney(_currency, (order['delivery_fee'] as num?) ?? 0),
-              ),
-            if ('${order['notes'] ?? ''}'.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                UiText.t(context, 'Catatan: {0}', ['${order['notes']}']),
-                style: const TextStyle(fontSize: 12.5),
-              ),
-            ],
-            if (order['cancel_code'] != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _cancelReason('${order['cancel_code']}'),
-                style: TextStyle(
-                  color: scheme.error,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12.5,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _paymentDeliveryCard(
-    BuildContext context,
-    ColorScheme scheme,
-    Map<String, dynamic> order,
-  ) {
+    final statusColor = _receiptStatusColor(_status);
     final paymentStatus = '${order['payment_status'] ?? 'unpaid'}';
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final paid = paymentStatus == 'paid';
     final payColor = paid
-        ? (dark ? const Color(0xFF4ADE80) : const Color(0xFF166534))
-        : (dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309));
+        ? const Color(0xFF166534)
+        : (paymentStatus == 'failed' || paymentStatus == 'refunded'
+            ? const Color(0xFFB91C1C)
+            : const Color(0xFFB45309));
     final methodLabel = order['payment_method'] == 'cash'
         ? UiText.t(context, 'Tunai')
         : UiText.t(context, 'Transfer');
@@ -869,225 +754,509 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final deliveryAddress = '${delivery?['address'] ?? ''}'.trim();
     final lat = delivery?['lat'];
     final lng = delivery?['lng'];
-    final coords =
-        lat is num && lng is num ? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}' : '';
+    final coords = lat is num && lng is num
+        ? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}'
+        : '';
     final addressText = deliveryAddress.isNotEmpty
         ? deliveryAddress
         : (_deliveryAddressLabel ?? coords);
     final dropoff = order['dropoff'] is Map
         ? Map<String, dynamic>.from(order['dropoff'] as Map)
         : null;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Pembayaran',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                ),
-                Text(
-                  methodLabel,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: payColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _paymentStatusLabel(paymentStatus),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: payColor,
+    final handle = '${provider['handle'] ?? ''}'.trim();
+    final code = '${order['code'] ?? ''}';
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipPath(
+        clipper: const _ReceiptClipper(),
+        child: Container(
+          color: _ReceiptColors.paper,
+          padding: const EdgeInsets.fromLTRB(18, 24, 18, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Column(
+                  children: [
+                    Text(
+                      UiText.t(context, 'Struk pesanan').toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 10.5,
+                        letterSpacing: 2.2,
+                        fontWeight: FontWeight.w700,
+                        color: _ReceiptColors.muted,
+                      ),
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${provider['display_name'] ?? ''}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: _ReceiptColors.ink,
+                      ),
+                    ),
+                    if (handle.isNotEmpty)
+                      Text(
+                        '@$handle',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11.5,
+                          color: _ReceiptColors.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              _receiptDashed(),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          UiText.t(context, 'Kode order'),
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: _ReceiptColors.muted,
+                          ),
+                        ),
+                        Text(
+                          code,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: _ReceiptColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: statusColor, width: 1.3),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      orderStatusLabel(_status).toUpperCase(),
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.schedule,
+                      size: 13, color: _ReceiptColors.muted),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Dibuat {0}', [
+                        formatWhen(order['created_at']),
+                      ]),
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11.5,
+                        color: _ReceiptColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_status != 'cancelled') ...[
+                const SizedBox(height: 12),
+                _receiptTimeline(context),
+              ],
+              const SizedBox(height: 12),
+              _receiptDashed(),
+              const SizedBox(height: 10),
+              for (final item in items)
+                if (item is Map)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 28,
+                          child: Text(
+                            '${item['quantity']}×',
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: _ReceiptColors.ink,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${item['name'] ?? ''}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: _ReceiptColors.ink,
+                                ),
+                              ),
+                              if ('${item['options_text'] ?? ''}'
+                                  .isNotEmpty)
+                                Text(
+                                  '${item['options_text']}',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: _ReceiptColors.muted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          formatMoney(
+                            _currency,
+                            (item['subtotal'] as num?) ?? 0,
+                          ),
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: _ReceiptColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              _receiptDashed(),
+              const SizedBox(height: 8),
+              _receiptRow(
+                context,
+                UiText.t(context, 'Subtotal'),
+                formatMoney(_currency, (order['subtotal'] as num?) ?? 0),
+              ),
+              if (((order['delivery_fee'] as num?) ?? 0) > 0)
+                _receiptRow(
+                  context,
+                  UiText.t(context, 'Ongkir'),
+                  formatMoney(_currency, (order['delivery_fee'] as num?) ?? 0),
+                ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Total'),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: _ReceiptColors.ink,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    formatMoney(_currency, (order['total'] as num?) ?? 0),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: _ReceiptColors.ink,
+                    ),
+                  ),
+                ],
+              ),
+              if ('${order['notes'] ?? ''}'.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _receiptDashed(),
+                const SizedBox(height: 8),
+                Text(
+                  UiText.t(context, 'Catatan: {0}', ['${order['notes']}']),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: _ReceiptColors.ink,
                   ),
                 ),
               ],
-            ),
-            if (_canMarkPaid()) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _action('payment', {'status': 'paid'}),
-                  icon: const Icon(Icons.payments_outlined, size: 18),
-                  label: Text(UiText.t(context, 'Tandai sudah dibayar')),
+              if (order['cancel_code'] != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _cancelReason('${order['cancel_code']}'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _ReceiptColors.danger,
+                  ),
                 ),
-              ),
-            ],
-            if (delivery != null) ...[
-              const Divider(height: 22),
-              Row(
-                children: [
-                  Icon(
-                    isInternal
-                        ? Icons.home_work_outlined
-                        : Icons.delivery_dining_outlined,
-                    size: 18,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          UiText.t(context, 'Cara pengiriman'),
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          isInternal
-                              ? UiText.t(
-                                  context,
-                                  'Kirim internal · dikirim sendiri oleh usaha',
-                                )
-                              : UiText.t(
-                                  context,
-                                  'Diantar · penawaran kurir makanan',
-                                ),
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              ],
+              const SizedBox(height: 12),
+              _receiptDashed(),
               const SizedBox(height: 10),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.place_outlined, size: 18),
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          UiText.t(context, 'Alamat pengantaran'),
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          addressText.isNotEmpty
-                              ? addressText
-                              : UiText.t(context, 'Lokasi belum tersedia'),
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (deliveryAddress.isNotEmpty && coords.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              coords,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                      ],
+                    child: Text(
+                      UiText.t(context, 'Pembayaran'),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: _ReceiptColors.ink,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    methodLabel,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: _ReceiptColors.muted,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: payColor.withValues(alpha: 0.12),
+                      border: Border.all(
+                        color: payColor.withValues(alpha: 0.45),
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _paymentStatusLabel(paymentStatus),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: payColor,
+                      ),
                     ),
                   ),
                 ],
               ),
-              if (_isProvider && _customerPoint() != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: SizedBox(
-                    height: 44,
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      onPressed: _busy ? null : _navigateToCustomer,
-                      icon: const Icon(Icons.directions_outlined, size: 18),
-                      label: Text(UiText.t(context, 'Lihat rute')),
-                    ),
-                  ),
-                ),
-              if (order['courier'] is Map) ...[
-                const SizedBox(height: 6),
+              if (delivery != null) ...[
+                const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Icon(Icons.delivery_dining_outlined, size: 16),
-                    const SizedBox(width: 6),
+                    Icon(
+                      isInternal
+                          ? Icons.home_work_outlined
+                          : Icons.delivery_dining_outlined,
+                      size: 16,
+                      color: _ReceiptColors.accent,
+                    ),
+                    const SizedBox(width: 7),
                     Expanded(
-                      child: Text(
-                        _courierText(Map<String, dynamic>.from(
-                          order['courier'] as Map,
-                        )),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            UiText.t(context, 'Cara pengiriman'),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: _ReceiptColors.muted,
+                            ),
+                          ),
+                          Text(
+                            isInternal
+                                ? UiText.t(
+                                    context,
+                                    'Kirim internal · dikirim sendiri oleh usaha',
+                                  )
+                                : UiText.t(
+                                    context,
+                                    'Diantar · penawaran kurir makanan',
+                                  ),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: _ReceiptColors.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(Icons.place_outlined,
+                          size: 16, color: _ReceiptColors.ink),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            UiText.t(context, 'Alamat pengantaran'),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: _ReceiptColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            addressText.isNotEmpty
+                                ? addressText
+                                : UiText.t(context, 'Lokasi belum tersedia'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _ReceiptColors.ink,
+                            ),
+                          ),
+                          if (deliveryAddress.isNotEmpty && coords.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                coords,
+                                style: const TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 10.5,
+                                  color: _ReceiptColors.muted,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (_isProvider && _customerPoint() != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SizedBox(
+                      height: 44,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: _ReceiptColors.accent,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
+                        onPressed: _busy ? null : _navigateToCustomer,
+                        icon:
+                            const Icon(Icons.directions_outlined, size: 17),
+                        label: Text(UiText.t(context, 'Lihat rute')),
+                      ),
+                    ),
+                  ),
+                if (order['courier'] is Map) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.delivery_dining_outlined,
+                          size: 15, color: _ReceiptColors.ink),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _courierText(Map<String, dynamic>.from(
+                            order['courier'] as Map,
+                          )),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: _ReceiptColors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+              if (dropoff != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(Icons.flag_outlined,
+                          size: 16, color: _ReceiptColors.ink),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            UiText.t(context, 'Tujuan'),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: _ReceiptColors.muted,
+                            ),
+                          ),
+                          Text(
+                            '${dropoff['address'] ?? '${dropoff['lat']}, ${dropoff['lng']}'}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _ReceiptColors.ink,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ],
-            ],
-            if (dropoff != null) ...[
-              const Divider(height: 22),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.flag_outlined, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          UiText.t(context, 'Tujuan'),
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
+              const SizedBox(height: 14),
+              _receiptDashed(),
+              const SizedBox(height: 12),
+              Center(
+                child: Column(
+                  children: [
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        width: 170,
+                        height: 32,
+                        child: CustomPaint(
+                          painter: _ReceiptBarcodePainter(code),
                         ),
-                        Text(
-                          '${dropoff['address'] ?? '${dropoff['lat']}, ${dropoff['lng']}'}',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 5),
+                    Text(
+                      code,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 10.5,
+                        letterSpacing: 1.2,
+                        color: _ReceiptColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1138,7 +1307,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   title: Text(orderStatusLabel(group['status'] as String?)),
                   subtitle: Text(
                     (group['lines'] as List<String>).join('\n'),
-                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
             ],
@@ -1160,7 +1332,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
+              constraints: const BoxConstraints(maxWidth: 560),
               child: _actionButtons(context),
             ),
           ),
@@ -1192,16 +1364,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final secondary = _secondaryActions(context);
     final history = _historySection(context, events);
-    final statusCard = _statusCard(context, scheme, order);
-    final timeline = _status != 'cancelled'
-        ? Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: _timeline(),
-          )
-        : const SizedBox.shrink();
-    final itemsCard = _itemsCard(context, scheme, order, provider, items);
-    final paymentCard = _paymentDeliveryCard(context, scheme, order);
+    final receipt = _receiptCard(context, order, provider, items);
     final hasPrimary = _primaryActions(context).isNotEmpty;
+    final hasSideActions = hasPrimary || secondary.isNotEmpty;
+    final leftColumn = <Widget>[
+      receipt,
+      if (history != null) ...[
+        const SizedBox(height: 16),
+        history,
+      ],
+    ];
+    final secondaryList = <Widget>[
+      for (var i = 0; i < secondary.length; i++) ...[
+        if (i > 0) const SizedBox(height: 8),
+        secondary[i],
+      ],
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text('${order['code'] ?? UiText.t(context, 'Order')}'),
@@ -1219,26 +1397,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         ],
       ),
-      body: wide
+      body: wide && hasSideActions
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 860),
+                      constraints: const BoxConstraints(maxWidth: 560),
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                        children: [
-                          statusCard,
-                          timeline,
-                          const SizedBox(height: 14),
-                          itemsCard,
-                          if (history != null) ...[
-                            const SizedBox(height: 14),
-                            history,
-                          ],
-                        ],
+                        children: leftColumn,
                       ),
                     ),
                   ),
@@ -1249,57 +1418,133 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   color: scheme.outlineVariant,
                 ),
                 Container(
-                  width: 380,
+                  width: 360,
                   color: scheme.surfaceContainerLow,
                   child: SafeArea(
                     top: false,
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                       children: [
-                        paymentCard,
-                        if (hasPrimary) ...[
-                          const SizedBox(height: 14),
-                          _actionButtons(context),
-                        ],
-                        if (secondary.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          for (var i = 0; i < secondary.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            secondary[i],
-                          ],
-                        ],
+                        if (hasPrimary) _actionButtons(context),
+                        if (hasPrimary && secondary.isNotEmpty)
+                          const SizedBox(height: 12),
+                        ...secondaryList,
                       ],
                     ),
                   ),
                 ),
               ],
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              children: [
-                statusCard,
-                timeline,
-                const SizedBox(height: 14),
-                itemsCard,
-                const SizedBox(height: 14),
-                paymentCard,
-                if (history != null) ...[
-                  const SizedBox(height: 14),
-                  history,
-                ],
-                if (secondary.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  for (var i = 0; i < secondary.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    secondary[i],
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                  children: [
+                    ...leftColumn,
+                    if (secondary.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      ...secondaryList,
+                    ],
                   ],
-                ],
-              ],
+                ),
+              ),
             ),
       bottomNavigationBar:
           !wide && hasPrimary ? _bottomActionBar(context, scheme) : null,
     );
   }
+}
+
+class _ReceiptColors {
+  static const paper = Color(0xFFFFFDF6);
+  static const ink = Color(0xFF1F2937);
+  static const muted = Color(0xFF6B7280);
+  static const line = Color(0xFFB8B2A6);
+  static const accent = Color(0xFF0F766E);
+  static const danger = Color(0xFFB91C1C);
+}
+
+class _ReceiptClipper extends CustomClipper<Path> {
+  const _ReceiptClipper();
+
+  @override
+  Path getClip(Size size) {
+    const toothWidth = 12.0;
+    const depth = 5.0;
+    final path = Path();
+    final count = (size.width / toothWidth).ceil();
+    final step = size.width / count;
+    path.moveTo(0, depth);
+    var x = 0.0;
+    while (x < size.width) {
+      path.lineTo(x + step / 2, 0);
+      path.lineTo(x + step, depth);
+      x += step;
+    }
+    path.lineTo(size.width, size.height - depth);
+    x = size.width;
+    while (x > 0) {
+      path.lineTo(x - step / 2, size.height);
+      path.lineTo(x - step, size.height - depth);
+      x -= step;
+    }
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _ReceiptClipper oldClipper) => false;
+}
+
+class _ReceiptDashedPainter extends CustomPainter {
+  const _ReceiptDashedPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _ReceiptColors.line
+      ..strokeWidth = 1;
+    const dash = 4.0;
+    const gap = 3.0;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, 0.5), Offset(x + dash, 0.5), paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReceiptDashedPainter oldDelegate) => false;
+}
+
+class _ReceiptBarcodePainter extends CustomPainter {
+  const _ReceiptBarcodePainter(this.code);
+
+  final String code;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = _ReceiptColors.ink;
+    final seed = code.isEmpty ? 7 : code.codeUnits.fold<int>(7, (a, b) => a + b);
+    var x = 0.0;
+    var i = 0;
+    while (x < size.width - 1) {
+      final widths = ((seed >> (i % 16)) & 3) + 1;
+      final bar = (widths == 1 || widths == 3) ? 2.0 : 1.0;
+      final gap = widths.isEven ? 2.0 : 3.0;
+      canvas.drawRect(
+        Rect.fromLTWH(x, 0, bar, size.height),
+        paint,
+      );
+      x += bar + gap;
+      i++;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReceiptBarcodePainter oldDelegate) =>
+      oldDelegate.code != code;
 }
 
 
