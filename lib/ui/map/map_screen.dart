@@ -1052,7 +1052,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final showLabel = _zoom >= 15.5;
     final name = '${area['name'] ?? ''}'.trim();
     final iconSize = (34 * scale).clamp(22, 34).toDouble();
-    final labelWidth = (130 * scale).clamp(74, 130).toDouble();
+    final labelWidth = (140 * scale).clamp(82, 140).toDouble();
     final labelRight = point.longitude <= _center.longitude;
     final hasLabel = showLabel && name.isNotEmpty;
     final width = hasLabel
@@ -1069,7 +1069,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       overflow: TextOverflow.ellipsis,
       textAlign: labelRight ? TextAlign.left : TextAlign.right,
       style: TextStyle(
-        fontSize: (10 * scale).clamp(8, 10),
+        fontSize: (11 * scale).clamp(10.5, 11.5),
         fontWeight: FontWeight.w700,
         color: Theme.of(context).brightness == Brightness.dark
             ? Colors.white
@@ -1123,7 +1123,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         ? (34 * scale).clamp(24, 34).toDouble()
         : (20.4 * scale).clamp(12, 20.4).toDouble();
     final name = '${place['display_name'] ?? ''}'.trim();
-    final labelWidth = (110 * scale).clamp(64, 110).toDouble();
+    final labelWidth = (120 * scale).clamp(76, 120).toDouble();
     // Labels go on the side with room: markers on the left half keep the name
     // to the right, markers on the right half put it to the left.
     final labelRight = (place['lng'] as num).toDouble() <= _center.longitude;
@@ -1143,7 +1143,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       overflow: TextOverflow.ellipsis,
       textAlign: labelRight ? TextAlign.left : TextAlign.right,
       style: TextStyle(
-        fontSize: (10 * scale).clamp(8, 10),
+        fontSize: (11 * scale).clamp(10.5, 11.5),
         fontWeight: FontWeight.w600,
         color: labelDark ? Colors.white : const Color(0xFF202124),
         height: 1.1,
@@ -2315,10 +2315,42 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       padding: const EdgeInsets.only(right: 6),
       child: FilterChip(
         selected: selected,
-        label: Text(label, style: const TextStyle(fontSize: 11)),
+        label: Text(label, style: const TextStyle(fontSize: 12)),
         onSelected: (_) => setState(() => _typeFilter = selected ? null : type),
-        visualDensity: VisualDensity.compact,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
+    );
+  }
+
+  Widget _mapFab(
+    BuildContext context, {
+    required String heroTag,
+    required String tooltip,
+    required VoidCallback? onPressed,
+    required IconData icon,
+  }) {
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: ExcludeSemantics(
+                child: FloatingActionButton.small(
+                  heroTag: heroTag,
+                  onPressed: onPressed,
+                  child: Icon(icon),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -2326,8 +2358,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final consent = context.watch<AuthStore>().locationConsent;
-    // Floating pill navigation overlays the map (Scaffold.extendBody).
-    final navInset = 86.0 + MediaQuery.viewPaddingOf(context).bottom;
+    final scheme = Theme.of(context).colorScheme;
+    // Floating pill navigation overlays the map on phones only; tablets use
+    // the side rail instead of a bottom bar.
+    final narrow = MediaQuery.sizeOf(context).width < 700;
+    final navInset = (narrow ? 86.0 : 0.0) +
+        MediaQuery.viewPaddingOf(context).bottom;
     final selfMarkerSize = (42 * _markerScale).clamp(24, 42).toDouble();
     if (_lastConsent != consent) {
       _lastConsent = consent;
@@ -2417,8 +2453,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 child: Text(
                   '© Google · © OpenStreetMap contributors',
                   style: TextStyle(
-                    fontSize: 10,
-                    color: dark ? Colors.white70 : Colors.black87,
+                    fontSize: 11,
+                    color: dark ? Colors.white : Colors.black87,
                   ),
                 ),
               );
@@ -2466,8 +2502,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             onPressed: _focusLocation,
                             style: TextButton.styleFrom(
                               visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              minimumSize: const Size(0, 28),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(0, 44),
                             ),
                             child: Text(UiText.t(context, 'Coba lagi')),
                           ),
@@ -2521,23 +2557,37 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 children: [
                   Expanded(
                     child: SizedBox(
-                      height: 34,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          _typeChip(
-                              context, null, UiText.t(context, 'Semua')),
-                          for (final type in {
-                            for (final place in _places)
-                              if (place['type_code'] != null)
-                                '${place['type_code']}'
-                          })
+                      height: 48,
+                      child: ShaderMask(
+                        shaderCallback: (bounds) => const LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.white,
+                            Colors.white,
+                            Colors.transparent,
+                          ],
+                          stops: [0, 0.9, 1],
+                        ).createShader(bounds),
+                        blendMode: BlendMode.dstIn,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.only(right: 24),
+                          children: [
                             _typeChip(
-                              context,
-                              type,
-                              businessTypeName(context, type, type),
-                            ),
-                        ],
+                                context, null, UiText.t(context, 'Semua')),
+                            for (final type in {
+                              for (final place in _places)
+                                if (place['type_code'] != null)
+                                  '${place['type_code']}'
+                            })
+                              _typeChip(
+                                context,
+                                type,
+                                businessTypeName(context, type, type),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -2554,27 +2604,38 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
-                runSpacing: 4,
+                runSpacing: 6,
                 children: [
-                  ActionChip(
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    avatar: const Icon(Icons.storefront_outlined, size: 15),
+                  OutlinedButton.icon(
+                    onPressed: _showNearbyPlaces,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      visualDensity: VisualDensity.compact,
+                      shape: const StadiumBorder(),
+                      side: BorderSide(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    icon: const Icon(Icons.storefront_outlined, size: 16),
                     label: Text(
                       UiText.t(context, '{0} bisnis', ['${_places.length}']),
-                      style: const TextStyle(fontSize: 11),
+                      style: const TextStyle(fontSize: 12),
                     ),
-                    onPressed: _showNearbyPlaces,
                   ),
-                  ActionChip(
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    avatar: const Icon(Icons.refresh, size: 15),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _loadPlaces(),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      visualDensity: VisualDensity.compact,
+                      shape: const StadiumBorder(),
+                    ),
+                    icon: const Icon(Icons.refresh, size: 16),
                     label: Text(
                       UiText.t(context, 'Cari di area ini'),
-                      style: const TextStyle(fontSize: 11),
+                      style: const TextStyle(fontSize: 12),
                     ),
-                    onPressed: () => _loadPlaces(),
                   ),
                 ],
               ),
@@ -2626,15 +2687,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 214 + navInset,
+            bottom: 220 + navInset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                FloatingActionButton.small(
+                _mapFab(
+                  context,
                   heroTag: 'broadcast-order',
                   onPressed: _openBroadcast,
                   tooltip: UiText.t(context, 'Cari driver otomatis'),
-                  child: const Icon(Icons.local_taxi_outlined),
+                  icon: Icons.local_taxi_outlined,
                 ),
                 _fabLabel(context, UiText.t(context, 'Cari driver otomatis')),
               ],
@@ -2643,28 +2705,29 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 150 + navInset,
+            bottom: 160 + navInset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                FloatingActionButton.small(
+                _mapFab(
+                  context,
                   heroTag: 'favourite-places',
                   onPressed: _showFavorites,
                   tooltip: UiText.t(context, 'Titik favorit'),
-                  child: const Icon(Icons.bookmark_border),
+                  icon: Icons.bookmark_border,
                 ),
-                _fabLabel(context, UiText.t(context, 'Titik favorit')),
               ],
             ),
           ),
         if (!_pickingPoint && !_resultsVisible)
           Positioned(
             right: 14,
-            bottom: 86 + navInset,
+            bottom: 80 + navInset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                FloatingActionButton.small(
+                _mapFab(
+                  context,
                   heroTag: 'pick-destination',
                   onPressed: () {
                     setState(() {
@@ -2675,7 +2738,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     _schedulePickResolve();
                   },
                   tooltip: UiText.t(context, 'Pilih tujuan'),
-                  child: const Icon(Icons.add_location_alt_outlined),
+                  icon: Icons.add_location_alt_outlined,
                 ),
                 _fabLabel(context, UiText.t(context, 'Pilih tujuan')),
               ],
@@ -2793,7 +2856,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               visualDensity: VisualDensity.compact,
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 8),
-                              minimumSize: const Size(0, 32),
+                              minimumSize: const Size(0, 44),
                             ),
                             icon: const Icon(Icons.my_location, size: 16),
                             label: Text(
@@ -2847,26 +2910,30 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             top: 196,
             child: Column(
               children: [
-                FloatingActionButton.small(
+                _mapFab(
+                  context,
                   heroTag: 'map-zoom-in',
                   onPressed: () => _zoomBy(1),
                   tooltip: UiText.t(context, 'Perbesar'),
-                  child: const Icon(Icons.add),
+                  icon: Icons.add,
                 ),
-                const SizedBox(height: 6),
-                FloatingActionButton.small(
+                const SizedBox(height: 8),
+                _mapFab(
+                  context,
                   heroTag: 'map-zoom-out',
                   onPressed: () => _zoomBy(-1),
                   tooltip: UiText.t(context, 'Perkecil'),
-                  child: const Icon(Icons.remove),
+                  icon: Icons.remove,
                 ),
-                const SizedBox(height: 6),
-                FloatingActionButton.small(
+                const SizedBox(height: 8),
+                _mapFab(
+                  context,
                   heroTag: 'map-legend',
                   onPressed: _showLegend,
                   tooltip: UiText.t(context, 'Legenda'),
-                  child: const Icon(Icons.legend_toggle),
+                  icon: Icons.legend_toggle,
                 ),
+                _fabLabel(context, UiText.t(context, 'Legenda')),
               ],
             ),
           ),
@@ -2877,13 +2944,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                FloatingActionButton.small(
+                _mapFab(
+                  context,
                   heroTag: 'map-focus',
-              onPressed: _focusLocation,
-              tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
-                  child: const Icon(Icons.my_location),
+                  onPressed: _focusLocation,
+                  tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
+                  icon: Icons.my_location,
                 ),
-                _fabLabel(context, UiText.t(context, 'Fokus ke lokasi saya')),
               ],
             ),
           ),
@@ -2911,7 +2978,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           child: Text(
             text,
-            style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
           ),
         ),
       ),
