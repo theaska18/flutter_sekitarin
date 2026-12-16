@@ -732,14 +732,20 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
 
   Widget _commentArea() {
     if (_live?['comments_enabled'] == false) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Center(
-          child: Text(
-            UiText.t(context, 'Komentar dimatikan.'),
-            style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+      return Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                UiText.t(context, 'Komentar dimatikan.'),
+                style: const TextStyle(color: Colors.white60, fontSize: 12),
+              ),
+            ),
           ),
-        ),
+          const SizedBox(width: 4),
+          _likeButton(),
+        ],
       );
     }
     return _commentInput();
@@ -774,21 +780,26 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 2),
         IconButton(
           tooltip: UiText.t(context, 'Kirim komentar'),
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          padding: EdgeInsets.zero,
           onPressed: _sendComment,
           icon: const Icon(Icons.send, color: Colors.white),
         ),
+        const SizedBox(width: 4),
+        _likeButton(),
       ],
     );
   }
 
-  Widget _likeButton({bool compact = false}) {
+  Widget _likeButton() {
     return LiveLikeButton(
       count: _likeCount,
       onTap: _sendLike,
-      size: compact ? 48 : 44,
+      size: 44,
+      showCount: false,
     );
   }
 
@@ -977,11 +988,6 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         ),
         if (status == 'live') ...[
           Positioned(
-            right: 10,
-            top: topPad + 112,
-            child: _likeButton(compact: true),
-          ),
-          Positioned(
             left: 0,
             right: 0,
             bottom: 0,
@@ -1025,7 +1031,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         Positioned.fill(
           child: LiveLikeOverlay(
             controller: _heartController,
-            startTop: 136,
+            startBottom: 40,
             startRight: 34,
           ),
         ),
@@ -1159,16 +1165,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                     if (status == 'live')
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                        child: Column(
-                          children: [
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: _likeButton(),
-                            ),
-                            const SizedBox(height: 4),
-                            _commentArea(),
-                          ],
-                        ),
+                        child: _commentArea(),
                       ),
                   ],
                 ),
@@ -1179,7 +1176,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         Positioned.fill(
           child: LiveLikeOverlay(
             controller: _heartController,
-            startTop: 136,
+            startBottom: 40,
             startRight: 34,
           ),
         ),

@@ -97,11 +97,13 @@ class LiveLikeButton extends StatefulWidget {
     required this.count,
     required this.onTap,
     this.size = 48,
+    this.showCount = true,
   });
 
   final int count;
   final VoidCallback onTap;
   final double size;
+  final bool showCount;
 
   @override
   State<LiveLikeButton> createState() => _LiveLikeButtonState();
@@ -128,7 +130,9 @@ class _LiveLikeButtonState extends State<LiveLikeButton> {
 
   @override
   Widget build(BuildContext context) {
-    final label = '${UiText.t(context, 'Suka')} · ${widget.count}';
+    final label = widget.showCount
+        ? '${UiText.t(context, 'Suka')} · ${widget.count}'
+        : UiText.t(context, 'Suka');
     final circle = widget.size;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -168,22 +172,24 @@ class _LiveLikeButtonState extends State<LiveLikeButton> {
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            '${widget.count}',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
+        if (widget.showCount) ...[
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '${widget.count}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -199,12 +205,12 @@ class LiveLikeOverlay extends StatefulWidget {
   const LiveLikeOverlay({
     super.key,
     required this.controller,
-    this.startTop = 140,
-    this.startRight = 38,
+    this.startBottom = 40,
+    this.startRight = 34,
   });
 
   final LiveLikeOverlayController controller;
-  final double startTop;
+  final double startBottom;
   final double startRight;
 
   @override
@@ -298,10 +304,10 @@ class _LiveLikeOverlayState extends State<LiveLikeOverlay> {
         builder: (context, constraints) {
           final width = constraints.maxWidth;
           final height = constraints.maxHeight;
-          final topPad = MediaQuery.paddingOf(context).top;
+          final bottomPad = MediaQuery.paddingOf(context).bottom;
           final startX = width - widget.startRight;
-          final startY = topPad + widget.startTop;
-          final baseRise = height * 0.3;
+          final startY = height - bottomPad - widget.startBottom;
+          final baseRise = height * 0.42;
           return Stack(
             clipBehavior: Clip.none,
             children: [

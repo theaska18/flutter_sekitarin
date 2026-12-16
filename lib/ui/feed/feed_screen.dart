@@ -14,6 +14,7 @@ import '../../l10n/ui_text.dart';
 import '../../services/live_host_service.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
+import '../../state/last_location.dart';
 import '../common.dart';
 import '../widgets/floating_filter_bar.dart';
 import '../chat/chat_room_screen.dart';
@@ -58,6 +59,8 @@ class _FeedScreenState extends State<FeedScreen> {
   List<Map<String, dynamic>> _newPosts = [];
   List<Map<String, dynamic>> _lives = [];
   bool _livesLoading = true;
+  double? _liveLat;
+  double? _liveLng;
   Timer? _refreshTimer;
 
   @override
@@ -125,11 +128,17 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _loadLives({double? lat, double? lng}) async {
     if (!mounted) return;
+    if (lat != null && lng != null) {
+      _liveLat = lat;
+      _liveLng = lng;
+    }
+    final useLat = _liveLat ?? LastLocation.cached?.latitude;
+    final useLng = _liveLng ?? LastLocation.cached?.longitude;
     try {
       final query = <String, String>{};
-      if (lat != null && lng != null) {
-        query['lat'] = '$lat';
-        query['lng'] = '$lng';
+      if (useLat != null && useLng != null) {
+        query['lat'] = '$useLat';
+        query['lng'] = '$useLng';
       }
       final data = await context.read<AuthStore>().api.get(
             'live',

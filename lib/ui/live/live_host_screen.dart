@@ -61,6 +61,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   final LiveHostService _s = LiveHostService.instance;
   final LiveLikeOverlayController _heartController =
       LiveLikeOverlayController();
+  int _seenLikeCount = 0;
   DateTime? _scheduledAt;
   bool _endingLive = false;
 
@@ -89,6 +90,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   @override
   void initState() {
     super.initState();
+    _seenLikeCount = _s.likeCount;
+    _s.addListener(_onHostLiveChanged);
     if (widget.resumeSession && _s.isActive) {
       return;
     }
@@ -136,8 +139,21 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     }
   }
 
+  void _onHostLiveChanged() {
+    if (!mounted) return;
+    final count = _s.likeCount;
+    if (count > _seenLikeCount) {
+      final delta = (count - _seenLikeCount).clamp(1, 8);
+      for (var i = 0; i < delta; i++) {
+        _heartController.addHeart();
+      }
+    }
+    _seenLikeCount = count;
+  }
+
   @override
   void dispose() {
+    _s.removeListener(_onHostLiveChanged);
     _draftTimer?.cancel();
     _title.removeListener(_onSetupChanged);
     _description.removeListener(_onSetupChanged);
@@ -389,8 +405,15 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   void _sendLike() {
-    _heartController.addHeart();
     _s.addLike();
+  }
+
+  Widget _likeButton() {
+    return LiveLikeButton(
+      count: _likeCount,
+      onTap: _sendLike,
+      size: 44,
+    );
   }
 
   Future<void> _sendComment() async {
@@ -1800,27 +1823,10 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       controller: controller,
       fit: glass ? BoxFit.contain : BoxFit.cover,
     );
-    if (!glass) return LiveVideoStage(foreground: preview);
-    // ignore: invalid_use_of_internal_member
-    final textureId = controller.textureId;
-    return LiveVideoStage(
-      blurred: true,
-      foreground: preview,
-      background:
-          textureId == ApiVideoLiveStreamController.kUninitializedTextureId
-              ? null
-              : SizedBox.expand(
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: 720,
-                      height: 1280,
-                      child: Texture(textureId: textureId),
-                    ),
-                  ),
-                ),
-    );
+    // Do not render a second Texture for a blurred backdrop in landscape:
+    // sampling the same live camera texture twice (one of them inside a blur
+    // layer) makes the preview flicker on some Android devices.
+    return LiveVideoStage(foreground: preview);
   }
 
   Widget _roundControl({
@@ -2049,14 +2055,20 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   Widget _commentArea() {
     if (_live?['comments_enabled'] == false) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Center(
-          child: Text(
-            UiText.t(context, 'Komentar dimatikan.'),
-            style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+      return Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                UiText.t(context, 'Komentar dimatikan.'),
+                style: const TextStyle(color: Colors.white60, fontSize: 12),
+              ),
+            ),
           ),
-        ),
+          const SizedBox(width: 4),
+          _likeButton(),
+        ],
       );
     }
     return _commentInput();
@@ -2088,12 +2100,16 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 2),
         IconButton(
           tooltip: UiText.t(context, 'Kirim komentar'),
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          padding: EdgeInsets.zero,
           onPressed: _sendComment,
           icon: const Icon(Icons.send, color: Colors.white),
         ),
+        const SizedBox(width: 4),
+        _likeButton(),
       ],
     );
   }
@@ -2184,16 +2200,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             right: 10,
             top: topPad + 92,
             child: _errorBanner(),
-          ),
-        if ('${live['status']}' == 'live')
-          Positioned(
-            right: 10,
-            top: topPad + 116,
-            child: LiveLikeButton(
-              count: _likeCount,
-              onTap: _sendLike,
-              size: 48,
-            ),
           ),
         Positioned(
           left: 0,
@@ -2372,18 +2378,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      LiveLikeButton(
-                        count: _likeCount,
-                        onTap: _sendLike,
-                        size: 42,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(child: _commentArea()),
-                    ],
-                  ),
+                  child: _commentArea(),
                 ),
               ],
             ),
@@ -2408,7 +2403,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         Positioned.fill(
           child: LiveLikeOverlay(
             controller: _heartController,
-            startTop: 140,
+            startBottom: 40,
             startRight: 34,
           ),
         ),
