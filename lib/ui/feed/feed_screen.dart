@@ -892,6 +892,7 @@ class _FeedScreenState extends State<FeedScreen> {
         },
         selected: _scopeFilter,
         elevated: _filterElevated,
+        fitWidth: true,
         onChanged: _setScope,
       ),
     );
@@ -1018,7 +1019,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           controller: _scroll,
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.only(
-                            top: _filterHeight + 14,
+                            top: _filterHeight + 2,
                             bottom: 190,
                           ),
                           itemCount: posts.length + (hasMoreTile ? 1 : 0),
@@ -1050,7 +1051,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
                           12,
-                          _filterHeight + 14,
+                          _filterHeight + 2,
                           12,
                           190,
                         ),
@@ -1129,11 +1130,11 @@ class _FeedScreenState extends State<FeedScreen> {
             top: 0,
             child: Container(
               key: _filterKey,
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               decoration: const BoxDecoration(color: Colors.transparent),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
+                  constraints: const BoxConstraints(maxWidth: 360),
                   child: _scopeChips(context),
                 ),
               ),
@@ -1796,7 +1797,7 @@ class _FeedSkeleton extends StatelessWidget {
         children: [
           ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 68, bottom: 190),
+            padding: const EdgeInsets.only(top: 58, bottom: 190),
             itemCount: 3,
             separatorBuilder: (_, __) =>
                 const Divider(height: 1, thickness: 0.5),
@@ -1847,10 +1848,10 @@ class _FeedSkeleton extends StatelessWidget {
             right: 0,
             top: 0,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
+                  constraints: const BoxConstraints(maxWidth: 360),
                   child: Container(
                     height: 48,
                     decoration: BoxDecoration(
