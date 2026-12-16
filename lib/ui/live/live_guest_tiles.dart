@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
 
@@ -33,11 +35,22 @@ class LiveGuestVideoLayout extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           const ColoredBox(color: Colors.black54),
-          VideoTrackRenderer(
-            track,
-            fit: VideoViewFit.cover,
-            mirrorMode:
-                local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+          MirrorVideoFill(
+            background: VideoTrackRenderer(
+              track,
+              fit: VideoViewFit.cover,
+              mirrorMode:
+                  local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+            ),
+            foreground: RepaintBoundary(
+              child: VideoTrackRenderer(
+                track,
+                fit: VideoViewFit.contain,
+                mirrorMode: local
+                    ? VideoViewMirrorMode.mirror
+                    : VideoViewMirrorMode.off,
+              ),
+            ),
           ),
           Positioned(
             left: 0,
@@ -233,11 +246,21 @@ class LiveMeetingLayout extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        VideoTrackRenderer(
-          track,
-          fit: VideoViewFit.cover,
-          mirrorMode:
-              local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+        MirrorVideoFill(
+          background: VideoTrackRenderer(
+            track,
+            fit: VideoViewFit.cover,
+            mirrorMode:
+                local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+          ),
+          foreground: RepaintBoundary(
+            child: VideoTrackRenderer(
+              track,
+              fit: VideoViewFit.contain,
+              mirrorMode:
+                  local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+            ),
+          ),
         ),
         _labelOverlay(context, local ? UiText.t(context, 'Kamu') : name),
       ],
@@ -330,6 +353,47 @@ class LiveMeetingLayout extends StatelessWidget {
   }
 }
 
+/// Fills a tile with the full video (`contain`) and puts a blurred, mirrored
+/// copy of the same video in any empty letterbox space.
+class MirrorVideoFill extends StatelessWidget {
+  const MirrorVideoFill({
+    super.key,
+    required this.background,
+    required this.foreground,
+    this.blur = 18,
+    this.dim = 0.24,
+  });
+
+  final Widget background;
+  final Widget foreground;
+  final double blur;
+  final double dim;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: ClipRect(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+              child: Transform.scale(
+                scale: 1.2,
+                child: SizedBox.expand(child: background),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: ColoredBox(color: Colors.black.withValues(alpha: dim)),
+        ),
+        Positioned.fill(child: SizedBox.expand(child: foreground)),
+      ],
+    );
+  }
+}
+
 /// Renders subscribed LiveKit guest video tracks as compact tiles.
 class LiveGuestTiles extends StatelessWidget {
   const LiveGuestTiles({
@@ -360,11 +424,23 @@ class LiveGuestTiles extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             const ColoredBox(color: Colors.black54),
-            VideoTrackRenderer(
-              track,
-              fit: VideoViewFit.cover,
-              mirrorMode:
-                  local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+            MirrorVideoFill(
+              background: VideoTrackRenderer(
+                track,
+                fit: VideoViewFit.cover,
+                mirrorMode: local
+                    ? VideoViewMirrorMode.mirror
+                    : VideoViewMirrorMode.off,
+              ),
+              foreground: RepaintBoundary(
+                child: VideoTrackRenderer(
+                  track,
+                  fit: VideoViewFit.contain,
+                  mirrorMode: local
+                      ? VideoViewMirrorMode.mirror
+                      : VideoViewMirrorMode.off,
+                ),
+              ),
             ),
             Positioned(
               left: 0,

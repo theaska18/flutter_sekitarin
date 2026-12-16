@@ -2837,11 +2837,10 @@ class _HostVideoPreviewState extends State<_HostVideoPreview> {
     }
     final preview = LiveCameraPreview(
       controller: controller,
-      fit: widget.glass ? BoxFit.contain : BoxFit.cover,
+      fit: BoxFit.contain,
     );
-    if (!widget.glass) return LiveVideoStage(foreground: preview);
-    // Restore the blurred mirror backdrop in landscape without letting the
-    // periodic live poll rebuild this subtree.
+    // Blurred mirror backdrop fills any letterbox space; never rebuilt by the
+    // periodic live poll.
     // ignore: invalid_use_of_internal_member
     final textureId = controller.textureId;
     return LiveVideoStage(

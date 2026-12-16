@@ -72,6 +72,10 @@ class LiveGuestRoom extends ChangeNotifier {
         roomOptions: const RoomOptions(
           adaptiveStream: true,
           dynacast: true,
+          defaultCameraCaptureOptions: CameraCaptureOptions(
+            maxFrameRate: 24,
+            params: VideoParametersPresets.h360_169,
+          ),
         ),
       );
       final listener = room.createListener();
@@ -90,7 +94,6 @@ class LiveGuestRoom extends ChangeNotifier {
             _notify();
           }
         });
-      room.addListener(_onRoomChanged);
       _room = room;
       _listener = listener;
       await room.connect(
@@ -134,8 +137,6 @@ class LiveGuestRoom extends ChangeNotifier {
     }
   }
 
-  void _onRoomChanged() => _sync();
-
   void _sync() {
     if (_disposed) return;
     final room = _room;
@@ -162,6 +163,8 @@ class LiveGuestRoom extends ChangeNotifier {
       }
     }
     out.sort((a, b) => a.identity.compareTo(b.identity));
+    final videosChanged =
+        videos.length != out.length || !_sameVideoList(videos, out);
     videos = out;
     VideoTrack? local;
     final localParticipant = room.localParticipant;
@@ -174,8 +177,19 @@ class LiveGuestRoom extends ChangeNotifier {
         }
       }
     }
+    final localChanged = !identical(localVideo, local);
     localVideo = local;
-    _notify();
+    if (videosChanged || localChanged) _notify();
+  }
+
+  bool _sameVideoList(List<LiveGuestVideo> a, List<LiveGuestVideo> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].identity != b[i].identity ||
+          !identical(a[i].track, b[i].track)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   Future<void> toggleMic() async {
@@ -225,7 +239,6 @@ class LiveGuestRoom extends ChangeNotifier {
     _room = null;
     _listener = null;
     if (room != null) {
-      room.removeListener(_onRoomChanged);
       try {
         await room.disconnect();
       } catch (_) {}

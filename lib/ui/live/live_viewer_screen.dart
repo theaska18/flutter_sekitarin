@@ -100,11 +100,36 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     if (mounted) setState(() {});
   }
 
+  void _pauseHostVideo() {
+    _videoRetry?.cancel();
+    _videoReady = false;
+    _videoLoading = false;
+    _videoFailed = false;
+    final pc = _pc;
+    _pc = null;
+    if (pc != null) {
+      unawaited(() async {
+        try {
+          await pc.close();
+        } catch (_) {}
+        try {
+          await pc.dispose();
+        } catch (_) {}
+      }());
+    }
+    try {
+      _remoteRenderer.srcObject = null;
+    } catch (_) {}
+  }
+
   Future<void> _openGuestScreen() async {
     if (_guestScreenOpen || !mounted || _disposed) return;
     final room = _guestRoom;
     if (room == null) return;
     _guestScreenOpen = true;
+    // Avoid a second WHEP decode on the same device while the guest screen
+    // plays the host stream.
+    if (mounted) setState(_pauseHostVideo);
     try {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
@@ -118,6 +143,13 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       );
     } finally {
       _guestScreenOpen = false;
+      if (mounted &&
+          !_disposed &&
+          '${_live?['status']}' == 'live' &&
+          !_videoReady &&
+          !_videoLoading) {
+        _ensureVideo();
+      }
     }
   }
 
@@ -1003,11 +1035,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     }
     final foreground = RTCVideoView(
       _remoteRenderer,
-      objectFit: glass
-          ? RTCVideoViewObjectFit.RTCVideoViewObjectFitContain
-          : RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+      objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
     );
-    if (!glass) return LiveVideoStage(foreground: foreground);
     return LiveVideoStage(
       blurred: true,
       foreground: foreground,

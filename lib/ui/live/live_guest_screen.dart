@@ -237,10 +237,20 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
               ),
             ),
             if (showTrack)
-              VideoTrackRenderer(
-                track,
-                fit: VideoViewFit.cover,
-                mirrorMode: VideoViewMirrorMode.mirror,
+              MirrorVideoFill(
+                blur: 12,
+                background: VideoTrackRenderer(
+                  track,
+                  fit: VideoViewFit.cover,
+                  mirrorMode: VideoViewMirrorMode.mirror,
+                ),
+                foreground: RepaintBoundary(
+                  child: VideoTrackRenderer(
+                    track,
+                    fit: VideoViewFit.contain,
+                    mirrorMode: VideoViewMirrorMode.mirror,
+                  ),
+                ),
               ),
             Positioned(
               left: 0,
@@ -402,9 +412,16 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
       fit: StackFit.expand,
       children: [
         if (_hostReady)
-          RTCVideoView(
-            _hostRenderer,
-            objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+          LiveVideoStage(
+            blurred: true,
+            foreground: RTCVideoView(
+              _hostRenderer,
+              objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+            ),
+            background: RTCVideoView(
+              _hostRenderer,
+              objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+            ),
           )
         else
           Center(
