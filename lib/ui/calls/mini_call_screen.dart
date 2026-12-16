@@ -109,130 +109,136 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
     return Positioned(
       left: _position!.dx,
       top: _position!.dy,
-      child: GestureDetector(
-        onPanStart: (_) => setState(() => _dragging = true),
-        onPanUpdate: (details) {
-          setState(() {
-            _position = _clamp(_position! + details.delta);
-          });
-        },
-        onPanEnd: (_) => setState(() => _dragging = false),
-        onTap: _session.expand,
-        child: AnimatedContainer(
-          duration:
-              _dragging ? Duration.zero : const Duration(milliseconds: 180),
-          width: size.width,
-          height: size.height,
-          decoration: BoxDecoration(
-            color: _surfaceHigh,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _accent.withValues(alpha: 0.55)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(17),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (renderer != null)
-                  RepaintBoundary(
-                    child: RTCVideoView(
-                      renderer,
-                      objectFit:
-                          RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                      mirror: showLocal,
-                    ),
-                  )
-                else
-                  Container(
-                    color: _surface,
-                    alignment: Alignment.center,
-                    child: _avatar(),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 92,
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xD9000000)],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  top: 8,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _peerName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            shadows: [
-                              Shadow(color: Colors.black54, blurRadius: 4),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        client.callDuration,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 10,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  bottom: 10,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _miniButton(
-                        icon: muted ? Icons.mic_off : Icons.mic,
-                        active: muted,
-                        onTap: () async {
-                          await client.toggleAudio();
-                          if (mounted) setState(() {});
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _miniButton(
-                        icon: Icons.call_end,
-                        danger: true,
-                        onTap: _session.end,
-                      ),
-                      const SizedBox(width: 8),
-                      _miniButton(
-                        icon: Icons.open_in_full,
-                        onTap: _session.expand,
-                      ),
-                    ],
-                  ),
+      // Root overlay entries have no Material ancestor, which gives Text the
+      // debug fallback style (yellow underlines). Keep a transparent Material
+      // so the mini window text uses the normal theme style.
+      child: Material(
+        color: Colors.transparent,
+        child: GestureDetector(
+          onPanStart: (_) => setState(() => _dragging = true),
+          onPanUpdate: (details) {
+            setState(() {
+              _position = _clamp(_position! + details.delta);
+            });
+          },
+          onPanEnd: (_) => setState(() => _dragging = false),
+          onTap: _session.expand,
+          child: AnimatedContainer(
+            duration:
+                _dragging ? Duration.zero : const Duration(milliseconds: 180),
+            width: size.width,
+            height: size.height,
+            decoration: BoxDecoration(
+              color: _surfaceHigh,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _accent.withValues(alpha: 0.55)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
               ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(17),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (renderer != null)
+                    RepaintBoundary(
+                      child: RTCVideoView(
+                        renderer,
+                        objectFit:
+                            RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                        mirror: showLocal,
+                      ),
+                    )
+                  else
+                    Container(
+                      color: _surface,
+                      alignment: Alignment.center,
+                      child: _avatar(),
+                    ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 92,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, Color(0xD9000000)],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 8,
+                    right: 8,
+                    top: 8,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _peerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              shadows: [
+                                Shadow(color: Colors.black54, blurRadius: 4),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          client.callDuration,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 8,
+                    right: 8,
+                    bottom: 10,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _miniButton(
+                          icon: muted ? Icons.mic_off : Icons.mic,
+                          active: muted,
+                          onTap: () async {
+                            await client.toggleAudio();
+                            if (mounted) setState(() {});
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _miniButton(
+                          icon: Icons.call_end,
+                          danger: true,
+                          onTap: _session.end,
+                        ),
+                        const SizedBox(width: 8),
+                        _miniButton(
+                          icon: Icons.open_in_full,
+                          onTap: _session.expand,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
