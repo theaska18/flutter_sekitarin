@@ -337,7 +337,9 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       _groupCalls.remove(conversationId);
     }
-    notifyListeners();
+    // initState calls this while the tree is building; defer the notification
+    // so listeners (e.g. ChatListScreen) do not setState during build.
+    Future.microtask(notifyListeners);
   }
 
   void _onWsEvent(Map<String, dynamic> event) {

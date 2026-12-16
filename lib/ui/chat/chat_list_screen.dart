@@ -988,8 +988,10 @@ class _ChatListScreenState extends State<ChatListScreen>
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
           final pos = _fabOffset ?? Offset(size.width - 66, size.height - 300);
-          final dx = pos.dx.clamp(8.0, size.width - 56);
-          final dy = pos.dy.clamp(8.0, size.height - 226);
+          final maxDx = size.width - 56;
+          final maxDy = size.height - 226;
+          final dx = maxDx >= 8.0 ? pos.dx.clamp(8.0, maxDx) : 8.0;
+          final dy = maxDy >= 8.0 ? pos.dy.clamp(8.0, maxDy) : 8.0;
           return Stack(
             children: [
               Positioned.fill(child: ReadableWidth(
