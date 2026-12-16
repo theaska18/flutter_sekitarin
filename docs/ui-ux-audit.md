@@ -359,3 +359,52 @@ Clearly distinguish recommendations into:
 - Consider the application's target users, business model, and existing architecture.
 - Do not change code during the audit.
 - Present recommendations for approval before implementation.
+
+## UI/UX Score Optimization — Target 10/10
+
+The target score for every UI/UX evaluation category is 10/10.
+
+Whenever assigning a UI/UX score, you MUST:
+
+1. Evaluate the current implementation objectively.
+2. Explain why the current score was assigned.
+3. Identify every significant weakness preventing a 10/10 score.
+4. Provide specific, actionable recommendations to reach 10/10.
+5. Explain the expected improvement from each recommendation.
+6. Prioritize recommendations based on impact and implementation effort.
+
+### Score Improvement Requirements
+
+For every category scoring below 10/10, provide:
+
+- Current Score: The actual evaluation score.
+- Target Score: 10/10.
+- Score Gap: What prevents the category from reaching 10/10.
+- Required Improvements: Specific changes needed.
+- Expected Result: What the application should achieve after implementation.
+- Priority: Critical, High, Medium, or Low.
+
+### Scoring Principles
+
+- Never assign 10/10 simply to make the evaluation look good.
+- Scores must reflect actual implementation quality.
+- Do not inflate scores or ignore existing weaknesses.
+- A score of 10/10 means the implementation meets the highest reasonable standard for its context.
+- Consider usability, accessibility, consistency, performance, responsiveness, and space efficiency.
+- Do not recommend unnecessary changes merely to increase a score.
+
+### Final Score Improvement Plan
+
+At the end of the audit, provide:
+
+1. Overall UI/UX Score.
+2. Target Score: 10/10.
+3. Main factors reducing the score.
+4. Prioritized improvements required to reach 10/10.
+5. Estimated implementation complexity.
+6. Expected score after implementing the recommendations.
+
+**Important:**
+The goal is not merely to report scores. The goal is to provide a clear improvement roadmap that helps the application achieve 10/10 quality.
+
+Do not modify any code during the audit. Wait for explicit approval before implementation.
