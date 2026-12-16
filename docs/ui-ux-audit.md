@@ -464,3 +464,42 @@ For every score below 10/10, explain exactly how the layout and element placemen
 
 **Important:**
 Do not solve every space problem by simply shrinking components. Consider repositioning, regrouping, restructuring, and removing unnecessary elements.
+
+## Excessive Whitespace Prevention
+
+Avoid excessive empty space and unnecessary spacing throughout the application.
+
+Mandatory requirements:
+
+- Do not use excessive padding or margins.
+- Avoid unnecessarily large gaps between components.
+- Avoid oversized card heights and widths.
+- Avoid excessive spacing between sections.
+- Do not leave large unused areas when content could be arranged more efficiently.
+- Avoid unnecessary empty containers and decorative spacing.
+- Keep related elements visually close to each other.
+- Use consistent and compact spacing throughout the application.
+- Minimize unnecessary vertical scrolling.
+- Avoid layouts that force users to scroll excessively to access relevant information.
+
+### Spacing Optimization
+
+- Use spacing intentionally, not decoratively.
+- Prefer compact spacing between related elements.
+- Use larger spacing only to establish meaningful visual separation.
+- Maintain a balanced visual hierarchy without wasting screen space.
+- Ensure content density is appropriate for the application's purpose.
+
+### Audit Requirement
+
+Identify and report:
+- Excessive whitespace.
+- Unnecessarily large padding and margins.
+- Oversized gaps between components.
+- Empty areas that could be utilized.
+- Sections that consume more space than necessary.
+
+For every issue, recommend a more compact layout and explain how it improves screen utilization.
+
+**Important:**
+Do not eliminate all whitespace. Preserve enough spacing for readability, accessibility, and visual hierarchy. The objective is an efficient, compact, and professional interface, not a cramped interface.
