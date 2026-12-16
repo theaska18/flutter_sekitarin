@@ -1492,6 +1492,28 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _sheetStatusBadge(
+    BuildContext context,
+    String label,
+    Color color,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openPlace(Map<String, dynamic> place) async {
     final api = context.read<AuthStore>().api;
     final ratingFuture = api.get('accounts/${place['account_id']}/reviews');
@@ -1501,17 +1523,32 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       isScrollControlled: true,
       constraints: const BoxConstraints(maxWidth: 620),
       builder: (sheetContext) {
+        final sheetScheme = Theme.of(sheetContext).colorScheme;
+        final secondaryActionStyle = IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          fixedSize: const Size(48, 48),
+          padding: EdgeInsets.zero,
+          shape: const CircleBorder(),
+          side: BorderSide(
+            color: sheetScheme.outlineVariant.withValues(alpha: 0.8),
+          ),
+          foregroundColor: sheetScheme.onSurfaceVariant,
+        );
         final type = place['type_code'] as String?;
         final isDriver =
             type != null && (type.startsWith('driver_') || type == 'courier');
         final isOwn = place['is_own'] == true;
-        return Padding(
+        return SafeArea(
+          top: false,
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InkWell(
+              Tooltip(
+                message: UiText.t(sheetContext, 'Lihat akun'),
+                child: InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => Navigator.of(sheetContext).pop(
                   type == 'personal' ? 'profile' : 'view',
@@ -1550,6 +1587,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   color: Color(0xFF16A34A),
                                 ),
                               ],
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.chevron_right,
+                                size: 19,
+                                color: sheetScheme.onSurfaceVariant,
+                              ),
                             ],
                           ),
                           if (place['handle'] != null &&
@@ -1577,85 +1620,33 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               ),
                               if (place['is_own'] == true) ...[
                                 const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF59E0B),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    UiText.t(sheetContext, 'Akunmu'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                _sheetStatusBadge(
+                                  sheetContext,
+                                  UiText.t(sheetContext, 'Akunmu'),
+                                  const Color(0xFFB45309),
                                 ),
                               ],
                               if (place['is_active'] == false) ...[
                                 const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blueGrey,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    UiText.t(sheetContext, 'Tutup'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                _sheetStatusBadge(
+                                  sheetContext,
+                                  UiText.t(sheetContext, 'Tutup'),
+                                  const Color(0xFF475569),
                                 ),
                               ] else if (type != null && type != 'personal') ...[
                                 const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF16A34A),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    UiText.t(sheetContext, 'Buka'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                _sheetStatusBadge(
+                                  sheetContext,
+                                  UiText.t(sheetContext, 'Buka'),
+                                  const Color(0xFF166534),
                                 ),
                               ],
                               if (place['order_busy'] == true) ...[
                                 const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF59E0B),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    UiText.t(sheetContext, 'Sibuk'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                _sheetStatusBadge(
+                                  sheetContext,
+                                  UiText.t(sheetContext, 'Sibuk'),
+                                  const Color(0xFFB45309),
                                 ),
                               ],
                             ],
@@ -1666,6 +1657,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+              ),
               if (type != 'personal')
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -1674,9 +1666,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     builder: (ratingContext, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          height: 44,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
                         );
                       }
                       final data = snapshot.data;
@@ -1691,16 +1689,30 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               ? (summary['average'] as num).toDouble()
                               : 0.0;
                       if (count <= 0) {
-                        return Text(
-                          UiText.t(ratingContext, 'Belum ada rating'),
-                          style: Theme.of(ratingContext).textTheme.bodySmall,
+                        return SizedBox(
+                          height: 44,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              UiText.t(ratingContext, 'Belum ada rating'),
+                              style: Theme.of(ratingContext)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(fontSize: 12),
+                            ),
+                          ),
                         );
                       }
-                      return InkWell(
+                      return Semantics(
+                        button: true,
+                        excludeSemantics: true,
+                        label:
+                            '${UiText.t(ratingContext, 'Rating')} ${average.toStringAsFixed(1)} ($count) · ${UiText.t(ratingContext, 'Lihat ulasan')}',
+                        child: InkWell(
                         borderRadius: BorderRadius.circular(8),
                         onTap: () => _showReviewsSheet(sheetContext, place, data),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
                           child: Row(
                             children: [
                               for (var i = 1; i <= 5; i++)
@@ -1731,7 +1743,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               Text(
                                 UiText.t(ratingContext, 'Lihat ulasan'),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: Theme.of(ratingContext)
                                       .colorScheme
@@ -1746,6 +1758,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             ],
                           ),
                         ),
+                      ),
                       );
                     },
                   ),
@@ -1804,39 +1817,59 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     const SizedBox(width: 6),
                     IconButton.outlined(
                       tooltip: UiText.t(sheetContext, 'Simpan favorit'),
+                      style: secondaryActionStyle,
                       onPressed: () =>
                           Navigator.of(sheetContext).pop('favorite'),
                       icon: const Icon(Icons.bookmark_add_outlined, size: 20),
                     ),
-                    const SizedBox(width: 2),
-                    PopupMenuButton<String>(
-                      tooltip: UiText.t(sheetContext, 'Lainnya'),
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.more_horiz),
-                      onSelected: (value) =>
-                          Navigator.of(sheetContext).pop(value),
-                      itemBuilder: (menuContext) => [
-                        PopupMenuItem(
-                          height: 40,
-                          value: 'share',
-                          child: Text(UiText.t(menuContext, 'Bagikan')),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: sheetScheme.outlineVariant
+                              .withValues(alpha: 0.8),
                         ),
-                        PopupMenuItem(
-                          height: 40,
-                          value: 'report',
-                          child: Text(UiText.t(menuContext, 'Laporkan')),
+                      ),
+                      child: PopupMenuButton<String>(
+                        tooltip: UiText.t(sheetContext, 'Lainnya'),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          fixedSize: const Size(48, 48),
+                          padding: EdgeInsets.zero,
+                          shape: const CircleBorder(),
+                          foregroundColor: sheetScheme.onSurfaceVariant,
                         ),
-                        PopupMenuItem(
-                          height: 40,
-                          value: 'block',
-                          child: Text(UiText.t(menuContext, 'Blokir')),
-                        ),
-                      ],
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.more_horiz, size: 20),
+                        onSelected: (value) =>
+                            Navigator.of(sheetContext).pop(value),
+                        itemBuilder: (menuContext) => [
+                          PopupMenuItem(
+                            height: 44,
+                            value: 'share',
+                            child: Text(UiText.t(menuContext, 'Bagikan')),
+                          ),
+                          PopupMenuItem(
+                            height: 44,
+                            value: 'report',
+                            child: Text(UiText.t(menuContext, 'Laporkan')),
+                          ),
+                          PopupMenuItem(
+                            height: 44,
+                            value: 'block',
+                            child: Text(UiText.t(menuContext, 'Blokir')),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ],
             ],
+          ),
           ),
         );
       },
