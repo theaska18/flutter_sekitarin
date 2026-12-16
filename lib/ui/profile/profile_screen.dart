@@ -675,7 +675,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             maxLines: 4,
                                             overflow: TextOverflow.ellipsis,
                                             style:
-                                                const TextStyle(fontSize: 10),
+                                                const TextStyle(fontSize: 11.5),
                                           ),
                                         ),
                                 ),

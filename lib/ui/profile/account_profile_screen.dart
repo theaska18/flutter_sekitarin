@@ -38,6 +38,7 @@ class AccountProfileScreen extends StatefulWidget {
 class _AccountProfileScreenState extends State<AccountProfileScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _posts = [];
+  int? _postsTotal;
   bool _loading = true;
   String? _error;
 
@@ -60,21 +61,151 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       if (!mounted) return;
       final account = results[0] is Map ? results[0]['account'] : null;
       final posts = results[1] is Map ? results[1]['data'] : null;
+      final total = results[1] is Map ? results[1]['total'] : null;
+      final parsedPosts = posts is List
+          ? posts
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
       setState(() {
         _error = null;
         _account = account is Map ? Map<String, dynamic>.from(account) : null;
-        _posts = posts is List
-            ? posts
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
-            : [];
+        _posts = parsedPosts;
+        _postsTotal = total is num ? total.toInt() : parsedPosts.length;
       });
     } catch (error) {
       if (mounted) setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _retry() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    await _load();
+  }
+
+  Widget _profileSkeleton(BuildContext context) {
+    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
+    Widget bar(double width, double height) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        );
+    Widget statSkeleton() => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            bar(22, 15),
+            const SizedBox(height: 5),
+            bar(54, 10),
+          ],
+        );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(radius: 28, backgroundColor: color),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(child: statSkeleton()),
+                          Expanded(child: statSkeleton()),
+                          Expanded(child: statSkeleton()),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                bar(150, 16),
+                const SizedBox(height: 6),
+                bar(84, 12),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _profileError(BuildContext context, String message) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.cloud_off_outlined,
+                    size: 38, color: scheme.onSurfaceVariant),
+                const SizedBox(height: 10),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: _retry,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(UiText.t(context, 'Coba lagi')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _chat() async {
@@ -147,18 +278,41 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         : '@${account?['handle'] ?? ''}';
     return Scaffold(
       appBar: AppBar(
-        title: Text(name),
-        actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Laporkan akun'),
-            icon: const Icon(Icons.flag_outlined),
-            onPressed: () => showReportAccountDialog(
-              context,
-              accountId: widget.accountId,
-              accountName: name,
+        automaticallyImplyLeading: false,
+        titleSpacing: 0,
+        title: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 956),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 56,
+                  child: IconButton(
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  tooltip: UiText.t(context, 'Laporkan akun'),
+                  icon: const Icon(Icons.flag_outlined),
+                  onPressed: () => showReportAccountDialog(
+                    context,
+                    accountId: widget.accountId,
+                    accountName: name,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -166,12 +320,19 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
           final side = (constraints.maxWidth - contentWidth) / 2;
           final innerWidth = contentWidth - 24;
           final columns = innerWidth >= 880 ? 5 : (innerWidth >= 600 ? 4 : 3);
+          final initialLoading = _loading && account == null;
+          final initialError = _error != null && account == null;
           return RefreshIndicator(
             onRefresh: _load,
             child: ListView(
               padding: EdgeInsets.fromLTRB(side + 12, 12, side + 12, 24),
               children: [
-                Center(
+                if (initialLoading)
+                  _profileSkeleton(context)
+                else if (initialError)
+                  _profileError(context, _error!)
+                else
+                  Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 720),
                     child: Card(
@@ -195,7 +356,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: ProfileStats(
-                                    posts: _posts.length,
+                                    posts: _postsTotal ?? _posts.length,
                                     followers:
                                         (account?['followers_count'] as num?)
                                                 ?.toInt() ??
@@ -266,10 +427,14 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                   ),
                                   if (account?['verified'] == true) ...[
                                     const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.verified,
-                                      size: 14,
-                                      color: Color(0xFF16A34A),
+                                    Semantics(
+                                      label: UiText.t(
+                                          context, 'Terverifikasi'),
+                                      child: const Icon(
+                                        Icons.verified,
+                                        size: 14,
+                                        color: Color(0xFF16A34A),
+                                      ),
                                     ),
                                   ],
                                 ],
@@ -338,34 +503,24 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  UiText.t(context, 'Post'),
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 6),
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Center(child: Text(_error!)),
-                  )
-                else if (_posts.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
-                      child: Text(UiText.t(context, 'Belum ada post')),
-                    ),
-                  )
-                else
-                  GridView.builder(
+                if (!initialError) ...[
+                  const SizedBox(height: 8),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_error != null)
+                    _profileError(context, _error!)
+                  else if (_posts.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Center(
+                        child: Text(UiText.t(context, 'Belum ada post')),
+                      ),
+                    )
+                  else
+                    GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -410,7 +565,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                       '${post['caption'] ?? ''}',
                                       maxLines: 4,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 10),
+                                      style: const TextStyle(fontSize: 11.5),
                                     ),
                                   ),
                           ),
@@ -418,6 +573,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                       );
                     },
                   ),
+                ],
               ],
             ),
           );
