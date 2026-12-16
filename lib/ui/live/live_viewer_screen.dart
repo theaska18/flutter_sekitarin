@@ -409,11 +409,37 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final room = _guestRoom;
     if (room == null) return const SizedBox.shrink();
     final joined = '${_myJoin?['status'] ?? ''}' == 'live';
-    return LiveGuestTiles(
-      room: room,
-      showLocal: joined,
-      width: tablet ? 140 : 78,
-      height: tablet ? 186 : 104,
+    return ListenableBuilder(
+      listenable: room,
+      builder: (context, _) {
+        final count =
+            room.videos.length + (joined && room.localVideo != null ? 1 : 0);
+        if (count == 0) return const SizedBox.shrink();
+        final size = MediaQuery.sizeOf(context);
+        final double panelWidth;
+        final double panelHeight;
+        if (tablet) {
+          panelWidth = ((size.width - 360) * 0.38).clamp(180.0, 360.0);
+          panelHeight = (size.height * 0.6).clamp(200.0, 380.0);
+        } else {
+          panelWidth = (size.width * 0.48).clamp(150.0, 220.0);
+          panelHeight = panelWidth *
+              (count <= 1
+                  ? 1.15
+                  : count == 2
+                      ? 1.3
+                      : 1.32);
+        }
+        return SizedBox(
+          width: panelWidth,
+          height: panelHeight,
+          child: LiveGuestVideoLayout(
+            room: room,
+            showLocal: joined,
+            spacing: 6,
+          ),
+        );
+      },
     );
   }
 
