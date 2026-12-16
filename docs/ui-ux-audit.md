@@ -292,3 +292,70 @@ Berikan alasan yang jelas.
 Menghasilkan halaman yang profesional, modern, informatif, intuitif, mudah digunakan, efisien dalam penggunaan ruang, memiliki fungsi yang lengkap sesuai kebutuhan, konsisten dengan design system, dan nyaman digunakan pada desktop maupun tablet landscape.
 
 Mulai dengan memeriksa halaman dan implementasi yang relevan. Setelah itu, berikan hasil audit lengkap tanpa melakukan perubahan kode.
+
+## Product, Functional & Concept Gap Analysis
+
+Do not limit the audit to visual design and existing functionality. Evaluate the application as a complete product.
+
+### 1. Missing Functionality
+- Identify missing features that users would reasonably expect.
+- Identify incomplete workflows and unsupported user scenarios.
+- Detect features that exist visually but have no meaningful functionality.
+- Identify unnecessary features that create complexity without adding value.
+
+### 2. Missing Concepts
+- Evaluate whether the current product concept is complete.
+- Identify missing business logic, workflows, and supporting mechanisms.
+- Identify important concepts that have not yet been considered.
+- Recommend additional capabilities that could improve the product.
+- Identify opportunities to simplify existing concepts.
+
+### 3. User Needs & Use Cases
+- Identify user needs that are not addressed.
+- Evaluate different user roles and their permissions.
+- Identify missing use cases for each user role.
+- Examine real-world scenarios, including edge cases.
+- Identify potential user frustrations and operational problems.
+
+### 4. Business Logic & System Flow
+- Evaluate whether business processes are logically complete.
+- Identify missing validations, dependencies, and state transitions.
+- Check whether important actions have appropriate confirmation and feedback.
+- Identify potential inconsistencies between modules.
+- Evaluate integration requirements between features.
+
+### 5. Product Improvement Recommendations
+For every identified gap:
+- Explain the problem.
+- Explain why it matters.
+- Describe the proposed solution.
+- Explain the expected benefits.
+- Identify dependencies and potential risks.
+- Estimate implementation complexity.
+- Assign priority: Critical, High, Medium, or Low.
+
+### 6. Innovation & Opportunities
+- Suggest useful features that could differentiate the product.
+- Identify opportunities for automation.
+- Recommend improvements to user productivity.
+- Identify opportunities for better scalability and extensibility.
+- Suggest features based on industry best practices.
+
+### 7. Recommendation Classification
+
+Clearly distinguish recommendations into:
+
+- **Bug / Defect:** Existing functionality is incorrect.
+- **Missing Feature:** Expected functionality does not exist.
+- **Missing Concept:** An important product or architectural concept has not been addressed.
+- **UX Improvement:** Existing functionality is difficult to use.
+- **Optimization:** Existing functionality can be made more efficient.
+- **Innovation:** An optional opportunity to improve the product.
+
+### Important Rules
+- Do not assume every suggested feature is necessary.
+- Do not recommend features without explaining their purpose and value.
+- Distinguish confirmed gaps from assumptions.
+- Consider the application's target users, business model, and existing architecture.
+- Do not change code during the audit.
+- Present recommendations for approval before implementation.
