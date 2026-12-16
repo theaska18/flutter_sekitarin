@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
+import '../../services/live_host_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
@@ -104,8 +105,22 @@ class _LiveListScreenState extends State<LiveListScreen> {
       );
       return;
     }
+    if (LiveHostService.instance.isActive) {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
+          builder: (_) => LiveHostScreen(
+            account: LiveHostService.instance.account ?? account,
+            resumeSession: true,
+          ),
+        ),
+      );
+      if (mounted) await _load(silent: true);
+      return;
+    }
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
+        settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
         builder: (_) => LiveHostScreen(account: account),
       ),
     );
@@ -200,6 +215,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
       if (fresh == null) return;
       await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(
+          settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
           builder: (_) => LiveHostScreen(
             account: account!,
             initialLive: fresh,
@@ -234,6 +250,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
     if (account == null) return;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
+        settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
         builder: (_) => LiveHostScreen(
           account: account!,
           editLive: live,

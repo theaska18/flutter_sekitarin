@@ -195,8 +195,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ? (market['data'] as List).whereType<Map>()
             : const Iterable<Map>.empty();
         active += marketRows
-            .where((row) => !['completed', 'cancelled']
-                .contains('${row['status']}'))
+            .where((row) =>
+                !['completed', 'cancelled'].contains('${row['status']}'))
             .length;
       } catch (_) {}
       try {
@@ -251,16 +251,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ? (data['data'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
-              .where((order) => !['completed', 'cancelled']
-                  .contains('${order['status']}'))
+              .where((order) =>
+                  !['completed', 'cancelled'].contains('${order['status']}'))
               .toList()
           : <Map<String, dynamic>>[];
       if (mounted) setState(() => _marketOrders = rows);
     } catch (_) {}
     try {
       final data = await context.read<AuthStore>().api.get(
-        'broadcast/requester',
-      );
+            'broadcast/requester',
+          );
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
@@ -310,12 +310,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 subtitle: Text(
                   '${order['status']} · ${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
                 ),
-                trailing:
-                    currentOrderPrice(order) != null
-                        ? Text(
-                            formatMoney('${order['currency']}', currentOrderPrice(order)),
-                          )
-                        : null,
+                trailing: currentOrderPrice(order) != null
+                    ? Text(
+                        formatMoney(
+                            '${order['currency']}', currentOrderPrice(order)),
+                      )
+                    : null,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   _openOrderChat(order);
@@ -324,7 +324,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             for (final order in _marketOrders)
               ListTile(
                 leading: const Icon(Icons.storefront_outlined),
-                title: Text('${(order['provider'] as Map?)?['display_name'] ?? ''}'),
+                title: Text(
+                    '${(order['provider'] as Map?)?['display_name'] ?? ''}'),
                 subtitle: Text(
                   '${orderStatusLabel('${order['status']}')} · ${formatMoney('${order['currency']}', order['total'] as num?)}',
                 ),
@@ -365,9 +366,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         'account_id': driverId,
                       });
                       final raw = data['conversation'];
-                      final conversation = raw is Map
-                          ? Map<String, dynamic>.from(raw)
-                          : null;
+                      final conversation =
+                          raw is Map ? Map<String, dynamic>.from(raw) : null;
                       if (conversation != null && mounted) {
                         // Same routing as map orders: two-pane on tablets,
                         // pushed room on phones.
@@ -536,8 +536,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _refreshSignals();
       return;
     }
-    if (eventName == 'broadcast.updated' ||
-        eventName == 'broadcast.created') {
+    if (eventName == 'broadcast.updated' || eventName == 'broadcast.created') {
       _loadRequesterOrders();
       _loadBusinessOrders();
       if (eventName == 'broadcast.updated') {
@@ -779,8 +778,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     } catch (_) {}
     try {
       final jobs = await context.read<AuthStore>().api.get(
-        'broadcast/requester',
-      );
+            'broadcast/requester',
+          );
       if (!mounted || jobs is! Map || jobs['data'] is! List) return;
       for (final row in (jobs['data'] as List).whereType<Map>()) {
         final job = Map<String, dynamic>.from(row);
@@ -965,23 +964,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final profileLabel = UiText.t(context, 'Profil');
     return [
       NavigationRailDestination(
-        icon: _railTip(l10n.navChat,
-            _railScale(_badgedIcon(Icons.chat_bubble_outline, chatBadge), _index == 0)),
+        icon: _railTip(
+            l10n.navChat,
+            _railScale(_badgedIcon(Icons.chat_bubble_outline, chatBadge),
+                _index == 0)),
         selectedIcon: _railTip(l10n.navChat,
             _railScale(_badgedIcon(Icons.chat_bubble, chatBadge), _index == 0)),
         label: Text(l10n.navChat),
       ),
       NavigationRailDestination(
-        icon: _railTip(
-            l10n.navMap, _railScale(const Icon(Icons.public_outlined), _index == 1)),
+        icon: _railTip(l10n.navMap,
+            _railScale(const Icon(Icons.public_outlined), _index == 1)),
         selectedIcon: _railTip(
             l10n.navMap, _railScale(const Icon(Icons.public), _index == 1)),
         label: Text(l10n.navMap),
       ),
       if (_businessActive)
         NavigationRailDestination(
-          icon: _railTip(businessLabel,
-              _railScale(_businessIcon(Icons.storefront_outlined), _index == 2)),
+          icon: _railTip(
+              businessLabel,
+              _railScale(
+                  _businessIcon(Icons.storefront_outlined), _index == 2)),
           selectedIcon: _railTip(businessLabel,
               _railScale(_businessIcon(Icons.storefront), _index == 2)),
           label: Text(businessLabel),
@@ -1129,16 +1132,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             final content = Stack(
               children: [
                 IndexedStack(
-                index: _index,
-                children: [
-                  twoPane
-                      ? _twoPaneChat(auth, listWidth)
-                      : ChatListScreen(active: _index == 0),
-                  MapScreen(active: _index == 1),
-                  if (_businessActive) BusinessScreen(active: _index == 2),
-                  const FeedScreen(),
-                  const ProfileScreen(),
-                ],
+                  index: _index,
+                  children: [
+                    twoPane
+                        ? _twoPaneChat(auth, listWidth)
+                        : ChatListScreen(active: _index == 0),
+                    MapScreen(active: _index == 1),
+                    if (_businessActive) BusinessScreen(active: _index == 2),
+                    const FeedScreen(),
+                    const ProfileScreen(),
+                  ],
                 ),
                 Positioned.fill(
                   child: _GlobalFloatingActions(
@@ -1509,8 +1512,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
                 (showRoute ? 82.0 : 0) +
                 (showOrder && showRoute ? 10.0 : 0);
             // Keep clear of the map attribution line at the bottom-left.
-            final defaultPos =
-                Offset(16, size.height - groupHeight - 170);
+            final defaultPos = Offset(16, size.height - groupHeight - 170);
             final pos = _offset ?? defaultPos;
             final dx = pos.dx.clamp(8.0, size.width - 72);
             final dy = pos.dy.clamp(8.0, size.height - groupHeight - 8);
@@ -1523,8 +1525,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
                     onPanUpdate: (drag) {
                       setState(() {
                         _offset = Offset(
-                          (dx + drag.delta.dx)
-                              .clamp(8.0, size.width - 72),
+                          (dx + drag.delta.dx).clamp(8.0, size.width - 72),
                           (dy + drag.delta.dy)
                               .clamp(8.0, size.height - groupHeight - 8),
                         );
@@ -1576,8 +1577,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
     required VoidCallback onTap,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final background =
-        highlight ? const Color(0xFFF59E0B) : scheme.primary;
+    final background = highlight ? const Color(0xFFF59E0B) : scheme.primary;
     final foreground = highlight ? Colors.black : scheme.onPrimary;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1643,8 +1643,8 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
             child: Text(
               UiText.t(context, label),
-              style: const TextStyle(
-                  fontSize: 8.5, fontWeight: FontWeight.w700),
+              style:
+                  const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700),
             ),
           ),
         ),

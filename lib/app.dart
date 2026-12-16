@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'l10n/generated/app_localizations.dart';
 import 'services/call_service.dart';
+import 'services/live_host_service.dart';
 import 'state/locale_controller.dart';
 import 'state/theme_controller.dart';
 import 'ui/auth/auth_gate.dart';
@@ -9,6 +10,7 @@ import 'ui/onboarding_gate.dart';
 import 'ui/theme.dart';
 import 'ui/auth/pin_setup_screen.dart';
 import 'ui/widgets/network_gate.dart';
+import 'ui/live/mini_live_window.dart';
 
 class SekitarApp extends StatefulWidget {
   const SekitarApp({super.key});
@@ -47,6 +49,7 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
       ]),
       builder: (context, _) => MaterialApp(
         navigatorKey: CallService.navigatorKey,
+        navigatorObservers: [liveHostRouteTracker],
         scaffoldMessengerKey: CallService.messengerKey,
         debugShowCheckedModeBanner: false,
         locale: LocaleController.instance.locale,
@@ -67,7 +70,12 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
         builder: (context, child) => Directionality(
           textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
           child: NetworkGate(
-            child: PinGate(child: child ?? const SizedBox.shrink()),
+            child: Stack(
+              children: [
+                PinGate(child: child ?? const SizedBox.shrink()),
+                const Positioned.fill(child: MiniLiveWindow()),
+              ],
+            ),
           ),
         ),
         theme: buildSekitarTheme(Brightness.light),

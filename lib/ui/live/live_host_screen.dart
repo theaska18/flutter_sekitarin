@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
+import '../../services/live_host_service.dart';
 import '../../state/auth_store.dart';
 import '../business/business_manage_screen.dart';
 import '../common.dart';
@@ -24,11 +25,13 @@ class LiveHostScreen extends StatefulWidget {
     required this.account,
     this.initialLive,
     this.editLive,
+    this.resumeSession = false,
   });
 
   final Map<String, dynamic> account;
   final Map<String, dynamic>? initialLive;
   final Map<String, dynamic>? editLive;
+  final bool resumeSession;
 
   @override
   State<LiveHostScreen> createState() => _LiveHostScreenState();
@@ -55,49 +58,44 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   String _productQuery = '';
   Timer? _draftTimer;
 
-  Map<String, dynamic>? _live;
-  ApiVideoLiveStreamController? _controller;
-  bool _cameraReady = false;
-  bool _muted = false;
-  bool _streamConnected = false;
-  String? _streamError;
-  bool _ending = false;
+  final LiveHostService _s = LiveHostService.instance;
   DateTime? _scheduledAt;
+  bool _endingLive = false;
 
-  Timer? _poll;
-  int _lastCommentId = 0;
-  final List<Map<String, dynamic>> _comments = [];
-  List<int> _joinedCounts = [];
-  int _prevViewerCount = 0;
-  List<Map<String, dynamic>> _products = [];
-  Map<String, dynamic>? _pinned;
-  int _viewerCount = 0;
-  int _peakViewerCount = 0;
-  int _likeCount = 0;
-  int _orderCount = 0;
-  num _gmv = 0;
-  String _currency = 'IDR';
-  List<Map<String, dynamic>> _recentOrders = [];
+  Map<String, dynamic>? get _live => _s.live;
+  ApiVideoLiveStreamController? get _controller => _s.controller;
+  bool get _cameraReady => _s.cameraReady;
+  bool get _muted => _s.muted;
+  bool get _streamConnected => _s.streamConnected;
+  String? get _streamError =>
+      _s.streamErrorKey == null ? null : UiText.t(context, _s.streamErrorKey!);
+  List<Map<String, dynamic>> get _comments => _s.comments;
+  List<int> get _joinedCounts => _s.joinedCounts;
+  List<Map<String, dynamic>> get _products => _s.products;
+  Map<String, dynamic>? get _pinned => _s.pinned;
+  int get _viewerCount => _s.viewerCount;
+  int get _peakViewerCount => _s.peakViewerCount;
+  int get _likeCount => _s.likeCount;
+  int get _orderCount => _s.orderCount;
+  num get _gmv => _s.gmv;
+  String get _currency => _s.currency;
+  List<Map<String, dynamic>> get _recentOrders => _s.recentOrders;
 
   int get _accountId => widget.account['account_id'] as int;
 
   @override
   void initState() {
     super.initState();
+    if (widget.resumeSession && _s.isActive) {
+      return;
+    }
     if (widget.initialLive != null) {
       final live = Map<String, dynamic>.from(widget.initialLive!);
-      _live = live;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() {
-          _applyLive(live, reset: true);
-          _streamConnected = false;
-          _streamError = null;
-          _ending = false;
-        });
-        _poll = Timer.periodic(const Duration(seconds: 3), (_) => _pollLive());
-        _initCamera(live);
-      });
+      unawaited(_s.startSession(
+        api: Provider.of<AuthStore>(context, listen: false).api,
+        accountData: widget.account,
+        liveData: live,
+      ));
       return;
     }
     if (widget.editLive != null) {
@@ -125,7 +123,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   void _onSetupChanged() {
     if (!mounted) return;
-    if (widget.editLive == null && _live == null) {
+    if (widget.editLive == null && !_s.isActive) {
       setState(() {});
       _queueDraftSave();
     }
@@ -133,13 +131,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
     _draftTimer?.cancel();
-    final controller = _controller;
-    if (controller != null) {
-      controller.stopStreaming();
-      controller.dispose();
-    }
     _title.removeListener(_onSetupChanged);
     _description.removeListener(_onSetupChanged);
     _title.dispose();
@@ -264,7 +256,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   void _queueDraftSave() {
-    if (widget.editLive != null || _live != null) return;
+    if (widget.editLive != null || _s.isActive) return;
     _draftTimer?.cancel();
     _draftTimer = Timer(const Duration(milliseconds: 700), () {
       _saveDraft(showSnack: false);
@@ -272,7 +264,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   Future<void> _saveDraft({bool showSnack = false}) async {
-    if (widget.editLive != null || _live != null) return;
+    if (widget.editLive != null || _s.isActive) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
@@ -301,44 +293,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('live_draft_$_accountId');
     } catch (_) {}
-  }
-
-  String _friendlyStreamError() => UiText.t(
-      context, 'Gagal memulai siaran. Periksa koneksi dan izin kamera.');
-
-  void _applyLive(Map<String, dynamic> fresh, {bool reset = false}) {
-    _live = fresh;
-    _products = (fresh['products'] as List? ?? const [])
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-    _pinned = fresh['pinned_product'] is Map
-        ? Map<String, dynamic>.from(fresh['pinned_product'] as Map)
-        : null;
-    _viewerCount = (fresh['viewer_count'] as num?)?.toInt() ?? 0;
-    _peakViewerCount =
-        (fresh['peak_viewer_count'] as num?)?.toInt() ?? _viewerCount;
-    _likeCount = (fresh['like_count'] as num?)?.toInt() ?? 0;
-    _orderCount = (fresh['order_count'] as num?)?.toInt() ?? 0;
-    _gmv = (fresh['gmv'] as num?) ?? 0;
-    _currency = '${fresh['currency'] ?? 'IDR'}';
-    _recentOrders = (fresh['recent_orders'] as List? ?? const [])
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-    if (reset) {
-      _comments.clear();
-      _lastCommentId = 0;
-      _joinedCounts = [];
-      _prevViewerCount = _viewerCount;
-    } else if (_viewerCount > _prevViewerCount) {
-      final diff = _viewerCount - _prevViewerCount;
-      if (_joinedCounts.length >= 8) _joinedCounts.removeAt(0);
-      _joinedCounts.add(diff);
-      _prevViewerCount = _viewerCount;
-    } else {
-      _prevViewerCount = _viewerCount;
-    }
   }
 
   bool get _canSubmit =>
@@ -400,17 +354,15 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         messenger.showSnackBar(SnackBar(content: Text(message)));
         return;
       }
-      setState(() {
-        _applyLive(live, reset: true);
-        _streamConnected = false;
-        _streamError = null;
-        _ending = false;
-      });
-      _poll = Timer.periodic(const Duration(seconds: 3), (_) => _pollLive());
-      await _initCamera(live);
+      setState(() => _starting = false);
+      await _s.startSession(
+        api: api,
+        accountData: widget.account,
+        liveData: live,
+      );
     } catch (error) {
       if (mounted) {
-        setState(() => _streamError = _friendlyStreamError());
+        setState(() => _starting = false);
         showErrorSnack(context, error);
       }
     } finally {
@@ -418,188 +370,20 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     }
   }
 
-  Future<void> _disposeController() async {
-    final controller = _controller;
-    _controller = null;
-    _cameraReady = false;
-    if (controller != null) {
-      try {
-        await controller.stopStreaming().timeout(const Duration(seconds: 2));
-      } catch (_) {}
-      try {
-        await controller.dispose().timeout(const Duration(seconds: 2));
-      } catch (_) {}
-    }
-  }
-
-  Future<void> _initCamera(Map<String, dynamic> live) async {
-    await _disposeController();
-    late final ApiVideoLiveStreamController controller;
-    controller = ApiVideoLiveStreamController(
-      initialAudioConfig: AudioConfig(),
-      initialVideoConfig: VideoConfig.withDefaultBitrate(
-        resolution: Resolution.RESOLUTION_720,
-        fps: 30,
-      ),
-      initialCameraPosition: CameraPosition.front,
-      onConnectionSuccess: () {
-        if (!mounted) return;
-        setState(() {
-          _streamConnected = true;
-          _streamError = null;
-        });
-      },
-      onConnectionFailed: (error) {
-        debugPrint('live connection failed: $error');
-        if (!mounted) return;
-        setState(() {
-          _streamConnected = false;
-          _streamError = _friendlyStreamError();
-        });
-      },
-      onDisconnection: () {
-        if (!mounted || _ending) return;
-        setState(() {
-          _streamConnected = false;
-          _streamError = UiText.t(
-            context,
-            'Koneksi siaran terputus. Mencoba menyambung ulang…',
-          );
-        });
-      },
-      onError: (error) {
-        debugPrint('live error: $error');
-        if (!mounted) return;
-        setState(() {
-          _streamConnected = false;
-          _streamError = _friendlyStreamError();
-        });
-      },
-    );
-    _controller = controller;
-    try {
-      await controller.initialize();
-      if (!mounted) return;
-      if (_controller != controller) return;
-      setState(() {
-        _cameraReady = true;
-        _streamConnected = false;
-        _streamError = null;
-      });
-      final streamKey = '${live['stream_key'] ?? ''}';
-      final rtmpUrl = '${live['rtmp_url'] ?? ''}';
-      if (streamKey.isEmpty || rtmpUrl.isEmpty) {
-        throw Exception('Konfigurasi server live belum lengkap.');
-      }
-      await controller.startStreaming(streamKey: streamKey, url: rtmpUrl);
-    } catch (error) {
-      debugPrint('live start error: $error');
-      if (!mounted) return;
-      setState(() => _streamError = _friendlyStreamError());
-    }
-  }
-
-  Future<void> _retryStream() async {
-    final live = _live;
-    if (live == null) return;
-    setState(() {
-      _streamError = null;
-      _streamConnected = false;
-    });
-    await _initCamera(live);
-  }
-
-  Future<void> _pollLive() async {
-    if (_ending) return;
-    final live = _live;
-    if (live == null) return;
-    final id = live['live_id'];
-    if (id is! int) return;
-    try {
-      final data = await context.read<AuthStore>().api.get(
-        'live/$id',
-        query: {if (_lastCommentId > 0) 'since_id': '$_lastCommentId'},
-      );
-      if (!mounted) return;
-      final fresh = data['live'] is Map
-          ? Map<String, dynamic>.from(data['live'] as Map)
-          : null;
-      if (fresh == null) return;
-      if ('${fresh['status']}' != 'live') {
-        await _finishInternal();
-        if (mounted) Navigator.of(context).pop(true);
-        return;
-      }
-      final incoming = (fresh['comments'] as List? ?? const [])
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
-      setState(() {
-        _applyLive(fresh);
-        for (final item in incoming) {
-          final commentId = item['comment_id'];
-          if (commentId is int &&
-              !_comments.any((c) => c['comment_id'] == commentId)) {
-            _comments.add(item);
-          }
-          if (commentId is int && commentId > _lastCommentId) {
-            _lastCommentId = commentId;
-          }
-        }
-        if (_comments.length > 80) {
-          _comments.removeRange(0, _comments.length - 80);
-        }
-      });
-    } catch (_) {
-      // Keep streaming; the next poll retries.
-    }
-  }
-
   Future<void> _sendComment() async {
-    final live = _live;
-    final id = live?['live_id'];
-    if (id is! int) return;
     final text = _comment.text.trim();
     if (text.isEmpty) return;
     _comment.clear();
     try {
-      final data = await context.read<AuthStore>().api.post(
-            'live/$id/comment',
-            {'body': text},
-            _accountId.toString(),
-          );
-      if (!mounted) return;
-      final row = data['comment'] is Map
-          ? Map<String, dynamic>.from(data['comment'] as Map)
-          : null;
-      if (row != null) {
-        final cid = row['comment_id'];
-        setState(() {
-          if (!_comments.any((c) => c['comment_id'] == cid)) {
-            _comments.add(row);
-          }
-          if (cid is int && cid > _lastCommentId) _lastCommentId = cid;
-        });
-      }
+      await _s.sendComment(text);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
   }
 
   Future<void> _deleteComment(Map<String, dynamic> comment) async {
-    final live = _live;
-    final id = live?['live_id'];
-    final commentId = comment['comment_id'];
-    if (id is! int || commentId is! int) return;
     try {
-      await context.read<AuthStore>().api.post(
-            'live/$id/comment/$commentId/delete',
-            const {},
-            _accountId.toString(),
-          );
-      if (!mounted) return;
-      setState(
-          () => _comments.removeWhere((c) => c['comment_id'] == commentId));
+      await _s.deleteComment(comment);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -625,41 +409,16 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   Future<void> _pinProduct(Map<String, dynamic> product) async {
-    final live = _live;
-    final id = live?['live_id'];
-    final serviceId = product['service_id'];
-    if (id is! int || serviceId is! int) return;
     try {
-      final data = await context.read<AuthStore>().api.post(
-            'live/$id/pin',
-            {'service_id': serviceId},
-            _accountId.toString(),
-          );
-      if (!mounted) return;
-      final fresh = data['live'] is Map
-          ? Map<String, dynamic>.from(data['live'] as Map)
-          : null;
-      if (fresh != null) setState(() => _applyLive(fresh));
+      await _s.pinProduct(product);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
   }
 
   Future<void> _unpinProduct() async {
-    final live = _live;
-    final id = live?['live_id'];
-    if (id is! int) return;
     try {
-      final data = await context.read<AuthStore>().api.post(
-            'live/$id/pin',
-            {'service_id': 0},
-            _accountId.toString(),
-          );
-      if (!mounted) return;
-      final fresh = data['live'] is Map
-          ? Map<String, dynamic>.from(data['live'] as Map)
-          : null;
-      if (fresh != null) setState(() => _applyLive(fresh));
+      await _s.unpinProduct();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -686,21 +445,11 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   Future<void> _toggleMute() async {
-    final controller = _controller;
-    if (controller == null) return;
-    try {
-      await controller.toggleMute();
-      final muted = await controller.isMuted;
-      if (mounted) setState(() => _muted = muted);
-    } catch (_) {}
+    await _s.toggleMute();
   }
 
   Future<void> _switchCamera() async {
-    final controller = _controller;
-    if (controller == null) return;
-    try {
-      await controller.switchCamera();
-    } catch (_) {}
+    await _s.switchCamera();
   }
 
   Future<void> _shareLive() async {
@@ -748,24 +497,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Future<void> _finishInternal() async {
-    _ending = true;
-    _poll?.cancel();
-    _poll = null;
-    final controller = _controller;
-    _controller = null;
-    _cameraReady = false;
-    if (mounted) setState(() {});
-    if (controller != null) {
-      unawaited(() async {
-        try {
-          await controller.stopStreaming().timeout(const Duration(seconds: 2));
-        } catch (_) {}
-        try {
-          await controller.dispose().timeout(const Duration(seconds: 2));
-        } catch (_) {}
-      }());
-    }
+  void _minimizeLive() {
+    Navigator.of(context).maybePop();
   }
 
   Future<void> _endLive() async {
@@ -792,25 +525,20 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       ),
     );
     if (confirm != true || !mounted) return;
-    _ending = true;
+    setState(() => _endingLive = true);
     Map<String, dynamic>? finalLive;
     try {
-      final data = await context.read<AuthStore>().api.post(
-            'live/$id/end',
-            const {},
-            _accountId.toString(),
-          );
-      finalLive = data['live'] is Map
-          ? Map<String, dynamic>.from(data['live'] as Map)
-          : null;
+      finalLive = await _s.endLive();
     } catch (error) {
-      _ending = false;
+      _endingLive = false;
       if (mounted) showErrorSnack(context, error);
       return;
     }
-    await _finishInternal();
     if (!mounted) return;
-    await showLiveSummaryDialog(context, finalLive ?? _live!);
+    final summary = finalLive ?? _live;
+    if (summary != null) {
+      await showLiveSummaryDialog(context, summary);
+    }
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -875,7 +603,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         flashSales: parseList(live['flash_sales']),
         vouchers: parseList(live['vouchers']),
         onLiveUpdated: (fresh) {
-          if (mounted) setState(() => _applyLive(fresh));
+          _s.applyLivePayload(fresh);
         },
       ),
     );
@@ -1950,7 +1678,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     if (!_cameraReady || controller == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    final preview = ApiVideoCameraPreview(
+    final preview = LiveCameraPreview(
       controller: controller,
       fit: glass ? BoxFit.contain : BoxFit.cover,
     );
@@ -1993,9 +1721,9 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, color: color ?? Colors.white, size: 21),
+            width: 38,
+            height: 38,
+            child: Icon(icon, color: color ?? Colors.white, size: 20),
           ),
         ),
       ),
@@ -2019,14 +1747,14 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final title = '${live['title'] ?? ''}';
     return Row(
       children: [
-        if (showEnd)
-          IconButton(
-            tooltip: UiText.t(context, 'Akhiri Live'),
-            onPressed: _endLive,
-            icon: const Icon(Icons.close, color: Colors.white),
-          )
-        else
-          const SizedBox(width: 4),
+        IconButton(
+          tooltip: UiText.t(context, 'Kembali'),
+          onPressed: _minimizeLive,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+        ),
         const LiveBadge(),
         const SizedBox(width: 7),
         Expanded(
@@ -2081,14 +1809,24 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           onPressed: _shareLive,
         ),
         if (showVideoControls) ...[
-          const SizedBox(width: 5),
+          const SizedBox(width: 4),
           _roundControl(
             icon: Icons.cameraswitch,
             tooltip: UiText.t(context, 'Ganti kamera'),
             onPressed: _switchCamera,
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 4),
           _micButton(),
+        ],
+        if (showEnd) ...[
+          const SizedBox(width: 4),
+          _roundControl(
+            icon: Icons.stop_circle_outlined,
+            tooltip: UiText.t(context, 'Akhiri Live'),
+            color: const Color(0xFFFFD1D1),
+            background: const Color(0xFF991B1B).withValues(alpha: 0.85),
+            onPressed: _endLive,
+          ),
         ],
       ],
     );
@@ -2113,7 +1851,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ),
           ),
           TextButton(
-            onPressed: _retryStream,
+            onPressed: () => _s.retryCamera(),
             style: TextButton.styleFrom(
               foregroundColor: Colors.white,
               visualDensity: VisualDensity.compact,
@@ -2528,22 +2266,27 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final live = _live;
-    return Scaffold(
-      backgroundColor: live == null ? null : Colors.black,
-      appBar: live == null
-          ? AppBar(
-              title: Text(UiText.t(context, 'Mulai Live')),
-              actions: [
-                if (_editingLive == null)
-                  TextButton(
-                    onPressed: () => _saveDraft(showSnack: true),
-                    child: Text(UiText.t(context, 'Simpan draf')),
-                  ),
-              ],
-            )
-          : null,
-      body: live == null ? _setupBody(context) : _broadcastBody(context),
+    return ListenableBuilder(
+      listenable: _s,
+      builder: (context, _) {
+        final live = (_s.isActive || _endingLive) ? _live : null;
+        return Scaffold(
+          backgroundColor: live == null ? null : Colors.black,
+          appBar: live == null
+              ? AppBar(
+                  title: Text(UiText.t(context, 'Mulai Live')),
+                  actions: [
+                    if (_editingLive == null)
+                      TextButton(
+                        onPressed: () => _saveDraft(showSnack: true),
+                        child: Text(UiText.t(context, 'Simpan draf')),
+                      ),
+                  ],
+                )
+              : null,
+          body: live == null ? _setupBody(context) : _broadcastBody(context),
+        );
+      },
     );
   }
 }

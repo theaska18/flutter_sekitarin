@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:flutter/services.dart';
+import 'package:native_device_orientation/native_device_orientation.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -1903,5 +1905,115 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
     return '${loc.formatMediumDate(dt)} $time';
+  }
+}
+
+extension _LiveOrientationTurns on NativeDeviceOrientation {
+  bool get liveIsLandscape =>
+      this == NativeDeviceOrientation.landscapeLeft ||
+      this == NativeDeviceOrientation.landscapeRight;
+
+  int get liveQuarterTurns => switch (this) {
+        NativeDeviceOrientation.landscapeRight => 1,
+        NativeDeviceOrientation.portraitDown => 2,
+        NativeDeviceOrientation.landscapeLeft => 3,
+        _ => 0,
+      };
+}
+
+extension _LiveOrientedSize on Size {
+  Size orientatedForLive(NativeDeviceOrientation orientation) {
+    return orientation.liveIsLandscape
+        ? Size(width, height)
+        : Size(height, width);
+  }
+}
+
+/// Camera preview wrapper that does not call `stopPreview()` when it is
+/// disposed. The plugin preview stops the stream when removed from the tree,
+/// which would kill a live session when the host minimises the screen.
+class LiveCameraPreview extends StatefulWidget {
+  const LiveCameraPreview({
+    super.key,
+    required this.controller,
+    this.fit = BoxFit.contain,
+  });
+
+  final ApiVideoLiveStreamController controller;
+  final BoxFit fit;
+
+  @override
+  State<LiveCameraPreview> createState() => _LiveCameraPreviewState();
+}
+
+class _LiveCameraPreviewState extends State<LiveCameraPreview> {
+  late final ApiVideoLiveStreamEventsListener _eventsListener;
+  Size _size = const Size(1280, 720);
+
+  @override
+  void initState() {
+    super.initState();
+    _eventsListener = ApiVideoLiveStreamEventsListener(
+      onVideoSizeChanged: (size) {
+        if (!mounted) return;
+        if (size.width > 0 && size.height > 0) {
+          setState(() => _size = size);
+        }
+      },
+    );
+    widget.controller.addEventsListener(_eventsListener);
+    if (widget.controller.isInitialized) {
+      widget.controller.videoSize.then((size) {
+        if (!mounted || size == null) return;
+        if (size.width > 0 && size.height > 0) {
+          setState(() => _size = size);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeEventsListener(_eventsListener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // ignore: invalid_use_of_internal_member
+    final textureId = widget.controller.textureId;
+    if (textureId == ApiVideoLiveStreamController.kUninitializedTextureId) {
+      return const SizedBox.shrink();
+    }
+    return NativeDeviceOrientationReader(
+      builder: (context) {
+        final orientation = NativeDeviceOrientationReader.orientation(context);
+        final orientedSize = _size.orientatedForLive(orientation);
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            return SizedBox(
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+              child: FittedBox(
+                fit: widget.fit,
+                clipBehavior: Clip.hardEdge,
+                child: Center(
+                  child: SizedBox(
+                    width: orientedSize.width,
+                    height: orientedSize.height,
+                    child: orientation == NativeDeviceOrientation.portraitUp
+                        ? Texture(textureId: textureId)
+                        : RotatedBox(
+                            quarterTurns: orientation.liveQuarterTurns,
+                            child: Texture(textureId: textureId),
+                          ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 }
