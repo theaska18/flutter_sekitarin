@@ -273,7 +273,45 @@ class _FollowListState extends State<_FollowList> {
     setState(() {
       final following = result['is_following'] == true;
       if (widget.type == 'following' && !following) {
-        _rows.removeWhere((row) => row['account_id'] == accountId);
+        final index = _rows.indexWhere((row) => row['account_id'] == accountId);
+        if (index >= 0) {
+          final removed = _rows.removeAt(index);
+          final api = context.read<AuthStore>().api;
+          final auth = context.read<AuthStore>();
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.hideCurrentSnackBar();
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(UiText.t(context, 'Berhenti mengikuti.')),
+              action: SnackBarAction(
+                label: UiText.t(context, 'Urungkan'),
+                onPressed: () async {
+                  try {
+                    final data = await api.post('accounts/$accountId/follow');
+                    final map = Map<String, dynamic>.from(data);
+                    if (mounted) {
+                      setState(() {
+                        final restored = Map<String, dynamic>.from(removed);
+                        restored['is_following'] = true;
+                        if (map['followers_count'] is num) {
+                          restored['followers_count'] = map['followers_count'];
+                        }
+                        if (map['following_count'] is num) {
+                          restored['following_count'] = map['following_count'];
+                        }
+                        final at = index.clamp(0, _rows.length);
+                        _rows.insert(at, restored);
+                      });
+                    }
+                    await auth.refresh();
+                  } catch (error) {
+                    if (mounted) showErrorSnack(context, error);
+                  }
+                },
+              ),
+            ),
+          );
+        }
         return;
       }
       for (final row in _rows) {
@@ -411,6 +449,11 @@ class _FollowListState extends State<_FollowList> {
                 type,
                 '${account['type_label'] ?? ''}',
               );
+              final showType = type != null && type != 'personal';
+              final displayLine =
+                  showType ? '@$handle · $typeLabel' : '@$handle';
+              final semanticLabel =
+                  showType ? '$name, @$handle, $typeLabel' : '$name, @$handle';
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
@@ -419,7 +462,7 @@ class _FollowListState extends State<_FollowList> {
                       child: Semantics(
                         container: true,
                         button: true,
-                        label: '$name, @$handle, $typeLabel',
+                        label: semanticLabel,
                         excludeSemantics: true,
                         onTap: () => _open(account),
                         child: InkWell(
@@ -465,7 +508,7 @@ class _FollowListState extends State<_FollowList> {
                                         ],
                                       ),
                                       HighlightText(
-                                        '@$handle · $typeLabel',
+                                        displayLine,
                                         query: widget.query,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -489,6 +532,7 @@ class _FollowListState extends State<_FollowList> {
                         child: FollowButton(
                           accountId: id,
                           initialFollowing: account['is_following'] == true,
+                          showUndo: widget.type != 'following',
                           onChanged: (result) => _applyFollow(id, result),
                         ),
                       ),

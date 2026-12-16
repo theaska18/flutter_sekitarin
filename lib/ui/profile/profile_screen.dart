@@ -375,6 +375,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               item['account_id'] != activeId &&
               '${item['type_code']}' != 'personal' &&
               item['is_active'] == true);
+          final showType = type != null && type != 'personal';
+          final typeLabel = businessTypeName(
+            context,
+            type,
+            '${account?['type_label'] ?? ''}',
+          );
+          final handleText = showType
+              ? '@${account?['handle'] ?? ''} · $typeLabel'
+              : '@${account?['handle'] ?? ''}';
           return RefreshIndicator(
             onRefresh: () async {
               await auth.refresh();
@@ -494,50 +503,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 1),
                         Semantics(
                           container: true,
-                          child: Row(
-                            children: [
-                              Text(
-                                '@${account?['handle'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                              if (type != null && type != 'personal') ...[
-                                Text(
-                                  ' · ',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                ),
-                                Icon(
-                                  typeIcon(type),
-                                  size: 13,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: Text(
-                                    businessTypeName(context, type),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
+                          child: Text(
+                            handleText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                         ),
                         if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[

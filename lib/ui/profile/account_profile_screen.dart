@@ -136,6 +136,15 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     final name = accountName(account) == 'Akun'
         ? (widget.initialName ?? UiText.t(context, 'Profil'))
         : accountName(account);
+    final showType = type != null && type != 'personal';
+    final typeLabel = businessTypeName(
+      context,
+      type,
+      '${account?['type_label'] ?? ''}',
+    );
+    final handleText = showType
+        ? '@${account?['handle'] ?? ''} · $typeLabel'
+        : '@${account?['handle'] ?? ''}';
     return Scaffold(
       appBar: AppBar(
         title: Text(name),
@@ -162,206 +171,180 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             child: ListView(
               padding: EdgeInsets.fromLTRB(side + 12, 12, side + 12, 24),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AccountAvatar(
-                              account: account,
-                              radius: 28,
-                              token: token,
-                              fallbackIcon: typeIcon(type),
-                              backgroundColor:
-                                  typeColor(type).withValues(alpha: 0.15),
-                              foregroundColor: typeColor(type),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: ProfileStats(
-                                posts: _posts.length,
-                                followers: (account?['followers_count'] as num?)
-                                        ?.toInt() ??
-                                    0,
-                                following: (account?['following_count'] as num?)
-                                        ?.toInt() ??
-                                    0,
-                                onFollowersTap: () =>
-                                    Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => FollowListScreen(
-                                      accountId: widget.accountId,
-                                      initialTab: 0,
-                                      accountName: name,
-                                      followersCount:
-                                          (account?['followers_count'] as num?)
-                                                  ?.toInt() ??
-                                              0,
-                                      followingCount:
-                                          (account?['following_count'] as num?)
-                                                  ?.toInt() ??
-                                              0,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                AccountAvatar(
+                                  account: account,
+                                  radius: 28,
+                                  token: token,
+                                  fallbackIcon: typeIcon(type),
+                                  backgroundColor:
+                                      typeColor(type).withValues(alpha: 0.15),
+                                  foregroundColor: typeColor(type),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: ProfileStats(
+                                    posts: _posts.length,
+                                    followers:
+                                        (account?['followers_count'] as num?)
+                                                ?.toInt() ??
+                                            0,
+                                    following:
+                                        (account?['following_count'] as num?)
+                                                ?.toInt() ??
+                                            0,
+                                    onFollowersTap: () =>
+                                        Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => FollowListScreen(
+                                          accountId: widget.accountId,
+                                          initialTab: 0,
+                                          accountName: name,
+                                          followersCount:
+                                              (account?['followers_count']
+                                                          as num?)
+                                                      ?.toInt() ??
+                                                  0,
+                                          followingCount:
+                                              (account?['following_count']
+                                                          as num?)
+                                                      ?.toInt() ??
+                                                  0,
+                                        ),
+                                      ),
+                                    ),
+                                    onFollowingTap: () =>
+                                        Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => FollowListScreen(
+                                          accountId: widget.accountId,
+                                          initialTab: 1,
+                                          accountName: name,
+                                          followersCount:
+                                              (account?['followers_count']
+                                                          as num?)
+                                                      ?.toInt() ??
+                                                  0,
+                                          followingCount:
+                                              (account?['following_count']
+                                                          as num?)
+                                                      ?.toInt() ??
+                                                  0,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                onFollowingTap: () =>
-                                    Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => FollowListScreen(
-                                      accountId: widget.accountId,
-                                      initialTab: 1,
-                                      accountName: name,
-                                      followersCount:
-                                          (account?['followers_count'] as num?)
-                                                  ?.toInt() ??
-                                              0,
-                                      followingCount:
-                                          (account?['following_count'] as num?)
-                                                  ?.toInt() ??
-                                              0,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Semantics(
-                          container: true,
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              if (account?['verified'] == true) ...[
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.verified,
-                                  size: 14,
-                                  color: Color(0xFF16A34A),
                                 ),
                               ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Semantics(
-                          container: true,
-                          child: Row(
-                            children: [
-                              Text(
-                                '@${account?['handle'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                              Text(
-                                ' · ',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                              Flexible(
-                                child: Text(
-                                  businessTypeName(
-                                    context,
-                                    type,
-                                    '${account?['type_label'] ?? ''}',
+                            ),
+                            const SizedBox(height: 8),
+                            Semantics(
+                              container: true,
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Semantics(
-                            container: true,
-                            child: ExpandableBio('${account?['bio']}'),
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: _chat,
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 44),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10),
-                                ),
-                                icon: const Icon(
-                                  Icons.chat_bubble_outline,
-                                  size: 18,
-                                ),
-                                label: Text(UiText.t(context, 'Kirim pesan')),
+                                  if (account?['verified'] == true) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.verified,
+                                      size: 14,
+                                      color: Color(0xFF16A34A),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                            if (account != null &&
-                                account['is_self'] != true) ...[
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: FollowButton(
-                                  accountId: widget.accountId,
-                                  initialFollowing:
-                                      account['is_following'] == true,
-                                  onChanged: _applyFollowResult,
+                            const SizedBox(height: 1),
+                            Semantics(
+                              container: true,
+                              child: Text(
+                                handleText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ),
+                            ),
+                            if ('${account?['bio'] ?? ''}'
+                                .trim()
+                                .isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Semantics(
+                                container: true,
+                                child: ExpandableBio('${account?['bio']}'),
+                              ),
                             ],
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: _chat,
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(0, 44),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.chat_bubble_outline,
+                                      size: 18,
+                                    ),
+                                    label:
+                                        Text(UiText.t(context, 'Kirim pesan')),
+                                  ),
+                                ),
+                                if (account != null &&
+                                    account['is_self'] != true) ...[
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: FollowButton(
+                                      accountId: widget.accountId,
+                                      initialFollowing:
+                                          account['is_following'] == true,
+                                      onChanged: _applyFollowResult,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(
-                      UiText.t(context, 'Post'),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${_posts.length}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 8),
+                Text(
+                  UiText.t(context, 'Post'),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 if (_loading)

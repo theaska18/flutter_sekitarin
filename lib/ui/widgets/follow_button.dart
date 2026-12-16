@@ -14,11 +14,13 @@ class FollowButton extends StatefulWidget {
     required this.accountId,
     required this.initialFollowing,
     this.onChanged,
+    this.showUndo = true,
   });
 
   final int accountId;
   final bool initialFollowing;
   final ValueChanged<Map<String, dynamic>>? onChanged;
+  final bool showUndo;
 
   @override
   State<FollowButton> createState() => _FollowButtonState();
@@ -44,20 +46,37 @@ class _FollowButtonState extends State<FollowButton> {
 
   Future<void> _toggle() async {
     if (_busy) return;
-    final api = context.read<AuthStore>().api;
+    final target = !_following;
+    final auth = context.read<AuthStore>();
+    final api = auth.api;
     setState(() => _busy = true);
     try {
-      final data = _following
-          ? await api.delete('accounts/${widget.accountId}/follow')
-          : await api.post('accounts/${widget.accountId}/follow');
+      final data = target
+          ? await api.post('accounts/${widget.accountId}/follow')
+          : await api.delete('accounts/${widget.accountId}/follow');
       if (!mounted) return;
       final map = Map<String, dynamic>.from(data);
       setState(() => _following = map['is_following'] == true);
       widget.onChanged?.call(map);
       try {
-        await context.read<AuthStore>().refresh();
+        await auth.refresh();
       } catch (_) {
         // Follow succeeded; refreshing own counters is best effort.
+      }
+      if (!target && widget.showUndo && mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(UiText.t(context, 'Berhenti mengikuti.')),
+            action: SnackBarAction(
+              label: UiText.t(context, 'Urungkan'),
+              onPressed: () {
+                if (mounted) _toggle();
+              },
+            ),
+          ),
+        );
       }
     } catch (error) {
       if (mounted) {
