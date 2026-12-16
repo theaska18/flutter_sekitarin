@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../state/auth_store.dart';
+import '../../state/chat_presence.dart';
 import '../../services/order_alert_store.dart';
 import '../../services/push_service.dart';
 import '../../services/update_service.dart';
@@ -607,6 +608,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (id is! int) return;
     final key = '$id:${order['driver_price']}:${order['updated_at']}';
     if (!_offerNotified.add(key)) return;
+    // The open chat already shows the updated offer on its order card; a
+    // snackbar on top of the conversation is redundant noise.
+    final conversationId = order['conversation_id'];
+    if (conversationId is int &&
+        ChatPresence.activeConversationId == conversationId) {
+      return;
+    }
     final price = currentOrderPrice(order);
     final currency = '${order['currency'] ?? 'IDR'}';
     final distance =

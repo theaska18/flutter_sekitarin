@@ -141,6 +141,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ChatPresence.activeConversationId = _conversationId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    });
     _inputFocus.addListener(_onInputFocus);
     _ws = context.read<AuthStore>().ws;
     _sendAccountId = widget.conversation['my_account_id'] as int?;
