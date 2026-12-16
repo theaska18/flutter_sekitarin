@@ -32,8 +32,13 @@ void main() {
     final barSize = tester.getSize(find.byType(FloatingFilterBar));
     expect(barSize.width, lessThan(320));
     expect(barSize.height, lessThanOrEqualTo(50));
-    final itemSize = tester.getSize(find.byType(InkWell).first);
-    expect(itemSize.height, greaterThanOrEqualTo(44));
+    final itemRect = tester.getRect(find.byType(InkWell).first);
+    expect(itemRect.height, greaterThanOrEqualTo(44));
+    final textRect = tester.getRect(find.text('Semua'));
+    expect(
+      (textRect.center.dy - itemRect.center.dy).abs(),
+      lessThanOrEqualTo(1.0),
+    );
     await tester.tap(find.text('Kontak'));
     expect(changed, 'contact');
   });
