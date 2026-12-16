@@ -208,13 +208,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
               PopupMenuButton<String>(
                 iconSize: 18,
                 padding: EdgeInsets.zero,
-                onSelected: (_) async {
-                  await context
-                      .read<AuthStore>()
-                      .api
-                      .delete('comments/${comment['comment_id']}');
-                  await _load();
-                },
+                onSelected: (_) => _confirmDeleteComment(comment),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     height: 40,
@@ -228,6 +222,41 @@ class _CommentsSheetState extends State<CommentsSheet> {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteComment(Map<String, dynamic> comment) async {
+    final id = comment['comment_id'];
+    if (id is! int) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Hapus komentar?')),
+        content: Text(
+          UiText.t(dialogContext, 'Komentar ini akan dihapus permanen.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Hapus')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.delete('comments/$id');
+      if (!mounted) return;
+      if (_replyTo?['comment_id'] == id) {
+        setState(() => _replyTo = null);
+      }
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Future<void> _toggleLike(Map<String, dynamic> comment) async {
@@ -364,61 +393,123 @@ class _CommentsSheetState extends State<CommentsSheet> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        enabled: !_sending,
-                        textInputAction: TextInputAction.send,
-                        decoration: InputDecoration(
-                          hintText: _replyTo == null
-                              ? UiText.t(context, 'Tulis komentar…')
-                              : UiText.t(context, 'Balas {0}…',
-                                  ['${_replyTo!['display_name'] ?? ''}']),
-                          suffixIcon: _replyTo == null
-                              ? null
-                              : IconButton(
-                                  icon: const Icon(Icons.close, size: 18),
-                                  tooltip: UiText.t(context, 'Batal balas'),
-                                  onPressed: () =>
-                                      setState(() => _replyTo = null),
-                                ),
-                        ),
-                        onSubmitted: (_) => _send(),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _controller,
-                      builder: (context, value, _) {
-                        final scheme = Theme.of(context).colorScheme;
-                        final canSend =
-                            value.text.trim().isNotEmpty && !_sending;
-                        return SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: IconButton.filled(
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            style: IconButton.styleFrom(
-                              disabledBackgroundColor:
-                                  scheme.surfaceContainerHighest,
-                              disabledForegroundColor: scheme.onSurfaceVariant
-                                  .withValues(alpha: 0.5),
+                    if (_replyTo != null)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.only(left: 10),
+                        constraints: const BoxConstraints(minHeight: 44),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border(
+                            left: BorderSide(
+                              color: Theme.of(context).colorScheme.primary,
+                              width: 2,
                             ),
-                            onPressed: canSend ? _send : null,
-                            icon: _sending
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.send),
                           ),
-                        );
-                      },
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${_replyTo!['display_name'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_replyTo!['body'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                iconSize: 18,
+                                tooltip: UiText.t(context, 'Batal balas'),
+                                icon: const Icon(Icons.close),
+                                onPressed: () =>
+                                    setState(() => _replyTo = null),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _controller,
+                            enabled: !_sending,
+                            textInputAction: TextInputAction.send,
+                            decoration: InputDecoration(
+                              hintText: _replyTo == null
+                                  ? UiText.t(context, 'Tulis komentar…')
+                                  : UiText.t(context, 'Balas {0}…',
+                                      ['${_replyTo!['display_name'] ?? ''}']),
+                            ),
+                            onSubmitted: (_) => _send(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _controller,
+                          builder: (context, value, _) {
+                            final scheme = Theme.of(context).colorScheme;
+                            final canSend =
+                                value.text.trim().isNotEmpty && !_sending;
+                            return SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: IconButton.filled(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                style: IconButton.styleFrom(
+                                  disabledBackgroundColor:
+                                      scheme.surfaceContainerHighest,
+                                  disabledForegroundColor: scheme.onSurfaceVariant
+                                      .withValues(alpha: 0.5),
+                                ),
+                                onPressed: canSend ? _send : null,
+                                icon: _sending
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      )
+                                    : const Icon(Icons.send),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
