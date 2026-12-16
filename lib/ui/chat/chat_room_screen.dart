@@ -1373,7 +1373,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               UiText.t(context, 'Pesan sementara aktif: {0}',
                   [_disappearLabel(_disappearSeconds)]),
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 11.5,
                 color: scheme.onSurfaceVariant,
               ),
             ),
@@ -1556,7 +1556,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           ? '${UiText.t(context, 'Pesan disematkan')} ($count)'
                           : UiText.t(context, 'Pesan disematkan'),
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: scheme.primary,
                       ),
@@ -3004,7 +3004,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               child: Text(
                 UiText.t(context, 'Tidak ada pesan yang cocok.'),
                 style: TextStyle(
-                    fontSize: 10.5, color: scheme.onSurfaceVariant),
+                    fontSize: 11.5, color: scheme.onSurfaceVariant),
               ),
             ),
           IconButton(
@@ -3071,7 +3071,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(timeAgoShort(file['created_at']),
-                          style: const TextStyle(fontSize: 10.5)),
+                          style: const TextStyle(fontSize: 11.5)),
                       onTap: () => openChatMedia(
                         context,
                         mediaId,
@@ -3102,7 +3102,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                 Text(
                                   timeAgoShort(audio['created_at']),
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 11.5,
                                     color: scheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -3427,7 +3427,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       slivers.add(
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
             child: Center(
               child: Container(
                 key: _dateKeys[label],
@@ -3452,7 +3452,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       );
       slivers.add(
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
@@ -4135,7 +4135,21 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               tooltip: UiText.t(context, 'Panggilan video'),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
+          SizedBox(
+            width: 30,
+            height: 40,
+            child: IconButton(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              iconSize: 20,
+              onPressed: () => _chatMenuAction('search'),
+              icon: const Icon(Icons.search),
+              tooltip: UiText.t(context, 'Cari pesan'),
+            ),
+          ),
+          const SizedBox(width: 2),
           SizedBox(
             width: 28,
             height: 40,
