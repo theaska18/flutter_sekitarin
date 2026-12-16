@@ -30,7 +30,8 @@ class OrderTrackScreen extends StatefulWidget {
   State<OrderTrackScreen> createState() => _OrderTrackScreenState();
 }
 
-class _OrderTrackScreenState extends State<OrderTrackScreen> {
+class _OrderTrackScreenState extends State<OrderTrackScreen>
+    with WidgetsBindingObserver {
   final MapController _map = MapController();
   final Distance _distance = const Distance();
   LatLng? _driver;
@@ -39,6 +40,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
   List<LatLng> _toDrop = const [];
   Timer? _poll;
   bool _loading = true;
+  String? _error;
+  bool _mapReady = false;
+  bool _hasFitted = false;
 
   LatLng? get _start {
     final start = widget.order['start'];
@@ -57,14 +61,43 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startPolling();
     _refresh();
-    _poll = Timer.periodic(const Duration(seconds: 10), (_) => _refresh());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     super.dispose();
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 10), (_) => _refresh());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startPolling();
+      _refresh();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _poll?.cancel();
+      _poll = null;
+    }
+  }
+
+  Future<void> _retry() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    await _refresh();
   }
 
   Future<void> _refresh() async {
@@ -78,23 +111,40 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
               ? Map<String, dynamic>.from(data['data'] as Map)
               : null);
       final location = account?['location'];
-      if (location is Map) {
-        final next = LatLng(
+      LatLng? next;
+      if (location is Map &&
+          location['lat'] is num &&
+          location['lng'] is num) {
+        next = LatLng(
           (location['lat'] as num).toDouble(),
           (location['lng'] as num).toDouble(),
         );
-        final moved = _driver == null ||
-            _distance.as(LengthUnit.Meter, _driver!, next) > 40;
-        if (moved) {
-          _driver = next;
-          await _loadRoute();
-        }
       }
-    } catch (_) {}
-    if (mounted) setState(() => _loading = false);
+      if (!mounted) return;
+      if (next == null) {
+        setState(() {
+          _loading = false;
+          _error = null;
+        });
+        return;
+      }
+      final moved = _driver == null ||
+          _distance.as(LengthUnit.Meter, _driver!, next) > 40;
+      setState(() {
+        _loading = false;
+        _error = null;
+        if (moved) _driver = next;
+      });
+      if (moved) await _loadRoute();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = apiErrorMessage(context, error);
+        });
+      }
+    }
   }
-
-  bool _mapReady = false;
 
   Future<List<LatLng>> _legRoute(LatLng from, LatLng to) async {
     try {
@@ -141,8 +191,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
     _fit();
   }
 
-  void _fit() {
-    if (!_mapReady || _route.isEmpty) return;
+  void _fit({bool force = false}) {
+    if ((_hasFitted && !force) || !_mapReady || _route.isEmpty) return;
+    _hasFitted = true;
     void apply() {
       try {
         _map.fitCamera(
@@ -155,7 +206,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
     }
 
     apply();
-    WidgetsBinding.instance.addPostFrameCallback((_) => apply());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) apply();
+    });
     Future<void>.delayed(const Duration(milliseconds: 500), () {
       if (mounted) apply();
     });
@@ -174,9 +227,31 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
     }
   }
 
+  bool get _isDelivering {
+    final phase = '${widget.order['trip_phase'] ?? ''}';
+    final status = '${widget.order['status'] ?? ''}';
+    return phase == 'delivering' ||
+        status == 'delivering' ||
+        status == 'mengantar';
+  }
+
+  String _phaseLabel(BuildContext context) {
+    final status = '${widget.order['status'] ?? ''}';
+    if (status == 'selesai') return UiText.t(context, 'Selesai');
+    if (status == 'dibatalkan') return UiText.t(context, 'Dibatalkan');
+    return UiText.t(
+      context,
+      _isDelivering ? 'Mengantar ke tujuan' : 'Menuju titik jemput',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final blueText =
+        dark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
+    final delivering = _isDelivering;
     return Scaffold(
       appBar: AppBar(title: Text(UiText.t(context, 'Lacak order'))),
       body: Stack(
@@ -219,18 +294,51 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                   if (_driver != null)
                     Marker(
                       point: _driver!,
-                      width: 40,
-                      height: 40,
-                      child: Icon(_vehicleIcon,
-                          color: const Color(0xFF2563EB), size: 34),
+                      width: 42,
+                      height: 42,
+                      child: Semantics(
+                        label: UiText.t(context, 'Driver'),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFF2563EB),
+                              width: 2.2,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 5,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            _vehicleIcon,
+                            color: const Color(0xFF2563EB),
+                            size: 24,
+                          ),
+                        ),
+                      ),
                     ),
                   if (_start != null)
                     Marker(
                       point: _start!,
                       width: 34,
                       height: 34,
-                      child: const Icon(Icons.trip_origin,
-                          color: Color(0xFF2563EB), size: 28),
+                      child: Semantics(
+                        label: UiText.t(context, 'Titik awal'),
+                        child: const Icon(
+                          Icons.trip_origin,
+                          color: Color(0xFF2563EB),
+                          size: 28,
+                          shadows: [
+                            Shadow(color: Colors.white, blurRadius: 3),
+                            Shadow(color: Colors.black38, blurRadius: 4),
+                          ],
+                        ),
+                      ),
                     ),
                   if (_end != null)
                     Marker(
@@ -239,7 +347,12 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
                       height: 40,
                       alignment: Alignment.topCenter,
                       child: const Icon(Icons.location_on,
-                          color: Color(0xFFE11D48), size: 40),
+                          color: Color(0xFFE11D48),
+                          size: 40,
+                          shadows: [
+                            Shadow(color: Colors.white, blurRadius: 3),
+                            Shadow(color: Colors.black38, blurRadius: 4),
+                          ]),
                     ),
                 ],
               ),
@@ -252,93 +365,186 @@ class _OrderTrackScreenState extends State<OrderTrackScreen> {
               right: 0,
               child: Center(child: CircularProgressIndicator()),
             ),
-          Positioned(
-            right: 12,
-            bottom: 88,
-            child: FloatingActionButton.small(
-              heroTag: 'track-fit',
-              tooltip: UiText.t(context, 'Lihat seluruh jalur'),
-              onPressed: _fit,
-              child: const Icon(Icons.zoom_out_map),
-            ),
-          ),
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 16,
-            child: Material(
-              elevation: 4,
-              borderRadius: BorderRadius.circular(16),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Icon(_vehicleIcon, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          if (!_loading && (_error != null || _driver == null))
+            Positioned(
+              top: 12,
+              left: 12,
+              right: 12,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Material(
+                    elevation: 3,
+                    borderRadius: BorderRadius.circular(14),
+                    color: scheme.surface,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+                      child: Row(
                         children: [
-                          Text(
-                            widget.driverName,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          if ('${widget.order['created_at'] ?? ''}'.isNotEmpty)
-                            Text(
-                              '${UiText.t(context, 'Waktu order')}: '
-                              '${formatWhen(widget.order['created_at'])}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(fontSize: 11),
+                          Icon(Icons.location_off_outlined,
+                              size: 18, color: scheme.error),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _error ??
+                                  UiText.t(context,
+                                      'Lokasi driver belum tersedia'),
+                              style: const TextStyle(fontSize: 12.5),
                             ),
-                          Builder(builder: (context) {
-                            final pickupFirst = _driver != null &&
-                                _start != null &&
-                                _distance.as(
-                                        LengthUnit.Meter, _driver!, _start!) >
-                                    60;
-                            return Text(
-                              UiText.t(
-                                context,
-                                pickupFirst
-                                    ? 'Menuju titik jemput'
-                                    : 'Mengantar ke tujuan',
-                              ),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: pickupFirst
-                                    ? const Color(0xFF2563EB)
-                                    : scheme.primary,
-                              ),
-                            );
-                          }),
+                          ),
+                          TextButton(
+                            onPressed: _retry,
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            child: Text(UiText.t(context, 'Coba lagi')),
+                          ),
                         ],
                       ),
                     ),
-                    if (_driver != null)
-                      Builder(builder: (context) {
-                        final toPickup = _start == null
-                            ? 0
-                            : _distance
-                                .as(LengthUnit.Meter, _driver!, _start!)
-                                .round();
-                        final target = toPickup > 60 ? _start : _end;
-                        if (target == null) return const SizedBox.shrink();
-                        final meters = _distance
-                            .as(LengthUnit.Meter, _driver!, target)
-                            .round();
-                        return Text(
-                          '$meters m',
-                          style: TextStyle(
-                            color: toPickup > 60
-                                ? const Color(0xFF2563EB)
-                                : scheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 16),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.surface.withValues(alpha: 0.88),
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                        );
-                      }),
-                  ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2.5),
+                            child: Text(
+                              '© Google · © OpenStreetMap contributors',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Semantics(
+                          button: true,
+                          label: UiText.t(context, 'Lihat seluruh jalur'),
+                          child: Tooltip(
+                            message: UiText.t(context, 'Lihat seluruh jalur'),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _fit(force: true),
+                              child: SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Center(
+                                  child: ExcludeSemantics(
+                                    child: FloatingActionButton.small(
+                                      heroTag: 'track-fit',
+                                      onPressed: () => _fit(force: true),
+                                      child: const Icon(Icons.zoom_out_map),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Material(
+                          elevation: 4,
+                          borderRadius: BorderRadius.circular(16),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                Icon(_vehicleIcon, size: 22),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        widget.driverName,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      if ('${widget.order['created_at'] ?? ''}'
+                                          .isNotEmpty)
+                                        Text(
+                                          '${UiText.t(context, 'Waktu order')}: '
+                                          '${formatWhen(widget.order['created_at'])}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(fontSize: 12),
+                                        ),
+                                      Text(
+                                        _phaseLabel(context),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: delivering
+                                              ? scheme.primary
+                                              : blueText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (_driver != null)
+                                  Builder(builder: (context) {
+                                    final toPickup = _start == null
+                                        ? 0
+                                        : _distance
+                                            .as(LengthUnit.Meter, _driver!,
+                                                _start!)
+                                            .round();
+                                    final target =
+                                        toPickup > 60 ? _start : _end;
+                                    if (target == null) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final meters = _distance
+                                        .as(LengthUnit.Meter, _driver!, target)
+                                        .round();
+                                    return Text(
+                                      '$meters m',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: toPickup > 60
+                                            ? blueText
+                                            : scheme.primary,
+                                      ),
+                                    );
+                                  }),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
