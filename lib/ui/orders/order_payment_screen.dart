@@ -185,6 +185,13 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
         .showSnackBar(SnackBar(content: Text(_t('Tersalin'))));
   }
 
+  IconData _methodIcon(String name) {
+    final value = name.toUpperCase();
+    if (value.contains('QR')) return Icons.qr_code_2;
+    if (value.contains('VA')) return Icons.account_balance_outlined;
+    return Icons.account_balance_wallet_outlined;
+  }
+
   String _orderSubtitle() {
     final parts = <String>[];
     if (_orderId > 0) parts.add('${_t('Order')} #$_orderId');
@@ -310,23 +317,31 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: (_channels.isEmpty ? _fallbackChannels : _channels)
-                  .map((channel) => ChoiceChip(
-                        materialTapTargetSize:
-                            MaterialTapTargetSize.padded,
-                        label: Text(channel['name'] ?? ''),
-                        selected: _channel == channel['code'],
-                        onSelected: _busy
-                            ? null
-                            : (_) => setState(() {
-                                  _userPickedChannel = true;
-                                  _channel = channel['code']!;
-                                }),
-                      ))
-                  .toList(),
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (index, channel) in (_channels.isEmpty
+                          ? _fallbackChannels
+                          : _channels)
+                      .indexed) ...[
+                    if (index > 0) const Divider(height: 1),
+                    _MethodRow(
+                      name: channel['name'] ?? '',
+                      icon: _methodIcon(channel['name'] ?? ''),
+                      selected: _channel == channel['code'],
+                      onTap: _busy
+                          ? null
+                          : () => setState(() {
+                                _userPickedChannel = true;
+                                _channel = channel['code']!;
+                              }),
+                    ),
+                  ],
+                ],
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -527,6 +542,66 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           ],
         ],
       ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _MethodRow extends StatelessWidget {
+  const _MethodRow({
+    required this.name,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: name,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? scheme.onSurface : null,
+                    ),
+                  ),
+                ),
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 20,
+                  color: color,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

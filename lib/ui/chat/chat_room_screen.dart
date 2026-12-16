@@ -4182,7 +4182,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !widget.embedded,
-        leadingWidth: 48,
+        leadingWidth: 44,
         leading: widget.embedded
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),
@@ -4211,12 +4211,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 GroupAvatar(
                   mediaId: groupAvatarId as int?,
                   token: auth.api.accessToken,
-                  radius: 18,
+                  radius: 16,
                 )
               else
                 AccountTypeAvatar(
                   account: peerMap,
-                  radius: 18,
+                  radius: 16,
                   token: auth.api.accessToken,
                   showStatusDot: true,
                 ),
@@ -4232,6 +4232,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         if (!isGroup && peerMap?['verified'] == true) ...[
