@@ -45,6 +45,8 @@ class _FeedScreenState extends State<FeedScreen> {
   String? _error;
   bool _hasMore = false;
   bool _loadingMore = false;
+  bool _loadMoreFailed = false;
+  int _loadSeq = 0;
   bool _filterElevated = false;
   String _scopeFilter = 'all';
   final Set<int> _savedIds = {};
@@ -100,6 +102,7 @@ class _FeedScreenState extends State<FeedScreen> {
     }
     if (_hasMore &&
         !_loadingMore &&
+        !_loadMoreFailed &&
         _scroll.position.maxScrollExtent > 0 &&
         _scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
       _loadMore();
@@ -120,6 +123,7 @@ class _FeedScreenState extends State<FeedScreen> {
         _error = null;
       });
     }
+    final seq = ++_loadSeq;
     final auth = context.read<AuthStore>();
     final api = auth.api;
     try {
@@ -127,13 +131,16 @@ class _FeedScreenState extends State<FeedScreen> {
       // here does not broadcast the position to other users.
       final position = await LocationService.current();
       final query = <String, String>{'limit': '20'};
+      if (_scopeFilter != 'all') {
+        query['scope'] = _scopeFilter;
+      }
       if (position != null) {
         query['lat'] = '${position.latitude}';
         query['lng'] = '${position.longitude}';
         query['radius'] = '2000';
       }
       final data = await api.get('feed', query: query);
-      if (!mounted) return;
+      if (!mounted || seq != _loadSeq) return;
       final fetched = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
@@ -155,9 +162,10 @@ class _FeedScreenState extends State<FeedScreen> {
         _newPosts = [];
         _error = null;
         _hasMore = hasMore;
+        _loadMoreFailed = false;
       });
     } catch (error) {
-      if (!mounted || silent) return;
+      if (!mounted || silent || seq != _loadSeq) return;
       final message = apiErrorMessage(context, error);
       setState(() {
         _loading = false;
@@ -167,19 +175,38 @@ class _FeedScreenState extends State<FeedScreen> {
       });
       if (_posts.isNotEmpty) showErrorSnack(context, error);
     } finally {
-      if (mounted && !silent) setState(() => _loading = false);
+      if (mounted && !silent && seq == _loadSeq) {
+        setState(() => _loading = false);
+      }
     }
+  }
+
+  void _setScope(String value) {
+    if (_scopeFilter == value) return;
+    setState(() {
+      _scopeFilter = value;
+      _newPosts = [];
+      _loadMoreFailed = false;
+    });
+    _load();
   }
 
   Future<void> _loadMore() async {
     if (_loadingMore || !_hasMore || _posts.isEmpty) return;
-    setState(() => _loadingMore = true);
+    final seq = _loadSeq;
+    setState(() {
+      _loadingMore = true;
+      _loadMoreFailed = false;
+    });
     try {
       final position = await LocationService.current();
       final query = <String, String>{
         'limit': '20',
         'before_id': '${_posts.last['post_id']}',
       };
+      if (_scopeFilter != 'all') {
+        query['scope'] = _scopeFilter;
+      }
       if (position != null) {
         query['lat'] = '${position.latitude}';
         query['lng'] = '${position.longitude}';
@@ -189,7 +216,7 @@ class _FeedScreenState extends State<FeedScreen> {
             'feed',
             query: query,
           );
-      if (!mounted) return;
+      if (!mounted || seq != _loadSeq) return;
       final fetched = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
@@ -205,8 +232,11 @@ class _FeedScreenState extends State<FeedScreen> {
         _loadingMore = false;
       });
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _loadingMore = false);
+      if (!mounted || seq != _loadSeq) return;
+      setState(() {
+        _loadingMore = false;
+        _loadMoreFailed = true;
+      });
       showErrorSnack(context, error);
     }
   }
@@ -609,20 +639,31 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _emptyState() {
+    final filterActive = _scopeFilter != 'all';
+    final title = _scopeFilter == 'contact'
+        ? UiText.t(context, 'Belum ada post dari kontak')
+        : UiText.t(context, 'Belum ada post di sekitar');
+    final subtitle = _scopeFilter == 'contact'
+        ? UiText.t(context, 'Post dari kontak Anda akan muncul di sini.')
+        : UiText.t(context, 'Post dari kontak dan akun dalam radius 2 km.');
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.only(top: _filterHeight + 40, bottom: 140),
+      padding: EdgeInsets.only(top: _filterHeight + 40, bottom: 190),
       children: [
         Icon(
           Icons.photo_library_outlined,
-          size: 52,
+          size: 48,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Center(
-          child: Text(
-            UiText.t(context, 'Belum ada post di sekitar'),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -630,29 +671,33 @@ class _FeedScreenState extends State<FeedScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Text(
-              UiText.t(
-                context,
-                'Post dari kontak dan akun dalam radius 2 km.',
-              ),
+              subtitle,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12.5),
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         Center(
           child: FilledButton.icon(
             onPressed: _createPost,
-            icon: const Icon(Icons.add_a_photo_outlined),
+            icon: const Icon(Icons.add_a_photo_outlined, size: 18),
             label: Text(UiText.t(context, 'Buat post')),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Center(
           child: OutlinedButton.icon(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(UiText.t(context, 'Muat ulang')),
+            onPressed: filterActive ? () => _setScope('all') : _load,
+            icon: Icon(
+              filterActive
+                  ? Icons.filter_alt_off_outlined
+                  : Icons.refresh_rounded,
+              size: 18,
+            ),
+            label: Text(
+              UiText.t(context, filterActive ? 'Hapus filter' : 'Muat ulang'),
+            ),
           ),
         ),
       ],
@@ -663,7 +708,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final scheme = Theme.of(context).colorScheme;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.only(top: _filterHeight + 44, bottom: 140),
+      padding: EdgeInsets.only(top: _filterHeight + 44, bottom: 190),
       children: [
         Icon(
           Icons.cloud_off_rounded,
@@ -700,39 +745,33 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _loadMoreTile(BuildContext context) {
     if (_loadingMore) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
+        padding: EdgeInsets.symmetric(vertical: 12),
         child: Center(
           child: SizedBox(
-            width: 22,
-            height: 22,
+            width: 20,
+            height: 20,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
         ),
       );
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Center(
         child: OutlinedButton.icon(
           onPressed: _loadMore,
-          icon: const Icon(Icons.expand_more_rounded, size: 18),
+          icon: const Icon(Icons.refresh_rounded, size: 16),
           label: Text(
-            UiText.t(context, 'Muat lagi'),
-            style: const TextStyle(fontSize: 12.5),
+            UiText.t(context, 'Coba lagi'),
+            style: const TextStyle(fontSize: 12),
           ),
         ),
       ),
     );
   }
 
-  List<Map<String, dynamic>> get _visiblePosts {
-    final posts =
-        _posts.where((post) => !_hiddenIds.contains(post['post_id'])).toList();
-    if (_scopeFilter == 'all') return posts;
-    return posts
-        .where((post) => '${post['feed_source'] ?? ''}' == _scopeFilter)
-        .toList();
-  }
+  List<Map<String, dynamic>> get _visiblePosts =>
+      _posts.where((post) => !_hiddenIds.contains(post['post_id'])).toList();
 
   void _measureFilter() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -751,6 +790,7 @@ class _FeedScreenState extends State<FeedScreen> {
         context,
         'Post dari kontak dan akun dalam radius 2 km.',
       ),
+      excludeFromSemantics: true,
       child: FloatingFilterBar(
         items: {
           'all': UiText.t(context, 'Semua'),
@@ -759,7 +799,56 @@ class _FeedScreenState extends State<FeedScreen> {
         },
         selected: _scopeFilter,
         elevated: _filterElevated,
-        onChanged: (value) => setState(() => _scopeFilter = value),
+        onChanged: _setScope,
+      ),
+    );
+  }
+
+  Widget _fabPill(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    bool primary = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = primary ? scheme.primary : scheme.secondaryContainer;
+    final fg = primary ? scheme.onPrimary : scheme.onSecondaryContainer;
+    return Material(
+      color: bg,
+      elevation: 3,
+      shadowColor: Colors.black.withValues(alpha: 0.28),
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onPressed,
+        child: Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: fg),
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -775,28 +864,30 @@ class _FeedScreenState extends State<FeedScreen> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.sizeOf(context).width < 700
               ? 86 + MediaQuery.viewPaddingOf(context).bottom
-              : 0,
+              : 16,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            FloatingActionButton.extended(
-              heroTag: 'feed-live',
+            _fabPill(
+              context,
+              icon: Icons.videocam_outlined,
+              label: UiText.t(context, 'Live'),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const LiveListScreen(),
                 ),
               ),
-              icon: const Icon(Icons.videocam_outlined),
-              label: Text(UiText.t(context, 'Live sekarang')),
             ),
-            const SizedBox(height: 10),
-            FloatingActionButton.extended(
-              heroTag: 'feed-create',
+            _fabPill(
+              context,
+              icon: Icons.add,
+              label: UiText.t(context, 'Buat'),
+              primary: true,
               onPressed: _createPost,
-              icon: const Icon(Icons.add),
-              label: Text(UiText.t(context, 'Buat')),
             ),
           ],
         ),
@@ -809,7 +900,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 final contentWidth = math.min(constraints.maxWidth, 1360.0);
                 final columns =
                     contentWidth >= 1000 ? 3 : (contentWidth >= 520 ? 2 : 1);
-                final hasMoreTile = _hasMore || _loadingMore;
+                final hasMoreTile = _loadingMore || _loadMoreFailed;
                 if (posts.isEmpty) {
                   return Center(
                     child: SizedBox(
@@ -867,7 +958,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           12,
                           _filterHeight + 14,
                           12,
-                          140,
+                          190,
                         ),
                         crossAxisCount: columns,
                         mainAxisSpacing: spacing,
@@ -1134,23 +1225,25 @@ class _PostCard extends StatelessWidget {
                             ],
                           ],
                         ),
-                        Text(
-                          _metaLine(
-                              context, account, showDistance, distanceLabel),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
                         Padding(
-                          padding: const EdgeInsets.only(top: 2),
+                          padding: const EdgeInsets.only(top: 1),
                           child: Wrap(
-                            spacing: 4,
+                            spacing: 5,
                             runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              Text(
+                                _metaLine(context, account, showDistance,
+                                    distanceLabel),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
                               _MetaChip(
                                 icon: visibilityIcon(post['visibility']),
                                 label: visibilityLabel(
@@ -1161,50 +1254,47 @@ class _PostCard extends StatelessWidget {
                                   icon: Icons.near_me_outlined,
                                   label: distanceLabel,
                                 ),
-                            ],
-                          ),
-                        ),
-                        if (post['is_promo'] == true)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 3),
-                            child: Row(
-                              children: [
+                              if (post['is_promo'] == true) ...[
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFD97706),
+                                    color: const Color(0xFFB45309),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
                                     UiText.t(context, 'Promo'),
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 10,
+                                      fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
                                 ),
                                 if ('${post['promo_text'] ?? ''}'
                                     .trim()
-                                    .isNotEmpty) ...[
-                                  const SizedBox(width: 5),
-                                  Flexible(
+                                    .isNotEmpty)
+                                  ConstrainedBox(
+                                    constraints:
+                                        const BoxConstraints(maxWidth: 170),
                                     child: Text(
                                       '${post['promo_text']}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF92400E),
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? const Color(0xFFFFD59E)
+                                            : const Color(0xFF92400E),
                                       ),
                                     ),
                                   ),
-                                ],
                               ],
-                            ),
+                            ],
                           ),
+                        ),
                       ],
                     ),
                   ),
@@ -1345,7 +1435,10 @@ class _PostCard extends StatelessWidget {
             _PostMediaCarousel(
               media: media,
               headers: headers,
-              maxHeight: grid ? 230 : 390,
+              maxHeight: grid
+                  ? 200
+                  : (MediaQuery.sizeOf(context).height * 0.38)
+                      .clamp(160.0, 320.0),
               onDoubleTap: liked ? null : onLike,
             ),
           ],
@@ -1483,7 +1576,8 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final height = (width / ratio).clamp(180.0, widget.maxHeight);
+        final minH = math.min(160.0, widget.maxHeight);
+        final height = (width / ratio).clamp(minH, widget.maxHeight);
         return AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,

@@ -42,9 +42,12 @@ class FloatingFilterBar extends StatelessWidget {
           for (final entry in items.entries)
             Expanded(
               child: Semantics(
+                container: true,
                 button: true,
                 selected: selected == entry.key,
                 label: entry.value,
+                excludeSemantics: true,
+                onTap: () => onChanged(entry.key),
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
