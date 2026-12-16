@@ -443,6 +443,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             for (var i = 0; i < steps.length; i++) ...[
               if (i > 0)
                 Expanded(
+                  flex: 1,
                   child: Container(
                     height: 2,
                     color: i <= orderIndex
@@ -450,27 +451,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         : scheme.outlineVariant,
                   ),
                 ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    i <= orderIndex
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    size: 18,
-                    color: i <= orderIndex
-                        ? scheme.primary
-                        : scheme.outlineVariant,
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    width: 64,
-                    child: Text(
+              Expanded(
+                flex: 4,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      i <= orderIndex
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      size: 18,
+                      color: i <= orderIndex
+                          ? scheme.primary
+                          : scheme.outlineVariant,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
                       UiText.t(context, steps[i].$2),
                       textAlign: TextAlign.center,
                       maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 9.5,
+                        fontSize: 9,
                         height: 1.15,
                         fontWeight: i == orderIndex
                             ? FontWeight.w800
@@ -480,8 +482,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             : scheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ],
@@ -764,7 +766,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   List<Widget> _actions() {
     final widgets = <Widget>[];
     if (_isProvider) {
+      final deliveryMode = '${_order?['delivery_mode'] ?? 'external'}';
+      final paymentMethod = '${_order?['payment_method'] ?? 'cash'}';
       final prepaidPending = _order?['delivery'] is Map &&
+          (deliveryMode != 'internal' || paymentMethod == 'transfer') &&
           '${_order?['payment_status'] ?? 'unpaid'}' != 'paid';
       if (_status == 'pending') {
         widgets.add(FilledButton(
@@ -794,6 +799,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       }
       final courier = _order?['courier'];
       if (_order?['delivery'] is Map &&
+          '${_order?['delivery_mode'] ?? 'external'}' != 'internal' &&
           ['accepted', 'in_progress'].contains(_status) &&
           (courier == null ||
               ['batal', 'selesai'].contains('${(courier as Map)['status']}'))) {
@@ -801,12 +807,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         widgets.add(OutlinedButton.icon(
           onPressed: _busy ? null : _requestCourier,
           icon: const Icon(Icons.campaign_outlined),
-          label: Text(UiText.t(
-            context,
-            courier == null && '${_order?['delivery_mode']}' == 'internal'
-                ? 'Kirim ke driver internal'
-                : 'Cari kurir',
-          )),
+          label: Text(UiText.t(context, 'Cari kurir')),
         ));
       }
       if (_canEditItems) {

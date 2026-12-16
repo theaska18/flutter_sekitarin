@@ -540,7 +540,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 subtitle: Text(
                   UiText.t(
                     context,
-                    'Diantar oleh driver internal milik akun Anda.',
+                    'Dikirim sendiri oleh usaha tanpa kurir.',
                   ),
                   style: const TextStyle(fontSize: 11),
                 ),

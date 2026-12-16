@@ -571,7 +571,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (_delivery == null) {
         return UiText.t(context, 'Pilih titik antar.');
       }
-      if (_payment != 'transfer') {
+      if (_fulfillment == 'delivery' && _payment != 'transfer') {
         return UiText.t(
           context,
           'Order antar wajib transfer dulu; warung mengonfirmasi pembayaran sebelum memproses.',
@@ -1079,7 +1079,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             'title': UiText.t(context, 'Kirim internal'),
             'subtitle': UiText.t(
               context,
-              'Diantar oleh driver internal akun ini.',
+              'Dikirim sendiri oleh usaha (tanpa kurir).',
             ),
           },
       ];
@@ -1093,7 +1093,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               final value = option['value'] as String;
               setState(() {
                 _fulfillment = value;
-                if (_isDelivery) _payment = 'transfer';
+                if (_fulfillment == 'delivery') _payment = 'transfer';
               });
               if (_isDelivery) {
                 _refreshDeliveryQuote();
@@ -1327,7 +1327,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             _fulfillment == 'internal'
                 ? UiText.t(
                     context,
-                    'Kirim internal diantar oleh driver internal akun ini. Order antar wajib transfer dulu.',
+                    'Kirim internal dikirim sendiri oleh usaha. Bisa bayar di tempat atau transfer.',
                   )
                 : UiText.t(
                     context,
@@ -1566,6 +1566,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }) {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     final isDelivery = _type == 'food' && _isDelivery;
+    final codBlocked = _type == 'food' && _fulfillment == 'delivery';
     final error = _validationError(context);
     final distance = _deliveryDistanceMeters;
     final eta = _deliveryEtaMinutes;
@@ -1716,13 +1717,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           value: 'cash',
           icon: Icons.payments_outlined,
           title: UiText.t(context, 'Bayar di tempat'),
-          subtitle: isDelivery
+          subtitle: codBlocked
               ? UiText.t(context, 'Tidak tersedia untuk order antar.')
               : UiText.t(
                   context,
                   'Dibayar langsung ke penyedia saat pesanan diterima.',
                 ),
-          enabled: !isDelivery,
+          enabled: !codBlocked,
         ),
         _paymentCard(
           context,
