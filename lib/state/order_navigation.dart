@@ -26,3 +26,6 @@ final ValueNotifier<int> broadcastRefreshTick = ValueNotifier<int>(0);
 /// Missed-call count shown as a badge on the Call Log FAB (chat list). Updated
 /// by HomeShell whenever call signals refresh.
 final ValueNotifier<int> callLogMissed = ValueNotifier<int>(0);
+
+/// Switches HomeShell to the Profile tab (used when opening an owned profile).
+final ValueNotifier<int> profileTabRequest = ValueNotifier<int>(0);

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
+import '../../state/order_navigation.dart';
 import 'account_profile_screen.dart';
-import 'profile_screen.dart';
 
 /// Opens the appropriate profile for [accountId]: the existing Profile page
 /// for any account owned by the signed-in user (switching to it when needed),
@@ -26,9 +26,9 @@ Future<void> openAccountProfile(
       }
     }
     if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
-    );
+    Navigator.of(context, rootNavigator: true)
+        .popUntil((route) => route.isFirst);
+    profileTabRequest.value++;
     return;
   }
   await Navigator.of(context).push(

@@ -2,27 +2,38 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/ui_text.dart';
 
-/// Compact Instagram-style post / followers / following counters.
+/// Compact Instagram-style post / followers / following counters. Followers and
+/// following can be tapped to open the corresponding account list.
 class ProfileStats extends StatelessWidget {
   const ProfileStats({
     super.key,
     required this.posts,
     required this.followers,
     required this.following,
+    this.onFollowersTap,
+    this.onFollowingTap,
   });
 
   final int posts;
   final int followers;
   final int following;
+  final VoidCallback? onFollowersTap;
+  final VoidCallback? onFollowingTap;
 
-  Widget _stat(BuildContext context, int value, String label) {
+  Widget _stat(
+    BuildContext context,
+    int value,
+    String label, {
+    VoidCallback? onTap,
+  }) {
     final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Semantics(
-        label: '$value $label',
-        excludeSemantics: true,
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
               '$value',
@@ -34,13 +45,25 @@ class ProfileStats extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
+      ),
+    );
+    return Expanded(
+      child: Semantics(
+        label: '$value $label',
+        button: onTap != null,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: onTap == null
+            ? content
+            : InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: onTap,
+                child: content,
+              ),
       ),
     );
   }
@@ -50,8 +73,18 @@ class ProfileStats extends StatelessWidget {
     return Row(
       children: [
         _stat(context, posts, UiText.t(context, 'Post')),
-        _stat(context, followers, UiText.t(context, 'Pengikut')),
-        _stat(context, following, UiText.t(context, 'Mengikuti')),
+        _stat(
+          context,
+          followers,
+          UiText.t(context, 'Pengikut'),
+          onTap: onFollowersTap,
+        ),
+        _stat(
+          context,
+          following,
+          UiText.t(context, 'Mengikuti'),
+          onTap: onFollowingTap,
+        ),
       ],
     );
   }

@@ -72,6 +72,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     searchFocusMode.addListener(_onSearchFocus);
     orderOpenRequest.addListener(_onOrderOpen);
     openConversationRequest.addListener(_onConversationOpen);
+    profileTabRequest.addListener(_onProfileTabRequest);
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _checkPendingOrderCalls());
     WidgetsBinding.instance.addObserver(this);
@@ -94,6 +95,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         (_) => _openPushedConversation(),
       );
     }
+  }
+
+  void _onProfileTabRequest() {
+    if (!mounted) return;
+    setState(() => _index = _profileIndex);
   }
 
   Future<void> _openPushedMarketplaceOrder() async {
@@ -515,6 +521,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     chatOrdersRefreshTick.removeListener(_loadBusinessOrders);
     orderOpenRequest.removeListener(_onOrderOpen);
     openConversationRequest.removeListener(_onConversationOpen);
+    profileTabRequest.removeListener(_onProfileTabRequest);
     _orderEventsSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     PushService.conversationToOpen.removeListener(_openPushedConversation);

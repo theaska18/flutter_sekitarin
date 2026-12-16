@@ -1,17 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
-import '../../state/auth_store.dart';
 import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../widgets/report_account_dialog.dart';
 import '../feed/post_detail_screen.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/expandable_bio.dart';
+import '../widgets/follow_button.dart';
 import '../widgets/profile_stats.dart';
+
+import 'follow_list_screen.dart';
 
 /// Read-only profile for another account. Mirrors the post grid on the
 /// owner's Profile tab and is used from posts and comments.
@@ -33,7 +39,6 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
-  bool _followBusy = false;
   String? _error;
 
   @override
@@ -92,38 +97,21 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     }
   }
 
-  Future<void> _toggleFollow() async {
-    final account = _account;
-    if (account == null || _followBusy) return;
-    final following = account['is_following'] == true;
-    final api = context.read<AuthStore>().api;
-    setState(() => _followBusy = true);
-    try {
-      final data = following
-          ? await api.delete('accounts/${widget.accountId}/follow')
-          : await api.post('accounts/${widget.accountId}/follow');
-      if (!mounted) return;
-      setState(() {
-        final next = Map<String, dynamic>.from(_account ?? account);
-        next['is_following'] = data['is_following'] == true;
-        if (data['followers_count'] is num) {
-          next['followers_count'] = (data['followers_count'] as num).toInt();
-        }
-        if (data['following_count'] is num) {
-          next['following_count'] = (data['following_count'] as num).toInt();
-        }
-        _account = next;
-      });
-      try {
-        await context.read<AuthStore>().refresh();
-      } catch (_) {
-        // The follow itself succeeded; refresh is only for own counters.
+  void _applyFollowResult(Map<String, dynamic> data) {
+    if (!mounted) return;
+    final current = _account;
+    if (current == null) return;
+    setState(() {
+      final next = Map<String, dynamic>.from(current);
+      next['is_following'] = data['is_following'] == true;
+      if (data['followers_count'] is num) {
+        next['followers_count'] = (data['followers_count'] as num).toInt();
       }
-    } catch (error) {
-      if (mounted) showErrorSnack(context, error);
-    } finally {
-      if (mounted) setState(() => _followBusy = false);
-    }
+      if (data['following_count'] is num) {
+        next['following_count'] = (data['following_count'] as num).toInt();
+      }
+      _account = next;
+    });
   }
 
   Future<void> _openPost(Map<String, dynamic> post) async {
@@ -163,254 +151,251 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final contentWidth = math.min(constraints.maxWidth, 980.0);
+          final side = (constraints.maxWidth - contentWidth) / 2;
+          final innerWidth = contentWidth - 24;
+          final columns = innerWidth >= 880 ? 5 : (innerWidth >= 600 ? 4 : 3);
+          return RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(side + 12, 12, side + 12, 24),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AccountAvatar(
-                          account: account,
-                          radius: 32,
-                          token: token,
-                          fallbackIcon: typeIcon(type),
-                          backgroundColor:
-                              typeColor(type).withValues(alpha: 0.15),
-                          foregroundColor: typeColor(type),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                '@${account?['handle'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AccountAvatar(
+                              account: account,
+                              radius: 32,
+                              token: token,
+                              fallbackIcon: typeIcon(type),
+                              backgroundColor:
+                                  typeColor(type).withValues(alpha: 0.15),
+                              foregroundColor: typeColor(type),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    businessTypeName(
-                                      context,
-                                      type,
-                                      '${account?['type_label'] ?? ''}',
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
                                     ),
+                                  ),
+                                  Text(
+                                    '@${account?['handle'] ?? ''}',
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12.5,
                                       color: Theme.of(context)
                                           .colorScheme
                                           .onSurfaceVariant,
                                     ),
                                   ),
-                                  if (account?['verified'] == true) ...[
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.verified,
-                                      size: 13,
-                                      color: Color(0xFF16A34A),
-                                    ),
-                                  ],
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        businessTypeName(
+                                          context,
+                                          type,
+                                          '${account?['type_label'] ?? ''}',
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                      ),
+                                      if (account?['verified'] == true) ...[
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.verified,
+                                          size: 13,
+                                          color: Color(0xFF16A34A),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if ('${account?['bio'] ?? ''}'.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text('${account?['bio']}'),
-                    ],
-                    const SizedBox(height: 10),
-                    ProfileStats(
-                      posts: _posts.length,
-                      followers:
-                          (account?['followers_count'] as num?)?.toInt() ?? 0,
-                      following:
-                          (account?['following_count'] as num?)?.toInt() ?? 0,
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: _chat,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 44),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
                             ),
-                            icon: const Icon(
-                              Icons.chat_bubble_outline,
-                              size: 18,
-                            ),
-                            label: Text(UiText.t(context, 'Kirim pesan')),
-                          ),
+                          ],
                         ),
-                        if (account != null && account['is_self'] != true) ...[
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: account['is_following'] == true
-                                ? OutlinedButton.icon(
-                                    onPressed:
-                                        _followBusy ? null : _toggleFollow,
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size(0, 44),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                      ),
-                                    ),
-                                    icon: _followBusy
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(Icons.check, size: 18),
-                                    label: Text(UiText.t(context, 'Diikuti')),
-                                  )
-                                : FilledButton.tonalIcon(
-                                    onPressed:
-                                        _followBusy ? null : _toggleFollow,
-                                    style: FilledButton.styleFrom(
-                                      minimumSize: const Size(0, 44),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                      ),
-                                    ),
-                                    icon: _followBusy
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.person_add_alt_1,
-                                            size: 18,
-                                          ),
-                                    label: Text(UiText.t(context, 'Ikuti')),
-                                  ),
-                          ),
+                        if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          ExpandableBio('${account?['bio']}'),
                         ],
+                        const SizedBox(height: 10),
+                        ProfileStats(
+                          posts: _posts.length,
+                          followers:
+                              (account?['followers_count'] as num?)?.toInt() ??
+                                  0,
+                          following:
+                              (account?['following_count'] as num?)?.toInt() ??
+                                  0,
+                          onFollowersTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => FollowListScreen(
+                                accountId: widget.accountId,
+                                initialTab: 0,
+                              ),
+                            ),
+                          ),
+                          onFollowingTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => FollowListScreen(
+                                accountId: widget.accountId,
+                                initialTab: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: _chat,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 44),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10),
+                                ),
+                                icon: const Icon(
+                                  Icons.chat_bubble_outline,
+                                  size: 18,
+                                ),
+                                label: Text(UiText.t(context, 'Kirim pesan')),
+                              ),
+                            ),
+                            if (account != null &&
+                                account['is_self'] != true) ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FollowButton(
+                                  accountId: widget.accountId,
+                                  initialFollowing:
+                                      account['is_following'] == true,
+                                  onChanged: _applyFollowResult,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(
+                      UiText.t(context, 'Post'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${_posts.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text(
-                  UiText.t(context, 'Post'),
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const Spacer(),
-                Text(
-                  '${_posts.length}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                const SizedBox(height: 6),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(child: Text(_error!)),
+                  )
+                else if (_posts.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(
+                      child: Text(UiText.t(context, 'Belum ada post')),
+                    ),
+                  )
+                else
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 2,
+                      mainAxisSpacing: 2,
+                    ),
+                    itemCount: _posts.length,
+                    itemBuilder: (context, index) {
+                      final post = _posts[index];
+                      final media = post['media'];
+                      final first = media is List && media.isNotEmpty
+                          ? media.first
+                          : null;
+                      final caption = '${post['caption'] ?? ''}'.trim();
+                      return Semantics(
+                        button: true,
+                        label: caption.isEmpty
+                            ? UiText.t(context, 'Post')
+                            : '${UiText.t(context, 'Post')}: $caption',
+                        child: InkWell(
+                          onTap: () => _openPost(post),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: first is Map
+                                ? AppNetworkImage(
+                                    url: AppConfig.absoluteUrl(
+                                        '${first['url'] ?? ''}'),
+                                    headers: headers,
+                                    fit: BoxFit.cover,
+                                    lowQuality: true,
+                                    thumbnailWidth: 240,
+                                    errorWidget: const ColoredBox(
+                                      color: Colors.black12,
+                                      child: Icon(Icons.image_not_supported),
+                                    ),
+                                  )
+                                : Container(
+                                    color: Colors.black12,
+                                    padding: const EdgeInsets.all(6),
+                                    child: Text(
+                                      '${post['caption'] ?? ''}',
+                                      maxLines: 4,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                ),
               ],
             ),
-            const SizedBox(height: 6),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(child: Text(_error!)),
-              )
-            else if (_posts.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Center(
-                  child: Text(UiText.t(context, 'Belum ada post')),
-                ),
-              )
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 2,
-                  mainAxisSpacing: 2,
-                ),
-                itemCount: _posts.length,
-                itemBuilder: (context, index) {
-                  final post = _posts[index];
-                  final media = post['media'];
-                  final first =
-                      media is List && media.isNotEmpty ? media.first : null;
-                  return InkWell(
-                    onTap: () => _openPost(post),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: first is Map
-                          ? AppNetworkImage(
-                              url: AppConfig.absoluteUrl(
-                                  '${first['url'] ?? ''}'),
-                              headers: headers,
-                              fit: BoxFit.cover,
-                              lowQuality: true,
-                              thumbnailWidth: 240,
-                              errorWidget: const ColoredBox(
-                                color: Colors.black12,
-                                child: Icon(Icons.image_not_supported),
-                              ),
-                            )
-                          : Container(
-                              color: Colors.black12,
-                              padding: const EdgeInsets.all(6),
-                              child: Text(
-                                '${post['caption'] ?? ''}',
-                                maxLines: 4,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 10),
-                              ),
-                            ),
-                    ),
-                  );
-                },
-              ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
