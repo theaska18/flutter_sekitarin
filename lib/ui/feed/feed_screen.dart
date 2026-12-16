@@ -59,6 +59,8 @@ class _FeedScreenState extends State<FeedScreen> {
   List<Map<String, dynamic>> _newPosts = [];
   List<Map<String, dynamic>> _lives = [];
   bool _livesLoading = true;
+  bool _fabVisible = true;
+  double _fabAnchor = 0;
   Timer? _refreshTimer;
 
   @override
@@ -103,9 +105,19 @@ class _FeedScreenState extends State<FeedScreen> {
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
-    final elevated = _scroll.position.pixels > 4;
+    final pixels = _scroll.position.pixels;
+    final elevated = pixels > 4;
     if (elevated != _filterElevated) {
       setState(() => _filterElevated = elevated);
+    }
+    if (_fabVisible) {
+      if (pixels > _fabAnchor + 32) {
+        setState(() => _fabVisible = false);
+        _fabAnchor = pixels;
+      }
+    } else if (pixels < _fabAnchor - 24 || pixels <= 24) {
+      setState(() => _fabVisible = true);
+      _fabAnchor = pixels;
     }
     if (_hasMore &&
         !_loadingMore &&
@@ -389,52 +401,61 @@ class _FeedScreenState extends State<FeedScreen> {
               : <String, dynamic>{};
           final hostName = '${host['display_name'] ?? ''}';
           final title = '${live['title'] ?? ''}'.trim();
+          final semanticParts = <String>[
+            if (hostName.isNotEmpty) hostName,
+            if (title.isNotEmpty) title,
+          ].join(' · ');
           return SizedBox(
             width: 76,
-            child: Semantics(
-              container: true,
-              button: true,
-              label: title.isEmpty
-                  ? hostName
-                  : '${UiText.t(context, 'Live sekarang')}: $title',
-              excludeSemantics: true,
-              onTap: () => _openLiveFromTray(live),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+            child: Tooltip(
+              message: title.isEmpty ? hostName : title,
+              excludeFromSemantics: true,
+              waitDuration: const Duration(milliseconds: 500),
+              child: Semantics(
+                container: true,
+                button: true,
+                label: semanticParts.isEmpty
+                    ? UiText.t(context, 'Live sekarang')
+                    : '${UiText.t(context, 'Live sekarang')}: $semanticParts',
+                excludeSemantics: true,
                 onTap: () => _openLiveFromTray(live),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.bottomCenter,
-                      children: [
-                        _liveRing(child: _liveTrayAvatar(live)),
-                        Positioned(
-                          bottom: -2,
-                          child: Container(
-                            padding: const EdgeInsets.all(1.2),
-                            decoration: BoxDecoration(
-                              color: scheme.surface,
-                              borderRadius: BorderRadius.circular(7),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => _openLiveFromTray(live),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          _liveRing(child: _liveTrayAvatar(live)),
+                          Positioned(
+                            bottom: -2,
+                            child: Container(
+                              padding: const EdgeInsets.all(1.2),
+                              decoration: BoxDecoration(
+                                color: scheme.surface,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: const LiveBadge(compact: true),
                             ),
-                            child: const LiveBadge(compact: true),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      hostName.isNotEmpty ? hostName : title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 3),
+                      Text(
+                        hostName.isNotEmpty ? hostName : title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -518,6 +539,8 @@ class _FeedScreenState extends State<FeedScreen> {
       _scopeFilter = value;
       _newPosts = [];
       _loadMoreFailed = false;
+      _fabVisible = true;
+      _fabAnchor = 0;
     });
     _load();
   }
@@ -1289,31 +1312,48 @@ class _FeedScreenState extends State<FeedScreen> {
               ? 86 + MediaQuery.viewPaddingOf(context).bottom
               : 16,
         ),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _fabPill(
-              context,
-              icon: Icons.videocam_outlined,
-              label: UiText.t(context, 'Live'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const LiveListScreen(),
+        child: ExcludeSemantics(
+          excluding: !_fabVisible && posts.isNotEmpty,
+          child: AnimatedSlide(
+            offset: (_fabVisible || posts.isEmpty)
+                ? Offset.zero
+                : const Offset(0.25, 0.4),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              opacity: (_fabVisible || posts.isEmpty) ? 1 : 0,
+              duration: const Duration(milliseconds: 160),
+              child: IgnorePointer(
+                ignoring: !_fabVisible && posts.isNotEmpty,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _fabPill(
+                      context,
+                      icon: Icons.videocam_outlined,
+                      label: UiText.t(context, 'Live'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LiveListScreen(),
+                        ),
+                      ),
+                    ),
+                    if (posts.isNotEmpty)
+                      _fabPill(
+                        context,
+                        icon: Icons.add,
+                        label: UiText.t(context, 'Buat'),
+                        primary: true,
+                        onPressed: _createPost,
+                      ),
+                  ],
                 ),
               ),
             ),
-            if (posts.isNotEmpty)
-              _fabPill(
-                context,
-                icon: Icons.add,
-                label: UiText.t(context, 'Buat'),
-                primary: true,
-                onPressed: _createPost,
-              ),
-          ],
+          ),
         ),
       ),
       body: Stack(
