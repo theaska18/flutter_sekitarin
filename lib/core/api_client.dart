@@ -128,7 +128,8 @@ class ApiClient {
           );
           break;
         default:
-          throw ApiException(0, 'method_not_allowed', UiText.global('Metode tidak didukung.'));
+          throw ApiException(
+              0, 'method_not_allowed', UiText.global('Metode tidak didukung.'));
       }
     } on TimeoutException {
       throw ApiException(
@@ -196,13 +197,73 @@ class ApiClient {
       throw ApiException(
         response.statusCode,
         error is Map ? '${error['code']}' : 'http_${response.statusCode}',
-        error is Map ? '${error['message']}' : UiText.global('Permintaan gagal.'),
+        error is Map
+            ? '${error['message']}'
+            : UiText.global('Permintaan gagal.'),
         error is Map && error['fields'] is Map
             ? Map<String, dynamic>.from(error['fields'] as Map)
             : null,
       );
     }
     return decoded;
+  }
+
+  /// POST a raw SDP offer (WebRTC WHEP) and return the SDP answer.
+  Future<String> postSdp(
+    String path,
+    String sdp, {
+    bool retried = false,
+  }) async {
+    final uri = AppConfig.apiUri(path);
+    late http.Response response;
+    try {
+      response = await _http
+          .post(
+            uri,
+            headers: {
+              ..._headers(json: false),
+              'Content-Type': 'application/sdp',
+              'Accept': 'application/sdp',
+            },
+            body: sdp,
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw ApiException(
+          0, 'timeout', UiText.global('Server tidak merespons (timeout).'));
+    } on SocketException {
+      throw ApiException(
+        0,
+        'network_error',
+        UiText.global('Tidak dapat terhubung ke server (jaringan/DNS).'),
+      );
+    } catch (error) {
+      if (error is ApiException) rethrow;
+      throw ApiException(0, 'network_error', '$error');
+    }
+    if (response.statusCode == 401 &&
+        !retried &&
+        !path.startsWith('auth/') &&
+        onUnauthorized != null) {
+      final refreshed = await onUnauthorized!();
+      if (refreshed) {
+        return postSdp(path, sdp, retried: true);
+      }
+    }
+    if (response.statusCode >= 400) {
+      String code = 'http_${response.statusCode}';
+      String message = UiText.global('Permintaan gagal.');
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['error'] is Map) {
+          final error = decoded['error'] as Map;
+          code = '${error['code']}';
+          message = '${error['message']}';
+        }
+      } catch (_) {}
+      throw ApiException(response.statusCode, code, message);
+    }
+    return response.body;
   }
 
   Future<Map<String, dynamic>> uploadFile(

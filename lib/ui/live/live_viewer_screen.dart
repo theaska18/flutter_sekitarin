@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:provider/provider.dart';
-import 'package:video_player/video_player.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
@@ -26,9 +26,12 @@ class LiveViewerScreen extends StatefulWidget {
 
 class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Map<String, dynamic>? _live;
-  VideoPlayerController? _video;
+  RTCPeerConnection? _pc;
+  final RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
+  bool _rendererReady = false;
   bool _videoReady = false;
   bool _videoLoading = false;
+  bool _disposed = false;
   Timer? _poll;
   Timer? _videoRetry;
   int _lastCommentId = 0;
@@ -48,9 +51,24 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
 
   @override
   void dispose() {
+    _disposed = true;
     _poll?.cancel();
     _videoRetry?.cancel();
-    _video?.dispose();
+    final pc = _pc;
+    _pc = null;
+    unawaited(() async {
+      if (pc != null) {
+        try {
+          await pc.close();
+        } catch (_) {}
+        try {
+          await pc.dispose();
+        } catch (_) {}
+      }
+      try {
+        await _remoteRenderer.dispose();
+      } catch (_) {}
+    }());
     _comment.dispose();
     super.dispose();
   }
@@ -81,71 +99,193 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Future<void> _fetchLive() async {
     try {
       final data = await context.read<AuthStore>().api.get(
-            'live/${widget.liveId}',
-            query: {if (_lastCommentId > 0) 'since_id': '$_lastCommentId'},
-          );
-      if (!mounted) return;
+        'live/${widget.liveId}',
+        query: {if (_lastCommentId > 0) 'since_id': '$_lastCommentId'},
+      );
+      if (!mounted || _disposed) return;
       final fresh = data['live'] is Map
           ? Map<String, dynamic>.from(data['live'] as Map)
           : null;
       if (fresh == null) return;
       final wasReady = _videoReady;
       setState(() => _applyLive(fresh));
-      if ('${fresh['status']}' == 'live' && !wasReady) _ensureVideo();
-      if ('${fresh['status']}' != 'live') {
+      final isLive = '${fresh['status']}' == 'live';
+      if (isLive && !wasReady) _ensureVideo();
+      if (!isLive) {
         _poll?.cancel();
         _videoRetry?.cancel();
-        await _video?.pause();
+        if (_pc != null || _videoReady || _videoLoading) {
+          _videoReady = false;
+          _videoLoading = false;
+          final pc = _pc;
+          _pc = null;
+          if (pc != null) {
+            unawaited(() async {
+              try {
+                await pc.close();
+              } catch (_) {}
+              try {
+                await pc.dispose();
+              } catch (_) {}
+            }());
+          }
+          try {
+            _remoteRenderer.srcObject = null;
+          } catch (_) {}
+          if (mounted) setState(() {});
+        }
       }
     } catch (_) {
       // The next poll retries.
     }
   }
 
-  Future<void> _ensureVideo() async {
-    if (_videoLoading || _videoReady) return;
-    final live = _live;
-    final url = '${live?['hls_url'] ?? ''}';
-    if (url.isEmpty) return;
-    _videoLoading = true;
-    final controller = VideoPlayerController.networkUrl(
-      Uri.parse(url),
-      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-    );
+  void _scheduleRetry(RTCPeerConnection? pc) {
+    if (_disposed || !mounted) return;
+    if (pc != null && _pc != pc) return;
+    _videoRetry?.cancel();
+    _videoLoading = false;
+    _videoReady = false;
+    _pc = null;
+    if (pc != null) {
+      unawaited(() async {
+        try {
+          await pc.close();
+        } catch (_) {}
+        try {
+          await pc.dispose();
+        } catch (_) {}
+      }());
+    }
     try {
-      await controller.initialize();
-      if (!mounted) {
-        await controller.dispose();
+      _remoteRenderer.srcObject = null;
+    } catch (_) {}
+    if (mounted) setState(() {});
+    _videoRetry = Timer(const Duration(seconds: 3), () {
+      if (!_disposed && mounted && '${_live?['status']}' == 'live') {
+        _ensureVideo();
+      }
+    });
+  }
+
+  Future<void> _ensureVideo() async {
+    if (_disposed || !mounted) return;
+    if (_videoLoading || _videoReady || _pc != null) return;
+    final live = _live;
+    if (live == null || '${live['status']}' != 'live') return;
+    _videoLoading = true;
+    _videoRetry?.cancel();
+    try {
+      if (!_rendererReady) {
+        await _remoteRenderer.initialize();
+        _rendererReady = true;
+      }
+      final pc = await createPeerConnection({
+        'sdpSemantics': 'unified-plan',
+        'bundlePolicy': 'max-bundle',
+        'rtcpMuxPolicy': 'require',
+        'iceServers': <Map<String, dynamic>>[],
+      }, <String, dynamic>{});
+      if (_disposed || !mounted) {
+        unawaited(pc.close());
         return;
       }
-      await controller.setLooping(false);
-      await controller.play();
-      final old = _video;
-      _video = controller;
-      if (old != null) await old.dispose();
-      setState(() {
-        _videoReady = true;
-        _videoLoading = false;
+      _pc = pc;
+      await pc.addTransceiver(
+        kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
+        init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly),
+      );
+      await pc.addTransceiver(
+        kind: RTCRtpMediaType.RTCRtpMediaTypeAudio,
+        init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly),
+      );
+      final gathering = Completer<void>();
+      pc.onIceGatheringState = (state) {
+        if (state == RTCIceGatheringState.RTCIceGatheringStateComplete &&
+            !gathering.isCompleted) {
+          gathering.complete();
+        }
+      };
+      pc.onTrack = (event) {
+        if (_disposed || !mounted || _pc != pc) return;
+        if (event.track.kind == 'video') {
+          if (event.streams.isNotEmpty) {
+            try {
+              _remoteRenderer.srcObject = event.streams.first;
+            } catch (_) {}
+          }
+          _videoRetry?.cancel();
+          if (!_videoReady) {
+            setState(() {
+              _videoReady = true;
+              _videoLoading = false;
+            });
+          }
+        }
+      };
+      pc.onConnectionState = (state) {
+        if (_disposed || _pc != pc) return;
+        if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
+          _scheduleRetry(pc);
+        }
+      };
+      pc.onIceConnectionState = (state) {
+        if (_disposed || _pc != pc) return;
+        if (state == RTCIceConnectionState.RTCIceConnectionStateFailed) {
+          _scheduleRetry(pc);
+        }
+      };
+      final offer = await pc.createOffer({
+        'offerToReceiveAudio': true,
+        'offerToReceiveVideo': true,
       });
+      await pc.setLocalDescription(offer);
+      try {
+        await gathering.future.timeout(const Duration(seconds: 3));
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (_disposed || !mounted || _pc != pc) return;
+      final local = await pc.getLocalDescription();
+      final offerSdp = local?.sdp ?? offer.sdp ?? '';
+      if (offerSdp.isEmpty) throw Exception('SDP offer kosong');
+      final answer = await context
+          .read<AuthStore>()
+          .api
+          .postSdp('live/${widget.liveId}/whep', offerSdp);
+      if (_disposed || !mounted || _pc != pc) return;
+      if (answer.trim().isEmpty) throw Exception('SDP answer kosong');
+      await pc.setRemoteDescription(RTCSessionDescription(answer, 'answer'));
       _videoRetry?.cancel();
+      _videoRetry = Timer(const Duration(seconds: 10), () {
+        if (!_disposed && mounted && !_videoReady) _scheduleRetry(pc);
+      });
     } catch (_) {
-      _videoLoading = false;
-      await controller.dispose();
-      if (!mounted) return;
-      _videoRetry?.cancel();
-      _videoRetry = Timer(const Duration(seconds: 3), () {
-        if (mounted && '${_live?['status']}' == 'live') _ensureVideo();
-      });
+      if (_disposed || !mounted) return;
+      _scheduleRetry(_pc);
     }
   }
 
   Future<void> _retryVideo() async {
+    _videoRetry?.cancel();
+    _videoLoading = false;
     _videoReady = false;
-    final old = _video;
-    _video = null;
-    if (old != null) await old.dispose();
+    final pc = _pc;
+    _pc = null;
+    if (pc != null) {
+      try {
+        await pc.close();
+      } catch (_) {}
+      try {
+        await pc.dispose();
+      } catch (_) {}
+    }
+    try {
+      _remoteRenderer.srcObject = null;
+    } catch (_) {}
     if (mounted) setState(() {});
-    _ensureVideo();
+    if (!_disposed && mounted && '${_live?['status']}' == 'live') {
+      _ensureVideo();
+    }
   }
 
   Future<void> _sendComment() async {
@@ -154,9 +294,9 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     _comment.clear();
     try {
       final data = await context.read<AuthStore>().api.post(
-            'live/${widget.liveId}/comment',
-            {'body': text},
-          );
+        'live/${widget.liveId}/comment',
+        {'body': text},
+      );
       if (!mounted) return;
       final row = data['comment'] is Map
           ? Map<String, dynamic>.from(data['comment'] as Map)
@@ -216,17 +356,11 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         ),
       );
     }
-    final video = _video;
-    if (_videoReady && video != null && video.value.isInitialized) {
-      final size = video.value.size;
-      return Center(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: size.width <= 0 ? 720 : size.width,
-            height: size.height <= 0 ? 1280 : size.height,
-            child: VideoPlayer(video),
-          ),
+    if (_videoReady && _rendererReady) {
+      return SizedBox.expand(
+        child: RTCVideoView(
+          _remoteRenderer,
+          objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
         ),
       );
     }
@@ -237,7 +371,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           const SizedBox(
             width: 28,
             height: 28,
-            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+            child: CircularProgressIndicator(
+                color: Colors.white, strokeWidth: 2.5),
           ),
           const SizedBox(height: 12),
           Text(
@@ -412,7 +547,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          UiText.t(context, 'Produk disematkan'),
+                                          UiText.t(
+                                              context, 'Produk disematkan'),
                                           style: TextStyle(
                                             fontSize: 9.5,
                                             fontWeight: FontWeight.w800,
@@ -457,12 +593,10 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                           child: ListView.builder(
                             reverse: true,
                             shrinkWrap: true,
-                            itemCount: _comments.length > 20
-                                ? 20
-                                : _comments.length,
+                            itemCount:
+                                _comments.length > 20 ? 20 : _comments.length,
                             itemBuilder: (context, index) {
-                              final c =
-                                  _comments[_comments.length - 1 - index];
+                              final c = _comments[_comments.length - 1 - index];
                               final sender = c['sender'] is Map
                                   ? '${(c['sender'] as Map)['display_name'] ?? ''}'
                                   : '';
