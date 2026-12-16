@@ -3,6 +3,7 @@ import 'package:livekit_client/livekit_client.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/live_guest_room.dart';
+import 'live_widgets.dart';
 
 /// Adaptive video layout for joined guests:
 /// 1 video fills the panel, 2 are stacked top/bottom, 3-4 use a 2-column grid.
@@ -105,6 +106,179 @@ class LiveGuestVideoLayout extends StatelessWidget {
           ));
         }
         if (tiles.isEmpty) return const SizedBox.shrink();
+        if (tiles.length == 1) return tiles.first;
+        if (tiles.length == 2) {
+          return Column(
+            children: [
+              Expanded(child: tiles[0]),
+              SizedBox(height: spacing),
+              Expanded(child: tiles[1]),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Expanded(child: _gridRow([tiles[0], tiles[1]])),
+            SizedBox(height: spacing),
+            Expanded(
+              child: tiles.length == 3
+                  ? LayoutBuilder(
+                      builder: (context, constraints) {
+                        final width = (constraints.maxWidth - spacing) / 2;
+                        return Center(
+                          child: SizedBox(width: width, child: tiles[2]),
+                        );
+                      },
+                    )
+                  : _gridRow([tiles[2], tiles[3]]),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Meeting-style layout for the host: host video + every joined guest in one
+/// stage. 2 tiles stack vertically, 3 use a 2-column grid, 4 use a 2x2 grid.
+/// Guests without a subscribed track yet get a named placeholder tile.
+class LiveMeetingLayout extends StatelessWidget {
+  const LiveMeetingLayout({
+    super.key,
+    required this.room,
+    required this.hostView,
+    required this.hostName,
+    required this.guests,
+    this.spacing = 3,
+  });
+
+  final LiveGuestRoom room;
+  final Widget hostView;
+  final String hostName;
+  final List<Map<String, dynamic>> guests;
+  final double spacing;
+
+  Widget _labelOverlay(BuildContext context, String name) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(7, 12, 7, 6),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.transparent,
+              Colors.black.withValues(alpha: 0.72),
+            ],
+          ),
+        ),
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _placeholder(BuildContext context, Map<String, dynamic> guest) {
+    final name = '${guest['display_name'] ?? ''}'.trim();
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Color(0xFF151922)),
+        Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LiveAvatar(host: guest, radius: 24),
+              const SizedBox(height: 8),
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white54,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _labelOverlay(
+          context,
+          name.isEmpty ? UiText.t(context, 'Peserta') : name,
+        ),
+      ],
+    );
+  }
+
+  Widget _videoTile(
+    BuildContext context, {
+    required String name,
+    required VideoTrack track,
+  }) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        VideoTrackRenderer(
+          track,
+          fit: VideoViewFit.cover,
+          mirrorMode: VideoViewMirrorMode.off,
+        ),
+        _labelOverlay(context, name),
+      ],
+    );
+  }
+
+  Widget _gridRow(List<Widget?> cells) {
+    final children = <Widget>[];
+    for (var i = 0; i < cells.length; i++) {
+      if (i > 0) children.add(SizedBox(width: spacing));
+      final cell = cells[i];
+      children.add(Expanded(child: cell ?? const SizedBox.shrink()));
+    }
+    return Row(children: children);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: room,
+      builder: (context, _) {
+        final videos = <String, LiveGuestVideo>{
+          for (final video in room.videos) video.identity: video,
+        };
+        final tiles = <Widget>[
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              hostView,
+              if (hostName.isNotEmpty) _labelOverlay(context, hostName),
+            ],
+          ),
+        ];
+        for (final guest in guests) {
+          if (tiles.length >= 4) break;
+          final gid = guest['guest_id'];
+          final video = gid is int ? videos['guest_$gid'] : null;
+          if (video != null) {
+            tiles.add(_videoTile(
+              context,
+              name: video.name,
+              track: video.track,
+            ));
+          } else {
+            tiles.add(_placeholder(context, guest));
+          }
+        }
         if (tiles.length == 1) return tiles.first;
         if (tiles.length == 2) {
           return Column(

@@ -264,48 +264,32 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Widget _hostGuestsOverlay({required bool includeTiles}) {
-    return ListenableBuilder(
-      listenable: _guestRoom,
-      builder: (context, _) {
-        final requests = _joinRequests();
-        final guests = _joinedGuests();
-        final hasVideos = includeTiles && _guestRoom.videos.isNotEmpty;
-        final children = <Widget>[];
-        if (requests.isNotEmpty) children.add(_joinRequestsCard());
-        if (guests.isNotEmpty) {
-          if (children.isNotEmpty) children.add(const SizedBox(height: 8));
-          children.add(_joinedGuestsCard());
-        }
-        if (hasVideos) {
-          if (children.isNotEmpty) children.add(const SizedBox(height: 8));
-          final videosCount = _guestRoom.videos.length;
-          final panelWidth =
-              (MediaQuery.sizeOf(context).width * 0.44).clamp(150.0, 210.0);
-          final panelHeight = panelWidth *
-              (videosCount <= 1
-                  ? 1.15
-                  : videosCount == 2
-                      ? 1.3
-                      : 1.32);
-          children.add(
-            SizedBox(
-              width: panelWidth,
-              height: panelHeight,
-              child: LiveGuestVideoLayout(
-                room: _guestRoom,
-                spacing: 6,
-              ),
-            ),
-          );
-        }
-        if (children.isEmpty) return const SizedBox.shrink();
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
-        );
-      },
+  Widget _hostGuestsOverlay() {
+    final requests = _joinRequests();
+    final guests = _joinedGuests();
+    final children = <Widget>[];
+    if (requests.isNotEmpty) children.add(_joinRequestsCard());
+    if (guests.isNotEmpty) {
+      if (children.isNotEmpty) children.add(const SizedBox(height: 8));
+      children.add(_joinedGuestsCard());
+    }
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+  }
+
+  Widget _broadcastStage(BuildContext context, Widget preview) {
+    final guests = _joinedGuests();
+    if (guests.isEmpty) return preview;
+    return LiveMeetingLayout(
+      room: _guestRoom,
+      hostView: preview,
+      hostName: '${widget.account['display_name'] ?? ''}',
+      guests: guests,
+      spacing: 3,
     );
   }
 
@@ -2499,7 +2483,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        preview,
+        _broadcastStage(context, preview),
         Positioned(
           left: 0,
           right: 0,
@@ -2547,7 +2531,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           top: topPad + 122,
           child: Align(
             alignment: Alignment.centerLeft,
-            child: _hostGuestsOverlay(includeTiles: true),
+            child: _hostGuestsOverlay(),
           ),
         ),
         Positioned(
@@ -2611,7 +2595,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              preview,
+              _broadcastStage(context, preview),
               Positioned(
                 left: 12,
                 right: 12,
@@ -2671,31 +2655,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 top: topPad + 96,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: _hostGuestsOverlay(includeTiles: false),
-                ),
-              ),
-              Positioned(
-                left: 12,
-                bottom: 12,
-                child: ListenableBuilder(
-                  listenable: _guestRoom,
-                  builder: (context, _) {
-                    if (_guestRoom.videos.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    final size = MediaQuery.sizeOf(context);
-                    final videoWidth = size.width - sideWidth;
-                    final panelWidth = (videoWidth * 0.38).clamp(180.0, 360.0);
-                    final panelHeight = (size.height * 0.6).clamp(200.0, 380.0);
-                    return SizedBox(
-                      width: panelWidth,
-                      height: panelHeight,
-                      child: LiveGuestVideoLayout(
-                        room: _guestRoom,
-                        spacing: 6,
-                      ),
-                    );
-                  },
+                  child: _hostGuestsOverlay(),
                 ),
               ),
             ],
