@@ -2241,7 +2241,9 @@ class _LiveCameraPreviewState extends State<LiveCameraPreview> {
     _eventsListener = ApiVideoLiveStreamEventsListener(
       onVideoSizeChanged: (size) {
         if (!mounted) return;
-        if (size.width > 0 && size.height > 0) {
+        if (size.width > 0 &&
+            size.height > 0 &&
+            (size.width != _size.width || size.height != _size.height)) {
           setState(() => _size = size);
         }
       },
@@ -2250,7 +2252,9 @@ class _LiveCameraPreviewState extends State<LiveCameraPreview> {
     if (widget.controller.isInitialized) {
       widget.controller.videoSize.then((size) {
         if (!mounted || size == null) return;
-        if (size.width > 0 && size.height > 0) {
+        if (size.width > 0 &&
+            size.height > 0 &&
+            (size.width != _size.width || size.height != _size.height)) {
           setState(() => _size = size);
         }
       });

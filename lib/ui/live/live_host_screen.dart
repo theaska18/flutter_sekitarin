@@ -66,8 +66,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   bool _endingLive = false;
 
   Map<String, dynamic>? get _live => _s.live;
-  ApiVideoLiveStreamController? get _controller => _s.controller;
-  bool get _cameraReady => _s.cameraReady;
   bool get _muted => _s.muted;
   bool get _streamConnected => _s.streamConnected;
   String? get _streamError =>
@@ -1814,21 +1812,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Widget _hostPreview(BuildContext context, {required bool glass}) {
-    final controller = _controller;
-    if (!_cameraReady || controller == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    final preview = LiveCameraPreview(
-      controller: controller,
-      fit: glass ? BoxFit.contain : BoxFit.cover,
-    );
-    // Do not render a second Texture for a blurred backdrop in landscape:
-    // sampling the same live camera texture twice (one of them inside a blur
-    // layer) makes the preview flicker on some Android devices.
-    return LiveVideoStage(foreground: preview);
-  }
-
   Widget _roundControl({
     required IconData icon,
     required VoidCallback onPressed,
@@ -2155,13 +2138,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Widget _buildPhoneBroadcast(BuildContext context) {
+  Widget _buildPhoneBroadcast(BuildContext context, Widget preview) {
     final live = _live!;
     final topPad = MediaQuery.paddingOf(context).top;
     return Stack(
       fit: StackFit.expand,
       children: [
-        _hostPreview(context, glass: false),
+        preview,
         Positioned(
           left: 0,
           right: 0,
@@ -2252,7 +2235,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Widget _buildTabletBroadcast(BuildContext context) {
+  Widget _buildTabletBroadcast(BuildContext context, Widget preview) {
     final live = _live!;
     final topPad = MediaQuery.paddingOf(context).top;
     final sideWidth = MediaQuery.sizeOf(context).width >= 1100 ? 400.0 : 360.0;
@@ -2262,7 +2245,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              _hostPreview(context, glass: true),
+              preview,
               Positioned(
                 left: 12,
                 right: 12,
@@ -2388,7 +2371,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Widget _broadcastBody(BuildContext context) {
+  Widget _broadcastBody(BuildContext context, Widget preview) {
     final size = MediaQuery.sizeOf(context);
     final tabletLandscape = size.width >= 840 && size.width > size.height;
     return Stack(
@@ -2397,8 +2380,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         ColoredBox(
           color: Colors.black,
           child: tabletLandscape
-              ? _buildTabletBroadcast(context)
-              : _buildPhoneBroadcast(context),
+              ? _buildTabletBroadcast(context, preview)
+              : _buildPhoneBroadcast(context, preview),
         ),
         Positioned.fill(
           child: LiveLikeOverlay(
@@ -2413,9 +2396,14 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final tabletLandscape = size.width >= 840 && size.width > size.height;
+    // The preview is passed as ListenableBuilder.child so the 3-second live
+    // poll (comments/stats) never rebuilds the camera Texture and flashes it.
     return ListenableBuilder(
       listenable: _s,
-      builder: (context, _) {
+      child: _HostVideoPreview(glass: tabletLandscape),
+      builder: (context, preview) {
         final live = (_s.isActive || _endingLive) ? _live : null;
         return Scaffold(
           backgroundColor: live == null ? null : Colors.black,
@@ -2431,9 +2419,87 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   ],
                 )
               : null,
-          body: live == null ? _setupBody(context) : _broadcastBody(context),
+          body: live == null
+              ? _setupBody(context)
+              : _broadcastBody(context, preview!),
         );
       },
+    );
+  }
+}
+
+class _HostVideoPreview extends StatefulWidget {
+  const _HostVideoPreview({required this.glass});
+
+  final bool glass;
+
+  @override
+  State<_HostVideoPreview> createState() => _HostVideoPreviewState();
+}
+
+class _HostVideoPreviewState extends State<_HostVideoPreview> {
+  final LiveHostService _s = LiveHostService.instance;
+  ApiVideoLiveStreamController? _controller;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = _s.controller;
+    _ready = _s.cameraReady && _controller != null;
+    _s.addListener(_onChanged);
+  }
+
+  void _onChanged() {
+    final ctrl = _s.controller;
+    final ready = _s.cameraReady && ctrl != null;
+    if (ready != _ready || !identical(ctrl, _controller)) {
+      if (!mounted) return;
+      setState(() {
+        _controller = ctrl;
+        _ready = ready;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _s.removeListener(_onChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (!_ready || controller == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final preview = LiveCameraPreview(
+      controller: controller,
+      fit: widget.glass ? BoxFit.contain : BoxFit.cover,
+    );
+    if (!widget.glass) return LiveVideoStage(foreground: preview);
+    // Restore the blurred mirror backdrop in landscape without letting the
+    // periodic live poll rebuild this subtree.
+    // ignore: invalid_use_of_internal_member
+    final textureId = controller.textureId;
+    return LiveVideoStage(
+      blurred: true,
+      foreground: preview,
+      background:
+          textureId == ApiVideoLiveStreamController.kUninitializedTextureId
+              ? null
+              : SizedBox.expand(
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    clipBehavior: Clip.hardEdge,
+                    child: SizedBox(
+                      width: 720,
+                      height: 1280,
+                      child: Texture(textureId: textureId),
+                    ),
+                  ),
+                ),
     );
   }
 }
