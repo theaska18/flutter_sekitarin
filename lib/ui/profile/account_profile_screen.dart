@@ -169,101 +169,117 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             AccountAvatar(
                               account: account,
-                              radius: 32,
+                              radius: 28,
                               token: token,
                               fallbackIcon: typeIcon(type),
                               backgroundColor:
                                   typeColor(type).withValues(alpha: 0.15),
                               foregroundColor: typeColor(type),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
+                              child: ProfileStats(
+                                posts: _posts.length,
+                                followers: (account?['followers_count'] as num?)
+                                        ?.toInt() ??
+                                    0,
+                                following: (account?['following_count'] as num?)
+                                        ?.toInt() ??
+                                    0,
+                                onFollowersTap: () =>
+                                    Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => FollowListScreen(
+                                      accountId: widget.accountId,
+                                      initialTab: 0,
                                     ),
                                   ),
-                                  Text(
-                                    '@${account?['handle'] ?? ''}',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                ),
+                                onFollowingTap: () =>
+                                    Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => FollowListScreen(
+                                      accountId: widget.accountId,
+                                      initialTab: 1,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    children: [
-                                      Text(
-                                        businessTypeName(
-                                          context,
-                                          type,
-                                          '${account?['type_label'] ?? ''}',
-                                        ),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
-                                      ),
-                                      if (account?['verified'] == true) ...[
-                                        const SizedBox(width: 4),
-                                        const Icon(
-                                          Icons.verified,
-                                          size: 13,
-                                          color: Color(0xFF16A34A),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (account?['verified'] == true) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.verified,
+                                size: 14,
+                                color: Color(0xFF16A34A),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 1),
+                        Row(
+                          children: [
+                            Text(
+                              '@${account?['handle'] ?? ''}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              ' · ',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                            Flexible(
+                              child: Text(
+                                businessTypeName(
+                                  context,
+                                  type,
+                                  '${account?['type_label'] ?? ''}',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ],
                         ),
                         if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           ExpandableBio('${account?['bio']}'),
                         ],
-                        const SizedBox(height: 10),
-                        ProfileStats(
-                          posts: _posts.length,
-                          followers:
-                              (account?['followers_count'] as num?)?.toInt() ??
-                                  0,
-                          following:
-                              (account?['following_count'] as num?)?.toInt() ??
-                                  0,
-                          onFollowersTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => FollowListScreen(
-                                accountId: widget.accountId,
-                                initialTab: 0,
-                              ),
-                            ),
-                          ),
-                          onFollowingTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => FollowListScreen(
-                                accountId: widget.accountId,
-                                initialTab: 1,
-                              ),
-                            ),
-                          ),
-                        ),
                         const SizedBox(height: 10),
                         Row(
                           children: [
