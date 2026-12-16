@@ -170,93 +170,216 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         .toList();
   }
 
-  Widget _joinedGuestsCard() {
+  Widget _hostGuestsOverlay() {
+    final requests = _joinRequests();
+    if (requests.isEmpty) return const SizedBox.shrink();
+    return _joinRequestsCard();
+  }
+
+  Widget _participantsPill() {
     final guests = _joinedGuests();
     if (guests.isEmpty) return const SizedBox.shrink();
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 360),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0B0D12).withValues(alpha: 0.9),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.groups_rounded, size: 14, color: Colors.white70),
-              const SizedBox(width: 5),
-              Text(
-                '${UiText.t(context, 'Peserta')} · ${guests.length}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
+        onTap: _showParticipantsSheet,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.42),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final guest in guests)
-                Container(
-                  padding: const EdgeInsets.fromLTRB(4, 3, 8, 3),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.groups_rounded,
+                      size: 15, color: Colors.white),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${UiText.t(context, 'Peserta')} · ${guests.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      LiveAvatar(host: guest, radius: 10),
-                      const SizedBox(width: 5),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 110),
-                        child: Text(
-                          '${guest['display_name'] ?? ''}'.trim().isEmpty
-                              ? UiText.t(context, 'Pengguna')
-                              : '${guest['display_name']}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _hostGuestsOverlay() {
-    final requests = _joinRequests();
-    final guests = _joinedGuests();
-    final children = <Widget>[];
-    if (requests.isNotEmpty) children.add(_joinRequestsCard());
-    if (guests.isNotEmpty) {
-      if (children.isNotEmpty) children.add(const SizedBox(height: 8));
-      children.add(_joinedGuestsCard());
-    }
-    if (children.isEmpty) return const SizedBox.shrink();
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
+  Future<void> _showParticipantsSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ListenableBuilder(
+          listenable: _s,
+          builder: (context, _) {
+            final guests = _joinedGuests();
+            return ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560, maxHeight: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.groups_rounded, size: 18),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            '${UiText.t(context, 'Peserta')} · ${guests.length}',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  if (guests.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
+                      child: Text(
+                        UiText.t(context, 'Belum ada peserta yang bergabung.'),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        itemCount: guests.length,
+                        separatorBuilder: (_, __) => const Divider(
+                          height: 1,
+                          indent: 58,
+                        ),
+                        itemBuilder: (context, index) {
+                          final guest = guests[index];
+                          final gid = guest['guest_id'] is int
+                              ? guest['guest_id'] as int
+                              : -1;
+                          final busy = _guestActionBusy.contains(gid);
+                          final name =
+                              '${guest['display_name'] ?? ''}'.trim().isEmpty
+                                  ? UiText.t(context, 'Pengguna')
+                                  : '${guest['display_name']}';
+                          final handle = '${guest['handle'] ?? ''}'.trim();
+                          return ListTile(
+                            dense: true,
+                            contentPadding:
+                                const EdgeInsets.fromLTRB(14, 0, 8, 0),
+                            leading: LiveAvatar(host: guest, radius: 16),
+                            title: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: handle.isEmpty
+                                ? null
+                                : Text(
+                                    '@$handle',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                            trailing: IconButton(
+                              tooltip: UiText.t(context, 'Keluarkan peserta'),
+                              onPressed: busy
+                                  ? null
+                                  : () => _confirmRemoveGuest(guest),
+                              icon: busy
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.person_remove_outlined,
+                                      color: Color(0xFFFCA5A5),
+                                    ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
+  }
+
+  Future<void> _confirmRemoveGuest(Map<String, dynamic> guest) async {
+    final id = _live?['live_id'];
+    final gid = guest['guest_id'];
+    if (id is! int || gid is! int || _guestActionBusy.contains(gid)) return;
+    final name = '${guest['display_name'] ?? ''}'.trim().isEmpty
+        ? UiText.t(context, 'peserta')
+        : '${guest['display_name']}';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Keluarkan peserta?')),
+        content: Text(
+          UiText.t(dialogContext, '{0} akan dikeluarkan dari live.', [name]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Keluarkan')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _guestActionBusy.add(gid));
+    try {
+      await context.read<AuthStore>().api.post(
+            'live/$id/guest/$gid/leave',
+            const {},
+            '$_accountId',
+          );
+      await _s.refreshNow();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _guestActionBusy.remove(gid));
+    }
   }
 
   Widget _broadcastStage(BuildContext context, Widget preview) {
@@ -1923,7 +2046,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           const SizedBox(width: 3),
           Text(
             label,
-            style: const TextStyle(color: Colors.white60, fontSize: 10),
+            style: const TextStyle(color: Colors.white70, fontSize: 11),
           ),
         ],
       ),
@@ -1944,7 +2067,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ? UiText.t(context, 'Terputus')
             : UiText.t(context, 'Menghubungkan…');
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(14),
@@ -1963,7 +2086,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             label,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 10.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1982,33 +2105,42 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           ? UiText.t(context, 'Tutup gabung penonton')
           : UiText.t(context, 'Izinkan penonton gabung'),
       child: Material(
-        color: active
-            ? const Color(0xFF0D9488).withValues(alpha: 0.85)
-            : Colors.black.withValues(alpha: 0.42),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () => _setAllowJoin(!active),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  active ? Icons.group : Icons.group_off_outlined,
-                  size: 14,
-                  color: Colors.white,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Center(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: active
+                      ? const Color(0xFF0D9488).withValues(alpha: 0.85)
+                      : Colors.black.withValues(alpha: 0.42),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      active ? Icons.group : Icons.group_off_outlined,
+                      size: 15,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -2144,9 +2276,9 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(icon, color: color ?? Colors.white, size: 20),
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: color ?? Colors.white, size: 21),
           ),
         ),
       ),
@@ -2165,7 +2297,11 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Widget _topBar({bool showEnd = true, bool showVideoControls = true}) {
+  Widget _topBar({
+    bool showEnd = true,
+    bool showVideoControls = true,
+    bool showShare = true,
+  }) {
     final live = _live!;
     final title = '${live['title'] ?? ''}';
     return Row(
@@ -2175,7 +2311,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           onPressed: _minimizeLive,
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           icon: const Icon(Icons.arrow_back, color: Colors.white),
         ),
         const LiveBadge(),
@@ -2192,7 +2328,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
-                  fontSize: 13,
+                  fontSize: 14,
                 ),
               ),
               FittedBox(
@@ -2202,25 +2338,25 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.remove_red_eye_outlined,
-                        size: 12.5, color: Colors.white70),
+                        size: 13.5, color: Colors.white70),
                     const SizedBox(width: 3),
                     Text(
                       liveViewerLabel(context, _viewerCount),
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                       ),
                     ),
                     const SizedBox(width: 6),
                     const Icon(Icons.timer_outlined,
-                        size: 12.5, color: Colors.white70),
+                        size: 13.5, color: Colors.white70),
                     const SizedBox(width: 2),
                     LiveDurationText(
                       startedAt: _startedAtOf(live),
                       alwaysHours: true,
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -2230,12 +2366,14 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 4),
-        _roundControl(
-          icon: Icons.share_outlined,
-          tooltip: UiText.t(context, 'Bagikan'),
-          onPressed: _shareLive,
-        ),
+        if (showShare) ...[
+          const SizedBox(width: 4),
+          _roundControl(
+            icon: Icons.share_outlined,
+            tooltip: UiText.t(context, 'Bagikan'),
+            onPressed: _shareLive,
+          ),
+        ],
         if (showVideoControls) ...[
           const SizedBox(width: 4),
           _roundControl(
@@ -2413,8 +2551,10 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
-  Widget _statsRow({required bool wrap}) {
+  Widget _statsRow({required bool wrap, bool includeParticipants = false}) {
     final items = [
+      if (includeParticipants && _joinedGuests().isNotEmpty)
+        _participantsPill(),
       if (!_isPersonal) ...[
         _statPill(
           Icons.shopping_bag_outlined,
@@ -2429,7 +2569,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           color: const Color(0xFFFBBF24),
         ),
       ],
-      if (_peakViewerCount > 0)
+      if (_peakViewerCount > 0 && _peakViewerCount > _viewerCount)
         _statPill(
           Icons.trending_up,
           '$_peakViewerCount',
@@ -2454,13 +2594,83 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
+  Widget _phoneBottomPanel({
+    required bool solid,
+    required int commentMaxHeight,
+  }) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _pinnedArea(compact: true),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: commentMaxHeight.toDouble()),
+          child: LiveCommentList(
+            comments: _comments,
+            recentOrders: _recentOrders,
+            joinedCounts: _joinedCounts,
+            canModerate: true,
+            onDeleteComment: _showCommentMenu,
+          ),
+        ),
+        const SizedBox(height: 6),
+        _commentArea(),
+      ],
+    );
+    if (solid) {
+      return Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF0B0D12),
+          border: Border(
+            top: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: SafeArea(top: false, child: content),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(alpha: 0.86),
+          ],
+        ),
+      ),
+      child: SafeArea(top: false, child: content),
+    );
+  }
+
   Widget _buildPhoneBroadcast(BuildContext context, Widget preview) {
     final live = _live!;
     final topPad = MediaQuery.paddingOf(context).top;
+    final hasGuests = _joinedGuests().isNotEmpty;
+    // In meeting mode reserve the control rows so video tiles never sit
+    // under the header, and put comments below the stage instead of over it.
+    final stageTopInset = topPad + 110;
     return Stack(
       fit: StackFit.expand,
       children: [
-        _broadcastStage(context, preview),
+        if (hasGuests)
+          Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: stageTopInset),
+                  child: ClipRect(
+                    child: _broadcastStage(context, preview),
+                  ),
+                ),
+              ),
+              _phoneBottomPanel(solid: true, commentMaxHeight: 76),
+            ],
+          )
+        else
+          Positioned.fill(child: _broadcastStage(context, preview)),
         Positioned(
           left: 0,
           right: 0,
@@ -2477,8 +2687,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _topBar(),
-                const SizedBox(height: 5),
+                _topBar(showShare: false),
+                const SizedBox(height: 1),
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Row(
@@ -2486,8 +2696,19 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                       _connectionPill(),
                       const SizedBox(width: 6),
                       _joinToggleChip(),
-                      const SizedBox(width: 6),
-                      Expanded(child: _statsRow(wrap: false)),
+                      const SizedBox(width: 2),
+                      _roundControl(
+                        icon: Icons.share_outlined,
+                        tooltip: UiText.t(context, 'Bagikan'),
+                        onPressed: _shareLive,
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: _statsRow(
+                          wrap: false,
+                          includeParticipants: true,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -2499,7 +2720,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           Positioned(
             left: 10,
             right: 10,
-            top: topPad + 92,
+            top: topPad + 100,
             child: _errorBanner(),
           ),
         Positioned(
@@ -2511,46 +2732,16 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             child: _hostGuestsOverlay(),
           ),
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 16, 12, 10),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.black.withValues(alpha: 0.86),
-                ],
-              ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _pinnedArea(compact: true),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 118),
-                    child: LiveCommentList(
-                      comments: _comments,
-                      recentOrders: _recentOrders,
-                      joinedCounts: _joinedCounts,
-                      canModerate: true,
-                      onDeleteComment: _showCommentMenu,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  _commentArea(),
-                ],
-              ),
+        if (!hasGuests)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _phoneBottomPanel(
+              solid: false,
+              commentMaxHeight: 118,
             ),
           ),
-        ),
         if ('${live['status']}' != 'live')
           const Center(
             child: Text(
@@ -2661,6 +2852,10 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                       _connectionPill(),
                       const SizedBox(width: 6),
                       _joinToggleChip(),
+                      if (_joinedGuests().isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        _participantsPill(),
+                      ],
                       const Spacer(),
                       Text(
                         liveViewerLabel(context, _viewerCount),

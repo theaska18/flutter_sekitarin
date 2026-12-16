@@ -181,7 +181,7 @@ class LiveMeetingLayout extends StatelessWidget {
       right: 0,
       bottom: 0,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(7, 12, 7, 6),
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 7),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -198,7 +198,7 @@ class LiveMeetingLayout extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -243,25 +243,37 @@ class LiveMeetingLayout extends StatelessWidget {
     required VideoTrack track,
     bool local = false,
   }) {
+    final mirrorMode =
+        local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off;
+    final cover = RepaintBoundary(
+      child: VideoTrackRenderer(
+        track,
+        fit: VideoViewFit.cover,
+        mirrorMode: mirrorMode,
+      ),
+    );
+    final contain = RepaintBoundary(
+      child: VideoTrackRenderer(
+        track,
+        fit: VideoViewFit.contain,
+        mirrorMode: mirrorMode,
+      ),
+    );
     return Stack(
       fit: StackFit.expand,
       children: [
-        MirrorVideoFill(
-          background: VideoTrackRenderer(
-            track,
-            fit: VideoViewFit.cover,
-            mirrorMode:
-                local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
-          ),
-          foreground: RepaintBoundary(
-            child: VideoTrackRenderer(
-              track,
-              fit: VideoViewFit.contain,
-              mirrorMode:
-                  local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
+        Positioned.fill(
+          child: ClipRect(
+            child: Transform.scale(
+              scale: 1.15,
+              child: Opacity(opacity: 0.4, child: cover),
             ),
           ),
         ),
+        Positioned.fill(
+          child: ColoredBox(color: Colors.black.withValues(alpha: 0.42)),
+        ),
+        Positioned.fill(child: contain),
         _labelOverlay(context, local ? UiText.t(context, 'Kamu') : name),
       ],
     );
