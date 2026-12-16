@@ -1367,6 +1367,7 @@ class _NavItem extends StatelessWidget {
           color: Colors.transparent,
           child: Tooltip(
             message: destination.label,
+            excludeFromSemantics: true,
             waitDuration: const Duration(milliseconds: 500),
             child: InkWell(
               borderRadius: BorderRadius.circular(24),
@@ -1382,9 +1383,12 @@ class _NavItem extends StatelessWidget {
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Semantics(
+                  container: true,
                   label: destination.label,
                   button: true,
                   selected: selected,
+                  excludeSemantics: true,
+                  onTap: onTap,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

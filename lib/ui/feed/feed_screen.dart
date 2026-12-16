@@ -26,6 +26,7 @@ import 'comments_sheet.dart';
 import 'create_post_screen.dart';
 import 'post_detail_screen.dart';
 import '../live/live_list_screen.dart';
+import '../contacts/contacts_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key, this.active = true});
@@ -520,8 +521,59 @@ class _FeedScreenState extends State<FeedScreen> {
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const CreatePostScreen()),
     );
-    if (created == true && mounted) _load();
+    if (created == true && mounted) {
+      if (_scopeFilter != 'all') {
+        setState(() {
+          _scopeFilter = 'all';
+          _newPosts = [];
+        });
+      }
+      _load();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Post dibagikan.'))),
+      );
+    }
   }
+
+  Future<void> _openContacts() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ContactsScreen()),
+    );
+    if (mounted) _load();
+  }
+
+  Widget _centeredState(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = MediaQuery.sizeOf(context).width < 700;
+        final bottomPad =
+            compact ? 88 + MediaQuery.viewPaddingOf(context).bottom : 32.0;
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding:
+                  EdgeInsets.fromLTRB(20, _filterHeight + 8, 20, bottomPad),
+              child: Center(child: child),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  ButtonStyle _emptyPrimaryStyle() => FilledButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      );
+
+  ButtonStyle _emptySecondaryStyle() => OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      );
 
   Future<void> _chatAccount(Map<String, dynamic> account) async {
     final accountId = account['account_id'];
@@ -640,85 +692,124 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _emptyState() {
     final filterActive = _scopeFilter != 'all';
-    final title = _scopeFilter == 'contact'
+    final contactEmpty = _scopeFilter == 'contact';
+    final title = contactEmpty
         ? UiText.t(context, 'Belum ada post dari kontak')
         : UiText.t(context, 'Belum ada post di sekitar');
-    final subtitle = _scopeFilter == 'contact'
+    final subtitle = contactEmpty
         ? UiText.t(context, 'Post dari kontak Anda akan muncul di sini.')
         : UiText.t(context, 'Post dari kontak dan akun dalam radius 2 km.');
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.only(top: _filterHeight + 40, bottom: 190),
-      children: [
-        Icon(
-          Icons.photo_library_outlined,
-          size: 48,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(height: 10),
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+    final scheme = Theme.of(context).colorScheme;
+    return _centeredState(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              Icons.photo_library_outlined,
+              size: 44,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 300),
             child: Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: 13),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: FilledButton.icon(
-            onPressed: _createPost,
-            icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-            label: Text(UiText.t(context, 'Buat post')),
+          const SizedBox(height: 14),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 280),
+            child: contactEmpty
+                ? FilledButton.icon(
+                    onPressed: _openContacts,
+                    style: _emptyPrimaryStyle(),
+                    icon: const Icon(Icons.person_add_alt_1, size: 18),
+                    label: Text(UiText.t(context, 'Tambah kontak')),
+                  )
+                : FilledButton.icon(
+                    onPressed: _createPost,
+                    style: _emptyPrimaryStyle(),
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                    label: Text(UiText.t(context, 'Buat post')),
+                  ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Center(
-          child: OutlinedButton.icon(
-            onPressed: filterActive ? () => _setScope('all') : _load,
-            icon: Icon(
-              filterActive
-                  ? Icons.filter_alt_off_outlined
-                  : Icons.refresh_rounded,
-              size: 18,
-            ),
-            label: Text(
-              UiText.t(context, filterActive ? 'Hapus filter' : 'Muat ulang'),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (filterActive)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: OutlinedButton.icon(
+                    onPressed: () => _setScope('all'),
+                    style: _emptySecondaryStyle(),
+                    icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                    label: Text(UiText.t(context, 'Hapus filter')),
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: _load,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 17),
+                label: Text(
+                  UiText.t(context, 'Muat ulang'),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 300),
+            child: Text(
+              UiText.t(
+                context,
+                'Post Anda tampil di Semua; Kontak menampilkan post dari akun tersimpan.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.3,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _errorState() {
     final scheme = Theme.of(context).colorScheme;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.only(top: _filterHeight + 44, bottom: 190),
-      children: [
-        Icon(
-          Icons.cloud_off_rounded,
-          size: 52,
-          color: scheme.onSurfaceVariant,
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+    return _centeredState(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              Icons.cloud_off_rounded,
+              size: 44,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 300),
             child: Text(
               _error ?? UiText.global('Permintaan gagal.'),
               textAlign: TextAlign.center,
@@ -729,16 +820,18 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 18),
-        Center(
-          child: FilledButton.tonalIcon(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(UiText.t(context, 'Coba lagi')),
+          const SizedBox(height: 14),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 280),
+            child: FilledButton.tonalIcon(
+              onPressed: _load,
+              style: _emptyPrimaryStyle(),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(UiText.t(context, 'Coba lagi')),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -882,13 +975,14 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               ),
             ),
-            _fabPill(
-              context,
-              icon: Icons.add,
-              label: UiText.t(context, 'Buat'),
-              primary: true,
-              onPressed: _createPost,
-            ),
+            if (posts.isNotEmpty)
+              _fabPill(
+                context,
+                icon: Icons.add,
+                label: UiText.t(context, 'Buat'),
+                primary: true,
+                onPressed: _createPost,
+              ),
           ],
         ),
       ),
