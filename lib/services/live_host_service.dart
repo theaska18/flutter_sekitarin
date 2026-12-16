@@ -4,6 +4,7 @@ import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/api_client.dart';
+import 'screen_awake.dart';
 
 /// Keeps an active host live session alive while the host screen is closed.
 /// The streaming controller, polling, comments and stats live here so that
@@ -71,6 +72,7 @@ class LiveHostService extends ChangeNotifier {
     account = Map<String, dynamic>.from(accountData);
     live = Map<String, dynamic>.from(liveData);
     _sessionActive = true;
+    unawaited(ScreenAwake.acquire('live_host'));
     cameraReady = false;
     muted = false;
     streamConnected = false;
@@ -272,6 +274,7 @@ class LiveHostService extends ChangeNotifier {
     _poll?.cancel();
     _poll = null;
     _sessionActive = false;
+    unawaited(ScreenAwake.release('live_host'));
     final ctrl = controller;
     controller = null;
     cameraReady = false;

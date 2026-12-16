@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/ui_text.dart';
+import '../../services/screen_awake.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../orders/business_catalog_screen.dart';
@@ -49,10 +50,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   int _orderCount = 0;
   final TextEditingController _comment = TextEditingController();
   final Set<int> _seenComments = <int>{};
+  final String _awakeTag = 'live_viewer_${identityHashCode(Object())}';
 
   @override
   void initState() {
     super.initState();
+    unawaited(ScreenAwake.acquire(_awakeTag));
     if (widget.initialLive != null) {
       _applyLive(Map<String, dynamic>.from(widget.initialLive!));
     }
@@ -63,6 +66,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(ScreenAwake.release(_awakeTag));
     _poll?.cancel();
     _videoRetry?.cancel();
     final pc = _pc;
