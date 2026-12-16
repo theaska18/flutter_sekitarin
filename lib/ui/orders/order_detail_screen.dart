@@ -1331,6 +1331,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Center(
+            heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: _actionButtons(context),
