@@ -301,7 +301,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   child: Text(_t('Pilih metode pembayaran'),
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
-                if (_channelsLoading)
+                if (_channelsLoading && _channels.isEmpty)
                   const SizedBox(
                     width: 16,
                     height: 16,
