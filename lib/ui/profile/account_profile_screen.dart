@@ -196,6 +196,15 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                     builder: (_) => FollowListScreen(
                                       accountId: widget.accountId,
                                       initialTab: 0,
+                                      accountName: name,
+                                      followersCount:
+                                          (account?['followers_count'] as num?)
+                                                  ?.toInt() ??
+                                              0,
+                                      followingCount:
+                                          (account?['following_count'] as num?)
+                                                  ?.toInt() ??
+                                              0,
                                     ),
                                   ),
                                 ),
@@ -205,6 +214,15 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                     builder: (_) => FollowListScreen(
                                       accountId: widget.accountId,
                                       initialTab: 1,
+                                      accountName: name,
+                                      followersCount:
+                                          (account?['followers_count'] as num?)
+                                                  ?.toInt() ??
+                                              0,
+                                      followingCount:
+                                          (account?['following_count'] as num?)
+                                                  ?.toInt() ??
+                                              0,
                                     ),
                                   ),
                                 ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,37 +12,84 @@ import '../widgets/follow_button.dart';
 import 'account_profile_route.dart';
 
 /// Followers / following list for an account, opened from the profile stats.
-class FollowListScreen extends StatelessWidget {
+class FollowListScreen extends StatefulWidget {
   const FollowListScreen({
     super.key,
     required this.accountId,
     this.initialTab = 0,
+    this.accountName,
+    this.followersCount,
+    this.followingCount,
   });
 
   final int accountId;
   final int initialTab;
+  final String? accountName;
+  final int? followersCount;
+  final int? followingCount;
+
+  @override
+  State<FollowListScreen> createState() => _FollowListScreenState();
+}
+
+class _FollowListScreenState extends State<FollowListScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tab;
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 1),
+    );
+    _tab.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _tab.removeListener(_onTabChanged);
+    _tab.dispose();
+    super.dispose();
+  }
+
+  String _tabLabel(String base, int? count) {
+    final label = UiText.t(context, base);
+    return count == null ? label : '$label ($count)';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      initialIndex: initialTab.clamp(0, 1),
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(UiText.t(context, 'Profil')),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: UiText.t(context, 'Pengikut')),
-              Tab(text: UiText.t(context, 'Mengikuti')),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: [
-            _FollowList(accountId: accountId, type: 'followers'),
-            _FollowList(accountId: accountId, type: 'following'),
+    final activeLabel =
+        UiText.t(context, _tab.index == 0 ? 'Pengikut' : 'Mengikuti');
+    final owner = (widget.accountName ?? '').trim();
+    final title = owner.isEmpty ? activeLabel : '$activeLabel · $owner';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        bottom: TabBar(
+          controller: _tab,
+          tabs: [
+            Tab(
+              text: _tabLabel('Pengikut', widget.followersCount),
+            ),
+            Tab(
+              text: _tabLabel('Mengikuti', widget.followingCount),
+            ),
           ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tab,
+        children: [
+          _FollowList(accountId: widget.accountId, type: 'followers'),
+          _FollowList(accountId: widget.accountId, type: 'following'),
+        ],
       ),
     );
   }
@@ -156,9 +205,14 @@ class _FollowListState extends State<_FollowList> {
   void _applyFollow(int accountId, Map<String, dynamic> result) {
     if (!mounted) return;
     setState(() {
+      final following = result['is_following'] == true;
+      if (widget.type == 'following' && !following) {
+        _rows.removeWhere((row) => row['account_id'] == accountId);
+        return;
+      }
       for (final row in _rows) {
         if (row['account_id'] != accountId) continue;
-        row['is_following'] = result['is_following'] == true;
+        row['is_following'] = following;
         if (result['followers_count'] is num) {
           row['followers_count'] = result['followers_count'];
         }
@@ -227,117 +281,144 @@ class _FollowListState extends State<_FollowList> {
       );
     }
     final showFooter = _hasMore || _loadingMore;
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        itemCount: _rows.length + (showFooter ? 1 : 0),
-        separatorBuilder: (_, __) => Divider(
-          height: 1,
-          indent: 62,
-          color: scheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-        itemBuilder: (context, index) {
-          if (index >= _rows.length) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Center(
-                child: _loadingMore
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : OutlinedButton.icon(
-                        onPressed: _fetchMore,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                        ),
-                        icon: const Icon(Icons.expand_more_rounded, size: 18),
-                        label: Text(
-                          UiText.t(context, 'Muat lagi'),
-                          style: const TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-              ),
-            );
-          }
-          final account = _rows[index];
-          final id = account['account_id'] as int? ?? 0;
-          final type = account['type_code'] as String?;
-          final name = accountName(account);
-          return Semantics(
-            button: true,
-            label: name,
-            child: InkWell(
-              onTap: () => _open(account),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                child: Row(
-                  children: [
-                    AccountTypeAvatar(
-                      account: account,
-                      radius: 19,
-                      token: token,
-                      showBadge: true,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (account['verified'] == true) ...[
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.verified,
-                                  size: 13,
-                                  color: Color(0xFF16A34A),
-                                ),
-                              ],
-                            ],
-                          ),
-                          Text(
-                            '@${account['handle'] ?? ''} · ${businessTypeName(context, type, '${account['type_label'] ?? ''}')}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: scheme.onSurfaceVariant,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.min(constraints.maxWidth, 800.0);
+        final side = math.max(0.0, (constraints.maxWidth - width) / 2);
+        return RefreshIndicator(
+          onRefresh: _load,
+          child: ListView.separated(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(side, 6, side, 6),
+            itemCount: _rows.length + (showFooter ? 1 : 0),
+            separatorBuilder: (_, __) => Divider(
+              height: 1,
+              indent: 62,
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+            itemBuilder: (context, index) {
+              if (index >= _rows.length) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Center(
+                    child: _loadingMore
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : OutlinedButton.icon(
+                            onPressed: _fetchMore,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                            ),
+                            icon:
+                                const Icon(Icons.expand_more_rounded, size: 18),
+                            label: Text(
+                              UiText.t(context, 'Muat lagi'),
+                              style: const TextStyle(fontSize: 12.5),
                             ),
                           ),
-                        ],
+                  ),
+                );
+              }
+              final account = _rows[index];
+              final id = account['account_id'] as int? ?? 0;
+              final type = account['type_code'] as String?;
+              final name = accountName(account);
+              final handle = '${account['handle'] ?? ''}';
+              final typeLabel = businessTypeName(
+                context,
+                type,
+                '${account['type_label'] ?? ''}',
+              );
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        container: true,
+                        button: true,
+                        label: '$name, @$handle, $typeLabel',
+                        excludeSemantics: true,
+                        onTap: () => _open(account),
+                        child: InkWell(
+                          onTap: () => _open(account),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                            child: Row(
+                              children: [
+                                AccountTypeAvatar(
+                                  account: account,
+                                  radius: 19,
+                                  token: token,
+                                  showBadge: true,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          if (account['verified'] == true) ...[
+                                            const SizedBox(width: 4),
+                                            const Icon(
+                                              Icons.verified,
+                                              size: 13,
+                                              color: Color(0xFF16A34A),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      Text(
+                                        '@$handle · $typeLabel',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    if (account['is_self'] != true) ...[
-                      const SizedBox(width: 8),
-                      FollowButton(
-                        accountId: id,
-                        initialFollowing: account['is_following'] == true,
-                        onChanged: (result) => _applyFollow(id, result),
+                    if (account['is_self'] != true)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: FollowButton(
+                          accountId: id,
+                          initialFollowing: account['is_following'] == true,
+                          onChanged: (result) => _applyFollow(id, result),
+                        ),
                       ),
-                    ],
                   ],
                 ),
-              ),
-            ),
-          );
-        },
-      ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

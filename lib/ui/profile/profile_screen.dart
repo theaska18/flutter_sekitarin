@@ -425,6 +425,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             builder: (_) => FollowListScreen(
                                               accountId: activeId,
                                               initialTab: 0,
+                                              accountName: accountName(account),
+                                              followersCount:
+                                                  (account?['followers_count']
+                                                              as num?)
+                                                          ?.toInt() ??
+                                                      0,
+                                              followingCount:
+                                                  (account?['following_count']
+                                                              as num?)
+                                                          ?.toInt() ??
+                                                      0,
                                             ),
                                           ),
                                         ),
@@ -435,6 +446,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             builder: (_) => FollowListScreen(
                                               accountId: activeId,
                                               initialTab: 1,
+                                              accountName: accountName(account),
+                                              followersCount:
+                                                  (account?['followers_count']
+                                                              as num?)
+                                                          ?.toInt() ??
+                                                      0,
+                                              followingCount:
+                                                  (account?['following_count']
+                                                              as num?)
+                                                          ?.toInt() ??
+                                                      0,
                                             ),
                                           ),
                                         ),
