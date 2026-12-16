@@ -12,11 +12,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
+import '../../services/live_guest_room.dart';
 import '../../services/live_host_service.dart';
 import '../../state/auth_store.dart';
 import '../business/business_manage_screen.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
+import 'live_guest_tiles.dart';
 import 'live_widgets.dart';
 
 class LiveHostScreen extends StatefulWidget {
@@ -61,6 +63,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   final LiveHostService _s = LiveHostService.instance;
   final LiveLikeOverlayController _heartController =
       LiveLikeOverlayController();
+  final LiveGuestRoom _guestRoom = LiveGuestRoom();
+  final Set<int> _guestActionBusy = <int>{};
   int _seenLikeCount = 0;
   DateTime? _scheduledAt;
   bool _endingLive = false;
@@ -147,11 +151,79 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       }
     }
     _seenLikeCount = count;
+    _syncGuestRoom();
+  }
+
+  void _syncGuestRoom() {
+    if (!mounted) return;
+    final live = _live;
+    final liveId = live?['live_id'];
+    if (liveId is! int) return;
+    final guests = live?['guests'] is List ? live!['guests'] as List : const [];
+    if (guests.isNotEmpty) {
+      if (_guestRoom.liveId != liveId ||
+          (!_guestRoom.connected && !_guestRoom.connecting)) {
+        unawaited(_guestRoom.connect(
+          api: Provider.of<AuthStore>(context, listen: false).api,
+          liveId: liveId,
+        ));
+      }
+    } else if (_guestRoom.liveId == liveId) {
+      unawaited(_guestRoom.leaveRoom());
+    }
+  }
+
+  List<Map<String, dynamic>> _joinRequests() {
+    final raw = _live?['join_requests'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  bool get _allowJoin => _live?['allow_join'] == true;
+
+  Future<void> _setAllowJoin(bool allow) async {
+    final id = _live?['live_id'];
+    if (id is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'live/$id/join-settings',
+            {'allow_join': allow},
+            '$_accountId',
+          );
+      final fresh = data['live'] is Map
+          ? Map<String, dynamic>.from(data['live'] as Map)
+          : null;
+      if (fresh != null) _s.applyLivePayload(fresh);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _decideGuest(int guestId, bool approve) async {
+    final id = _live?['live_id'];
+    if (id is! int || _guestActionBusy.contains(guestId)) return;
+    setState(() => _guestActionBusy.add(guestId));
+    try {
+      await context.read<AuthStore>().api.post(
+            'live/$id/guest/$guestId/${approve ? 'approve' : 'reject'}',
+            const {},
+            '$_accountId',
+          );
+      await _s.refreshNow();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _guestActionBusy.remove(guestId));
+    }
   }
 
   @override
   void dispose() {
     _s.removeListener(_onHostLiveChanged);
+    _guestRoom.dispose();
     _draftTimer?.cancel();
     _title.removeListener(_onSetupChanged);
     _description.removeListener(_onSetupChanged);
@@ -1812,6 +1884,150 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
+  Widget _joinToggleChip() {
+    final active = _allowJoin;
+    final label = active
+        ? UiText.t(context, 'Gabung dibuka')
+        : UiText.t(context, 'Gabung ditutup');
+    return Tooltip(
+      message: active
+          ? UiText.t(context, 'Tutup gabung penonton')
+          : UiText.t(context, 'Izinkan penonton gabung'),
+      child: Material(
+        color: active
+            ? const Color(0xFF0D9488).withValues(alpha: 0.85)
+            : Colors.black.withValues(alpha: 0.42),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _setAllowJoin(!active),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  active ? Icons.group : Icons.group_off_outlined,
+                  size: 14,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _joinRequestsCard() {
+    final requests = _joinRequests();
+    if (requests.isEmpty) return const SizedBox.shrink();
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 360),
+      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B0D12).withValues(alpha: 0.93),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            UiText.t(context, 'Permintaan gabung'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          for (final request in requests) _joinRequestRow(request),
+        ],
+      ),
+    );
+  }
+
+  Widget _joinRequestRow(Map<String, dynamic> request) {
+    final id = request['guest_id'] is int ? request['guest_id'] as int : -1;
+    final name = '${request['display_name'] ?? ''}'.trim();
+    final handle = '${request['handle'] ?? ''}'.trim();
+    final busy = _guestActionBusy.contains(id);
+    return Row(
+      children: [
+        LiveAvatar(host: request, radius: 13),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                name.isEmpty ? UiText.t(context, 'Pengguna') : name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (handle.isNotEmpty)
+                Text(
+                  '@$handle',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white60, fontSize: 10),
+                ),
+            ],
+          ),
+        ),
+        if (busy)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14),
+            child: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            ),
+          )
+        else ...[
+          IconButton(
+            tooltip: UiText.t(context, 'Tolak'),
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            padding: EdgeInsets.zero,
+            onPressed: () => _decideGuest(id, false),
+            icon: const Icon(Icons.close_rounded,
+                color: Color(0xFFFCA5A5), size: 20),
+          ),
+          IconButton(
+            tooltip: UiText.t(context, 'Terima'),
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            padding: EdgeInsets.zero,
+            onPressed: () => _decideGuest(id, true),
+            icon: const Icon(Icons.check_rounded,
+                color: Color(0xFF4ADE80), size: 20),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _roundControl({
     required IconData icon,
     required VoidCallback onPressed,
@@ -2169,6 +2385,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                     children: [
                       _connectionPill(),
                       const SizedBox(width: 6),
+                      _joinToggleChip(),
+                      const SizedBox(width: 6),
                       Expanded(child: _statsRow(wrap: false)),
                     ],
                   ),
@@ -2184,6 +2402,28 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             top: topPad + 92,
             child: _errorBanner(),
           ),
+        Positioned(
+          left: 10,
+          right: 10,
+          top: topPad + 122,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _joinRequestsCard(),
+          ),
+        ),
+        Positioned(
+          left: 10,
+          right: 10,
+          top: topPad + 230,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: LiveGuestTiles(
+              room: _guestRoom,
+              width: 78,
+              height: 104,
+            ),
+          ),
+        ),
         Positioned(
           left: 0,
           right: 0,
@@ -2299,6 +2539,24 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   top: topPad + 58,
                   child: _errorBanner(),
                 ),
+              Positioned(
+                left: 12,
+                right: 12,
+                top: topPad + 96,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _joinRequestsCard(),
+                ),
+              ),
+              Positioned(
+                left: 12,
+                bottom: 12,
+                child: LiveGuestTiles(
+                  room: _guestRoom,
+                  width: 140,
+                  height: 186,
+                ),
+              ),
             ],
           ),
         ),
@@ -2323,6 +2581,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   child: Row(
                     children: [
                       _connectionPill(),
+                      const SizedBox(width: 6),
+                      _joinToggleChip(),
                       const Spacer(),
                       Text(
                         liveViewerLabel(context, _viewerCount),

@@ -152,6 +152,8 @@ class LiveHostService extends ChangeNotifier {
     _likes?.addLike();
   }
 
+  Future<void> refreshNow() => _pollLive();
+
   void mergeComments(List<Map<String, dynamic>> incoming,
       {bool notify = true}) {
     for (final item in incoming) {

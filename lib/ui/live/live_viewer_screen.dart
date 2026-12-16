@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/ui_text.dart';
+import '../../services/live_guest_room.dart';
 import '../../services/live_like_queue.dart';
 import '../../services/screen_awake.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../orders/business_catalog_screen.dart';
+import 'live_guest_tiles.dart';
 import 'live_widgets.dart';
 
 class LiveViewerScreen extends StatefulWidget {
@@ -51,6 +54,9 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   final LiveLikeOverlayController _heartController =
       LiveLikeOverlayController();
   DateTime? _lastLikeErrorAt;
+  LiveGuestRoom? _guestRoom;
+  bool _joinBusy = false;
+  int? _joinDismissedId;
   int _viewerCount = 0;
   int _orderCount = 0;
   final TextEditingController _comment = TextEditingController();
@@ -60,6 +66,310 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   bool get _isPersonalHost {
     final host = _live?['host'];
     return host is Map && '${host['type_code'] ?? ''}' == 'personal';
+  }
+
+  bool get _isHost => _live?['is_host'] == true;
+
+  Map<String, dynamic>? get _myJoin {
+    final raw = _live?['my_join'];
+    return raw is Map ? Map<String, dynamic>.from(raw) : null;
+  }
+
+  List<Map<String, dynamic>> get _guests {
+    final raw = _live?['guests'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  LiveGuestRoom _ensureGuestRoom() {
+    final existing = _guestRoom;
+    if (existing != null) return existing;
+    final room = LiveGuestRoom();
+    room.addListener(_onGuestRoomChanged);
+    _guestRoom = room;
+    return room;
+  }
+
+  void _onGuestRoomChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _syncJoinState() async {
+    if (!mounted || _disposed) return;
+    final live = _live;
+    if (live == null) return;
+    final status = '${live['status']}';
+    final my = _myJoin;
+    final myStatus = '${my?['status'] ?? ''}';
+    if (status != 'live') {
+      if (_guestRoom != null) await _guestRoom!.leaveRoom();
+      return;
+    }
+    if (myStatus == 'rejected' || myStatus == 'ended') {
+      final gid = my?['guest_id'];
+      if (gid is int && _joinDismissedId != gid) {
+        _joinDismissedId = gid;
+        if (myStatus == 'rejected' && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                UiText.t(context, 'Permintaan bergabung ditolak host.'),
+              ),
+            ),
+          );
+        }
+      }
+      if (_guestRoom?.publishing == true) {
+        await _guestRoom!.leaveRoom();
+      }
+      return;
+    }
+    final approved = myStatus == 'live';
+    final myGuestId = my?['guest_id'] is int ? my!['guest_id'] as int : null;
+    final otherGuests = _guests.any((g) => g['guest_id'] != myGuestId);
+    final api = context.read<AuthStore>().api;
+    if (approved || otherGuests) {
+      final room = _ensureGuestRoom();
+      if (room.liveId != widget.liveId && !room.connecting) {
+        if (room.connected) await room.leaveRoom(notify: false);
+        if (!mounted || _disposed) return;
+        unawaited(room.connect(
+          api: api,
+          liveId: widget.liveId,
+          publish: approved,
+        ));
+      } else if (room.liveId == widget.liveId &&
+          ((!room.connected && !room.connecting) ||
+              (approved && room.connected && !room.publishing))) {
+        unawaited(room.connect(
+          api: api,
+          liveId: widget.liveId,
+          publish: approved,
+        ));
+      }
+    } else if (_guestRoom != null && _guestRoom!.liveId != null) {
+      await _guestRoom!.leaveRoom();
+    }
+  }
+
+  Future<void> _requestJoin() async {
+    if (_joinBusy) return;
+    setState(() => _joinBusy = true);
+    try {
+      final statuses = await [
+        Permission.camera,
+        Permission.microphone,
+      ].request();
+      if (!mounted) return;
+      if (statuses[Permission.camera] != PermissionStatus.granted ||
+          statuses[Permission.microphone] != PermissionStatus.granted) {
+        showErrorSnack(
+          context,
+          UiText.t(
+            context,
+            'Izin kamera dan mikrofon diperlukan untuk bergabung.',
+          ),
+        );
+        return;
+      }
+      final data = await context.read<AuthStore>().api.post(
+        'live/${widget.liveId}/join',
+        const {},
+      );
+      if (!mounted) return;
+      final my = data['my_join'] is Map
+          ? Map<String, dynamic>.from(data['my_join'] as Map)
+          : data['guest'] is Map
+              ? {
+                  'status': 'pending',
+                  ...Map<String, dynamic>.from(data['guest'] as Map),
+                }
+              : null;
+      setState(() {
+        _joinDismissedId = null;
+        if (my != null) _live = {...?_live, 'my_join': my};
+      });
+      unawaited(_syncJoinState());
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _joinBusy = false);
+    }
+  }
+
+  Future<void> _leaveJoin() async {
+    final my = _myJoin;
+    final gid = my?['guest_id'];
+    setState(() {
+      if (gid is int) _joinDismissedId = gid;
+      _live = {...?_live, 'my_join': null};
+    });
+    if (_guestRoom != null) await _guestRoom!.leaveRoom();
+    if (gid is int) {
+      try {
+        await context.read<AuthStore>().api.post(
+          'live/${widget.liveId}/guest/$gid/leave',
+          const {},
+        );
+      } catch (_) {}
+    }
+    if (mounted) {
+      setState(() {
+        final remaining = _guests.where((g) => g['guest_id'] != gid).toList();
+        _live = {...?_live, 'guests': remaining, 'my_join': null};
+      });
+    }
+  }
+
+  Widget _joinControl(
+    BuildContext context, {
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    Color? background,
+    Color? color,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background ?? Colors.black.withValues(alpha: 0.58),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(icon, color: color ?? Colors.white, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _joinBar(BuildContext context) {
+    final live = _live;
+    if (live == null || '${live['status']}' != 'live' || _isHost) {
+      return const SizedBox.shrink();
+    }
+    if (live['allow_join'] != true) return const SizedBox.shrink();
+    final my = _myJoin;
+    final status = '${my?['status'] ?? ''}';
+    final scheme = Theme.of(context).colorScheme;
+    if (status == 'pending') {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.62),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              UiText.t(context, 'Menunggu persetujuan host…'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextButton(
+              onPressed: _leaveJoin,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                minimumSize: const Size(0, 32),
+              ),
+              child: Text(UiText.t(context, 'Batalkan')),
+            ),
+          ],
+        ),
+      );
+    }
+    if (status == 'live') {
+      final room = _guestRoom;
+      final micOn = room?.micOn ?? true;
+      final camOn = room?.cameraOn ?? true;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _joinControl(
+            context,
+            icon: micOn ? Icons.mic : Icons.mic_off,
+            tooltip: UiText.t(context, micOn ? 'Bisu mic' : 'Aktifkan mic'),
+            onTap: () => room?.toggleMic(),
+          ),
+          const SizedBox(width: 5),
+          _joinControl(
+            context,
+            icon: camOn ? Icons.videocam : Icons.videocam_off,
+            tooltip: UiText.t(
+              context,
+              camOn ? 'Matikan kamera' : 'Nyalakan kamera',
+            ),
+            onTap: () => room?.toggleCamera(),
+          ),
+          const SizedBox(width: 5),
+          _joinControl(
+            context,
+            icon: Icons.call_end,
+            tooltip: UiText.t(context, 'Keluar'),
+            background: const Color(0xFF991B1B).withValues(alpha: 0.88),
+            onTap: _leaveJoin,
+          ),
+        ],
+      );
+    }
+    return FilledButton.icon(
+      onPressed: _joinBusy ? null : _requestJoin,
+      style: FilledButton.styleFrom(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        minimumSize: const Size(0, 38),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: _joinBusy
+          ? SizedBox(
+              width: 15,
+              height: 15,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: scheme.onPrimary,
+              ),
+            )
+          : const Icon(Icons.person_add_alt_1, size: 17),
+      label: Text(
+        UiText.t(context, 'Gabung'),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _guestTiles({required bool tablet}) {
+    final room = _guestRoom;
+    if (room == null) return const SizedBox.shrink();
+    final joined = '${_myJoin?['status'] ?? ''}' == 'live';
+    return LiveGuestTiles(
+      room: room,
+      showLocal: joined,
+      width: tablet ? 140 : 78,
+      height: tablet ? 186 : 104,
+    );
   }
 
   @override
@@ -92,6 +402,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   void dispose() {
     _disposed = true;
+    _guestRoom?.dispose();
     _likes.dispose();
     unawaited(ScreenAwake.release(_awakeTag));
     _poll?.cancel();
@@ -179,6 +490,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         _liveLoadFailed = false;
         _applyLive(fresh, trackEvents: true);
       });
+      unawaited(_syncJoinState());
       final isLive = '${fresh['status']}' == 'live';
       if (isLive && !wasReady) _ensureVideo();
       if (!isLive) {
@@ -1027,6 +1339,20 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               ),
             ),
           ),
+          Positioned(
+            left: 10,
+            top: topPad + 70,
+            child: _joinBar(context),
+          ),
+          Positioned(
+            left: 10,
+            right: 10,
+            top: topPad + 118,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _guestTiles(tablet: false),
+            ),
+          ),
         ],
         Positioned.fill(
           child: LiveLikeOverlay(
@@ -1092,6 +1418,16 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  Positioned(
+                    left: 12,
+                    top: topPad + 48,
+                    child: _joinBar(context),
+                  ),
+                  Positioned(
+                    left: 12,
+                    bottom: 12,
+                    child: _guestTiles(tablet: true),
                   ),
                 ],
               ),
