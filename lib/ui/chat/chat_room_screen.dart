@@ -4465,8 +4465,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   if (_peerBusiness &&
                       MediaQuery.viewInsetsOf(context).bottom == 0)
                     SizedBox(
-                      width: 32,
-                      height: 40,
+                      width: 44,
+                      height: 44,
                       child: IconButton(
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
@@ -4478,8 +4478,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       ),
                     ),
                   SizedBox(
-                    width: 32,
-                    height: 40,
+                    width: 44,
+                    height: 44,
                     child: IconButton(
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
@@ -4490,7 +4490,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       tooltip: UiText.t(context, 'Kirim foto atau file'),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                   Expanded(
                     child: TextField(
                       controller: _message,
@@ -4520,8 +4520,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ),
                   const SizedBox(width: 2),
                   SizedBox(
-                    width: 34,
-                    height: 38,
+                    width: 44,
+                    height: 44,
                     child: IconButton(
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
@@ -4533,24 +4533,38 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       icon: const Icon(Icons.mic_none),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  SizedBox(
-                    width: 38,
-                    height: 38,
-                    child: IconButton.filled(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      visualDensity: VisualDensity.compact,
-                      iconSize: 18,
-                      onPressed: _sending ? null : _send,
-                      icon: _sending
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send),
-                    ),
+                  const SizedBox(width: 2),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _message,
+                    builder: (context, value, _) {
+                      final scheme = Theme.of(context).colorScheme;
+                      final canSend = value.text.trim().isNotEmpty && !_sending;
+                      return SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: IconButton.filled(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 18,
+                          style: IconButton.styleFrom(
+                            disabledBackgroundColor:
+                                scheme.surfaceContainerHighest,
+                            disabledForegroundColor:
+                                scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                          ),
+                          onPressed: canSend ? _send : null,
+                          icon: _sending
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                )
+                              : const Icon(Icons.send),
+                        ),
+                      );
+                    },
                   ),
                 ],
                   ),
@@ -4781,8 +4795,8 @@ class _MessageBubble extends StatelessWidget {
                     Text(
                       AppLocalizations.of(context).tapToViewMap,
                       style: TextStyle(
-                        color: bubbleTextColor.withValues(alpha: 0.7),
-                        fontSize: 10,
+                        color: bubbleTextColor.withValues(alpha: 0.78),
+                        fontSize: 11.5,
                       ),
                     ),
                   ],
@@ -4904,7 +4918,7 @@ class _MessageBubble extends StatelessWidget {
                     Text(
                       chatMessageTime(message['created_at']),
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 11.5,
                         color: bubbleMetaColor,
                       ),
                     ),
@@ -4935,10 +4949,8 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
     if (reactions.isNotEmpty) {
-      // Reactions are drawn over the bubble margin instead of inside the
-      // bubble, so adding a reaction never changes the chat list height.
       final reactionBar = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         color: Colors.transparent,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 240),
@@ -4952,44 +4964,43 @@ class _MessageBubble extends StatelessWidget {
                     InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: onReact == null ? null : () => onReact!(entry.key),
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (dark
-                                  ? const Color(0xFF1E3A8A)
-                                  : const Color(0xFFDCEAFE))
-                              .withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: dark
-                                ? const Color(0xFF3B82F6)
-                                : const Color(0xFF93C5FD),
-                            width: 0.9,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${entry.key}',
-                              style: const TextStyle(fontSize: 12),
+                      child: ConstrainedBox(
+                        constraints:
+                            const BoxConstraints(minWidth: 44, minHeight: 44),
+                        child: Center(
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
                             ),
-                            const SizedBox(width: 3),
-                            Text(
-                              '${entry.value}',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: dark
-                                    ? const Color(0xFFDBEAFE)
-                                    : const Color(0xFF1D4ED8),
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: scheme.primary.withValues(alpha: 0.45),
+                                width: 0.9,
                               ),
                             ),
-                          ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${entry.key}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${entry.value}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.onPrimaryContainer,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -4998,16 +5009,19 @@ class _MessageBubble extends StatelessWidget {
           ),
         ),
       );
-      // Overlaps the bubble's bottom edge like before, but nudged a little
-      // lower so it does not sit on the message text.
-      body = Stack(
-        clipBehavior: Clip.none,
+      // Keep the reaction bar in the message flow so it never overlaps the
+      // next bubble.
+      body = Column(
+        crossAxisAlignment:
+            mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           body,
-          Positioned(
-            bottom: -7,
-            right: mine ? 6 : null,
-            left: mine ? null : 6,
+          Padding(
+            padding: EdgeInsets.only(
+              left: mine ? 0 : 8,
+              right: mine ? 8 : 0,
+              bottom: 6,
+            ),
             child: reactionBar,
           ),
         ],
@@ -5441,7 +5455,7 @@ class _PollBubble extends StatelessWidget {
                   Text(
                     _wallClock(message['created_at']),
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11.5,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -6250,35 +6264,42 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              width: 30,
-              height: 30,
-              child: _loading
-                  ? CircularProgressIndicator(
-                      strokeWidth: 2, color: color)
-                  : Icon(
-                      _playing
-                          ? Icons.pause_circle_filled
-                          : Icons.play_circle_filled,
-                      size: 30,
-                      color: color,
-                    ),
+              width: 44,
+              height: 44,
+              child: Center(
+                child: _loading
+                    ? CircularProgressIndicator(strokeWidth: 2, color: color)
+                    : Icon(
+                        _playing
+                            ? Icons.pause_circle_filled
+                            : Icons.play_circle_filled,
+                        size: 30,
+                        color: color,
+                      ),
+              ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _playing || _position > Duration.zero
-                      ? '${_fmt(_position)} / ${_fmt(_duration)}'
-                      : UiText.t(context, 'Pesan suara'),
+                  () {
+                    if (_playing || _position > Duration.zero) {
+                      return '${_fmt(_position)} / ${_fmt(_duration)}';
+                    }
+                    if (_duration > Duration.zero) {
+                      return _fmt(_duration);
+                    }
+                    return UiText.t(context, 'Pesan suara');
+                  }(),
                   style: TextStyle(
                     color: color,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (details) => _seekTo(details.localPosition.dx),
@@ -6286,55 +6307,83 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
                       _seekTo(details.localPosition.dx),
                   child: SizedBox(
                     width: 120,
-                    height: 24,
-                    child: widget.waveform.isEmpty
-                        ? Center(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(2),
-                              child: SizedBox(
-                                width: 120,
-                                height: 3,
-                                child: Stack(
-                                  children: [
-                                    Container(
-                                      color: color.withValues(alpha: 0.25),
+                    height: 44,
+                    child: Center(
+                      child: SizedBox(
+                        width: 120,
+                        height: 24,
+                        child: Stack(
+                          alignment: Alignment.centerLeft,
+                          children: [
+                            if (widget.waveform.isEmpty)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(2),
+                                child: SizedBox(
+                                  width: 120,
+                                  height: 3,
+                                  child: Stack(
+                                    children: [
+                                      Container(
+                                        color: color.withValues(alpha: 0.25),
+                                      ),
+                                      FractionallySizedBox(
+                                        widthFactor: progress,
+                                        child: Container(color: color),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  for (var i = 0;
+                                      i < widget.waveform.length;
+                                      i++)
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 0.8),
+                                        child: Container(
+                                          height: 4 +
+                                              (widget.waveform[i] / 9) * 20,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                (i / widget.waveform.length) <=
+                                                        progress
+                                                    ? color
+                                                    : color
+                                                        .withValues(alpha: 0.4),
+                                            borderRadius:
+                                                BorderRadius.circular(1.5),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    FractionallySizedBox(
-                                      widthFactor: progress,
-                                      child: Container(color: color),
+                                ],
+                              ),
+                            Positioned(
+                              left: (progress * 114).clamp(0.0, 114.0),
+                              child: Container(
+                                width: 6,
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(3),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.2),
+                                      blurRadius: 2,
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                          )
-                        : Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              for (var i = 0;
-                                  i < widget.waveform.length;
-                                  i++)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 0.8),
-                                    child: Container(
-                                      height:
-                                          4 + (widget.waveform[i] / 9) * 20,
-                                      decoration: BoxDecoration(
-                                        color:
-                                            (i / widget.waveform.length) <=
-                                                    progress
-                                                ? color
-                                                : color.withValues(alpha: 0.4),
-                                        borderRadius:
-                                            BorderRadius.circular(1.5),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
