@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../services/live_host_service.dart';
+import 'live_host_preview.dart';
 import 'live_host_screen.dart';
 import 'live_widgets.dart';
 
@@ -97,7 +98,6 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
             final pos = _offset ?? defaultPos;
             final left = pos.dx.clamp(8.0, size.width - width - 8);
             final top = pos.dy.clamp(8.0, size.height - height - 8);
-            final controller = service.controller;
             return Stack(
               children: [
                 Positioned(
@@ -128,9 +128,9 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            if (service.cameraReady && controller != null)
-                              LiveCameraPreview(
-                                controller: controller,
+                            if (service.cameraReady)
+                              HostLivePreview(
+                                room: service.room,
                                 fit: BoxFit.cover,
                               )
                             else

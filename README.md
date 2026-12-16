@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.660+676** (APK rilis terbaru 0.12.660 build 2676) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.661+677** (APK rilis terbaru 0.12.661 build 2677) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
@@ -17,8 +17,9 @@ Fitur utama:
   suka gaya TikTok bisa ditekan berkali-kali dengan animasi hati di layar
   penonton dan host; share live membawa tautan `/live/{id}`. Audiens live dan
   feed sama: kontak, diikuti, dan sekitar 2 km. Host streaming memakai
-  480p/24fps (~550 kbps) agar tetap real-time di jaringan seluler; video
-  ditampilkan utuh dengan latar mirror ringan tanpa blur berat.
+  LiveKit WebRTC (simulcast 360p adaptif, UDP/TCP fallback) agar tetap
+  real-time di jaringan seluler; video ditampilkan utuh dengan latar mirror
+  ringan tanpa blur berat.
 - **Katalog bisnis**: kategori, SKU, berat, jadwal ketersediaan per zona waktu
   akun, opsi/varian bergrup, stok, diskon, pratinjau pelanggan, ekspor/impor
   CSV, filter/sortir, serta grid dua kolom di tablet.

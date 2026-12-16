@@ -46,14 +46,33 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
   @override
   void initState() {
     super.initState();
+    widget.room.addListener(_stopHostIfLiveKit);
     unawaited(_connectHost());
     _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       unawaited(_pollLive());
     });
   }
 
+  void _stopHostIfLiveKit() {
+    if (widget.room.hostVideo == null) return;
+    _retryTimer?.cancel();
+    final pc = _pc;
+    _pc = null;
+    if (pc != null) {
+      unawaited(() async {
+        try {
+          await pc.close();
+        } catch (_) {}
+        try {
+          await pc.dispose();
+        } catch (_) {}
+      }());
+    }
+  }
+
   @override
   void dispose() {
+    widget.room.removeListener(_stopHostIfLiveKit);
     _disposed = true;
     _retryTimer?.cancel();
     _pollTimer?.cancel();
@@ -93,6 +112,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
 
   Future<void> _connectHost() async {
     if (_disposed || _connecting || _hostReady) return;
+    if (widget.room.hostVideo != null) return;
     _connecting = true;
     _retryTimer?.cancel();
     try {
@@ -411,7 +431,42 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (_hostReady)
+        if (room.hostVideo != null)
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
+                child: ClipRect(
+                  child: Transform.scale(
+                    scale: 1.15,
+                    child: Opacity(
+                      opacity: 0.4,
+                      child: RepaintBoundary(
+                        child: VideoTrackRenderer(
+                          room.hostVideo!,
+                          fit: VideoViewFit.cover,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.42),
+                ),
+              ),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: VideoTrackRenderer(
+                    room.hostVideo!,
+                    fit: VideoViewFit.contain,
+                  ),
+                ),
+              ),
+            ],
+          )
+        else if (_hostReady)
           LiveVideoStage(
             blurred: true,
             foreground: RTCVideoView(

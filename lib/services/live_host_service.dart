@@ -1,24 +1,26 @@
 import 'dart:async';
 
-import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/api_client.dart';
+import 'live_guest_room.dart';
 import 'live_like_queue.dart';
 import 'screen_awake.dart';
 
 /// Keeps an active host live session alive while the host screen is closed.
-/// The streaming controller, polling, comments and stats live here so that
-/// navigating back only minimises the live (mini window + floating controls).
+/// The LiveKit room (camera/mic + guest tracks), polling, comments and stats
+/// live here so that navigating back only minimises the live (mini window).
 class LiveHostService extends ChangeNotifier {
-  LiveHostService._();
+  LiveHostService._() {
+    room.addListener(_onRoomChanged);
+  }
 
   static final LiveHostService instance = LiveHostService._();
 
   ApiClient? _api;
   Map<String, dynamic>? account;
   Map<String, dynamic>? live;
-  ApiVideoLiveStreamController? controller;
+  final LiveGuestRoom room = LiveGuestRoom();
 
   bool _sessionActive = false;
   bool hostScreenVisible = false;
@@ -64,12 +66,36 @@ class LiveHostService extends ChangeNotifier {
 
   String? get streamErrorKeyValue => streamErrorKey;
 
+  void _onRoomChanged() {
+    if (!_sessionActive) return;
+    final conn = room.connected && room.publishing;
+    var changed = false;
+    if (streamConnected != conn) {
+      streamConnected = conn;
+      changed = true;
+      if (conn) streamErrorKey = null;
+    }
+    final ready = room.localVideo != null || room.cameraOn;
+    if (conn && ready != cameraReady) {
+      cameraReady = ready;
+      changed = true;
+    }
+    if (room.error != null && !conn) {
+      const key = 'Gagal memulai siaran. Periksa koneksi dan izin kamera.';
+      if (streamErrorKey != key) {
+        streamErrorKey = key;
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
   Future<void> startSession({
     required ApiClient api,
     required Map<String, dynamic> accountData,
     required Map<String, dynamic> liveData,
   }) async {
-    if (controller != null) await _disposeController();
+    await _disposeController();
     _api = api;
     account = Map<String, dynamic>.from(accountData);
     live = Map<String, dynamic>.from(liveData);
@@ -103,7 +129,7 @@ class LiveHostService extends ChangeNotifier {
       _poll = Timer.periodic(const Duration(seconds: 3), (_) => _pollLive());
     }
     notifyListeners();
-    await _initCamera(live!);
+    await _initRoom(live!);
   }
 
   void applyLivePayload(
@@ -201,74 +227,37 @@ class LiveHostService extends ChangeNotifier {
     }
   }
 
-  Future<void> _initCamera(Map<String, dynamic> liveData) async {
+  Future<void> _initRoom(Map<String, dynamic> liveData) async {
     await _disposeController();
     final api = _api;
-    final acc = account;
-    if (api == null || acc == null) return;
-    late final ApiVideoLiveStreamController ctrl;
-    ctrl = ApiVideoLiveStreamController(
-      // Mobile-friendly ingest: 480p/24fps at ~550 kbps total keeps cellular
-      // uploads real-time (720p/2 Mbps backed up and delayed the video).
-      initialAudioConfig: AudioConfig(
-        bitrate: 48000,
-        channel: Channel.mono,
-      ),
-      initialVideoConfig: VideoConfig(
-        bitrate: 500000,
-        resolution: Resolution.RESOLUTION_480,
-        fps: 24,
-      ),
-      initialCameraPosition: CameraPosition.front,
-      onConnectionSuccess: () {
-        if (controller != ctrl) return;
-        streamConnected = true;
-        streamErrorKey = null;
-        notifyListeners();
-      },
-      onConnectionFailed: (error) {
-        debugPrint('live connection failed: $error');
-        if (controller != ctrl) return;
-        streamConnected = false;
-        streamErrorKey =
-            'Gagal memulai siaran. Periksa koneksi dan izin kamera.';
-        notifyListeners();
-      },
-      onDisconnection: () {
-        if (controller != ctrl || ending) return;
-        streamConnected = false;
-        streamErrorKey = 'Koneksi siaran terputus. Mencoba menyambung ulang…';
-        notifyListeners();
-      },
-      onError: (error) {
-        debugPrint('live error: $error');
-        if (controller != ctrl) return;
-        streamConnected = false;
-        streamErrorKey =
-            'Gagal memulai siaran. Periksa koneksi dan izin kamera.';
-        notifyListeners();
-      },
-    );
-    controller = ctrl;
+    final id = liveId;
+    if (api == null || id == null) return;
+    cameraReady = false;
+    streamConnected = false;
+    streamErrorKey = null;
+    notifyListeners();
     try {
-      await ctrl.initialize();
-      if (controller != ctrl) return;
-      cameraReady = true;
-      streamConnected = false;
-      streamErrorKey = null;
-      notifyListeners();
-      final streamKey = '${liveData['stream_key'] ?? ''}';
-      final rtmpUrl = '${liveData['rtmp_url'] ?? ''}';
-      if (streamKey.isEmpty || rtmpUrl.isEmpty) {
-        throw Exception('Konfigurasi server live belum lengkap.');
+      await room.connect(api: api, liveId: id, publish: true);
+      if (!_sessionActive || liveId != id) return;
+      if (room.error != null || !room.connected || !room.publishing) {
+        cameraReady = false;
+        streamConnected = false;
+        streamErrorKey =
+            'Gagal memulai siaran. Periksa koneksi dan izin kamera.';
+        notifyListeners();
+        return;
       }
-      await ctrl.startStreaming(streamKey: streamKey, url: rtmpUrl);
+      streamConnected = true;
+      streamErrorKey = null;
+      cameraReady = room.localVideo != null || room.cameraOn;
+      notifyListeners();
     } catch (error) {
-      debugPrint('live start error: $error');
-      if (controller != ctrl) return;
+      debugPrint('live room start error: $error');
+      if (liveId != id) return;
       cameraReady = false;
       streamConnected = false;
-      streamErrorKey = 'Gagal memulai siaran. Periksa koneksi dan izin kamera.';
+      streamErrorKey =
+          'Gagal memulai siaran. Periksa koneksi dan izin kamera.';
       notifyListeners();
     }
   }
@@ -279,22 +268,16 @@ class LiveHostService extends ChangeNotifier {
     ending = false;
     streamErrorKey = null;
     streamConnected = false;
+    cameraReady = false;
     notifyListeners();
-    await _initCamera(current);
+    await _initRoom(current);
   }
 
   Future<void> _disposeController() async {
-    final ctrl = controller;
-    controller = null;
     cameraReady = false;
-    if (ctrl != null) {
-      try {
-        await ctrl.stopStreaming().timeout(const Duration(seconds: 2));
-      } catch (_) {}
-      try {
-        await ctrl.dispose().timeout(const Duration(seconds: 2));
-      } catch (_) {}
-    }
+    try {
+      await room.leaveRoom(notify: false);
+    } catch (_) {}
   }
 
   Future<void> _finishInternal() async {
@@ -305,20 +288,10 @@ class LiveHostService extends ChangeNotifier {
     _likes?.dispose();
     _likes = null;
     unawaited(ScreenAwake.release('live_host'));
-    final ctrl = controller;
-    controller = null;
     cameraReady = false;
+    streamConnected = false;
     notifyListeners();
-    if (ctrl != null) {
-      unawaited(() async {
-        try {
-          await ctrl.stopStreaming().timeout(const Duration(seconds: 2));
-        } catch (_) {}
-        try {
-          await ctrl.dispose().timeout(const Duration(seconds: 2));
-        } catch (_) {}
-      }());
-    }
+    unawaited(_disposeController());
   }
 
   Future<void> sendComment(String text) async {
@@ -380,20 +353,18 @@ class LiveHostService extends ChangeNotifier {
   }
 
   Future<void> toggleMute() async {
-    final ctrl = controller;
-    if (ctrl == null) return;
+    if (!streamConnected) return;
     try {
-      await ctrl.toggleMute();
-      muted = await ctrl.isMuted;
+      await room.toggleMic();
+      muted = !room.micOn;
       notifyListeners();
     } catch (_) {}
   }
 
   Future<void> switchCamera() async {
-    final ctrl = controller;
-    if (ctrl == null) return;
+    if (!streamConnected) return;
     try {
-      await ctrl.switchCamera();
+      await room.switchCamera();
     } catch (_) {}
   }
 

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,13 +11,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
-import '../../services/live_guest_room.dart';
 import '../../services/live_host_service.dart';
 import '../../state/auth_store.dart';
 import '../business/business_manage_screen.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
 import 'live_guest_tiles.dart';
+import 'live_host_preview.dart';
 import 'live_widgets.dart';
 
 class LiveHostScreen extends StatefulWidget {
@@ -63,7 +62,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   final LiveHostService _s = LiveHostService.instance;
   final LiveLikeOverlayController _heartController =
       LiveLikeOverlayController();
-  final LiveGuestRoom _guestRoom = LiveGuestRoom();
   final Set<int> _guestActionBusy = <int>{};
   int _seenLikeCount = 0;
   DateTime? _scheduledAt;
@@ -151,26 +149,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       }
     }
     _seenLikeCount = count;
-    _syncGuestRoom();
-  }
-
-  void _syncGuestRoom() {
-    if (!mounted) return;
-    final live = _live;
-    final liveId = live?['live_id'];
-    if (liveId is! int) return;
-    final guests = live?['guests'] is List ? live!['guests'] as List : const [];
-    if (guests.isNotEmpty) {
-      if (_guestRoom.liveId != liveId ||
-          (!_guestRoom.connected && !_guestRoom.connecting)) {
-        unawaited(_guestRoom.connect(
-          api: Provider.of<AuthStore>(context, listen: false).api,
-          liveId: liveId,
-        ));
-      }
-    } else if (_guestRoom.liveId == liveId) {
-      unawaited(_guestRoom.leaveRoom());
-    }
   }
 
   List<Map<String, dynamic>> _joinRequests() {
@@ -285,7 +263,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final guests = _joinedGuests();
     if (guests.isEmpty) return preview;
     return LiveMeetingLayout(
-      room: _guestRoom,
+      room: _s.room,
       hostView: preview,
       hostName: '${widget.account['display_name'] ?? ''}',
       guests: guests,
@@ -334,7 +312,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   @override
   void dispose() {
     _s.removeListener(_onHostLiveChanged);
-    _guestRoom.dispose();
     _draftTimer?.cancel();
     _title.removeListener(_onSetupChanged);
     _description.removeListener(_onSetupChanged);
@@ -2789,92 +2766,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 }
 
-class _HostVideoPreview extends StatefulWidget {
+class _HostVideoPreview extends StatelessWidget {
   const _HostVideoPreview({required this.glass});
 
   final bool glass;
 
   @override
-  State<_HostVideoPreview> createState() => _HostVideoPreviewState();
-}
-
-class _HostVideoPreviewState extends State<_HostVideoPreview> {
-  final LiveHostService _s = LiveHostService.instance;
-  ApiVideoLiveStreamController? _controller;
-  bool _ready = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = _s.controller;
-    _ready = _s.cameraReady && _controller != null;
-    _s.addListener(_onChanged);
-  }
-
-  void _onChanged() {
-    final ctrl = _s.controller;
-    final ready = _s.cameraReady && ctrl != null;
-    if (ready != _ready || !identical(ctrl, _controller)) {
-      if (!mounted) return;
-      setState(() {
-        _controller = ctrl;
-        _ready = ready;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _s.removeListener(_onChanged);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final controller = _controller;
-    if (!_ready || controller == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    final preview = LiveCameraPreview(
-      controller: controller,
-      fit: BoxFit.contain,
-    );
-    // Lightweight mirror fill: same camera texture behind the contained
-    // preview, dimmed, without GPU blur (which was too heavy on low-end phones).
-    // ignore: invalid_use_of_internal_member
-    final textureId = controller.textureId;
-    if (textureId == ApiVideoLiveStreamController.kUninitializedTextureId) {
-      return ColoredBox(color: Colors.black, child: preview);
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Positioned.fill(
-          child: ClipRect(
-            child: Transform.scale(
-              scale: 1.15,
-              child: Opacity(
-                opacity: 0.4,
-                child: SizedBox.expand(
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: 720,
-                      height: 1280,
-                      child: Texture(textureId: textureId),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: ColoredBox(color: Colors.black.withValues(alpha: 0.42)),
-        ),
-        Positioned.fill(child: preview),
-      ],
-    );
+    return HostLivePreview(room: LiveHostService.instance.room);
   }
 }

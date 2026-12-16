@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:livekit_client/livekit_client.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -97,6 +98,10 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   }
 
   void _onGuestRoomChanged() {
+    if (_guestRoom?.hostVideo != null &&
+        (_pc != null || _videoLoading || _videoRetry != null)) {
+      _pauseHostVideo();
+    }
     if (mounted) setState(() {});
   }
 
@@ -158,69 +163,73 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final live = _live;
     if (live == null) return;
     final status = '${live['status']}';
-    final my = _myJoin;
-    final myStatus = '${my?['status'] ?? ''}';
     if (status != 'live') {
       if (_guestRoom != null) await _guestRoom!.leaveRoom();
       return;
     }
-    if (myStatus == 'rejected' || myStatus == 'ended') {
-      final gid = my?['guest_id'];
-      if (gid is int && _joinDismissedId != gid) {
-        _joinDismissedId = gid;
-        if (myStatus == 'rejected' && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                UiText.t(context, 'Permintaan bergabung ditolak host.'),
+    final my = _myJoin;
+    final myStatus = '${my?['status'] ?? ''}';
+    final approved = myStatus == 'live';
+    final api = context.read<AuthStore>().api;
+    // Always keep the viewer in the LiveKit room: the host now publishes the
+    // live camera there, so this is the primary low-latency video path.
+    final room = _ensureGuestRoom();
+    if (room.liveId != widget.liveId && !room.connecting) {
+      if (room.connected) await room.leaveRoom(notify: false);
+      if (!mounted || _disposed) return;
+      unawaited(room.connect(
+        api: api,
+        liveId: widget.liveId,
+        publish: approved,
+      ));
+    } else if (room.liveId == widget.liveId &&
+        ((!room.connected && !room.connecting) ||
+            (approved && room.connected && !room.publishing))) {
+      unawaited(room.connect(
+        api: api,
+        liveId: widget.liveId,
+        publish: approved,
+      ));
+    }
+    if (!approved) {
+      if (myStatus == 'rejected' || myStatus == 'ended') {
+        final gid = my?['guest_id'];
+        if (gid is int && _joinDismissedId != gid) {
+          _joinDismissedId = gid;
+          if (myStatus == 'rejected' && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  UiText.t(context, 'Permintaan bergabung ditolak host.'),
+                ),
               ),
-            ),
-          );
+            );
+          }
         }
-      }
-      if (_guestRoom?.publishing == true) {
-        await _guestRoom!.leaveRoom();
-      }
-      if (_guestScreenOpen && mounted) {
-        _guestScreenOpen = false;
-        Navigator.of(context).maybePop();
+        if (room.publishing) {
+          // Reconnect subscribe-only so the host stream stays visible.
+          unawaited(room.connect(
+            api: api,
+            liveId: widget.liveId,
+            publish: false,
+          ));
+        }
+        if (_guestScreenOpen && mounted) {
+          _guestScreenOpen = false;
+          Navigator.of(context).maybePop();
+        }
       }
       return;
     }
-    final approved = myStatus == 'live';
     final myGuestId = my?['guest_id'] is int ? my!['guest_id'] as int : null;
-    final otherGuests = _guests.any((g) => g['guest_id'] != myGuestId);
-    final api = context.read<AuthStore>().api;
-    if (approved || otherGuests) {
-      final room = _ensureGuestRoom();
-      if (room.liveId != widget.liveId && !room.connecting) {
-        if (room.connected) await room.leaveRoom(notify: false);
-        if (!mounted || _disposed) return;
-        unawaited(room.connect(
-          api: api,
-          liveId: widget.liveId,
-          publish: approved,
-        ));
-      } else if (room.liveId == widget.liveId &&
-          ((!room.connected && !room.connecting) ||
-              (approved && room.connected && !room.publishing))) {
-        unawaited(room.connect(
-          api: api,
-          liveId: widget.liveId,
-          publish: approved,
-        ));
-      }
-      if (approved &&
-          myGuestId != null &&
-          !_guestScreenOpen &&
-          _openedGuestId != myGuestId) {
-        _openedGuestId = myGuestId;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && !_disposed) unawaited(_openGuestScreen());
-        });
-      }
-    } else if (_guestRoom != null && _guestRoom!.liveId != null) {
-      await _guestRoom!.leaveRoom();
+    if (approved &&
+        myGuestId != null &&
+        !_guestScreenOpen &&
+        _openedGuestId != myGuestId) {
+      _openedGuestId = myGuestId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_disposed) unawaited(_openGuestScreen());
+      });
     }
   }
 
@@ -557,7 +566,17 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       });
       unawaited(_syncJoinState());
       final isLive = '${fresh['status']}' == 'live';
-      if (isLive && !wasReady) _ensureVideo();
+      if (isLive && !wasReady && _guestRoom?.hostVideo == null) {
+        _videoRetry?.cancel();
+        _videoRetry = Timer(const Duration(seconds: 5), () {
+          if (!_disposed &&
+              mounted &&
+              '${_live?['status']}' == 'live' &&
+              _guestRoom?.hostVideo == null) {
+            _ensureVideo();
+          }
+        });
+      }
       if (!isLive) {
         _poll?.cancel();
         _videoRetry?.cancel();
@@ -986,6 +1005,41 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Future<void> _openProduct(Map<String, dynamic> product) => _openHostCatalog();
 
   Widget _videoStage({required bool glass}) {
+    final hostTrack = _guestRoom?.hostVideo;
+    if (hostTrack != null) {
+      final mirrorMode = VideoViewMirrorMode.off;
+      final cover = RepaintBoundary(
+        child: VideoTrackRenderer(
+          hostTrack,
+          fit: VideoViewFit.cover,
+          mirrorMode: mirrorMode,
+        ),
+      );
+      final contain = RepaintBoundary(
+        child: VideoTrackRenderer(
+          hostTrack,
+          fit: VideoViewFit.contain,
+          mirrorMode: mirrorMode,
+        ),
+      );
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: ClipRect(
+              child: Transform.scale(
+                scale: 1.15,
+                child: Opacity(opacity: 0.4, child: cover),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: ColoredBox(color: Colors.black.withValues(alpha: 0.42)),
+          ),
+          Positioned.fill(child: contain),
+        ],
+      );
+    }
     if (!_videoReady || !_rendererReady) {
       final failed = _videoFailed && !_videoLoading;
       final retrying = _videoFailed && _videoLoading;

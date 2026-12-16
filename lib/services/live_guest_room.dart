@@ -34,6 +34,8 @@ class LiveGuestRoom extends ChangeNotifier {
   String? error;
   List<LiveGuestVideo> videos = [];
   VideoTrack? localVideo;
+  VideoTrack? hostVideo;
+  String hostName = '';
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -142,8 +144,12 @@ class LiveGuestRoom extends ChangeNotifier {
     final room = _room;
     if (room == null) return;
     final out = <LiveGuestVideo>[];
+    VideoTrack? remoteHost;
+    var remoteHostName = '';
     for (final participant in room.remoteParticipants.values) {
-      if (!participant.identity.startsWith('guest_')) continue;
+      final isHost = participant.identity.startsWith('host_');
+      final isGuest = participant.identity.startsWith('guest_');
+      if (!isHost && !isGuest) continue;
       VideoTrack? track;
       for (final publication in participant.videoTrackPublications) {
         final candidate = publication.track;
@@ -152,20 +158,28 @@ class LiveGuestRoom extends ChangeNotifier {
           break;
         }
       }
-      if (track != null) {
-        out.add(LiveGuestVideo(
-          identity: participant.identity,
-          name: participant.name.trim().isEmpty
-              ? 'Peserta'
-              : participant.name.trim(),
-          track: track,
-        ));
+      if (track == null) continue;
+      if (isHost) {
+        remoteHost = track;
+        remoteHostName = participant.name.trim();
+        continue;
       }
+      out.add(LiveGuestVideo(
+        identity: participant.identity,
+        name: participant.name.trim().isEmpty
+            ? 'Peserta'
+            : participant.name.trim(),
+        track: track,
+      ));
     }
     out.sort((a, b) => a.identity.compareTo(b.identity));
     final videosChanged =
         videos.length != out.length || !_sameVideoList(videos, out);
     videos = out;
+    final hostChanged = !identical(hostVideo, remoteHost) ||
+        hostName != remoteHostName;
+    hostVideo = remoteHost;
+    hostName = remoteHostName;
     VideoTrack? local;
     final localParticipant = room.localParticipant;
     if (localParticipant != null) {
@@ -179,7 +193,7 @@ class LiveGuestRoom extends ChangeNotifier {
     }
     final localChanged = !identical(localVideo, local);
     localVideo = local;
-    if (videosChanged || localChanged) _notify();
+    if (videosChanged || localChanged || hostChanged) _notify();
   }
 
   bool _sameVideoList(List<LiveGuestVideo> a, List<LiveGuestVideo> b) {
@@ -221,6 +235,25 @@ class LiveGuestRoom extends ChangeNotifier {
     }
   }
 
+  Future<void> switchCamera() async {
+    final room = _room;
+    if (room == null) return;
+    try {
+      final devices = await Hardware.instance.videoInputs();
+      if (devices.length < 2) return;
+      final current = Hardware.instance.selectedVideoInput?.deviceId ??
+          room.roomOptions.defaultCameraCaptureOptions.deviceId;
+      final next = devices.firstWhere(
+        (device) => device.deviceId != current,
+        orElse: () => devices.last,
+      );
+      await room.setVideoInputDevice(next);
+    } catch (e) {
+      error = '$e';
+      _notify();
+    }
+  }
+
   void _clearState() {
     _room = null;
     _listener = null;
@@ -230,6 +263,8 @@ class LiveGuestRoom extends ChangeNotifier {
     _tokenCanPublish = false;
     videos = [];
     localVideo = null;
+    hostVideo = null;
+    hostName = '';
     liveId = null;
   }
 
@@ -259,6 +294,8 @@ class LiveGuestRoom extends ChangeNotifier {
     _tokenCanPublish = false;
     videos = [];
     localVideo = null;
+    hostVideo = null;
+    hostName = '';
     liveId = null;
   }
 
