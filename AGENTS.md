@@ -51,8 +51,10 @@ Every user-visible change must ship as a documented app update:
    (including `test/l10n_test.dart`), plus backend contract tests when API
    behavior changes. Every user-facing string must be localized in all shipped
    languages.
-3. Build with `flutter build apk --debug --split-per-abi`.
-4. Copy `build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk` to
+3. Build the signed release APK with
+   `JAVA_HOME=/home/theaska/jdk17 PATH=/home/theaska/jdk17/bin:$PATH flutter build apk --release --split-per-abi --target-platform android-arm64`.
+   (Use `--debug` only for local development, never for a published update.)
+4. Copy `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` to
    `../cms_sekitarin/web/data/app/sekitar.apk` (server, readable by `www-data`).
 5. Update `../cms_sekitarin/web/data/app/latest.json` with `version`, `build`,
    `notes`, `url` (`/api/v1/app/download`), `published_at`, plus `size` (bytes)
@@ -722,7 +724,9 @@ When designing, reviewing, or modifying UI, prioritize compact and space-efficie
 - Avoid unnecessarily tall headers, toolbars, and sections.
 - Display more useful information within the available screen area.
 - Prefer dense but readable layouts over oversized, spacious designs.
-- Optimize especially for desktop and tablet landscape screens.
+- Optimize especially for wide screens (tablet landscape and phone landscape;
+  this client targets iOS/Android, so "desktop" here means a wide/tablet
+  layout, not a separate desktop app).
 - Use available screen space efficiently without sacrificing readability or usability.
 - Avoid excessive whitespace and unnecessary decorative elements.
 - Maintain consistent sizing and spacing across the application.
@@ -766,10 +770,16 @@ When I say **"audit design"**, **"audit UI"**, or **"audit UI/UX"**, you MUST:
   de, fr, pt, nl, fil`. Keep the list in sync between `lib/state/locale_controller.dart`,
   this file and the Settings picker.
 - Workflow for any UI text change:
-  1. Add/update the key in `lib/l10n/app_en.arb` (template) and `app_id.arb`.
-  2. Add the same key to **all** other `app_*.arb` files.
-  3. Run `flutter gen-l10n` and `flutter test test/l10n_test.dart`.
-  4. `flutter analyze` must stay clean.
+  - **Legacy screens using `UiText`** (Feed, Profile, Live, Orders, Map, etc.):
+    1. Add the key to the screen's table in `lib/l10n/modules/<module>_strings.dart`
+       with translations for all 16 languages (fallback `en` is not enough).
+    2. Use `UiText.t(context, '<key>')`; do not mix ARB keys into these screens.
+  - **New code or a module converted to ARB**:
+    1. Add/update the key in `lib/l10n/app_en.arb` (template) and `app_id.arb`.
+    2. Add the same key to **all** other `app_*.arb` files.
+    3. Run `flutter gen-l10n`.
+  - In all cases run `flutter test test/l10n_test.dart`; `flutter analyze` must
+    stay clean.
 - Default is **Ikuti sistem** (`LocaleController.systemCode`); the choice is
   stored in SharedPreferences (`sekitar_locale`). A device language outside the
   shipped list falls back to **English** (`localeListResolutionCallback`).
@@ -938,13 +948,16 @@ When I say **"audit design"**, **"audit UI"**, or **"audit UI/UX"**, you MUST:
   - personal-to-personal → the other person.
   Reply identity uses the conversation's `my_account_id`, never the globally
   active account.
-- **Navigation:** four tabs — Chat, Peta, Post, Log Telepon. Phones show them
-  in a bottom `NavigationBar`; screens 700 dp wide or more (tablets, phone
-  landscape) show the same tabs in a left `NavigationRail`. On screens 980 dp
-  wide or more the Chat tab is a two-pane master/detail (list left, room right,
-  highlighted row, empty-state pane). Profil is opened from the top-right
-  header icon; Setelan is opened from the Profil AppBar. Do not add
-  Profil/Setelan back to the navigation.
+- **Navigation:** five destinations — **Chat, Peta, Bisnis (only when the user
+  owns a business account), Post, Profil**. Phones show them in a bottom
+  `NavigationBar`; screens 700 dp wide or more (tablets, phone landscape) show
+  the same destinations in a left `NavigationRail`. On screens 980 dp wide or
+  more the Chat tab is a two-pane master/detail (list left, room right,
+  highlighted row, empty-state pane). **Log Telepon**, **Kontak**, and
+  **+ Chat baru** are draggable FABs on the Chat tab (no longer a bottom tab);
+  the notification bell and **Setelan** live in the Profil AppBar. Opening an
+  owned profile from a post/comment switches to the Profil tab (do not push a
+  second ProfileScreen without the bottom navigation).
 - **Updater:** keep update progress inline on the Settings row, never in a
   dialog; cache the APK per version so installing can be retried without a new
   download.
