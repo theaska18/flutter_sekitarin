@@ -8,12 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../../state/order_navigation.dart';
 import '../chat/chat_room_screen.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../../services/receipt_printer.dart';
 import '../../services/thermal_printer_service.dart';
 import '../common.dart';
+import '../widgets/rate_order_dialog.dart';
 import 'order_payment_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
@@ -44,6 +46,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   void initState() {
     super.initState();
     _order = widget.initial;
+    chatOrdersRefreshTick.addListener(_onOrdersTick);
     _load();
     if (widget.initial != null) {
       WidgetsBinding.instance
@@ -61,8 +64,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   @override
   void dispose() {
+    chatOrdersRefreshTick.removeListener(_onOrdersTick);
     _poll?.cancel();
     super.dispose();
+  }
+
+  void _onOrdersTick() {
+    if (mounted) _load(silent: true);
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -176,6 +184,41 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
     if (mounted) await _load();
+  }
+
+  Future<void> _rateOrder() async {
+    final order = _order;
+    if (order == null) return;
+    final provider = order['provider'] is Map
+        ? Map<String, dynamic>.from(order['provider'] as Map)
+        : const <String, dynamic>{};
+    final parts = <String>[
+      if ('${provider['display_name'] ?? ''}'.trim().isNotEmpty)
+        '${provider['display_name']}'.trim(),
+      formatMoney(_currency, (order['total'] as num?) ?? 0),
+    ];
+    final result = await showRateOrderDialog(
+      context,
+      subtitle: parts.join(' · '),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post(
+        'orders/${widget.orderId}/rate',
+        {'rating': result.stars, 'body': result.body},
+      );
+      await _load();
+      if (!mounted) return;
+      chatOrdersRefreshTick.value++;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(UiText.t(context, 'Terima kasih atas penilaian Anda')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   bool get _canPrintReceipt {
@@ -632,6 +675,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           onPressed: _busy ? null : _openMarketPayment,
           icon: const Icon(Icons.payments_outlined, size: 18),
           label: Text(UiText.t(context, 'Bayar sekarang')),
+        ));
+      } else if (_status == 'completed' && _order?['rating'] == null) {
+        widgets.add(FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: _busy ? null : _rateOrder,
+          icon: const Icon(Icons.star_outline, size: 18),
+          label: Text(UiText.t(context, 'Beri penilaian')),
         ));
       }
       return widgets;
@@ -1464,6 +1514,52 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  Widget? _ratingCard(BuildContext context) {
+    final order = _order;
+    if (order == null) return null;
+    final raw = order['rating'];
+    if (raw is! num) return null;
+    final stars = raw.toInt();
+    final body = '${order['rating_body'] ?? ''}'.trim();
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _isProvider
+                  ? UiText.t(context, 'Penilaian pembeli')
+                  : UiText.t(context, 'Penilaian Anda'),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  Icon(
+                    i <= stars ? Icons.star : Icons.star_border,
+                    size: 18,
+                    color: const Color(0xFFF59E0B),
+                  ),
+              ],
+            ),
+            if (body.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Text(body, style: const TextStyle(fontSize: 12.5, height: 1.3)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget? _historySection(BuildContext context, List events) {
     final grouped = <Map<String, dynamic>>[];
     for (final event in events) {
@@ -1575,6 +1671,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final history = _historySection(context, events);
     final receipt = _receiptCard(context, order, provider, items);
     final infoCard = _orderInfoCard(context, scheme, order);
+    final ratingCard = _ratingCard(context);
     final progressCard = _status != 'cancelled'
         ? _progressCard(context, scheme)
         : null;
@@ -1594,6 +1691,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (infoCard != null) ...[
         const SizedBox(height: 14),
         infoCard,
+      ],
+      if (ratingCard != null) ...[
+        const SizedBox(height: 14),
+        ratingCard,
       ],
       if (history != null) ...[
         const SizedBox(height: 16),

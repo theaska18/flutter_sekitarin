@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.673+689** (APK rilis terbaru 0.12.673 build 2689) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.674+690** (APK rilis terbaru 0.12.674 build 2690) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
@@ -35,7 +35,10 @@ Fitur utama:
   **pending** lalu **Terima order** (item terkunci); untuk **transfer** pemesan
   membayar via Duitku (VA/QRIS/e-wallet) setelah diterima dan penerima baru
   bisa memproses setelah lunas, sedangkan **Bayar di tempat** bisa langsung
-  diproses lalu ditandai lunas.
+  diproses lalu ditandai lunas. Saat order **selesai**, pemesan otomatis
+  mendapat dialog **Beri penilaian** (bintang + catatan, maks 2 pengingat)
+  seperti selesai order driver; penilaian tampil di Detail Order dan tercermin
+  ke ulasan/rating usaha penyedia.
 - **Struk thermal Bluetooth**: Detail Order menampilkan struk monokrom gaya
   printer thermal dan tombol **Cetak struk** (ESC/POS 58 mm lewat Bluetooth
   SPP); printer yang dipilih diingat. Cetak hanya aktif setelah transfer lunas

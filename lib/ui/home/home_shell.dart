@@ -566,6 +566,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (eventName == 'order.updated') {
       _loadRequesterOrders();
       _loadBusinessOrders();
+      final payload = event['payload'];
+      if (payload is Map) {
+        final order = Map<String, dynamic>.from(payload);
+        final myId = context.read<AuthStore>().user?['user_id'];
+        if ('${order['status']}' == 'completed' &&
+            order['customer_user_id'] == myId &&
+            order['rating'] == null) {
+          _enqueueRating(order, kind: 'market');
+        }
+      }
       return;
     }
     if (eventName != 'chat_order.updated') return;
@@ -809,24 +819,63 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _enqueueRating(job, kind: 'broadcast');
       }
     } catch (_) {}
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'orders',
+        query: {'role': 'customer', 'status': 'completed', 'limit': '20'},
+      );
+      if (!mounted || data is! Map || data['data'] is! List) return;
+      final myId = context.read<AuthStore>().user?['user_id'];
+      for (final row in (data['data'] as List).whereType<Map>()) {
+        final order = Map<String, dynamic>.from(row);
+        if ('${order['status']}' != 'completed') continue;
+        if (order['rating'] != null) continue;
+        final customer = order['customer'];
+        if (myId == null || customer is! Map || customer['user_id'] != myId) {
+          continue;
+        }
+        final id = order['order_id'];
+        if (id is! int) continue;
+        final shown = await OrderAlertStore.ratingShownCount(2000000000 + id);
+        if (shown >= 2) continue;
+        _enqueueRating(order, kind: 'market');
+      }
+    } catch (_) {}
   }
 
   void _enqueueRating(Map<String, dynamic> order, {String kind = 'chat'}) {
     final rawId = kind == 'broadcast' ? order['job_id'] : order['order_id'];
     if (rawId is! int) return;
-    // Negative key keeps broadcast job ids from colliding with chat order ids
-    // in the locally persisted rating-prompt counters.
-    final keyId = kind == 'broadcast' ? -rawId : rawId;
+    // Separate key ranges keep chat orders (positive), broadcast jobs
+    // (negative) and marketplace orders (2e9+) from colliding in the locally
+    // persisted rating-prompt counters.
+    final keyId = switch (kind) {
+      'broadcast' => -rawId,
+      'market' => 2000000000 + rawId,
+      _ => rawId,
+    };
     if (_ratingQueued.contains(keyId)) return;
     _ratingQueued.add(keyId);
+    final provider = order['provider'];
+    final providerName = kind == 'market'
+        ? ('${order['provider_name'] ?? ''}'.trim().isNotEmpty
+            ? '${order['provider_name']}'
+            : provider is Map
+                ? '${provider['display_name'] ?? ''}'
+                : '')
+        : '';
     _ratingQueue.add({
       'id': rawId,
       'key_id': keyId,
       'kind': kind,
       'distance_m': order['distance_m'],
+      'code': '${order['code'] ?? ''}',
+      'provider_name': providerName,
       'price': kind == 'broadcast'
           ? (order['price'] as num?)
-          : currentOrderPrice(order),
+          : kind == 'market'
+              ? (order['total'] as num?)
+              : currentOrderPrice(order),
       'currency': '${order['currency'] ?? 'IDR'}',
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowRating());
@@ -850,23 +899,37 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
     _ratingShowing = true;
     await OrderAlertStore.markRatingShown(keyId);
-    final distance =
-        ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final price = order['price'];
-    final subtitle = [
-      UiText.t(context, 'Order selesai'),
-      '$distance km',
-      if (price != null) formatMoney('${order['currency']}', price as num?),
-    ].join(' · ');
+    final parts = <String>[UiText.t(context, 'Order selesai')];
+    if (kind == 'market') {
+      final providerName = '${order['provider_name'] ?? ''}'.trim();
+      final code = '${order['code'] ?? ''}'.trim();
+      if (providerName.isNotEmpty) {
+        parts.add(providerName);
+      } else if (code.isNotEmpty) {
+        parts.add(code);
+      }
+    } else {
+      final distance =
+          ((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
+      parts.add('$distance km');
+    }
+    if (price != null) {
+      parts.add(formatMoney('${order['currency']}', price as num?));
+    }
+    final subtitle = parts.join(' · ');
     final result = await showRateOrderDialog(context, subtitle: subtitle);
     _ratingQueue.removeAt(0);
     _ratingShowing = false;
     if (result != null && mounted) {
       try {
+        final path = switch (kind) {
+          'broadcast' => 'broadcast/$id/rate',
+          'market' => 'orders/$id/rate',
+          _ => 'chat-orders/$id/rate',
+        };
         await context.read<AuthStore>().api.post(
-              kind == 'broadcast'
-                  ? 'broadcast/$id/rate'
-                  : 'chat-orders/$id/rate',
+              path,
               {'rating': result.stars, 'body': result.body},
               null,
             );
