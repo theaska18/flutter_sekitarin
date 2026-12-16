@@ -650,6 +650,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         path = 'chat-orders/$id/$action';
       case 'offer':
       case 'counter':
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         final result = await showPriceOfferDialog(
           context,
           title: UiText.t(

@@ -124,7 +124,10 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                       ),
                     ),
                     IconButton(
-                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 44, minHeight: 44),
+                      tooltip: UiText.t(context, 'Tutup'),
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close, size: 20),
                     ),
@@ -148,10 +151,17 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                           ),
                         ),
                       ),
-                    TextField(
+                    Semantics(
+                      label:
+                          '${UiText.t(context, 'Nominal')} · ${widget.title}',
+                      textField: true,
+                      child: TextField(
                       controller: _controller,
-                      keyboardType: TextInputType.number,
+                      keyboardType: isIdr
+                          ? TextInputType.number
+                          : const TextInputType.numberWithOptions(decimal: true),
                       autofocus: true,
+                      enableInteractiveSelection: false,
                       textAlign: TextAlign.end,
                       style: const TextStyle(
                           fontSize: 24, fontWeight: FontWeight.w800),
@@ -191,34 +201,47 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                         ),
                       ),
                     ),
+                    ),
                     const SizedBox(height: 8),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        for (final amount in (isIdr ? const [1000, 5000, 10000] : const [1, 5, 10]))
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ActionChip(
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              labelPadding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              label: Text(
-                                '+${_thousands.format(amount)}',
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              onPressed: () => _add(amount),
-                            ),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final amount in (isIdr
+                                  ? const [1000, 5000, 10000]
+                                  : const [1, 5, 10]))
+                                ActionChip(
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  labelPadding: const EdgeInsets.symmetric(
+                                      horizontal: 3),
+                                  label: Text(
+                                    '+${_thousands.format(amount)}',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  onPressed: () => _add(amount),
+                                ),
+                            ],
                           ),
-                        const Spacer(),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: UiText.t(context, 'Hapus'),
-                          onPressed: () {
-                            _controller.clear();
-                            setState(() {});
-                          },
-                          icon: const Icon(Icons.backspace_outlined, size: 18),
+                        ),
+                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            tooltip: UiText.t(context, 'Kosongkan'),
+                            onPressed: () {
+                              _controller.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.clear, size: 20),
+                          ),
                         ),
                       ],
                     ),
@@ -236,7 +259,7 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                           subtitle: Text(
                             UiText.t(context,
                                 'Pemesan tidak bisa menawar lagi setelah ini'),
-                            style: const TextStyle(fontSize: 11),
+                            style: const TextStyle(fontSize: 11.5),
                           ),
                           value: _lock,
                           onChanged: (value) => setState(() => _lock = value),
@@ -252,6 +275,9 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
                         onPressed: () => Navigator.of(context).pop(),
                         child: Text(UiText.t(context, 'Batal')),
                       ),
@@ -259,6 +285,9 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
                         onPressed: _value <= 0
                             ? null
                             : () => Navigator.of(context)
