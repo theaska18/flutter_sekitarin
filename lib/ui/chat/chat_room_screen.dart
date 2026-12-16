@@ -40,6 +40,7 @@ import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/pulse_builder.dart';
+import '../widgets/side_vehicle_icon.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
@@ -3741,11 +3742,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final peerType = peer is Map ? '${peer['type_code'] ?? ''}' : '';
     final vehicleType =
         '${order['vehicle'] ?? order['driver_type'] ?? peerType}'.toLowerCase();
-    final vehicleIcon = vehicleType.contains('motor')
-        ? Icons.two_wheeler
-        : (vehicleType.contains('kurir') || vehicleType.contains('courier'))
-            ? Icons.delivery_dining
-            : Icons.directions_car;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -3804,8 +3800,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                     opacity: 0.35 + 0.65 * edge,
                                     child: Transform.translate(
                                       offset: Offset(-2 + 8 * t, 0),
-                                      child: Icon(
-                                        vehicleIcon,
+                                      child: SideVehicleIcon(
+                                        type: vehicleType,
                                         size: 16,
                                         color: statusColor,
                                       ),

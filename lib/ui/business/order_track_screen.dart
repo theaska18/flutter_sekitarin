@@ -11,6 +11,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/pulse_builder.dart';
+import '../widgets/side_vehicle_icon.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
 /// Live order tracking: driver position, pickup point and destination with the
@@ -215,19 +216,6 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
     });
   }
 
-  IconData get _vehicleIcon {
-    switch ('${widget.order['vehicle'] ?? ''}') {
-      case 'motor':
-        return Icons.two_wheeler;
-      case 'mobil':
-        return Icons.directions_car;
-      case 'kurir':
-        return Icons.delivery_dining;
-      default:
-        return Icons.local_taxi;
-    }
-  }
-
   bool get _isDelivering {
     final phase = '${widget.order['trip_phase'] ?? ''}';
     final status = '${widget.order['status'] ?? ''}';
@@ -254,6 +242,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
         dark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
     final delivering = _isDelivering;
     final phaseColor = delivering ? scheme.primary : blueText;
+    final vehicleType =
+        '${widget.order['vehicle'] ?? widget.order['driver_type'] ?? ''}'
+            .toLowerCase();
     final status = '${widget.order['status'] ?? ''}';
     final activePhase = status != 'selesai' && status != 'dibatalkan';
     return Scaffold(
@@ -318,10 +309,12 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                               ),
                             ],
                           ),
-                          child: Icon(
-                            _vehicleIcon,
-                            color: const Color(0xFF2563EB),
-                            size: 24,
+                          child: Center(
+                            child: SideVehicleIcon(
+                              type: vehicleType,
+                              color: const Color(0xFF2563EB),
+                              size: 22,
+                            ),
                           ),
                         ),
                       ),
@@ -478,7 +471,11 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                             padding: const EdgeInsets.all(12),
                             child: Row(
                               children: [
-                                Icon(_vehicleIcon, size: 22),
+                                SideVehicleIcon(
+                                  type: vehicleType,
+                                  size: 22,
+                                  color: scheme.onSurface,
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
@@ -523,8 +520,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                                   opacity: 0.35 + 0.65 * edge,
                                                   child: Transform.translate(
                                                     offset: Offset(-2 + 8 * t, 0),
-                                                    child: Icon(
-                                                      _vehicleIcon,
+                                                    child: SideVehicleIcon(
+                                                      type: vehicleType,
                                                       size: 16,
                                                       color: phaseColor,
                                                     ),
