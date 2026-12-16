@@ -150,6 +150,8 @@ class LiveMeetingLayout extends StatelessWidget {
     required this.hostName,
     required this.guests,
     this.spacing = 3,
+    this.localGuestId,
+    this.showLocal = false,
   });
 
   final LiveGuestRoom room;
@@ -157,6 +159,8 @@ class LiveMeetingLayout extends StatelessWidget {
   final String hostName;
   final List<Map<String, dynamic>> guests;
   final double spacing;
+  final int? localGuestId;
+  final bool showLocal;
 
   Widget _labelOverlay(BuildContext context, String name) {
     return Positioned(
@@ -224,6 +228,7 @@ class LiveMeetingLayout extends StatelessWidget {
     BuildContext context, {
     required String name,
     required VideoTrack track,
+    bool local = false,
   }) {
     return Stack(
       fit: StackFit.expand,
@@ -231,9 +236,10 @@ class LiveMeetingLayout extends StatelessWidget {
         VideoTrackRenderer(
           track,
           fit: VideoViewFit.cover,
-          mirrorMode: VideoViewMirrorMode.off,
+          mirrorMode:
+              local ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off,
         ),
-        _labelOverlay(context, name),
+        _labelOverlay(context, local ? UiText.t(context, 'Kamu') : name),
       ],
     );
   }
@@ -268,6 +274,18 @@ class LiveMeetingLayout extends StatelessWidget {
         for (final guest in guests) {
           if (tiles.length >= 4) break;
           final gid = guest['guest_id'];
+          if (showLocal &&
+              gid is int &&
+              gid == localGuestId &&
+              room.localVideo != null) {
+            tiles.add(_videoTile(
+              context,
+              name: UiText.t(context, 'Kamu'),
+              track: room.localVideo!,
+              local: true,
+            ));
+            continue;
+          }
           final video = gid is int ? videos['guest_$gid'] : null;
           if (video != null) {
             tiles.add(_videoTile(
