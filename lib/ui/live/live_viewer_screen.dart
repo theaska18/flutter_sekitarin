@@ -14,6 +14,7 @@ import '../../services/screen_awake.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../orders/business_catalog_screen.dart';
+import 'live_guest_screen.dart';
 import 'live_guest_tiles.dart';
 import 'live_widgets.dart';
 
@@ -56,7 +57,9 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   DateTime? _lastLikeErrorAt;
   LiveGuestRoom? _guestRoom;
   bool _joinBusy = false;
+  bool _guestScreenOpen = false;
   int? _joinDismissedId;
+  int? _openedGuestId;
   int _viewerCount = 0;
   int _orderCount = 0;
   final TextEditingController _comment = TextEditingController();
@@ -97,6 +100,27 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _openGuestScreen() async {
+    if (_guestScreenOpen || !mounted || _disposed) return;
+    final room = _guestRoom;
+    if (room == null) return;
+    _guestScreenOpen = true;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => LiveGuestScreen(
+            liveId: widget.liveId,
+            live: _live,
+            room: room,
+            onLeave: _leaveJoin,
+          ),
+        ),
+      );
+    } finally {
+      _guestScreenOpen = false;
+    }
+  }
+
   Future<void> _syncJoinState() async {
     if (!mounted || _disposed) return;
     final live = _live;
@@ -125,6 +149,10 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       if (_guestRoom?.publishing == true) {
         await _guestRoom!.leaveRoom();
       }
+      if (_guestScreenOpen && mounted) {
+        _guestScreenOpen = false;
+        Navigator.of(context).maybePop();
+      }
       return;
     }
     final approved = myStatus == 'live';
@@ -149,6 +177,15 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           liveId: widget.liveId,
           publish: approved,
         ));
+      }
+      if (approved &&
+          myGuestId != null &&
+          !_guestScreenOpen &&
+          _openedGuestId != myGuestId) {
+        _openedGuestId = myGuestId;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_disposed) unawaited(_openGuestScreen());
+        });
       }
     } else if (_guestRoom != null && _guestRoom!.liveId != null) {
       await _guestRoom!.leaveRoom();
@@ -205,6 +242,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final gid = my?['guest_id'];
     setState(() {
       if (gid is int) _joinDismissedId = gid;
+      _openedGuestId = null;
       _live = {...?_live, 'my_join': null};
     });
     if (_guestRoom != null) await _guestRoom!.leaveRoom();
@@ -322,6 +360,13 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               camOn ? 'Matikan kamera' : 'Nyalakan kamera',
             ),
             onTap: () => room?.toggleCamera(),
+          ),
+          const SizedBox(width: 5),
+          _joinControl(
+            context,
+            icon: Icons.open_in_full,
+            tooltip: UiText.t(context, 'Layar peserta'),
+            onTap: _openGuestScreen,
           ),
           const SizedBox(width: 5),
           _joinControl(

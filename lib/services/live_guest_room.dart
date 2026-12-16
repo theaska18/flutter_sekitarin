@@ -28,6 +28,7 @@ class LiveGuestRoom extends ChangeNotifier {
   bool connecting = false;
   bool connected = false;
   bool publishing = false;
+  bool _tokenCanPublish = false;
   bool micOn = true;
   bool cameraOn = true;
   String? error;
@@ -45,8 +46,14 @@ class LiveGuestRoom extends ChangeNotifier {
   }) async {
     if (_disposed) return;
     if (_room != null && this.liveId == liveId) {
-      if (publish && !publishing) await _startPublishing();
-      return;
+      if (!publish || publishing) return;
+      if (_tokenCanPublish) {
+        await _startPublishing();
+        return;
+      }
+      // The room was joined with a viewer (subscribe-only) token. Reconnect
+      // with the approved guest token so publishing is permitted.
+      await leaveRoom(notify: false);
     }
     await leaveRoom(notify: false);
     if (_disposed) return;
@@ -94,6 +101,7 @@ class LiveGuestRoom extends ChangeNotifier {
       if (!identical(_room, room) || _disposed) return;
       connected = true;
       connecting = false;
+      _tokenCanPublish = data['can_publish'] == true;
       if (publish) {
         await _startPublishing();
       } else {
@@ -205,6 +213,7 @@ class LiveGuestRoom extends ChangeNotifier {
     connected = false;
     connecting = false;
     publishing = false;
+    _tokenCanPublish = false;
     videos = [];
     localVideo = null;
     liveId = null;
@@ -234,6 +243,7 @@ class LiveGuestRoom extends ChangeNotifier {
     connected = false;
     connecting = false;
     publishing = false;
+    _tokenCanPublish = false;
     videos = [];
     localVideo = null;
     liveId = null;
