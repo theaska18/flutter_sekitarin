@@ -7,11 +7,13 @@ class PulseBuilder extends StatefulWidget {
     super.key,
     required this.builder,
     this.enabled = true,
+    this.reverse = true,
     this.duration = const Duration(milliseconds: 1200),
   });
 
   final Widget Function(BuildContext context, double t) builder;
   final bool enabled;
+  final bool reverse;
   final Duration duration;
 
   @override
@@ -34,7 +36,7 @@ class _PulseBuilderState extends State<PulseBuilder>
   void _sync() {
     if (_shouldAnimate) {
       if (!_controller.isAnimating) {
-        _controller.repeat(reverse: true);
+        _controller.repeat(reverse: widget.reverse);
       }
     } else {
       _controller.stop();

@@ -510,21 +510,27 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                               enabled: ModalRoute.of(context)
                                                       ?.isCurrent ??
                                                   true,
-                                              builder: (context, t) =>
-                                                  Opacity(
-                                                opacity: 0.55 + 0.45 * t,
-                                                child: Transform.scale(
-                                                  scale: 0.85 + 0.25 * t,
-                                                  child: Container(
-                                                    width: 7,
-                                                    height: 7,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
+                                              reverse: false,
+                                              duration: const Duration(
+                                                  milliseconds: 1500),
+                                              builder: (context, t) {
+                                                final edge = t < 0.15
+                                                    ? t / 0.15
+                                                    : (t > 0.85
+                                                        ? (1 - t) / 0.15
+                                                        : 1.0);
+                                                return Opacity(
+                                                  opacity: 0.35 + 0.65 * edge,
+                                                  child: Transform.translate(
+                                                    offset: Offset(-2 + 8 * t, 0),
+                                                    child: Icon(
+                                                      _vehicleIcon,
+                                                      size: 16,
                                                       color: phaseColor,
                                                     ),
                                                   ),
-                                                ),
-                                              ),
+                                                );
+                                              },
                                             ),
                                             const SizedBox(width: 5),
                                           ],

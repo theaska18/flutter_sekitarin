@@ -3737,6 +3737,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       if (startLabel.isNotEmpty) startLabel,
       if (endLabel.isNotEmpty) endLabel,
     ].join(' → ');
+    final vehicleType =
+        '${order['vehicle'] ?? order['driver_type'] ?? ''}'.toLowerCase();
+    final vehicleIcon = vehicleType.contains('motor')
+        ? Icons.two_wheeler
+        : (vehicleType.contains('kurir') || vehicleType.contains('courier'))
+            ? Icons.delivery_dining
+            : Icons.directions_car;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -3772,8 +3779,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     children: [
                       PulseBuilder(
                         enabled: canPulse,
+                        reverse: false,
+                        duration: const Duration(milliseconds: 1500),
                         builder: (context, t) {
-                          final chipAlpha = canPulse ? 0.14 + 0.10 * t : 0.14;
+                          final glowT = 1 - (2 * t - 1).abs();
+                          final chipAlpha = canPulse ? 0.14 + 0.10 * glowT : 0.14;
+                          final edge = t < 0.15
+                              ? t / 0.15
+                              : (t > 0.85 ? (1 - t) / 0.15 : 1.0);
                           return Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 3.5),
@@ -3786,20 +3799,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                               children: [
                                 if (canPulse) ...[
                                   Opacity(
-                                    opacity: 0.55 + 0.45 * t,
-                                    child: Transform.scale(
-                                      scale: 0.85 + 0.25 * t,
-                                      child: Container(
-                                        width: 7,
-                                        height: 7,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: statusColor,
-                                        ),
+                                    opacity: 0.35 + 0.65 * edge,
+                                    child: Transform.translate(
+                                      offset: Offset(-2 + 8 * t, 0),
+                                      child: Icon(
+                                        vehicleIcon,
+                                        size: 16,
+                                        color: statusColor,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 5),
                                 ],
                                 Text(
                                   statusText,
