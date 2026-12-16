@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.643+659** (APK rilis terbaru 0.12.643 build 2659) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.644+660** (APK rilis terbaru 0.12.644 build 2660) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
@@ -12,6 +12,11 @@ Fitur utama:
   **Post**, **Profil**. **Log Telepon** dibuka dari tombol melayang di tab
   Chat; Setelan dari halaman Profil. Log berisi riwayat panggilan suara/video
   dengan tombol hubungi lagi.
+- **Live**: akun **personal** bisa langsung siaran tanpa mengisi judul,
+  produk, atau jadwal; akun bisnis tetap memakai katalog/promo/voucher. Tombol
+  suka gaya TikTok bisa ditekan berkali-kali dengan animasi hati di layar
+  penonton dan host; share live membawa tautan `/live/{id}`. Audiens live dan
+  feed sama: kontak, diikuti, dan sekitar 2 km.
 - **Katalog bisnis**: kategori, SKU, berat, jadwal ketersediaan per zona waktu
   akun, opsi/varian bergrup, stok, diskon, pratinjau pelanggan, ekspor/impor
   CSV, filter/sortir, serta grid dua kolom di tablet.

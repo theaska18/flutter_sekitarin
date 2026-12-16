@@ -4,6 +4,7 @@ import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/api_client.dart';
+import 'live_like_queue.dart';
 import 'screen_awake.dart';
 
 /// Keeps an active host live session alive while the host screen is closed.
@@ -28,6 +29,7 @@ class LiveHostService extends ChangeNotifier {
   String? streamErrorKey;
 
   Timer? _poll;
+  LiveLikeQueue? _likes;
   int lastCommentId = 0;
 
   List<Map<String, dynamic>> comments = [];
@@ -82,9 +84,21 @@ class LiveHostService extends ChangeNotifier {
     comments = [];
     joinedCounts = [];
     prevViewerCount = 0;
+    _likes?.dispose();
+    final id = liveId;
+    _likes = id == null
+        ? null
+        : LiveLikeQueue(
+            api: api,
+            liveId: id,
+            accountId: '$accountId',
+            onCount: (value) {
+              likeCount = value;
+              notifyListeners();
+            },
+          );
     applyLivePayload(live!, reset: true, notify: false);
     _poll?.cancel();
-    final id = liveId;
     if (id != null) {
       _poll = Timer.periodic(const Duration(seconds: 3), (_) => _pollLive());
     }
@@ -108,7 +122,8 @@ class LiveHostService extends ChangeNotifier {
     viewerCount = (fresh['viewer_count'] as num?)?.toInt() ?? 0;
     peakViewerCount =
         (fresh['peak_viewer_count'] as num?)?.toInt() ?? viewerCount;
-    likeCount = (fresh['like_count'] as num?)?.toInt() ?? 0;
+    final rawLikes = (fresh['like_count'] as num?)?.toInt() ?? 0;
+    likeCount = _likes?.syncServerCount(rawLikes) ?? rawLikes;
     orderCount = (fresh['order_count'] as num?)?.toInt() ?? 0;
     gmv = (fresh['gmv'] as num?) ?? 0;
     currency = '${fresh['currency'] ?? 'IDR'}';
@@ -130,6 +145,11 @@ class LiveHostService extends ChangeNotifier {
       prevViewerCount = viewerCount;
     }
     if (notify) notifyListeners();
+  }
+
+  void addLike() {
+    if (!isLive) return;
+    _likes?.addLike();
   }
 
   void mergeComments(List<Map<String, dynamic>> incoming,
@@ -274,6 +294,8 @@ class LiveHostService extends ChangeNotifier {
     _poll?.cancel();
     _poll = null;
     _sessionActive = false;
+    _likes?.dispose();
+    _likes = null;
     unawaited(ScreenAwake.release('live_host'));
     final ctrl = controller;
     controller = null;

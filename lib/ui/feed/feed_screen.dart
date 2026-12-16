@@ -155,26 +155,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _startLiveFromFeed() async {
     final auth = context.read<AuthStore>();
     final account = auth.activeAccount;
-    final type = '${account?['type_code'] ?? ''}';
-    if (account == null || type.isEmpty || type == 'personal') {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(UiText.t(dialogContext, 'Hanya akun bisnis')),
-          content: Text(
-            UiText.t(
-                dialogContext, 'Pindah ke akun bisnis untuk memulai live.'),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(UiText.t(dialogContext, 'Tutup')),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
+    if (account == null) return;
     if (LiveHostService.instance.isActive) {
       await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(

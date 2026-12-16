@@ -59,6 +59,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   Timer? _draftTimer;
 
   final LiveHostService _s = LiveHostService.instance;
+  final LiveLikeOverlayController _heartController =
+      LiveLikeOverlayController();
   DateTime? _scheduledAt;
   bool _endingLive = false;
 
@@ -82,6 +84,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   List<Map<String, dynamic>> get _recentOrders => _s.recentOrders;
 
   int get _accountId => widget.account['account_id'] as int;
+  bool get _isPersonal => '${widget.account['type_code']}' == 'personal';
 
   @override
   void initState() {
@@ -117,12 +120,16 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     _productSearch.addListener(() {
       if (mounted) setState(() => _productQuery = _productSearch.text);
     });
-    _loadServices();
+    if (_isPersonal) {
+      _loadingServices = false;
+    } else {
+      _loadServices();
+    }
     _refreshPreflight();
   }
 
   void _onSetupChanged() {
-    if (!mounted) return;
+    if (!mounted || _isPersonal) return;
     if (widget.editLive == null && !_s.isActive) {
       setState(() {});
       _queueDraftSave();
@@ -256,7 +263,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   void _queueDraftSave() {
-    if (widget.editLive != null || _s.isActive) return;
+    if (widget.editLive != null || _s.isActive || _isPersonal) return;
     _draftTimer?.cancel();
     _draftTimer = Timer(const Duration(milliseconds: 700), () {
       _saveDraft(showSnack: false);
@@ -264,7 +271,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   Future<void> _saveDraft({bool showSnack = false}) async {
-    if (widget.editLive != null || _s.isActive) return;
+    if (widget.editLive != null || _s.isActive || _isPersonal) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
@@ -295,17 +302,23 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     } catch (_) {}
   }
 
-  bool get _canSubmit =>
-      !_starting &&
-      _title.text.trim().isNotEmpty &&
-      _selected.isNotEmpty &&
-      !_loadingServices;
+  bool get _canSubmit {
+    if (_starting) return false;
+    if (_isPersonal) return true;
+    return _title.text.trim().isNotEmpty &&
+        _selected.isNotEmpty &&
+        !_loadingServices;
+  }
 
   Future<void> _startLive() async {
     setState(() => _showValidation = true);
-    final title = _title.text.trim();
-    if (title.isEmpty) return;
-    if (_selected.isEmpty) return;
+    final title = _isPersonal && _title.text.trim().isEmpty
+        ? UiText.t(context, 'Siaran langsung')
+        : _title.text.trim();
+    if (!_isPersonal) {
+      if (title.isEmpty) return;
+      if (_selected.isEmpty) return;
+    }
     final statuses = await [Permission.camera, Permission.microphone].request();
     if (!mounted) return;
     await _refreshPreflight();
@@ -318,16 +331,21 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     setState(() => _starting = true);
     final editing = _editingLive;
     try {
-      final body = <String, dynamic>{
-        'title': title,
-        'description': _description.text.trim(),
-        'service_ids': _selected.toList(),
-        'cover_media_id': _coverMediaId,
-        'comments_enabled': _commentsEnabled,
-        'visibility': _visibility,
-        if (_scheduledAt != null)
-          'scheduled_at': _scheduledAt!.toUtc().toIso8601String(),
-      };
+      final body = _isPersonal && editing == null
+          ? <String, dynamic>{
+              'title': title,
+              'comments_enabled': _commentsEnabled,
+            }
+          : <String, dynamic>{
+              'title': title,
+              'description': _description.text.trim(),
+              'service_ids': _selected.toList(),
+              'cover_media_id': _coverMediaId,
+              'comments_enabled': _commentsEnabled,
+              'visibility': _visibility,
+              if (_scheduledAt != null)
+                'scheduled_at': _scheduledAt!.toUtc().toIso8601String(),
+            };
       final api = context.read<AuthStore>().api;
       if (editing != null) {
         final id = editing['live_id'];
@@ -368,6 +386,11 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     } finally {
       if (mounted) setState(() => _starting = false);
     }
+  }
+
+  void _sendLike() {
+    _heartController.addHeart();
+    _s.addLike();
   }
 
   Future<void> _sendComment() async {
@@ -1429,7 +1452,102 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     );
   }
 
+  Widget _personalSetupBody(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final name = '${widget.account['display_name'] ?? ''}';
+    final submitButton = FilledButton.icon(
+      onPressed: _canSubmit ? _startLive : null,
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+      icon: _starting
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.videocam_outlined),
+      label: Text(UiText.t(context, 'Mulai siaran')),
+    );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    LiveAvatar(host: widget.account, radius: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            UiText.t(context, 'Siaran langsung'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _preflightCard(context),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.bolt_rounded, size: 18, color: scheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          UiText.t(
+                            context,
+                            'Tidak perlu mengisi apa pun. Siaran langsung tayang ke kontak, akun yang diikuti, dan sekitar 2 km.',
+                          ),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.35,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                submitButton,
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _setupBody(BuildContext context) {
+    if (_isPersonal) return _personalSetupBody(context);
     final scheme = Theme.of(context).colorScheme;
     final name = '${widget.account['display_name'] ?? ''}';
     final editing = _editingLive != null;
@@ -1772,32 +1890,37 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   fontSize: 13,
                 ),
               ),
-              Row(
-                children: [
-                  const Icon(Icons.remove_red_eye_outlined,
-                      size: 12.5, color: Colors.white70),
-                  const SizedBox(width: 3),
-                  Text(
-                    liveViewerLabel(context, _viewerCount),
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 10.5,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.remove_red_eye_outlined,
+                        size: 12.5, color: Colors.white70),
+                    const SizedBox(width: 3),
+                    Text(
+                      liveViewerLabel(context, _viewerCount),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10.5,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.timer_outlined,
-                      size: 12.5, color: Colors.white70),
-                  const SizedBox(width: 2),
-                  LiveDurationText(
-                    startedAt: _startedAtOf(live),
-                    alwaysHours: true,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 6),
+                    const Icon(Icons.timer_outlined,
+                        size: 12.5, color: Colors.white70),
+                    const SizedBox(width: 2),
+                    LiveDurationText(
+                      startedAt: _startedAtOf(live),
+                      alwaysHours: true,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -1865,7 +1988,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   Widget _pinnedArea({required bool compact}) {
-    if (_products.isEmpty) return const SizedBox.shrink();
+    if (_isPersonal || _products.isEmpty) return const SizedBox.shrink();
     final pinned = _pinned;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1977,24 +2100,20 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   Widget _statsRow({required bool wrap}) {
     final items = [
-      _statPill(
-        Icons.favorite,
-        '$_likeCount',
-        UiText.t(context, 'Suka'),
-        color: const Color(0xFFFB7185),
-      ),
-      _statPill(
-        Icons.shopping_bag_outlined,
-        '$_orderCount',
-        UiText.t(context, 'Order dari live'),
-        color: const Color(0xFF4ADE80),
-      ),
-      _statPill(
-        Icons.payments_outlined,
-        formatMoney(_currency, _gmv),
-        '',
-        color: const Color(0xFFFBBF24),
-      ),
+      if (!_isPersonal) ...[
+        _statPill(
+          Icons.shopping_bag_outlined,
+          '$_orderCount',
+          UiText.t(context, 'Order dari live'),
+          color: const Color(0xFF4ADE80),
+        ),
+        _statPill(
+          Icons.payments_outlined,
+          formatMoney(_currency, _gmv),
+          '',
+          color: const Color(0xFFFBBF24),
+        ),
+      ],
       if (_peakViewerCount > 0)
         _statPill(
           Icons.trending_up,
@@ -2065,6 +2184,16 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             right: 10,
             top: topPad + 92,
             child: _errorBanner(),
+          ),
+        if ('${live['status']}' == 'live')
+          Positioned(
+            right: 10,
+            top: topPad + 116,
+            child: LiveLikeButton(
+              count: _likeCount,
+              onTap: _sendLike,
+              size: 48,
+            ),
           ),
         Positioned(
           left: 0,
@@ -2243,7 +2372,18 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  child: _commentArea(),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      LiveLikeButton(
+                        count: _likeCount,
+                        onTap: _sendLike,
+                        size: 42,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: _commentArea()),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -2256,11 +2396,23 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   Widget _broadcastBody(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final tabletLandscape = size.width >= 840 && size.width > size.height;
-    return ColoredBox(
-      color: Colors.black,
-      child: tabletLandscape
-          ? _buildTabletBroadcast(context)
-          : _buildPhoneBroadcast(context),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(
+          color: Colors.black,
+          child: tabletLandscape
+              ? _buildTabletBroadcast(context)
+              : _buildPhoneBroadcast(context),
+        ),
+        Positioned.fill(
+          child: LiveLikeOverlay(
+            controller: _heartController,
+            startTop: 140,
+            startRight: 34,
+          ),
+        ),
+      ],
     );
   }
 
@@ -2276,7 +2428,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               ? AppBar(
                   title: Text(UiText.t(context, 'Mulai Live')),
                   actions: [
-                    if (_editingLive == null)
+                    if (_editingLive == null && !_isPersonal)
                       TextButton(
                         onPressed: () => _saveDraft(showSnack: true),
                         child: Text(UiText.t(context, 'Simpan draf')),

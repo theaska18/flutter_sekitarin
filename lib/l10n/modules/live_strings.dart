@@ -2032,4 +2032,55 @@ const Map<String, Map<String, String>> liveStrings = {
     'nl': 'Catalogus bekijken',
     'fil': 'Tingnan ang catalog',
   },
+  'Masuk ke akun untuk memulai live.': {
+    'id': 'Masuk ke akun untuk memulai live.',
+    'en': 'Sign in to an account to start a live.',
+    'ms': 'Log masuk ke akaun untuk memulakan live.',
+    'th': 'เข้าสู่ระบบบัญชีเพื่อเริ่มไลฟ์',
+    'es': 'Inicia sesión en una cuenta para iniciar un directo.',
+    'zh': '登录账号以开始直播。',
+    'ar': 'سجّل الدخول إلى حساب لبدء البث المباشر.',
+    'ja': 'ライブを始めるにはアカウントにログインしてください。',
+    'ko': '라이브를 시작하려면 계정에 로그인하세요.',
+    'hi': 'लाइव शुरू करने के लिए किसी खाते में साइन इन करें।',
+    'vi': 'Đăng nhập vào tài khoản để bắt đầu live.',
+    'de':
+        'Melden Sie sich bei einem Konto an, um einen Live-Stream zu starten.',
+    'fr': 'Connectez-vous à un compte pour lancer un direct.',
+    'pt': 'Entre em uma conta para iniciar uma transmissão.',
+    'nl': 'Meld u aan bij een account om een live te starten.',
+    'fil': 'Mag-sign in sa isang account upang magsimula ng live.',
+  },
+  'Tidak perlu mengisi apa pun. Siaran langsung tayang ke kontak, akun yang diikuti, dan sekitar 2 km.':
+      {
+    'id':
+        'Tidak perlu mengisi apa pun. Siaran langsung tayang ke kontak, akun yang diikuti, dan sekitar 2 km.',
+    'en':
+        'Nothing to fill in. Your live appears to contacts, followed accounts, and within 2 km.',
+    'ms':
+        'Tiada apa perlu diisi. Siaran langsung anda dipaparkan kepada kenalan, akaun yang diikuti dan sekitar 2 km.',
+    'th':
+        'ไม่ต้องกรอกอะไร ไลฟ์ของคุณจะแสดงต่อผู้ติดต่อ บัญชีที่ติดตาม และพื้นที่ใกล้เคียง 2 กม.',
+    'es':
+        'No hay nada que rellenar. Tu directo se muestra a contactos, cuentas seguidas y en un radio de 2 km.',
+    'zh': '无需填写任何内容。直播会展示给联系人、关注的账号以及 2 公里范围内的人。',
+    'ar':
+        'لا حاجة لملء أي شيء. يظهر بثك المباشر لجهات الاتصال والحسابات التي تتابعها ومن هم ضمن 2 كم.',
+    'ja': '入力は不要です。ライブは連絡先、フォロー中のアカウント、2 km 圏内のユーザーに表示されます。',
+    'ko': '입력할 내용이 없습니다. 라이브는 연락처, 팔로우한 계정, 2km 이내 사용자에게 표시됩니다.',
+    'hi':
+        'कुछ भी भरने की आवश्यकता नहीं। आपकी लाइव संपर्कों, फ़ॉलो किए गए खातों और 2 किमी के भीतर दिखती है।',
+    'vi':
+        'Không cần điền gì. Live của bạn hiển thị với danh bạ, tài khoản đã theo dõi và trong bán kính 2 km.',
+    'de':
+        'Nichts auszufüllen. Ihr Live-Stream wird Kontakten, gefolgten Konten und im Umkreis von 2 km angezeigt.',
+    'fr':
+        'Rien à remplir. Votre direct s’affiche pour vos contacts, les comptes suivis et dans un rayon de 2 km.',
+    'pt':
+        'Nada para preencher. Sua transmissão aparece para contatos, contas seguidas e em um raio de 2 km.',
+    'nl':
+        'Niets in te vullen. Uw live is zichtbaar voor contacten, gevolgde accounts en binnen 2 km.',
+    'fil':
+        'Wala kang kailangang ilagay. Lalabas ang iyong live sa mga contact, sinusundang account, at sa loob ng 2 km.',
+  },
 };

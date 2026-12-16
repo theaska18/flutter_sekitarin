@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/ui_text.dart';
+import '../../services/live_like_queue.dart';
 import '../../services/screen_awake.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
@@ -46,18 +47,41 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   int _prevViewerCount = 0;
   bool _hasViewerBaseline = false;
   int _likeCount = 0;
-  bool _liking = false;
-  double _heartScale = 1.0;
+  late final LiveLikeQueue _likes;
+  final LiveLikeOverlayController _heartController =
+      LiveLikeOverlayController();
+  DateTime? _lastLikeErrorAt;
   int _viewerCount = 0;
   int _orderCount = 0;
   final TextEditingController _comment = TextEditingController();
   final Set<int> _seenComments = <int>{};
   final String _awakeTag = 'live_viewer_${identityHashCode(Object())}';
 
+  bool get _isPersonalHost {
+    final host = _live?['host'];
+    return host is Map && '${host['type_code'] ?? ''}' == 'personal';
+  }
+
   @override
   void initState() {
     super.initState();
     unawaited(ScreenAwake.acquire(_awakeTag));
+    _likes = LiveLikeQueue(
+      api: context.read<AuthStore>().api,
+      liveId: widget.liveId,
+      onCount: (value) {
+        if (mounted) setState(() => _likeCount = value);
+      },
+      onError: (error) {
+        if (!mounted) return;
+        final now = DateTime.now();
+        if (_lastLikeErrorAt == null ||
+            now.difference(_lastLikeErrorAt!) > const Duration(seconds: 3)) {
+          _lastLikeErrorAt = now;
+          showErrorSnack(context, error);
+        }
+      },
+    );
     if (widget.initialLive != null) {
       _applyLive(Map<String, dynamic>.from(widget.initialLive!));
     }
@@ -68,6 +92,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   void dispose() {
     _disposed = true;
+    _likes.dispose();
     unawaited(ScreenAwake.release(_awakeTag));
     _poll?.cancel();
     _videoRetry?.cancel();
@@ -95,7 +120,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     bool trackEvents = false,
   }) {
     _live = fresh;
-    _likeCount = (fresh['like_count'] as num?)?.toInt() ?? _likeCount;
+    final serverLikes = (fresh['like_count'] as num?)?.toInt() ?? _likeCount;
+    _likeCount = _likes.syncServerCount(serverLikes);
     _viewerCount = (fresh['viewer_count'] as num?)?.toInt() ?? _viewerCount;
     _orderCount = (fresh['order_count'] as num?)?.toInt() ?? _orderCount;
     _recentOrders = (fresh['recent_orders'] as List? ?? const [])
@@ -378,34 +404,9 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     }
   }
 
-  Future<void> _sendLike() async {
-    if (_liking) return;
-    _liking = true;
-    final before = _likeCount;
-    setState(() {
-      _likeCount = before + 1;
-      _heartScale = 1.35;
-    });
-    Future<void>.delayed(const Duration(milliseconds: 160), () {
-      if (mounted) setState(() => _heartScale = 1.0);
-    });
-    try {
-      final data = await context.read<AuthStore>().api.post(
-        'live/${widget.liveId}/like',
-        const {},
-      );
-      if (!mounted) return;
-      if (data['like_count'] is num) {
-        setState(() => _likeCount = (data['like_count'] as num).toInt());
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() => _likeCount = before);
-        showErrorSnack(context, error);
-      }
-    } finally {
-      _liking = false;
-    }
+  void _sendLike() {
+    _heartController.addHeart();
+    _likes.addLike();
   }
 
   Future<void> _shareLive() async {
@@ -536,6 +537,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   }
 
   Widget _voucherControl() {
+    if (_isPersonalHost) return const SizedBox.shrink();
     final vouchers = _voucherList()
         .where((item) => item['active'] == true || item['claimed'] == true)
         .toList();
@@ -672,6 +674,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   }
 
   Widget _pinnedCard() {
+    if (_isPersonalHost) return const SizedBox.shrink();
     final live = _live;
     final pinned = live?['pinned_product'] is Map
         ? Map<String, dynamic>.from(live!['pinned_product'] as Map)
@@ -782,74 +785,10 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   }
 
   Widget _likeButton({bool compact = false}) {
-    final heart = AnimatedScale(
-      scale: _heartScale,
-      duration: const Duration(milliseconds: 120),
-      child: Icon(
-        Icons.favorite,
-        color: const Color(0xFFFB7185),
-        size: compact ? 24 : 26,
-      ),
-    );
-    if (compact) {
-      final likeLabel = '${UiText.t(context, 'Suka')} · $_likeCount';
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Tooltip(
-            message: likeLabel,
-            excludeFromSemantics: true,
-            child: Semantics(
-              button: true,
-              label: likeLabel,
-              excludeSemantics: true,
-              child: Material(
-                color: Colors.black.withValues(alpha: 0.55),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _sendLike,
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Center(child: heart),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              '$_likeCount',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    return OutlinedButton.icon(
-      onPressed: _sendLike,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.white,
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        minimumSize: const Size(0, 36),
-      ),
-      icon: heart,
-      label: Text(
-        '${UiText.t(context, 'Suka')} · $_likeCount',
-        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-      ),
+    return LiveLikeButton(
+      count: _likeCount,
+      onTap: _sendLike,
+      size: compact ? 48 : 44,
     );
   }
 
@@ -970,7 +909,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final host = live?['host'] is Map
         ? Map<String, dynamic>.from(live!['host'] as Map)
         : <String, dynamic>{};
-    final canCatalog = host['account_id'] is int;
+    final canCatalog = host['account_id'] is int && !_isPersonalHost;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1083,6 +1022,13 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             ),
           ),
         ],
+        Positioned.fill(
+          child: LiveLikeOverlay(
+            controller: _heartController,
+            startTop: 136,
+            startRight: 34,
+          ),
+        ),
       ],
     );
   }
@@ -1092,137 +1038,149 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final status = '${live?['status'] ?? 'live'}';
     final topPad = MediaQuery.paddingOf(context).top;
     final sideWidth = MediaQuery.sizeOf(context).width >= 1100 ? 400.0 : 360.0;
-    return Row(
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        Expanded(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              status == 'live'
-                  ? _videoStage(glass: true)
-                  : _liveEndedView(showIcon: false),
-              Positioned(
-                left: 12,
-                top: topPad + 10,
-                child: Row(
+        Row(
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  status == 'live'
+                      ? _videoStage(glass: true)
+                      : _liveEndedView(showIcon: false),
+                  Positioned(
+                    left: 12,
+                    top: topPad + 10,
+                    child: Row(
+                      children: [
+                        const LiveBadge(compact: true),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.42),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.timer_outlined,
+                                  size: 13, color: Colors.white70),
+                              const SizedBox(width: 3),
+                              LiveDurationText(
+                                startedAt: _liveStartedAt(),
+                                alwaysHours: true,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: sideWidth,
+              decoration: BoxDecoration(
+                color: const Color(0xFF0B0D12),
+                border: Border(
+                  left: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                ),
+              ),
+              child: SafeArea(
+                left: false,
+                child: Column(
                   children: [
-                    const LiveBadge(compact: true),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.42),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+                      child: _viewerHeader(showMeta: false),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.timer_outlined,
-                              size: 13, color: Colors.white70),
-                          const SizedBox(width: 3),
-                          LiveDurationText(
-                            startedAt: _liveStartedAt(),
-                            alwaysHours: true,
+                          Text(
+                            liveViewerLabel(context, _viewerCount),
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: Colors.white70,
                               fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
+                          const Spacer(),
+                          if (!_isPersonalHost && _orderCount > 0)
+                            Text(
+                              '${UiText.t(context, 'Order')} $_orderCount',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                         ],
                       ),
                     ),
+                    if (status == 'live')
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _voucherControl(),
+                            const SizedBox(height: 4),
+                            _pinnedCard(),
+                          ],
+                        ),
+                      ),
+                    const Divider(color: Colors.white12, height: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+                        child: LiveCommentList(
+                          comments: _comments,
+                          recentOrders: _recentOrders,
+                          joinedCounts: _joinedCounts,
+                          expanded: true,
+                          padding: const EdgeInsets.only(bottom: 4),
+                        ),
+                      ),
+                    ),
+                    if (status == 'live')
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                        child: Column(
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: _likeButton(),
+                            ),
+                            const SizedBox(height: 4),
+                            _commentArea(),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        Container(
-          width: sideWidth,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0B0D12),
-            border: Border(
-              left: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-            ),
-          ),
-          child: SafeArea(
-            left: false,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
-                  child: _viewerHeader(showMeta: false),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
-                  child: Row(
-                    children: [
-                      Text(
-                        liveViewerLabel(context, _viewerCount),
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (_orderCount > 0)
-                        Text(
-                          '${UiText.t(context, 'Order')} $_orderCount',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (status == 'live')
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _voucherControl(),
-                        const SizedBox(height: 4),
-                        _pinnedCard(),
-                      ],
-                    ),
-                  ),
-                const Divider(color: Colors.white12, height: 10),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-                    child: LiveCommentList(
-                      comments: _comments,
-                      recentOrders: _recentOrders,
-                      joinedCounts: _joinedCounts,
-                      expanded: true,
-                      padding: const EdgeInsets.only(bottom: 4),
-                    ),
-                  ),
-                ),
-                if (status == 'live')
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                    child: Column(
-                      children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: _likeButton(),
-                        ),
-                        const SizedBox(height: 4),
-                        _commentArea(),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+        Positioned.fill(
+          child: LiveLikeOverlay(
+            controller: _heartController,
+            startTop: 136,
+            startRight: 34,
           ),
         ),
       ],

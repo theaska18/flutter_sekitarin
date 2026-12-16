@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -85,6 +86,273 @@ class LiveBadge extends StatelessWidget {
           fontWeight: FontWeight.w900,
           letterSpacing: 0.6,
         ),
+      ),
+    );
+  }
+}
+
+class LiveLikeButton extends StatefulWidget {
+  const LiveLikeButton({
+    super.key,
+    required this.count,
+    required this.onTap,
+    this.size = 48,
+  });
+
+  final int count;
+  final VoidCallback onTap;
+  final double size;
+
+  @override
+  State<LiveLikeButton> createState() => _LiveLikeButtonState();
+}
+
+class _LiveLikeButtonState extends State<LiveLikeButton> {
+  bool _pulsing = false;
+  Timer? _pulseTimer;
+
+  @override
+  void dispose() {
+    _pulseTimer?.cancel();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    widget.onTap();
+    _pulseTimer?.cancel();
+    if (mounted) setState(() => _pulsing = true);
+    _pulseTimer = Timer(const Duration(milliseconds: 140), () {
+      if (mounted) setState(() => _pulsing = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = '${UiText.t(context, 'Suka')} · ${widget.count}';
+    final circle = widget.size;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: Semantics(
+            button: true,
+            label: label,
+            excludeSemantics: true,
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.55),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _handleTap,
+                child: SizedBox(
+                  width: circle,
+                  height: circle,
+                  child: Center(
+                    child: AnimatedScale(
+                      scale: _pulsing ? 1.28 : 1.0,
+                      duration: const Duration(milliseconds: 110),
+                      child: Icon(
+                        Icons.favorite,
+                        color: const Color(0xFFFB7185),
+                        size: circle * 0.52,
+                        shadows: const [
+                          Shadow(color: Colors.black54, blurRadius: 4),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '${widget.count}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class LiveLikeOverlayController {
+  _LiveLikeOverlayState? _state;
+
+  void addHeart() => _state?.addHeart();
+}
+
+class LiveLikeOverlay extends StatefulWidget {
+  const LiveLikeOverlay({
+    super.key,
+    required this.controller,
+    this.startTop = 140,
+    this.startRight = 38,
+  });
+
+  final LiveLikeOverlayController controller;
+  final double startTop;
+  final double startRight;
+
+  @override
+  State<LiveLikeOverlay> createState() => _LiveLikeOverlayState();
+}
+
+class _HeartParticle {
+  _HeartParticle({
+    required this.id,
+    required this.drift,
+    required this.size,
+    required this.rotation,
+    required this.phase,
+    required this.riseFactor,
+    required this.duration,
+    required this.color,
+  });
+
+  final int id;
+  final double drift;
+  final double size;
+  final double rotation;
+  final double phase;
+  final double riseFactor;
+  final Duration duration;
+  final Color color;
+}
+
+class _LiveLikeOverlayState extends State<LiveLikeOverlay> {
+  static const List<Color> _colors = [
+    Color(0xFFFB7185),
+    Color(0xFFF43F5E),
+    Color(0xFFEC4899),
+    Color(0xFFFF8FA3),
+  ];
+  final math.Random _random = math.Random();
+  final List<_HeartParticle> _hearts = [];
+  int _nextId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller._state = this;
+  }
+
+  @override
+  void didUpdateWidget(covariant LiveLikeOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      if (identical(oldWidget.controller._state, this)) {
+        oldWidget.controller._state = null;
+      }
+      widget.controller._state = this;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (identical(widget.controller._state, this)) {
+      widget.controller._state = null;
+    }
+    super.dispose();
+  }
+
+  void addHeart() {
+    if (!mounted) return;
+    setState(() {
+      _hearts.add(_HeartParticle(
+        id: _nextId++,
+        drift: -16 - _random.nextDouble() * 72,
+        size: 18 + _random.nextDouble() * 16,
+        rotation: (_random.nextDouble() - 0.5) * 0.55,
+        phase: _random.nextDouble() * math.pi * 2,
+        riseFactor: 0.7 + _random.nextDouble() * 0.45,
+        duration: Duration(milliseconds: 880 + _random.nextInt(480)),
+        color: _colors[_random.nextInt(_colors.length)],
+      ));
+      if (_hearts.length > 26) _hearts.removeAt(0);
+    });
+  }
+
+  void _remove(int id) {
+    if (!mounted) return;
+    setState(() => _hearts.removeWhere((heart) => heart.id == id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final height = constraints.maxHeight;
+          final topPad = MediaQuery.paddingOf(context).top;
+          final startX = width - widget.startRight;
+          final startY = topPad + widget.startTop;
+          final baseRise = height * 0.3;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final heart in _hearts)
+                Positioned(
+                  key: ValueKey<int>(heart.id),
+                  left: 0,
+                  top: 0,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: heart.duration,
+                    curve: Curves.easeOutCubic,
+                    onEnd: () => _remove(heart.id),
+                    child: Icon(
+                      Icons.favorite,
+                      color: heart.color,
+                      size: heart.size,
+                      shadows: const [
+                        Shadow(color: Colors.black38, blurRadius: 5),
+                      ],
+                    ),
+                    builder: (context, t, child) {
+                      final sway = math.sin(t * math.pi * 2 + heart.phase) * 12;
+                      final x =
+                          startX + heart.drift * t + sway - heart.size / 2;
+                      final y = startY - baseRise * heart.riseFactor * t;
+                      final opacity = t < 0.12
+                          ? (t / 0.12).clamp(0.0, 1.0)
+                          : t > 0.68
+                              ? ((1 - t) / 0.32).clamp(0.0, 1.0)
+                              : 1.0;
+                      final scale = 0.55 +
+                          0.75 *
+                              Curves.easeOutBack
+                                  .transform((t * 1.45).clamp(0.0, 1.0));
+                      return Transform.translate(
+                        offset: Offset(x, y),
+                        child: Transform.rotate(
+                          angle: heart.rotation * (1 - t),
+                          child: Transform.scale(
+                            scale: scale,
+                            child: Opacity(opacity: opacity, child: child),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -927,6 +1195,10 @@ Future<void> showLiveSummaryDialog(
   final likes = (live['like_count'] as num?)?.toInt() ?? 0;
   final gmv = (live['gmv'] as num?) ?? 0;
   final currency = '${live['currency'] ?? 'IDR'}';
+  final host = live['host'] is Map
+      ? Map<String, dynamic>.from(live['host'] as Map)
+      : <String, dynamic>{};
+  final isPersonal = '${host['type_code'] ?? ''}' == 'personal';
   Widget row(IconData icon, String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
@@ -963,10 +1235,12 @@ Future<void> showLiveSummaryDialog(
               formatLiveDuration(duration)),
           row(Icons.remove_red_eye_outlined,
               UiText.t(dialogContext, 'Penonton puncak'), '$peak'),
-          row(Icons.shopping_bag_outlined,
-              UiText.t(dialogContext, 'Order dari live'), '$orders'),
-          row(Icons.payments_outlined, UiText.t(dialogContext, 'Pendapatan'),
-              formatMoney(currency, gmv)),
+          if (!isPersonal) ...[
+            row(Icons.shopping_bag_outlined,
+                UiText.t(dialogContext, 'Order dari live'), '$orders'),
+            row(Icons.payments_outlined, UiText.t(dialogContext, 'Pendapatan'),
+                formatMoney(currency, gmv)),
+          ],
           row(Icons.favorite_outline, UiText.t(dialogContext, 'Suka'),
               '$likes'),
         ],

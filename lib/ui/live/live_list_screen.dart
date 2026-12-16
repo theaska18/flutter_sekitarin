@@ -91,28 +91,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
   Future<void> _startLive() async {
     final auth = context.read<AuthStore>();
     final account = auth.activeAccount;
-    final type = '${account?['type_code'] ?? ''}';
-    if (account == null || type.isEmpty || type == 'personal') {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(UiText.t(dialogContext, 'Hanya akun bisnis')),
-          content: Text(
-            UiText.t(
-              dialogContext,
-              'Pindah ke akun bisnis untuk memulai live.',
-            ),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(UiText.t(dialogContext, 'Tutup')),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
+    if (account == null) return;
     if (LiveHostService.instance.isActive) {
       await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(
@@ -646,10 +625,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
 
   Widget _emptyState(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final canHost = context.watch<AuthStore>().activeAccount != null &&
-        '${context.watch<AuthStore>().activeAccount?['type_code'] ?? ''}' !=
-            'personal' &&
-        '${context.watch<AuthStore>().activeAccount?['type_code'] ?? ''}' != '';
+    final canHost = context.watch<AuthStore>().activeAccount != null;
     return RefreshIndicator(
       onRefresh: _load,
       child: LayoutBuilder(
@@ -730,7 +706,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                         Text(
                           UiText.t(
                             context,
-                            'Pindah ke akun bisnis untuk memulai live.',
+                            'Masuk ke akun untuk memulai live.',
                           ),
                           textAlign: TextAlign.center,
                           style: TextStyle(
