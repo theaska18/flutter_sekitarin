@@ -4852,7 +4852,7 @@ class _MessageBubble extends StatelessWidget {
           maxWidth:
               (MediaQuery.sizeOf(context).width * 0.76).clamp(240.0, 560.0),
         ),
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: EdgeInsets.only(bottom: reactions.isNotEmpty ? 0 : 8),
         padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
         decoration: BoxDecoration(
           color: bubbleColor,
@@ -4980,20 +4980,20 @@ class _MessageBubble extends StatelessWidget {
                       onTap: onReact == null ? null : () => onReact!(entry.key),
                       child: ConstrainedBox(
                         constraints:
-                            const BoxConstraints(minWidth: 44, minHeight: 44),
+                            const BoxConstraints(minWidth: 40, minHeight: 36),
                         child: Center(
                           child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            margin: const EdgeInsets.symmetric(horizontal: 1.5),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
+                              horizontal: 6,
+                              vertical: 3,
                             ),
                             decoration: BoxDecoration(
                               color: scheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(11),
                               border: Border.all(
                                 color: scheme.primary.withValues(alpha: 0.45),
-                                width: 0.9,
+                                width: 0.8,
                               ),
                             ),
                             child: Row(
@@ -5001,13 +5001,13 @@ class _MessageBubble extends StatelessWidget {
                               children: [
                                 Text(
                                   '${entry.key}',
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: 11),
                                 ),
-                                const SizedBox(width: 3),
+                                const SizedBox(width: 2),
                                 Text(
                                   '${entry.value}',
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
                                     color: scheme.onPrimaryContainer,
                                   ),
@@ -5030,13 +5030,16 @@ class _MessageBubble extends StatelessWidget {
             mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           body,
-          Padding(
-            padding: EdgeInsets.only(
-              left: mine ? 0 : 8,
-              right: mine ? 8 : 0,
-              bottom: 6,
+          Transform.translate(
+            offset: const Offset(0, -6),
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: mine ? 0 : 6,
+                right: mine ? 6 : 0,
+                bottom: 2,
+              ),
+              child: reactionBar,
             ),
-            child: reactionBar,
           ),
         ],
       );
