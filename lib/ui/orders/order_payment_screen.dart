@@ -33,6 +33,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     {'code': 'SP', 'name': 'ShopeePay'},
   ];
   List<Map<String, String>> _channels = [];
+  bool _channelsLoading = true;
+  bool _userPickedChannel = false;
 
   String _channel = 'DA';
   bool _busy = false;
@@ -87,13 +89,25 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               })
           .where((row) => row['code']!.isNotEmpty)
           .toList();
-      if (!mounted || rows.isEmpty) return;
+      if (!mounted) return;
+      if (rows.isEmpty) {
+        setState(() => _channelsLoading = false);
+        return;
+      }
       setState(() {
         _channels = rows;
-        _channel = _channels.first['code']!;
+        final keep = _userPickedChannel &&
+            rows.any((row) => row['code'] == _channel);
+        if (!keep) _channel = rows.first['code']!;
+        _channelsLoading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _channels = List.of(_fallbackChannels));
+      if (mounted) {
+        setState(() {
+          _channels = List.of(_fallbackChannels);
+          _channelsLoading = false;
+        });
+      }
     }
   }
 
@@ -171,13 +185,64 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
         .showSnackBar(SnackBar(content: Text(_t('Tersalin'))));
   }
 
+  String _orderSubtitle() {
+    final parts = <String>[];
+    if (_orderId > 0) parts.add('${_t('Order')} #$_orderId');
+    final end = widget.order['end'];
+    if (end is Map) {
+      final label = '${end['label'] ?? ''}'.trim();
+      if (label.isNotEmpty) parts.add(label);
+    }
+    return parts.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final paid = '${_payment?['status'] ?? ''}' == 'paid';
+    final successBg =
+        dark ? const Color(0xFF052E16) : const Color(0xFFDCFCE7);
+    final successFg =
+        dark ? const Color(0xFF4ADE80) : const Color(0xFF166534);
+    final orderSubtitle = _orderSubtitle();
     return Scaffold(
       appBar: AppBar(title: Text(_t('Bayar order'))),
-      body: ListView(
+      bottomNavigationBar: _payment == null
+          ? SafeArea(
+              top: false,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: _busy ? null : _start,
+                        child: _busy
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: scheme.onPrimary,
+                                ),
+                              )
+                            : Text(_t('Buat pembayaran')),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           Card(
@@ -186,7 +251,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               child: Row(
                 children: [
                   Icon(paid ? Icons.check_circle : Icons.payments_outlined,
-                      color: paid ? const Color(0xFF16A34A) : scheme.primary),
+                      color: paid ? successFg : scheme.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -208,6 +273,19 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
+                        if (orderSubtitle.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              orderSubtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -217,40 +295,68 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           ),
           const SizedBox(height: 12),
           if (_payment == null) ...[
-            Text(_t('Pilih metode pembayaran'),
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(_t('Pilih metode pembayaran'),
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                if (_channelsLoading)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: (_channels.isEmpty ? _fallbackChannels : _channels)
                   .map((channel) => ChoiceChip(
+                        materialTapTargetSize:
+                            MaterialTapTargetSize.padded,
                         label: Text(channel['name'] ?? ''),
                         selected: _channel == channel['code'],
                         onSelected: _busy
                             ? null
-                            : (_) => setState(() => _channel = channel['code']!),
+                            : (_) => setState(() {
+                                  _userPickedChannel = true;
+                                  _channel = channel['code']!;
+                                }),
                       ))
                   .toList(),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: scheme.error)),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline,
+                        size: 18, color: scheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
-            const SizedBox(height: 18),
-            FilledButton(
-              onPressed: _busy ? null : _start,
-              child: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_t('Buat pembayaran')),
-            ),
           ] else if (const ['failed', 'expired'].contains('${_payment?['status'] ?? ''}')) ...[
             Card(
-              color: const Color(0xFFFEF2F2),
+              color: scheme.errorContainer,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -258,15 +364,19 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.error_outline, color: scheme.error),
+                        Icon(Icons.error_outline,
+                            color: scheme.onErrorContainer),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '${_payment?['status']}' == 'expired'
                                 ? _t('Pembayaran kedaluwarsa')
                                 : _t('Pembayaran gagal'),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 15),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              color: scheme.onErrorContainer,
+                            ),
                           ),
                         ),
                       ],
@@ -275,7 +385,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                     Text(
                       _t('Silakan coba lagi atau pilih metode pembayaran lain.'),
                       style: TextStyle(
-                          fontSize: 12.5, color: scheme.onSurfaceVariant),
+                        fontSize: 12.5,
+                        color: scheme.onErrorContainer.withValues(alpha: 0.85),
+                      ),
                     ),
                   ],
                 ),
@@ -299,9 +411,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
             ),
           ] else if (paid) ...[
             Card(
-              color: const Color(0xFFECFDF5),
+              color: successBg,
               child: ListTile(
-                leading: const Icon(Icons.check_circle, color: Color(0xFF16A34A)),
+                leading: Icon(Icons.check_circle, color: successFg),
                 title: Text(_t('Pembayaran diterima')),
                 subtitle: Text(_t(
                     'Pembayaran sudah dikonfirmasi. Lanjutkan sesuai status order.')),
@@ -414,6 +526,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
             ),
           ],
         ],
+      ),
+        ),
       ),
     );
   }
