@@ -21,7 +21,9 @@ class _CommentsSheetState extends State<CommentsSheet> {
   final List<Map<String, dynamic>> _comments = [];
   bool _loading = true;
   bool _sending = false;
+  String? _error;
   Map<String, dynamic>? _replyTo;
+  final Set<int> _likeBusy = <int>{};
 
   @override
   void initState() {
@@ -43,6 +45,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
           .get('posts/${widget.post['post_id']}/comments');
       if (!mounted) return;
       setState(() {
+        _error = null;
         _comments
           ..clear()
           ..addAll(data is Map && data['data'] is List
@@ -52,10 +55,21 @@ class _CommentsSheetState extends State<CommentsSheet> {
               : const <Map<String, dynamic>>[]);
       });
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (mounted) {
+        setState(() => _error = apiErrorMessage(context, error));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _retry() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    await _load();
   }
 
   Future<void> _send() async {
@@ -143,39 +157,50 @@ class _CommentsSheetState extends State<CommentsSheet> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              tooltip: UiText.t(context, 'Balas'),
-              iconSize: 18,
-              icon: const Icon(Icons.reply),
-              onPressed: () => setState(() => _replyTo = comment),
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: UiText.t(context, 'Balas'),
+                iconSize: 18,
+                icon: const Icon(Icons.reply),
+                onPressed: () => setState(() => _replyTo = comment),
+              ),
             ),
-            InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => _toggleLike(comment),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      comment['liked'] == true
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      size: 18,
-                      color: comment['liked'] == true
-                          ? Colors.red
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
+            Semantics(
+              button: true,
+              label: UiText.t(context, 'Suka'),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => _toggleLike(comment),
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          comment['liked'] == true
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                          size: 18,
+                          color: comment['liked'] == true
+                              ? Colors.red
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        if ((comment['like_count'] as int? ?? 0) > 0) ...[
+                          const SizedBox(width: 3),
+                          Text(
+                            '${comment['like_count']}',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ],
+                      ],
                     ),
-                    if ((comment['like_count'] as int? ?? 0) > 0) ...[
-                      const SizedBox(width: 3),
-                      Text(
-                        '${comment['like_count']}',
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -207,7 +232,15 @@ class _CommentsSheetState extends State<CommentsSheet> {
 
   Future<void> _toggleLike(Map<String, dynamic> comment) async {
     final id = comment['comment_id'];
-    if (id is! int) return;
+    if (id is! int || _likeBusy.contains(id)) return;
+    final wasLiked = comment['liked'] == true;
+    final previousCount = (comment['like_count'] as num?)?.toInt() ?? 0;
+    setState(() {
+      _likeBusy.add(id);
+      comment['liked'] = !wasLiked;
+      comment['like_count'] =
+          wasLiked ? (previousCount > 0 ? previousCount - 1 : 0) : previousCount + 1;
+    });
     try {
       final data =
           await context.read<AuthStore>().api.post('comments/$id/like');
@@ -217,40 +250,116 @@ class _CommentsSheetState extends State<CommentsSheet> {
         comment['like_count'] = data['like_count'] ?? 0;
       });
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (mounted) {
+        setState(() {
+          comment['liked'] = wasLiked;
+          comment['like_count'] = previousCount;
+        });
+        showErrorSnack(context, error);
+      }
+    } finally {
+      if (mounted) setState(() => _likeBusy.remove(id));
     }
+  }
+
+  Widget _stateMessage(
+    BuildContext context, {
+    required IconData icon,
+    required String message,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 190,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 34, color: scheme.onSurfaceVariant),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: onAction,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(actionLabel),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final available = MediaQuery.sizeOf(context).height - bottom;
+    final count = _comments.length;
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.65,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: available * 0.88),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
-                UiText.t(context, 'Komentar'),
+                !_loading && _error == null && count > 0
+                    ? '${UiText.t(context, 'Komentar')} · $count'
+                    : UiText.t(context, 'Komentar'),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _comments.isEmpty
-                        ? Center(
-                            child: Text(UiText.t(context, 'Belum ada komentar')),
-                          )
-                        : ListView(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            children: _buildCommentList(context),
-                          )),
+            Flexible(
+              child: _loading
+                  ? const SizedBox(
+                      height: 190,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : _error != null
+                      ? _stateMessage(
+                          context,
+                          icon: Icons.cloud_off_outlined,
+                          message: _error!,
+                          actionLabel: UiText.t(context, 'Coba lagi'),
+                          onAction: _retry,
+                        )
+                      : _comments.isEmpty
+                          ? _stateMessage(
+                              context,
+                              icon: Icons.chat_bubble_outline,
+                              message: UiText.t(context, 'Belum ada komentar'),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _load,
+                              child: ListView(
+                                shrinkWrap: true,
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                children: _buildCommentList(context),
+                              ),
+                            ),
+            ),
             SafeArea(
               top: false,
               child: Padding(
@@ -260,6 +369,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
                     Expanded(
                       child: TextField(
                         controller: _controller,
+                        enabled: !_sending,
+                        textInputAction: TextInputAction.send,
                         decoration: InputDecoration(
                           hintText: _replyTo == null
                               ? UiText.t(context, 'Tulis komentar…')
@@ -278,9 +389,36 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton.filled(
-                      onPressed: _sending ? null : _send,
-                      icon: const Icon(Icons.send),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _controller,
+                      builder: (context, value, _) {
+                        final scheme = Theme.of(context).colorScheme;
+                        final canSend =
+                            value.text.trim().isNotEmpty && !_sending;
+                        return SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: IconButton.filled(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            style: IconButton.styleFrom(
+                              disabledBackgroundColor:
+                                  scheme.surfaceContainerHighest,
+                              disabledForegroundColor: scheme.onSurfaceVariant
+                                  .withValues(alpha: 0.5),
+                            ),
+                            onPressed: canSend ? _send : null,
+                            icon: _sending
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.send),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
