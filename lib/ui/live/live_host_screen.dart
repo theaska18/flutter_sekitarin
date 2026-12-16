@@ -182,6 +182,123 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         .toList();
   }
 
+  List<Map<String, dynamic>> _joinedGuests() {
+    final raw = _live?['guests'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .where((item) => '${item['status'] ?? ''}' == 'live')
+        .toList();
+  }
+
+  Widget _joinedGuestsCard() {
+    final guests = _joinedGuests();
+    if (guests.isEmpty) return const SizedBox.shrink();
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 360),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B0D12).withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.groups_rounded, size: 14, color: Colors.white70),
+              const SizedBox(width: 5),
+              Text(
+                '${UiText.t(context, 'Peserta')} · ${guests.length}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final guest in guests)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(4, 3, 8, 3),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LiveAvatar(host: guest, radius: 10),
+                      const SizedBox(width: 5),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 110),
+                        child: Text(
+                          '${guest['display_name'] ?? ''}'.trim().isEmpty
+                              ? UiText.t(context, 'Pengguna')
+                              : '${guest['display_name']}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _hostGuestsOverlay({
+    required bool includeTiles,
+    double tileWidth = 78,
+    double tileHeight = 104,
+  }) {
+    return ListenableBuilder(
+      listenable: _guestRoom,
+      builder: (context, _) {
+        final requests = _joinRequests();
+        final guests = _joinedGuests();
+        final hasVideos = includeTiles && _guestRoom.videos.isNotEmpty;
+        final children = <Widget>[];
+        if (requests.isNotEmpty) children.add(_joinRequestsCard());
+        if (guests.isNotEmpty) {
+          if (children.isNotEmpty) children.add(const SizedBox(height: 8));
+          children.add(_joinedGuestsCard());
+        }
+        if (hasVideos) {
+          if (children.isNotEmpty) children.add(const SizedBox(height: 8));
+          children.add(LiveGuestTiles(
+            room: _guestRoom,
+            width: tileWidth,
+            height: tileHeight,
+          ));
+        }
+        if (children.isEmpty) return const SizedBox.shrink();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        );
+      },
+    );
+  }
+
   bool get _allowJoin => _live?['allow_join'] == true;
 
   Future<void> _setAllowJoin(bool allow) async {
@@ -1952,7 +2069,19 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ),
           ),
           const SizedBox(height: 2),
-          for (final request in requests) _joinRequestRow(request),
+          for (final request in requests.take(3)) _joinRequestRow(request),
+          if (requests.length > 3)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                '+${requests.length - 3}',
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -2408,20 +2537,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           top: topPad + 122,
           child: Align(
             alignment: Alignment.centerLeft,
-            child: _joinRequestsCard(),
-          ),
-        ),
-        Positioned(
-          left: 10,
-          right: 10,
-          top: topPad + 230,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: LiveGuestTiles(
-              room: _guestRoom,
-              width: 78,
-              height: 104,
-            ),
+            child: _hostGuestsOverlay(includeTiles: true),
           ),
         ),
         Positioned(
@@ -2545,7 +2661,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 top: topPad + 96,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: _joinRequestsCard(),
+                  child: _hostGuestsOverlay(includeTiles: false),
                 ),
               ),
               Positioned(
