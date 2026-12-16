@@ -293,6 +293,19 @@ Menghasilkan halaman yang profesional, modern, informatif, intuitif, mudah digun
 
 Mulai dengan memeriksa halaman dan implementasi yang relevan. Setelah itu, berikan hasil audit lengkap tanpa melakukan perubahan kode.
 
+## Rule Precedence & Clarifications
+
+When two rules or recommendations appear to pull in different directions, resolve them using this order:
+
+1. **Approval gate first:** never modify code or files during an audit; present findings and wait for explicit approval.
+2. **Accessibility, readability, and usability come before compactness:** never shrink touch targets, font sizes, contrast, or spacing below accessible/usable standards just to save space. The mandatory compactness/whitespace rules apply only to *excessive* spacing, oversized elements, and redundant decorative space.
+3. **Design continuity:** reuse existing design-system components, tokens, and navigation patterns. Layout restructuring (grouping, horizontal placement, multi-column grids, better information density) is allowed when it keeps components consistent, preserves readability, and does not remove existing functionality.
+4. **Objective current score vs aspirational target:** the 10/10 score is a target and improvement roadmap, not a requirement to inflate the current score. Always report the factual current score first, then the gap and required improvements.
+5. **Space Efficiency scoring:** the criteria in *Layout Optimization & Space Utilization → Space Efficiency Scoring* are detailed sub-criteria of the **Space Efficiency** category in Section 15, not a separate score. Section 5, Layout Optimization, and Excessive Whitespace Prevention are complementary: use Section 5 as the summary, and the other two for detailed findings without repeating the same issue as multiple problems.
+6. **Innovation suggestions:** ideas in *Innovation & Opportunities* are optional proposals. They still must explain real user/business value and require approval like any other recommendation; do not implement them automatically.
+7. **Redesign verdict:** choose **Membutuhkan redesign** only when small, practical fixes are insufficient to meet usability and accessibility needs; otherwise prefer targeted improvements as required by ATURAN PENTING #5.
+8. **Not every feature is required:** recommendations must stay grounded in the application's target users, business model, and existing architecture. Do not copy competitor/Instagram patterns without explaining the benefit for this application.
+
 ## Product, Functional & Concept Gap Analysis
 
 Do not limit the audit to visual design and existing functionality. Evaluate the application as a complete product.
