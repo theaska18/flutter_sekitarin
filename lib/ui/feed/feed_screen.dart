@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
+import '../../services/live_host_service.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
@@ -26,6 +27,8 @@ import 'comments_sheet.dart';
 import 'create_post_screen.dart';
 import 'post_detail_screen.dart';
 import '../live/live_list_screen.dart';
+import '../live/live_host_screen.dart';
+import '../live/live_viewer_screen.dart';
 import '../contacts/contacts_screen.dart';
 
 class FeedScreen extends StatefulWidget {
@@ -53,6 +56,7 @@ class _FeedScreenState extends State<FeedScreen> {
   final Set<int> _savedIds = {};
   final Set<int> _hiddenIds = {};
   List<Map<String, dynamic>> _newPosts = [];
+  List<Map<String, dynamic>> _lives = [];
   Timer? _refreshTimer;
 
   @override
@@ -117,6 +121,306 @@ class _FeedScreenState extends State<FeedScreen> {
     super.dispose();
   }
 
+  Future<void> _loadLives({double? lat, double? lng}) async {
+    if (!mounted) return;
+    try {
+      final query = <String, String>{};
+      if (lat != null && lng != null) {
+        query['lat'] = '$lat';
+        query['lng'] = '$lng';
+      }
+      final data = await context.read<AuthStore>().api.get(
+            'live',
+            query: query,
+          );
+      if (!mounted) return;
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+      setState(() => _lives = rows);
+    } catch (_) {
+      // The live tray is optional; keep the existing list on failure.
+    }
+  }
+
+  Future<void> _startLiveFromFeed() async {
+    final auth = context.read<AuthStore>();
+    final account = auth.activeAccount;
+    final type = '${account?['type_code'] ?? ''}';
+    if (account == null || type.isEmpty || type == 'personal') {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Hanya akun bisnis')),
+          content: Text(
+            UiText.t(
+                dialogContext, 'Pindah ke akun bisnis untuk memulai live.'),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Tutup')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    if (LiveHostService.instance.isActive) {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
+          builder: (_) => LiveHostScreen(
+            account: LiveHostService.instance.account ?? account,
+            resumeSession: true,
+          ),
+        ),
+      );
+    } else {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
+          builder: (_) => LiveHostScreen(account: account),
+        ),
+      );
+    }
+    if (mounted) _loadLives();
+  }
+
+  Future<void> _openLiveFromTray(Map<String, dynamic> live) async {
+    final id = live['live_id'];
+    if (id is! int) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => LiveViewerScreen(liveId: id, initialLive: live),
+      ),
+    );
+    if (mounted) _loadLives();
+  }
+
+  Widget _liveRing({
+    required Widget child,
+    bool live = true,
+    bool highlight = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final decoration = highlight
+        ? BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [scheme.primary, scheme.tertiary]),
+          )
+        : BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: live
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFF43F5E), Color(0xFFF59E0B)],
+                  )
+                : null,
+            color: live ? null : scheme.outlineVariant,
+          );
+    return Container(
+      width: 68,
+      height: 68,
+      padding: const EdgeInsets.all(2.5),
+      decoration: decoration,
+      child: Container(
+        padding: EdgeInsets.all(highlight ? 0 : 2),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: highlight ? Colors.transparent : scheme.surface,
+        ),
+        child: ClipOval(child: child),
+      ),
+    );
+  }
+
+  Widget _liveTrayAvatar(Map<String, dynamic> live) {
+    final token = context.read<AuthStore>().api.accessToken;
+    final headers = token == null
+        ? null
+        : <String, String>{'Authorization': 'Bearer $token'};
+    final host = live['host'] is Map
+        ? Map<String, dynamic>.from(live['host'] as Map)
+        : <String, dynamic>{};
+    int? imageId;
+    if (live['cover_media_id'] is int && (live['cover_media_id'] as int) > 0) {
+      imageId = live['cover_media_id'] as int;
+    } else if (host['avatar_media_id'] is int &&
+        (host['avatar_media_id'] as int) > 0) {
+      imageId = host['avatar_media_id'] as int;
+    }
+    if (imageId == null) {
+      return Container(
+        color: Theme.of(context).colorScheme.primaryContainer,
+        alignment: Alignment.center,
+        child: Icon(
+          Icons.storefront_rounded,
+          size: 26,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      );
+    }
+    return AppNetworkImage(
+      url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
+      headers: headers,
+      fit: BoxFit.cover,
+      lowQuality: true,
+      thumbnailWidth: 160,
+    );
+  }
+
+  Widget _liveStrip(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final itemCount = 1 + (_lives.isEmpty ? 1 : _lives.length);
+    return SizedBox(
+      height: 104,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+        itemCount: itemCount,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return SizedBox(
+              width: 76,
+              child: Semantics(
+                button: true,
+                label: UiText.t(context, 'Mulai Live'),
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _startLiveFromFeed,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _liveRing(
+                        highlight: true,
+                        live: false,
+                        child: Container(
+                          color: scheme.primary,
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.videocam_outlined,
+                            size: 26,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        UiText.t(context, 'Mulai Live'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          if (_lives.isEmpty) {
+            return Container(
+              width: 176,
+              height: 68,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                UiText.t(context, 'Belum ada live'),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            );
+          }
+          final live = _lives[index - 1];
+          final host = live['host'] is Map
+              ? Map<String, dynamic>.from(live['host'] as Map)
+              : <String, dynamic>{};
+          final hostName = '${host['display_name'] ?? ''}';
+          final title = '${live['title'] ?? ''}'.trim();
+          return SizedBox(
+            width: 76,
+            child: Semantics(
+              button: true,
+              label: title.isEmpty
+                  ? hostName
+                  : '${UiText.t(context, 'Live sekarang')}: $title',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => _openLiveFromTray(live),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.bottomCenter,
+                      children: [
+                        _liveRing(child: _liveTrayAvatar(live)),
+                        Positioned(
+                          bottom: -2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE11D48),
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(
+                                color: scheme.surface,
+                                width: 1.2,
+                              ),
+                            ),
+                            child: const Text(
+                              'LIVE',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      hostName.isNotEmpty ? hostName : title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _load({bool silent = false}) async {
     if (!silent) {
       setState(() {
@@ -131,6 +435,9 @@ class _FeedScreenState extends State<FeedScreen> {
       // Location is only used to filter posts around the viewer; asking for it
       // here does not broadcast the position to other users.
       final position = await LocationService.current();
+      unawaited(
+        _loadLives(lat: position?.latitude, lng: position?.longitude),
+      );
       final query = <String, String>{'limit': '20'};
       if (_scopeFilter != 'all') {
         query['scope'] = _scopeFilter;
@@ -553,8 +860,7 @@ class _FeedScreenState extends State<FeedScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Padding(
-              padding:
-                  EdgeInsets.fromLTRB(20, _filterHeight + 8, 20, bottomPad),
+              padding: EdgeInsets.fromLTRB(20, 8, 20, bottomPad),
               child: Center(child: child),
             ),
           ),
@@ -996,6 +1302,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 final columns =
                     contentWidth >= 1000 ? 3 : (contentWidth >= 520 ? 2 : 1);
                 final hasMoreTile = _loadingMore || _loadMoreFailed;
+                final strip = _liveStrip(context);
                 if (posts.isEmpty) {
                   return Center(
                     child: SizedBox(
@@ -1003,7 +1310,21 @@ class _FeedScreenState extends State<FeedScreen> {
                       height: constraints.maxHeight,
                       child: RefreshIndicator(
                         onRefresh: _load,
-                        child: _error != null ? _errorState() : _emptyState(),
+                        child: CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.only(top: _filterHeight + 2),
+                              sliver: SliverToBoxAdapter(child: strip),
+                            ),
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: _error != null
+                                  ? _errorState()
+                                  : _emptyState(),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -1015,25 +1336,40 @@ class _FeedScreenState extends State<FeedScreen> {
                       height: constraints.maxHeight,
                       child: RefreshIndicator(
                         onRefresh: _load,
-                        child: ListView.separated(
+                        child: CustomScrollView(
                           controller: _scroll,
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.only(
-                            top: _filterHeight + 2,
-                            bottom: 190,
-                          ),
-                          itemCount: posts.length + (hasMoreTile ? 1 : 0),
-                          separatorBuilder: (_, __) =>
-                              const Divider(height: 1, thickness: 0.5),
-                          itemBuilder: (context, index) {
-                            if (index >= posts.length) {
-                              return _loadMoreTile(context);
-                            }
-                            return _buildPostCard(
-                              posts[index],
-                              fullBleed: true,
-                            );
-                          },
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.only(top: _filterHeight + 2),
+                              sliver: SliverToBoxAdapter(child: strip),
+                            ),
+                            SliverPadding(
+                              padding:
+                                  const EdgeInsets.only(top: 4, bottom: 190),
+                              sliver: SliverList.builder(
+                                itemCount: posts.length + (hasMoreTile ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (index >= posts.length) {
+                                    return _loadMoreTile(context);
+                                  }
+                                  return Column(
+                                    children: [
+                                      if (index > 0)
+                                        const Divider(
+                                          height: 1,
+                                          thickness: 0.5,
+                                        ),
+                                      _buildPostCard(
+                                        posts[index],
+                                        fullBleed: true,
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1046,30 +1382,38 @@ class _FeedScreenState extends State<FeedScreen> {
                     height: constraints.maxHeight,
                     child: RefreshIndicator(
                       onRefresh: _load,
-                      child: MasonryGridView.count(
+                      child: CustomScrollView(
                         controller: _scroll,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          12,
-                          _filterHeight + 2,
-                          12,
-                          190,
-                        ),
-                        crossAxisCount: columns,
-                        mainAxisSpacing: spacing,
-                        crossAxisSpacing: spacing,
-                        itemCount: posts.length + (hasMoreTile ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index >= posts.length) {
-                            return Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: _loadMoreTile(context),
-                              ),
-                            );
-                          }
-                          return _buildPostCard(posts[index], grid: true);
-                        },
+                        slivers: [
+                          SliverPadding(
+                            padding: EdgeInsets.only(top: _filterHeight + 2),
+                            sliver: SliverToBoxAdapter(child: strip),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(12, 6, 12, 190),
+                            sliver: SliverMasonryGrid.count(
+                              crossAxisCount: columns,
+                              mainAxisSpacing: spacing,
+                              crossAxisSpacing: spacing,
+                              childCount: posts.length + (hasMoreTile ? 1 : 0),
+                              itemBuilder: (context, index) {
+                                if (index >= posts.length) {
+                                  return Card(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: _loadMoreTile(context),
+                                    ),
+                                  );
+                                }
+                                return _buildPostCard(
+                                  posts[index],
+                                  grid: true,
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
