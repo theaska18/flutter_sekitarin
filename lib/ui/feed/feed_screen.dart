@@ -917,22 +917,17 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _centeredState(Widget child) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = MediaQuery.sizeOf(context).width < 700;
-        final bottomPad =
-            compact ? 88 + MediaQuery.viewPaddingOf(context).bottom : 32.0;
-        return SingleChildScrollView(
+    final compact = MediaQuery.sizeOf(context).width < 700;
+    final bottomPad =
+        compact ? 88 + MediaQuery.viewPaddingOf(context).bottom : 32.0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 8, 20, bottomPad),
+      child: Center(
+        child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(20, 8, 20, bottomPad),
-              child: Center(child: child),
-            ),
-          ),
-        );
-      },
+          child: child,
+        ),
+      ),
     );
   }
 
