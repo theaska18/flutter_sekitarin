@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/live_host_service.dart';
+import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
@@ -49,7 +50,14 @@ class _LiveListScreenState extends State<LiveListScreen> {
       });
     }
     try {
-      final data = await context.read<AuthStore>().api.get('live');
+      final position = await LocationService.current();
+      final query = <String, String>{};
+      if (position != null) {
+        query['lat'] = '${position.latitude}';
+        query['lng'] = '${position.longitude}';
+      }
+      final data =
+          await context.read<AuthStore>().api.get('live', query: query);
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
               .whereType<Map>()
@@ -464,7 +472,10 @@ class _LiveListScreenState extends State<LiveListScreen> {
     );
   }
 
-  Widget _upcomingSection(BuildContext context) {
+  Widget _upcomingSection(
+    BuildContext context,
+    List<Map<String, dynamic>> upcoming,
+  ) {
     final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,7 +495,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
               ),
               const SizedBox(width: 6),
               Text(
-                '(${_upcoming.length})',
+                '(${upcoming.length})',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: scheme.onSurfaceVariant,
@@ -498,10 +509,10 @@ class _LiveListScreenState extends State<LiveListScreen> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: _upcoming.length,
+            itemCount: upcoming.length,
             separatorBuilder: (_, __) => const SizedBox(width: 10),
             itemBuilder: (context, index) =>
-                _upcomingCard(context, _upcoming[index]),
+                _upcomingCard(context, upcoming[index]),
           ),
         ),
         const SizedBox(height: 4),
@@ -532,9 +543,28 @@ class _LiveListScreenState extends State<LiveListScreen> {
     return false;
   }
 
+  bool _isNearby(Map<String, dynamic> live) {
+    final distance = (live['distance_m'] as num?)?.toDouble();
+    return distance != null && distance > 0 && distance <= 2000;
+  }
+
+  List<Map<String, dynamic>> _visibleUpcoming() {
+    if (_query.trim().isNotEmpty) return const [];
+    if (_filter == 'following') {
+      return _upcoming.where((live) => live['is_following'] == true).toList();
+    }
+    if (_filter == 'nearby') {
+      return _upcoming.where(_isNearby).toList();
+    }
+    if (_filter == 'all') return _upcoming;
+    return const [];
+  }
+
   List<Map<String, dynamic>> _visibleLives() {
     final query = _query.trim().toLowerCase();
     var rows = _lives.where((live) {
+      if (_filter == 'following' && live['is_following'] != true) return false;
+      if (_filter == 'nearby' && !_isNearby(live)) return false;
       if (_filter == 'promo' && !_isPromo(live)) return false;
       if (query.isEmpty) return true;
       final host = live['host'] is Map
@@ -892,6 +922,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
     final title = '${live['title'] ?? ''}';
     final hostName = '${host['display_name'] ?? ''}';
     final viewers = (live['viewer_count'] as num?)?.toInt() ?? 0;
+    final distance = (live['distance_m'] as num?)?.toDouble();
     final pinned = live['pinned_product'] is Map
         ? Map<String, dynamic>.from(live['pinned_product'] as Map)
         : null;
@@ -955,34 +986,71 @@ class _LiveListScreenState extends State<LiveListScreen> {
                     Positioned(
                       right: 8,
                       top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.remove_red_eye_outlined,
-                              size: 11,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              '$viewers',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (distance != null && distance > 0) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.near_me_outlined,
+                                    size: 11,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    formatDistance(distance),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
+                            const SizedBox(width: 4),
                           ],
-                        ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.remove_red_eye_outlined,
+                                  size: 11,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '$viewers',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     Positioned(
@@ -1101,15 +1169,17 @@ class _LiveListScreenState extends State<LiveListScreen> {
         const padding = 12.0;
         final cardWidth = (width - padding * 2 - spacing * (cols - 1)) / cols;
         final extent = cardWidth + 82;
-        final showUpcoming =
-            _upcoming.isNotEmpty && _query.trim().isEmpty && _filter == 'all';
+        final upcomingRows = _visibleUpcoming();
+        final showUpcoming = upcomingRows.isNotEmpty;
         return RefreshIndicator(
           onRefresh: _load,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               if (showUpcoming)
-                SliverToBoxAdapter(child: _upcomingSection(context)),
+                SliverToBoxAdapter(
+                  child: _upcomingSection(context, upcomingRows),
+                ),
               if (rows.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -1176,6 +1246,8 @@ class _LiveListScreenState extends State<LiveListScreen> {
     final scheme = Theme.of(context).colorScheme;
     final chips = <(String, String)>[
       ('all', 'Semua'),
+      ('following', 'Diikuti'),
+      ('nearby', 'Sekitar'),
       ('popular', 'Populer'),
       ('promo', 'Promo'),
     ];
@@ -1219,11 +1291,13 @@ class _LiveListScreenState extends State<LiveListScreen> {
             itemBuilder: (context, index) {
               final item = chips[index];
               final selected = _filter == item.$1;
-              final count = item.$1 == 'all'
-                  ? _lives.length
-                  : item.$1 == 'popular'
-                      ? _lives.length
-                      : _lives.where(_isPromo).length;
+              final count = item.$1 == 'following'
+                  ? _lives.where((live) => live['is_following'] == true).length
+                  : item.$1 == 'nearby'
+                      ? _lives.where(_isNearby).length
+                      : item.$1 == 'promo'
+                          ? _lives.where(_isPromo).length
+                          : _lives.length;
               return ChoiceChip(
                 selected: selected,
                 onSelected: (_) => setState(() => _filter = item.$1),

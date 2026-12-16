@@ -16,6 +16,7 @@ import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/photo_viewer.dart';
+import '../widgets/profile_stats.dart';
 import 'business_location_screen.dart';
 import 'edit_profile_screen.dart';
 
@@ -205,8 +206,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   right: 8,
                   top: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 5, vertical: 1),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.error,
                       borderRadius: BorderRadius.circular(10),
@@ -410,7 +411,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: const TextStyle(fontSize: 12, height: 1.25),
                       ),
                     ],
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
+                    ProfileStats(
+                      posts: _posts.length,
+                      followers:
+                          (account?['followers_count'] as num?)?.toInt() ?? 0,
+                      following:
+                          (account?['following_count'] as num?)?.toInt() ?? 0,
+                    ),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
@@ -442,8 +451,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             visualDensity: VisualDensity.compact,
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
-                            avatar: const Icon(
-                                Icons.switch_account_outlined,
+                            avatar: const Icon(Icons.switch_account_outlined,
                                 size: 16),
                             label: Text(
                               auth.accounts.any((item) =>
@@ -455,16 +463,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             onPressed: _switchAccount,
                           ),
-                        Chip(
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          avatar: const Icon(Icons.grid_on, size: 15),
-                          label: Text(
-                            '${_posts.length}',
-                            style: const TextStyle(fontSize: 11.5),
-                          ),
-                        ),
                         if (type != null && type != 'personal')
                           Chip(
                             visualDensity: VisualDensity.compact,
@@ -538,9 +536,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Icon(
                             Icons.photo_library_outlined,
                             size: 40,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(height: 8),
                           Text(

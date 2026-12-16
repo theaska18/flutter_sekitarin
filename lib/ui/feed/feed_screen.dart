@@ -779,7 +779,7 @@ class _FeedScreenState extends State<FeedScreen> {
             child: Text(
               UiText.t(
                 context,
-                'Post Anda tampil di Semua; Kontak menampilkan post dari akun tersimpan.',
+                'Post Anda dan akun yang Anda ikuti tampil di Semua; Kontak menampilkan post dari akun tersimpan.',
               ),
               textAlign: TextAlign.center,
               style: TextStyle(

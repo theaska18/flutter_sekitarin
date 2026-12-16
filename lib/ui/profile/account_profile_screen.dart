@@ -11,6 +11,7 @@ import '../widgets/report_account_dialog.dart';
 import '../feed/post_detail_screen.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/profile_stats.dart';
 
 /// Read-only profile for another account. Mirrors the post grid on the
 /// owner's Profile tab and is used from posts and comments.
@@ -32,6 +33,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
+  bool _followBusy = false;
   String? _error;
 
   @override
@@ -87,6 +89,40 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       );
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _toggleFollow() async {
+    final account = _account;
+    if (account == null || _followBusy) return;
+    final following = account['is_following'] == true;
+    final api = context.read<AuthStore>().api;
+    setState(() => _followBusy = true);
+    try {
+      final data = following
+          ? await api.delete('accounts/${widget.accountId}/follow')
+          : await api.post('accounts/${widget.accountId}/follow');
+      if (!mounted) return;
+      setState(() {
+        final next = Map<String, dynamic>.from(_account ?? account);
+        next['is_following'] = data['is_following'] == true;
+        if (data['followers_count'] is num) {
+          next['followers_count'] = (data['followers_count'] as num).toInt();
+        }
+        if (data['following_count'] is num) {
+          next['following_count'] = (data['following_count'] as num).toInt();
+        }
+        _account = next;
+      });
+      try {
+        await context.read<AuthStore>().refresh();
+      } catch (_) {
+        // The follow itself succeeded; refresh is only for own counters.
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _followBusy = false);
     }
   }
 
@@ -205,17 +241,85 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                       ],
                     ),
                     if ('${account?['bio'] ?? ''}'.isNotEmpty) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Text('${account?['bio']}'),
                     ],
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _chat,
-                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        label: Text(UiText.t(context, 'Kirim pesan')),
-                      ),
+                    const SizedBox(height: 10),
+                    ProfileStats(
+                      posts: _posts.length,
+                      followers:
+                          (account?['followers_count'] as num?)?.toInt() ?? 0,
+                      following:
+                          (account?['following_count'] as num?)?.toInt() ?? 0,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _chat,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            icon: const Icon(
+                              Icons.chat_bubble_outline,
+                              size: 18,
+                            ),
+                            label: Text(UiText.t(context, 'Kirim pesan')),
+                          ),
+                        ),
+                        if (account != null && account['is_self'] != true) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: account['is_following'] == true
+                                ? OutlinedButton.icon(
+                                    onPressed:
+                                        _followBusy ? null : _toggleFollow,
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 44),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                    ),
+                                    icon: _followBusy
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.check, size: 18),
+                                    label: Text(UiText.t(context, 'Diikuti')),
+                                  )
+                                : FilledButton.tonalIcon(
+                                    onPressed:
+                                        _followBusy ? null : _toggleFollow,
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(0, 44),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                    ),
+                                    icon: _followBusy
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.person_add_alt_1,
+                                            size: 18,
+                                          ),
+                                    label: Text(UiText.t(context, 'Ikuti')),
+                                  ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
