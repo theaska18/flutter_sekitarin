@@ -37,6 +37,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   String _timezone = 'Asia/Jakarta';
   LatLng? _location;
   bool _allowsPresence = false;
+  bool _fulfillPickup = true;
+  bool _fulfillDelivery = true;
+  bool _fulfillInternal = false;
   bool _active = true;
   String? _activeUntil;
   bool _loading = true;
@@ -58,6 +61,13 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       controller.addListener(_markDirty);
     }
     _load();
+  }
+
+  bool get _isFulfillmentDriver {
+    return _typeCode.startsWith('driver_') ||
+        _typeCode == 'courier' ||
+        _typeCode == 'kurir_makanan' ||
+        _typeCode == 'kurir';
   }
 
   void _markDirty() {
@@ -86,6 +96,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         final location = account['location'];
         setState(() {
           _mode = '${account['location_mode'] ?? 'fixed'}';
+          _fulfillPickup = account['fulfill_pickup'] != false;
+          _fulfillDelivery = account['fulfill_delivery'] != false;
+          _fulfillInternal = account['fulfill_internal'] == true;
           _timezone = '${account['timezone'] ?? 'Asia/Jakarta'}';
           _allowsPresence = account['allows_presence'] == true;
           _active = account['is_active'] != false;
@@ -218,6 +231,15 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           context, UiText.t(context, 'Username bisnis tidak valid.'));
       return;
     }
+    if (!_isFulfillmentDriver &&
+        _typeCode != 'personal' &&
+        !_fulfillPickup &&
+        !_fulfillDelivery &&
+        !_fulfillInternal) {
+      showErrorSnack(
+          context, UiText.t(context, 'Pilih minimal satu metode pemenuhan.'));
+      return;
+    }
     setState(() => _busy = true);
     final auth = context.read<AuthStore>();
     final pickLocationFirst =
@@ -243,6 +265,11 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         'unit_label': _unitController.text.trim(),
         'avatar_media_id': _avatarMediaId,
         if (isDriver) 'vehicle_plate': _plateController.text.trim(),
+        if (!_isFulfillmentDriver && _typeCode != 'personal') ...{
+          'fulfill_pickup': _fulfillPickup,
+          'fulfill_delivery': _fulfillDelivery,
+          'fulfill_internal': _fulfillInternal,
+        },
       };
       if (position != null) {
         body['location'] = {
@@ -446,6 +473,88 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           prefixIcon: const Icon(Icons.meeting_room_outlined),
         ),
       ),
+      if (_typeCode != 'personal' && !_isFulfillmentDriver) ...[
+        const SizedBox(height: 6),
+        _sectionTitle(context, UiText.t(context, 'Pemenuhan pesanan')),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                value: _fulfillPickup,
+                onChanged: (value) => setState(() {
+                  _fulfillPickup = value;
+                  _dirty = true;
+                }),
+                title: Text(
+                  UiText.t(context, 'Ambil di tempat'),
+                  style: const TextStyle(
+                      fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  UiText.t(context, 'Pembeli mengambil pesanan sendiri.'),
+                  style: const TextStyle(fontSize: 11),
+                ),
+                secondary: const Icon(Icons.storefront_outlined, size: 19),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                value: _fulfillDelivery,
+                onChanged: (value) => setState(() {
+                  _fulfillDelivery = value;
+                  _dirty = true;
+                }),
+                title: Text(
+                  UiText.t(context, 'Diantar'),
+                  style: const TextStyle(
+                      fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  UiText.t(
+                    context,
+                    'Dikirim ke penawaran kurir makanan di sekitar.',
+                  ),
+                  style: const TextStyle(fontSize: 11),
+                ),
+                secondary:
+                    const Icon(Icons.delivery_dining_outlined, size: 19),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                value: _fulfillInternal,
+                onChanged: (value) => setState(() {
+                  _fulfillInternal = value;
+                  _dirty = true;
+                }),
+                title: Text(
+                  UiText.t(context, 'Kirim internal'),
+                  style: const TextStyle(
+                      fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  UiText.t(
+                    context,
+                    'Diantar oleh driver internal milik akun Anda.',
+                  ),
+                  style: const TextStyle(fontSize: 11),
+                ),
+                secondary: const Icon(Icons.local_shipping_outlined, size: 19),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        _fieldHint(
+          context,
+          UiText.t(context, 'Pilih metode yang tersedia untuk pembeli.'),
+        ),
+      ],
     ];
     final status = <Widget>[
       _sectionTitle(context, UiText.t(context, 'Status & lokasi')),

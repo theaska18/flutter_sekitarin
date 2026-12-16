@@ -55,6 +55,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final List<Map<String, dynamic>> _favorites = [];
   String _payment = 'cash';
   String _fulfillment = 'pickup';
+  bool _deliveryGps = true;
+  bool _locating = false;
   LatLng? _pickup;
   LatLng? _dropoff;
   LatLng? _delivery;
@@ -69,6 +71,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   String get _type =>
       orderTypeForAccount(widget.account['type_code'] as String?);
+
+  bool get _pickupAllowed => widget.account['fulfill_pickup'] != false;
+  bool get _deliveryAllowed => widget.account['fulfill_delivery'] != false;
+  bool get _internalAllowed => widget.account['fulfill_internal'] == true;
+  bool get _isDelivery => _fulfillment == 'delivery' || _fulfillment == 'internal';
 
   List<Map<String, dynamic>> get _available {
     final expected = _type == 'food' ? 'product' : _type;
@@ -104,6 +111,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     if (_type == 'ride') {
       _loadPickup();
     } else if (_type == 'food') {
+      if (!_pickupAllowed) {
+        _fulfillment = _deliveryAllowed
+            ? 'delivery'
+            : (_internalAllowed ? 'internal' : 'pickup');
+      }
+      if (_isDelivery) _payment = 'transfer';
       _loadDelivery();
       _loadFavorites();
     }
@@ -158,14 +171,103 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   Future<void> _loadDelivery() async {
     final position = await LocationService.current();
     if (position != null && mounted) {
-      setState(() => _delivery = position);
+      setState(() {
+        _delivery = position;
+        _deliveryGps = true;
+      });
       await _refreshDeliveryQuote();
+    }
+  }
+
+  Future<void> _useGpsDelivery() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    LatLng? point;
+    try {
+      final sample = await LocationService.sample();
+      point = sample?.point ?? await LocationService.current();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (point != null) {
+        _delivery = point;
+        _deliveryGps = true;
+      }
+    });
+    if (point == null) {
+      if (mounted) {
+        showErrorSnack(
+          context,
+          UiText.t(context, 'Lokasi GPS tidak tersedia.'),
+        );
+      }
+      return;
+    }
+    await _refreshDeliveryQuote();
+    await _reverseFillAddress(point);
+  }
+
+  Future<void> _reverseFillAddress(LatLng point) async {
+    if (_address.text.trim().isNotEmpty) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'geocode/reverse',
+        query: {
+          'lat': '${point.latitude}',
+          'lng': '${point.longitude}',
+        },
+      );
+      final first = data is Map && data['data'] is Map
+          ? Map<String, dynamic>.from(data['data'] as Map)
+          : null;
+      final address = '${first?['address'] ?? ''}'.trim();
+      if (!mounted || address.isEmpty) return;
+      if (_address.text.trim().isEmpty) {
+        setState(() => _address.text = address);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveAddressHistory(AuthStore auth) async {
+    if (_type != 'food' || !_isDelivery) return;
+    final point = _delivery;
+    final address = _address.text.trim();
+    if (point == null || address.isEmpty) return;
+    final exists = _favorites.any((favorite) {
+      final favAddress = '${favorite['address'] ?? ''}'.trim().toLowerCase();
+      if (favAddress.isNotEmpty && favAddress == address.toLowerCase()) {
+        return true;
+      }
+      final lat = (favorite['lat'] as num?)?.toDouble();
+      final lng = (favorite['lng'] as num?)?.toDouble();
+      return lat != null &&
+          lng != null &&
+          (lat - point.latitude).abs() < 0.00025 &&
+          (lng - point.longitude).abs() < 0.00025;
+    });
+    if (exists) return;
+    try {
+      final data = await auth.api.post('me/favorite-places', {
+        'name': address.length > 80 ? address.substring(0, 80) : address,
+        'address': address,
+        'lat': point.latitude,
+        'lng': point.longitude,
+      });
+      final favorite = data['favorite'];
+      if (favorite is Map && mounted) {
+        setState(() {
+          _favorites.insert(0, Map<String, dynamic>.from(favorite));
+        });
+      }
+    } catch (_) {
+      // History is best-effort; ordering still succeeds.
     }
   }
 
   Future<void> _refreshDeliveryQuote() async {
     final point = _delivery;
-    if (_type != 'food' || _fulfillment != 'delivery' || point == null) {
+    if (_type != 'food' || !_isDelivery || point == null) {
       if (mounted) {
         setState(() {
           _deliveryQuote = null;
@@ -391,7 +493,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }
 
   num get _deliveryFeeEstimate {
-    if (_type != 'food' || _fulfillment != 'delivery') return 0;
+    if (_type != 'food' || !_isDelivery) return 0;
     final quote = _deliveryQuote;
     if (quote != null && quote['delivery_fee'] is num) {
       return quote['delivery_fee'] as num;
@@ -412,7 +514,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }
 
   int? get _deliveryEtaMinutes {
-    if (_type != 'food' || _fulfillment != 'delivery') return null;
+    if (_type != 'food' || !_isDelivery) return null;
     final quote = _deliveryQuote;
     if (quote != null && quote['eta_min'] is num) {
       final eta = (quote['eta_min'] as num).round();
@@ -432,7 +534,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }
 
   num get _grandTotal {
-    final delivery = _type == 'food' && _fulfillment == 'delivery'
+    final delivery = _type == 'food' && _isDelivery
         ? _deliveryFeeEstimate
         : 0;
     final total = _itemsTotal - _voucherDiscount + delivery;
@@ -465,7 +567,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         }
       }
     }
-    if (_type == 'food' && _fulfillment == 'delivery') {
+    if (_type == 'food' && _isDelivery) {
       if (_delivery == null) {
         return UiText.t(context, 'Pilih titik antar.');
       }
@@ -507,8 +609,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       ),
     );
     if (point != null && mounted) {
-      setState(() => _delivery = point);
+      setState(() {
+        _delivery = point;
+        _deliveryGps = false;
+      });
       await _refreshDeliveryQuote();
+      await _reverseFillAddress(point);
     }
   }
 
@@ -572,9 +678,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         final scheme = Theme.of(dialogContext).colorScheme;
         final currency = '${widget.account['currency_code'] ?? 'IDR'}';
         final fulfillment = _type == 'food'
-            ? (_fulfillment == 'delivery'
-                ? UiText.t(dialogContext, 'Diantar')
-                : UiText.t(dialogContext, 'Ambil di tempat'))
+            ? (_fulfillment == 'internal'
+                ? UiText.t(dialogContext, 'Kirim internal')
+                : _fulfillment == 'delivery'
+                    ? UiText.t(dialogContext, 'Diantar')
+                    : UiText.t(dialogContext, 'Ambil di tempat'))
             : null;
         final payment = _payment == 'cash'
             ? UiText.t(dialogContext, 'Bayar di tempat')
@@ -593,8 +701,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               if (fulfillment != null)
                 _detailRow(
                   dialogContext,
-                  _fulfillment == 'delivery'
-                      ? Icons.delivery_dining_outlined
+                  _fulfillment == 'internal'
+                      ? Icons.local_shipping_outlined
+                      : _fulfillment == 'delivery'
+                          ? Icons.delivery_dining_outlined
                       : Icons.storefront_outlined,
                   fulfillment,
                 ),
@@ -705,7 +815,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (_type == 'ride' && pickup == null) {
         pickup = await LocationService.current();
       }
-      if (_type == 'food' && _fulfillment == 'delivery') {
+      if (_type == 'food' && _isDelivery) {
         delivery = _delivery ?? await LocationService.current();
       }
       final noteParts = <String>[];
@@ -734,13 +844,15 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       }
       if (noteParts.isNotEmpty) body['notes'] = noteParts.join('\n');
       if (_type == 'food') {
-        if (_fulfillment == 'delivery') {
+        if (_isDelivery) {
           if (delivery == null) {
             throw Exception(UiText.t(context, 'Pilih titik antar.'));
           }
           if (_address.text.trim().isNotEmpty) {
             body['delivery_address'] = _address.text.trim();
           }
+          body['delivery_mode'] =
+              _fulfillment == 'internal' ? 'internal' : 'external';
           body['delivery'] = {
             'lat': delivery.latitude,
             'lng': delivery.longitude,
@@ -761,6 +873,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         }
       }
       final data = await api.post('orders', body);
+      await _saveAddressHistory(context.read<AuthStore>());
       BusinessCart.clear(widget.account['account_id'] as int);
       chatOrdersRefreshTick.value++;
       final order = data['order'];
@@ -934,56 +1047,217 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final children = <Widget>[];
     if (_type == 'food') {
       children.add(const SizedBox(height: 16));
-      children.add(SegmentedButton<String>(
-        segments: [
-          ButtonSegment(
-            value: 'pickup',
-            icon: const Icon(Icons.storefront_outlined),
-            label: Text(UiText.t(context, 'Ambil di tempat')),
-          ),
-          ButtonSegment(
-            value: 'delivery',
-            icon: const Icon(Icons.delivery_dining_outlined),
-            label: Text(UiText.t(context, 'Diantar')),
-          ),
-        ],
-        selected: {_fulfillment},
-        onSelectionChanged: (selection) {
-          setState(() {
-            _fulfillment = selection.first;
-            if (_fulfillment == 'delivery') {
-              _payment = 'transfer';
-            } else {
-              _deliveryQuote = null;
-              _deliveryQuoteLoading = false;
-            }
-          });
-          if (_fulfillment == 'delivery') {
-            _refreshDeliveryQuote();
-          }
-        },
+      children.add(_sectionTitle(
+        context,
+        UiText.t(context, 'Metode pemenuhan'),
       ));
-      children.add(const SizedBox(height: 10));
-      if (_fulfillment == 'delivery') {
+      final options = <Map<String, dynamic>>[
+        if (_pickupAllowed)
+          {
+            'value': 'pickup',
+            'icon': Icons.storefront_outlined,
+            'title': UiText.t(context, 'Ambil di tempat'),
+            'subtitle': UiText.t(
+              context,
+              'Ambil sendiri di lokasi usaha tanpa biaya antar.',
+            ),
+          },
+        if (_deliveryAllowed)
+          {
+            'value': 'delivery',
+            'icon': Icons.delivery_dining_outlined,
+            'title': UiText.t(context, 'Diantar'),
+            'subtitle': UiText.t(
+              context,
+              'Dikirim ke penawaran kurir makanan di sekitar.',
+            ),
+          },
+        if (_internalAllowed)
+          {
+            'value': 'internal',
+            'icon': Icons.local_shipping_outlined,
+            'title': UiText.t(context, 'Kirim internal'),
+            'subtitle': UiText.t(
+              context,
+              'Diantar oleh driver internal akun ini.',
+            ),
+          },
+      ];
+      for (final option in options) {
+        final selected = _fulfillment == option['value'];
+        children.add(Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              final value = option['value'] as String;
+              setState(() {
+                _fulfillment = value;
+                if (_isDelivery) _payment = 'transfer';
+              });
+              if (_isDelivery) {
+                _refreshDeliveryQuote();
+              } else {
+                setState(() {
+                  _deliveryQuote = null;
+                  _deliveryQuoteLoading = false;
+                });
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: selected
+                    ? scheme.primaryContainer.withValues(alpha: 0.45)
+                    : scheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: selected ? scheme.primary : scheme.outlineVariant,
+                  width: selected ? 1.6 : 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    option['icon'] as IconData,
+                    size: 20,
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          option['title'] as String,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: selected ? scheme.primary : scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          option['subtitle'] as String,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.25,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                    size: 19,
+                    color: selected ? scheme.primary : scheme.outlineVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ));
+      }
+      if (_isDelivery) {
         final distance = _deliveryDistanceMeters;
         final eta = _deliveryEtaMinutes;
+        children.add(const SizedBox(height: 4));
+        children.add(Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: _locating ? null : _useGpsDelivery,
+                icon: _locating
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location, size: 17),
+                label: Text(
+                  UiText.t(context, 'Lokasi GPS'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: _pickDelivery,
+                icon: const Icon(Icons.place_outlined, size: 17),
+                label: Text(
+                  UiText.t(context, 'Pilih di peta'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+          ],
+        ));
+        children.add(const SizedBox(height: 8));
         children.add(Card(
           margin: EdgeInsets.zero,
-          child: ListTile(
-            onTap: _pickDelivery,
-            leading: const Icon(Icons.place_outlined),
-            title: Text(UiText.t(context, 'Titik antar')),
-            subtitle: Text(
-              _delivery == null
-                  ? UiText.t(context, 'Ketuk untuk memilih di peta')
-                  : [
-                      '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}',
-                      if (distance != null) formatDistance(distance),
-                      if (eta != null)
-                        UiText.t(context, '±{0} mnt berkendara', ['$eta']),
-                    ].join(' · '),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: [
+                Icon(Icons.location_on_outlined,
+                    size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        UiText.t(context, 'Titik antar'),
+                        style: const TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        _delivery == null
+                            ? UiText.t(context,
+                                'Ketuk Lokasi GPS atau Pilih di peta.')
+                            : [
+                                '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}',
+                                if (distance != null) formatDistance(distance),
+                                if (eta != null)
+                                  UiText.t(context, '±{0} mnt berkendara',
+                                      ['$eta']),
+                              ].join(' · '),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (_delivery != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            _deliveryGps
+                                ? UiText.t(context, 'Sumber: GPS')
+                                : UiText.t(context, 'Sumber: manual'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            trailing: const Icon(Icons.chevron_right),
           ),
         ));
         if (_favorites.isNotEmpty) {
@@ -1004,27 +1278,34 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             runSpacing: 4,
             children: [
               for (final favorite in _favorites)
-                ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  avatar: const Icon(Icons.bookmark_outline, size: 15),
-                  label: Text(
-                    '${favorite['name'] ?? ''}',
-                    style: const TextStyle(fontSize: 11.5),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 250),
+                  child: ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    avatar: const Icon(Icons.bookmark_outline, size: 15),
+                    label: Text(
+                      '${favorite['name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                    onPressed: () {
+                      final lat = favorite['lat'];
+                      final lng = favorite['lng'];
+                      if (lat is! num || lng is! num) return;
+                      setState(() {
+                        _delivery = LatLng(lat.toDouble(), lng.toDouble());
+                        _deliveryGps = false;
+                        final address =
+                            '${favorite['address'] ?? ''}'.trim();
+                        _address.text = address.isNotEmpty
+                            ? address
+                            : '${favorite['name'] ?? ''}';
+                      });
+                      _refreshDeliveryQuote();
+                    },
                   ),
-                  onPressed: () {
-                    final lat = favorite['lat'];
-                    final lng = favorite['lng'];
-                    if (lat is! num || lng is! num) return;
-                    setState(() {
-                      _delivery = LatLng(lat.toDouble(), lng.toDouble());
-                      final address = '${favorite['address'] ?? ''}'.trim();
-                      _address.text = address.isNotEmpty
-                          ? address
-                          : '${favorite['name'] ?? ''}';
-                    });
-                    _refreshDeliveryQuote();
-                  },
                 ),
             ],
           ));
@@ -1033,7 +1314,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         children.add(TextField(
           controller: _address,
           decoration: InputDecoration(
-            labelText: UiText.t(context, 'Alamat pengantaran'),
+            labelText: UiText.t(context, 'Alamat lengkap pengantaran'),
+            hintText: UiText.t(
+                context, 'Contoh: Jl. Mawar No. 12, dekat masjid'),
             prefixIcon: const Icon(Icons.place_outlined),
           ),
         ));
@@ -1041,14 +1324,20 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         children.add(Padding(
           padding: const EdgeInsets.only(left: 2),
           child: Text(
-            UiText.t(
-              context,
-              'Order antar wajib transfer dulu; warung mengonfirmasi pembayaran sebelum memproses.',
-            ),
+            _fulfillment == 'internal'
+                ? UiText.t(
+                    context,
+                    'Kirim internal diantar oleh driver internal akun ini. Order antar wajib transfer dulu.',
+                  )
+                : UiText.t(
+                    context,
+                    'Order antar wajib transfer dulu; diantar akan dikirim ke penawaran kurir makanan di sekitar.',
+                  ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ));
       } else {
+        children.add(const SizedBox(height: 4));
         children.add(TextField(
           controller: _pickupInfo,
           decoration: InputDecoration(
@@ -1276,7 +1565,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     required bool showButton,
   }) {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
-    final isDelivery = _type == 'food' && _fulfillment == 'delivery';
+    final isDelivery = _type == 'food' && _isDelivery;
     final error = _validationError(context);
     final distance = _deliveryDistanceMeters;
     final eta = _deliveryEtaMinutes;

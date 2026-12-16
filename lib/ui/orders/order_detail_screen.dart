@@ -801,7 +801,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         widgets.add(OutlinedButton.icon(
           onPressed: _busy ? null : _requestCourier,
           icon: const Icon(Icons.campaign_outlined),
-          label: Text(UiText.t(context, 'Cari kurir')),
+          label: Text(UiText.t(
+            context,
+            courier == null && '${_order?['delivery_mode']}' == 'internal'
+                ? 'Kirim ke driver internal'
+                : 'Cari kurir',
+          )),
         ));
       }
       if (_canEditItems) {
