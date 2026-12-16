@@ -30,12 +30,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   bool _loading = true;
   bool _busy = false;
   Timer? _poll;
+  String? _deliveryAddressLabel;
+  String? _reverseCoords;
+  bool _reverseBusy = false;
 
   @override
   void initState() {
     super.initState();
     _order = widget.initial;
     _load();
+    if (widget.initial != null) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _ensureDeliveryAddress());
+    }
     _poll = Timer.periodic(const Duration(seconds: 6), (_) {
       if (WidgetsBinding.instance.lifecycleState != null &&
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
@@ -62,6 +69,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         setState(() {
           _order = Map<String, dynamic>.from(data['order'] as Map);
         });
+        _ensureDeliveryAddress();
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -416,11 +424,69 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  Future<void> _ensureDeliveryAddress() async {
+    final delivery = _order?['delivery'];
+    if (delivery is! Map) return;
+    if ('${delivery['address'] ?? ''}'.trim().isNotEmpty) return;
+    final lat = delivery['lat'];
+    final lng = delivery['lng'];
+    if (lat is! num || lng is! num) return;
+    final key = '$lat,$lng';
+    if (_reverseCoords == key || _reverseBusy) return;
+    _reverseBusy = true;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'geocode/reverse',
+            query: {'lat': '$lat', 'lng': '$lng'},
+          );
+      if (!mounted) return;
+      final first = data is Map && data['data'] is Map
+          ? Map<String, dynamic>.from(data['data'] as Map)
+          : null;
+      final address = '${first?['address'] ?? ''}'.trim();
+      final street = '${first?['street'] ?? ''}'.trim();
+      final name = '${first?['name'] ?? ''}'.trim();
+      final label = address.isNotEmpty
+          ? address
+          : (street.isNotEmpty ? street : name);
+      setState(() {
+        _reverseCoords = key;
+        if (label.isNotEmpty) _deliveryAddressLabel = label;
+      });
+    } catch (_) {
+      // Coordinates remain the fallback when reverse geocoding fails.
+    } finally {
+      _reverseBusy = false;
+    }
+  }
+
+  String _paymentStatusLabel(String status) {
+    return switch (status) {
+      'paid' => UiText.t(context, 'Lunas'),
+      'unpaid' => UiText.t(context, 'Belum dibayar'),
+      'failed' => UiText.t(context, 'Gagal'),
+      'refunded' => UiText.t(context, 'Dikembalikan'),
+      _ => status,
+    };
+  }
+
+  bool _canMarkPaid() {
+    final order = _order;
+    if (order == null || !_isProvider) return false;
+    if (_status == 'cancelled') return false;
+    if ('${order['payment_status'] ?? 'unpaid'}' == 'paid') return false;
+    if ('${order['payment_method'] ?? 'cash'}' == 'cash') {
+      return ['accepted', 'in_progress', 'delivering', 'completed']
+          .contains(_status);
+    }
+    return true;
+  }
+
   Widget _timeline() {
     final order = _order;
     final isDelivery = order?['delivery'] is Map;
     final steps = <(String, String)>[
-      ('pending', 'Menunggu konfirmasi'),
+      ('pending', 'Menunggu'),
       ('accepted', 'Diterima'),
       ('in_progress', 'Diproses'),
       if (isDelivery) ('delivering', 'Diantar'),
@@ -437,7 +503,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         child: Row(
           children: [
             for (var i = 0; i < steps.length; i++) ...[
@@ -452,7 +518,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
               Expanded(
-                flex: 4,
+                flex: 3,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -472,7 +538,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 10.5,
                         height: 1.15,
                         fontWeight: i == orderIndex
                             ? FontWeight.w800
@@ -492,6 +558,617 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  List<Widget> _primaryActions(BuildContext context) {
+    final widgets = <Widget>[];
+    if (!_isProvider) return widgets;
+    final scheme = Theme.of(context).colorScheme;
+    final deliveryMode = '${_order?['delivery_mode'] ?? 'external'}';
+    final paymentMethod = '${_order?['payment_method'] ?? 'cash'}';
+    final prepaidPending = _order?['delivery'] is Map &&
+        (deliveryMode != 'internal' || paymentMethod == 'transfer') &&
+        '${_order?['payment_status'] ?? 'unpaid'}' != 'paid';
+    if (_status == 'pending') {
+      widgets.add(FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: _busy || prepaidPending ? null : () => _action('accept'),
+        child: Text(UiText.t(context, 'Terima order')),
+      ));
+      widgets.add(OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          foregroundColor: scheme.error,
+          side: BorderSide(color: scheme.error.withValues(alpha: 0.6)),
+        ),
+        onPressed: _busy ? null : _reject,
+        child: Text(UiText.t(context, 'Tolak order')),
+      ));
+    } else if (_status == 'accepted') {
+      widgets.add(FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: _busy ? null : () => _action('progress'),
+        child: Text(UiText.t(context, 'Mulai proses')),
+      ));
+    } else if (_status == 'in_progress' && _order?['type'] == 'food') {
+      final hasDelivery = _order?['delivery'] is Map;
+      widgets.add(FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: _busy
+            ? null
+            : () => _action(hasDelivery ? 'deliver' : 'complete'),
+        child: Text(
+          UiText.t(context, hasDelivery ? 'Mulai antar' : 'Siap diambil'),
+        ),
+      ));
+    }
+    return widgets;
+  }
+
+  List<Widget> _secondaryActions(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final widgets = <Widget>[];
+    if (_isProvider) {
+      final courier = _order?['courier'];
+      if (_order?['delivery'] is Map &&
+          '${_order?['delivery_mode'] ?? 'external'}' != 'internal' &&
+          ['accepted', 'in_progress'].contains(_status) &&
+          (courier == null ||
+              ['batal', 'selesai'].contains('${(courier as Map)['status']}'))) {
+        widgets.add(OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(44),
+          ),
+          onPressed: _busy ? null : _requestCourier,
+          icon: const Icon(Icons.campaign_outlined, size: 18),
+          label: Text(UiText.t(context, 'Cari kurir')),
+        ));
+      }
+      if (_canEditItems) {
+        widgets.add(OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(44),
+          ),
+          onPressed: _busy ? null : _editItems,
+          icon: const Icon(Icons.edit_note, size: 18),
+          label: Text(UiText.t(context, 'Ubah item')),
+        ));
+      }
+      final pickupInProgress = _status == 'in_progress' &&
+          _order?['type'] == 'food' &&
+          _order?['delivery'] is! Map;
+      if (['accepted', 'in_progress', 'delivering']
+              .contains(_status) &&
+          !pickupInProgress) {
+        widgets.add(OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(44),
+          ),
+          onPressed: _busy ? null : () => _action('complete'),
+          child: Text(UiText.t(context, 'Selesaikan order')),
+        ));
+      }
+    }
+    if (['pending', 'accepted'].contains(_status) &&
+        (_isCustomer || _isProvider)) {
+      widgets.add(TextButton(
+        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+        onPressed: _busy ? null : _cancel,
+        child: Text(
+          UiText.t(context, 'Batalkan order'),
+          style: TextStyle(color: scheme.error),
+        ),
+      ));
+    }
+    return widgets;
+  }
+
+  Widget _actionButtons(BuildContext context) {
+    final primary = _primaryActions(context);
+    if (primary.isEmpty) return const SizedBox.shrink();
+    if (primary.length > 1) {
+      return Row(
+        children: [
+          Expanded(child: primary[0]),
+          const SizedBox(width: 8),
+          Expanded(child: primary[1]),
+        ],
+      );
+    }
+    return SizedBox(width: double.infinity, height: 48, child: primary.first);
+  }
+
+  Widget _statusCard(
+    BuildContext context,
+    ColorScheme scheme,
+    Map<String, dynamic> order,
+  ) {
+    final statusColor = orderStatusColor(_status);
+    return Card(
+      color: statusColor.withValues(alpha: 0.10),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Icon(
+              _status == 'completed'
+                  ? Icons.check_circle
+                  : _status == 'cancelled'
+                      ? Icons.cancel
+                      : Icons.local_shipping_outlined,
+              color: statusColor,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    orderStatusLabel(_status),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      color: statusColor,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    '${orderTypeLabel(order['type'] as String?)} • '
+                    '${UiText.t(context, 'Dibuat {0}', [formatWhen(order['created_at'])])}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurface.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              formatMoney(_currency, (order['total'] as num?) ?? 0),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryRow(BuildContext context, String label, String value) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _itemsCard(
+    BuildContext context,
+    ColorScheme scheme,
+    Map<String, dynamic> order,
+    Map<String, dynamic> provider,
+    List items,
+  ) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(typeIcon(provider['type_code'] as String?)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${provider['display_name'] ?? ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  '@${provider['handle'] ?? ''}',
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const Divider(height: 20),
+            for (final item in items)
+              if (item is Map)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${item['quantity']}× ${item['name'] ?? ''}'),
+                            if ('${item['options_text'] ?? ''}'.isNotEmpty)
+                              Text(
+                                '${item['options_text']}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Text(formatMoney(
+                        _currency,
+                        (item['subtotal'] as num?) ?? 0,
+                      )),
+                    ],
+                  ),
+                ),
+            const Divider(height: 20),
+            _summaryRow(
+              context,
+              UiText.t(context, 'Subtotal'),
+              formatMoney(_currency, (order['subtotal'] as num?) ?? 0),
+            ),
+            if (((order['delivery_fee'] as num?) ?? 0) > 0)
+              _summaryRow(
+                context,
+                UiText.t(context, 'Ongkir'),
+                formatMoney(_currency, (order['delivery_fee'] as num?) ?? 0),
+              ),
+            if ('${order['notes'] ?? ''}'.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                UiText.t(context, 'Catatan: {0}', ['${order['notes']}']),
+                style: const TextStyle(fontSize: 12.5),
+              ),
+            ],
+            if (order['cancel_code'] != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _cancelReason('${order['cancel_code']}'),
+                style: TextStyle(
+                  color: scheme.error,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _paymentDeliveryCard(
+    BuildContext context,
+    ColorScheme scheme,
+    Map<String, dynamic> order,
+  ) {
+    final paymentStatus = '${order['payment_status'] ?? 'unpaid'}';
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final paid = paymentStatus == 'paid';
+    final payColor = paid
+        ? (dark ? const Color(0xFF4ADE80) : const Color(0xFF166534))
+        : (dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309));
+    final methodLabel = order['payment_method'] == 'cash'
+        ? UiText.t(context, 'Tunai')
+        : UiText.t(context, 'Transfer');
+    final delivery = order['delivery'] is Map
+        ? Map<String, dynamic>.from(order['delivery'] as Map)
+        : null;
+    final isInternal = '${order['delivery_mode'] ?? 'external'}' == 'internal';
+    final deliveryAddress = '${delivery?['address'] ?? ''}'.trim();
+    final lat = delivery?['lat'];
+    final lng = delivery?['lng'];
+    final coords =
+        lat is num && lng is num ? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}' : '';
+    final addressText = deliveryAddress.isNotEmpty
+        ? deliveryAddress
+        : (_deliveryAddressLabel ?? coords);
+    final dropoff = order['dropoff'] is Map
+        ? Map<String, dynamic>.from(order['dropoff'] as Map)
+        : null;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Pembayaran',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                ),
+                Text(
+                  methodLabel,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: payColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _paymentStatusLabel(paymentStatus),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: payColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_canMarkPaid()) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _action('payment', {'status': 'paid'}),
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(UiText.t(context, 'Tandai sudah dibayar')),
+                ),
+              ),
+            ],
+            if (delivery != null) ...[
+              const Divider(height: 22),
+              Row(
+                children: [
+                  Icon(
+                    isInternal
+                        ? Icons.home_work_outlined
+                        : Icons.delivery_dining_outlined,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          UiText.t(context, 'Cara pengiriman'),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          isInternal
+                              ? UiText.t(
+                                  context,
+                                  'Kirim internal · dikirim sendiri oleh usaha',
+                                )
+                              : UiText.t(
+                                  context,
+                                  'Diantar · penawaran kurir makanan',
+                                ),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.place_outlined, size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          UiText.t(context, 'Alamat pengantaran'),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          addressText.isNotEmpty
+                              ? addressText
+                              : UiText.t(context, 'Lokasi belum tersedia'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (deliveryAddress.isNotEmpty && coords.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              coords,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (_isProvider && _customerPoint() != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: SizedBox(
+                    height: 44,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      onPressed: _busy ? null : _navigateToCustomer,
+                      icon: const Icon(Icons.directions_outlined, size: 18),
+                      label: Text(UiText.t(context, 'Lihat rute')),
+                    ),
+                  ),
+                ),
+              if (order['courier'] is Map) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.delivery_dining_outlined, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _courierText(Map<String, dynamic>.from(
+                          order['courier'] as Map,
+                        )),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+            if (dropoff != null) ...[
+              const Divider(height: 22),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.flag_outlined, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          UiText.t(context, 'Tujuan'),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          '${dropoff['address'] ?? '${dropoff['lat']}, ${dropoff['lng']}'}',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget? _historySection(BuildContext context, List events) {
+    final grouped = <Map<String, dynamic>>[];
+    for (final event in events) {
+      if (event is! Map) continue;
+      final status = '${event['status'] ?? ''}';
+      final line =
+          '${event['note'] ?? ''} • ${formatWhen(event['created_at'])}';
+      if (grouped.isNotEmpty && grouped.last['status'] == status) {
+        (grouped.last['lines'] as List<String>).add(line);
+      } else {
+        grouped.add({
+          'status': status,
+          'lines': <String>[line],
+        });
+      }
+    }
+    if (grouped.isEmpty) return null;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          UiText.t(context, 'Riwayat status'),
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              for (final group in grouped)
+                ListTile(
+                  dense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  leading: Icon(
+                    Icons.circle,
+                    size: 10,
+                    color: orderStatusColor(group['status'] as String?),
+                  ),
+                  title: Text(orderStatusLabel(group['status'] as String?)),
+                  subtitle: Text(
+                    (group['lines'] as List<String>).join('\n'),
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _bottomActionBar(BuildContext context, ColorScheme scheme) {
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: _actionButtons(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final order = _order;
@@ -506,12 +1183,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         body: Center(child: Text(UiText.t(context, 'Order tidak ditemukan'))),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
     final provider = order['provider'] is Map
         ? Map<String, dynamic>.from(order['provider'] as Map)
         : <String, dynamic>{};
     final items = order['items'] is List ? order['items'] as List : const [];
     final events = order['events'] is List ? order['events'] as List : const [];
-    final paymentStatus = '${order['payment_status'] ?? 'unpaid'}';
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final secondary = _secondaryActions(context);
+    final history = _historySection(context, events);
+    final statusCard = _statusCard(context, scheme, order);
+    final timeline = _status != 'cancelled'
+        ? Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: _timeline(),
+          )
+        : const SizedBox.shrink();
+    final itemsCard = _itemsCard(context, scheme, order, provider, items);
+    final paymentCard = _paymentDeliveryCard(context, scheme, order);
+    final hasPrimary = _primaryActions(context).isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         title: Text('${order['code'] ?? UiText.t(context, 'Order')}'),
@@ -529,326 +1219,86 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            color: orderStatusColor(_status).withValues(alpha: 0.10),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Icon(
-                    _status == 'completed'
-                        ? Icons.check_circle
-                        : _status == 'cancelled'
-                            ? Icons.cancel
-                            : Icons.local_shipping_outlined,
-                    color: orderStatusColor(_status),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(orderStatusLabel(_status),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: orderStatusColor(_status),
-                            )),
-                        Text(
-                            '${orderTypeLabel(order['type'] as String?)} • ${formatWhen(order['created_at'])}',
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ],
-                    ),
-                  ),
-                  Text(formatMoney('${order['currency'] ?? 'IDR'}', (order['total'] as num?) ?? 0),
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w800)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_status != 'cancelled') _timeline(),
-          const SizedBox(height: 14),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(typeIcon(provider['type_code'] as String?)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${provider['display_name'] ?? ''}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Text('@${provider['handle'] ?? ''}',
-                          style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ),
-                  const Divider(height: 22),
-                  for (final item in items)
-                    if (item is Map)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                      '${item['quantity']}× ${item['name'] ?? ''}'),
-                                  if ('${item['options_text'] ?? ''}'
-                                      .isNotEmpty)
-                                    Text(
-                                      '${item['options_text']}',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            Text(formatMoney('${order['currency'] ?? 'IDR'}', (item['subtotal'] as num?) ?? 0)),
-                          ],
-                        ),
-                      ),
-                  const Divider(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        UiText.t(context, 'Subtotal'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      Text(
-                        formatMoney(
-                          '${order['currency'] ?? 'IDR'}',
-                          (order['subtotal'] as num?) ?? 0,
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                  if (((order['delivery_fee'] as num?) ?? 0) > 0) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          UiText.t(context, 'Ongkir'),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        Text(
-                          formatMoney(
-                            '${order['currency'] ?? 'IDR'}',
-                            (order['delivery_fee'] as num?) ?? 0,
-                          ),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(UiText.t(context, 'Pembayaran'),
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(
-                        '${order['payment_method'] == 'cash' ? UiText.t(context, 'Tunai') : UiText.t(context, 'Transfer')} • $paymentStatus',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                  if ('${order['notes'] ?? ''}'.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(UiText.t(
-                      context,
-                      'Catatan: {0}',
-                      ['${order['notes']}'],
-                    )),
-                  ],
-                  if (order['cancel_code'] != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _cancelReason('${order['cancel_code']}'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                  if (order['delivery'] is Map) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      UiText.t(context, 'Antar: {0}', [
-                        '${(order['delivery'] as Map)['address'] ?? '${(order['delivery'] as Map)['lat']}, ${(order['delivery'] as Map)['lng']}'}'
-                      ]),
-                    ),
-                    if (order['courier'] is Map) ...[
-                      const SizedBox(height: 6),
-                      Row(
+      body: wide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 860),
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                         children: [
-                          const Icon(Icons.delivery_dining_outlined, size: 16),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              _courierText(
-                                Map<String, dynamic>.from(
-                                  order['courier'] as Map,
-                                ),
-                              ),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
+                          statusCard,
+                          timeline,
+                          const SizedBox(height: 14),
+                          itemsCard,
+                          if (history != null) ...[
+                            const SizedBox(height: 14),
+                            history,
+                          ],
                         ],
                       ),
-                    ],
-                  ],
-                  if (order['dropoff'] is Map) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      UiText.t(context, 'Tujuan: {0}', [
-                        '${(order['dropoff'] as Map)['address'] ?? '${(order['dropoff'] as Map)['lat']}, ${(order['dropoff'] as Map)['lng']}'}'
-                      ]),
                     ),
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: scheme.outlineVariant,
+                ),
+                Container(
+                  width: 380,
+                  color: scheme.surfaceContainerLow,
+                  child: SafeArea(
+                    top: false,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                      children: [
+                        paymentCard,
+                        if (hasPrimary) ...[
+                          const SizedBox(height: 14),
+                          _actionButtons(context),
+                        ],
+                        if (secondary.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          for (var i = 0; i < secondary.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            secondary[i],
+                          ],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+              children: [
+                statusCard,
+                timeline,
+                const SizedBox(height: 14),
+                itemsCard,
+                const SizedBox(height: 14),
+                paymentCard,
+                if (history != null) ...[
+                  const SizedBox(height: 14),
+                  history,
+                ],
+                if (secondary.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  for (var i = 0; i < secondary.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    secondary[i],
                   ],
                 ],
-              ),
+              ],
             ),
-          ),
-          if (events.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Text(UiText.t(context, 'Riwayat status'),
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Card(
-              child: Column(
-                children: [
-                  for (final event in events)
-                    if (event is Map)
-                      ListTile(
-                        dense: true,
-                        leading: Icon(Icons.circle,
-                            size: 10,
-                            color:
-                                orderStatusColor(event['status'] as String?)),
-                        title:
-                            Text(orderStatusLabel(event['status'] as String?)),
-                        subtitle: Text(
-                            '${event['note'] ?? ''} • ${formatWhen(event['created_at'])}'),
-                      ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          ..._actions(),
-        ],
-      ),
+      bottomNavigationBar:
+          !wide && hasPrimary ? _bottomActionBar(context, scheme) : null,
     );
-  }
-
-  List<Widget> _actions() {
-    final widgets = <Widget>[];
-    if (_isProvider) {
-      final deliveryMode = '${_order?['delivery_mode'] ?? 'external'}';
-      final paymentMethod = '${_order?['payment_method'] ?? 'cash'}';
-      final prepaidPending = _order?['delivery'] is Map &&
-          (deliveryMode != 'internal' || paymentMethod == 'transfer') &&
-          '${_order?['payment_status'] ?? 'unpaid'}' != 'paid';
-      if (_status == 'pending') {
-        widgets.add(FilledButton(
-          onPressed: _busy || prepaidPending ? null : () => _action('accept'),
-          child: Text(UiText.t(context, 'Terima order')),
-        ));
-        widgets.add(const SizedBox(height: 8));
-        widgets.add(OutlinedButton(
-          onPressed: _busy ? null : _reject,
-          child: Text(UiText.t(context, 'Tolak order')),
-        ));
-      } else if (_status == 'accepted') {
-        widgets.add(FilledButton(
-          onPressed: _busy ? null : () => _action('progress'),
-          child: Text(UiText.t(context, 'Mulai proses')),
-        ));
-      } else if (_status == 'in_progress' && _order?['type'] == 'food') {
-        final hasDelivery = _order?['delivery'] is Map;
-        widgets.add(FilledButton(
-          onPressed: _busy
-              ? null
-              : () => _action(hasDelivery ? 'deliver' : 'complete'),
-          child: Text(
-            UiText.t(context, hasDelivery ? 'Mulai antar' : 'Siap diambil'),
-          ),
-        ));
-      }
-      final courier = _order?['courier'];
-      if (_order?['delivery'] is Map &&
-          '${_order?['delivery_mode'] ?? 'external'}' != 'internal' &&
-          ['accepted', 'in_progress'].contains(_status) &&
-          (courier == null ||
-              ['batal', 'selesai'].contains('${(courier as Map)['status']}'))) {
-        widgets.add(const SizedBox(height: 8));
-        widgets.add(OutlinedButton.icon(
-          onPressed: _busy ? null : _requestCourier,
-          icon: const Icon(Icons.campaign_outlined),
-          label: Text(UiText.t(context, 'Cari kurir')),
-        ));
-      }
-      if (_canEditItems) {
-        widgets.add(const SizedBox(height: 8));
-        widgets.add(OutlinedButton.icon(
-          onPressed: _busy ? null : _editItems,
-          icon: const Icon(Icons.edit_note),
-          label: Text(UiText.t(context, 'Ubah item')),
-        ));
-      }
-      final pickupInProgress = _status == 'in_progress' &&
-          _order?['type'] == 'food' &&
-          _order?['delivery'] is! Map;
-      if (['accepted', 'in_progress', 'delivering'].contains(_status) &&
-          !pickupInProgress) {
-        widgets.add(const SizedBox(height: 8));
-        widgets.add(OutlinedButton(
-          onPressed: _busy ? null : () => _action('complete'),
-          child: Text(UiText.t(context, 'Selesaikan order')),
-        ));
-      }
-      if (_status != 'cancelled' &&
-          '${_order?['payment_status'] ?? 'unpaid'}' != 'paid') {
-        widgets.add(const SizedBox(height: 8));
-        widgets.add(OutlinedButton(
-          onPressed:
-              _busy ? null : () => _action('payment', {'status': 'paid'}),
-          child: Text(UiText.t(context, 'Tandai sudah dibayar')),
-        ));
-      }
-    }
-    if (['pending', 'accepted'].contains(_status) &&
-        (_isCustomer || _isProvider)) {
-      widgets.add(const SizedBox(height: 8));
-      widgets.add(TextButton(
-        onPressed: _busy ? null : _cancel,
-        child: Text(UiText.t(context, 'Batalkan order'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      ));
-    }
-    return widgets;
   }
 }
 
