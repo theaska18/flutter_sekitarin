@@ -47,6 +47,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   String? _copiedKey;
   bool _checking = false;
   bool _pollFailed = false;
+  bool _restoring = false;
+  bool _cancelling = false;
 
   String get _selectedChannelName {
     final code = '${_payment?['channel'] ?? _channel}';
@@ -101,7 +103,39 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     if ('${widget.order['payment_status'] ?? ''}' == 'paid') {
       _payment = {'status': 'paid', 'amount': _amount};
     } else {
-      _loadChannels();
+      _restoring = true;
+      _restore();
+    }
+  }
+
+  /// Restore an active pending/paid payment so reopening the screen does not
+  /// show the method picker again after a payment was already created.
+  Future<void> _restore() async {
+    final api = context.read<AuthStore>().api;
+    Map<String, dynamic>? existing;
+    final fetch = () async {
+      try {
+        final path = widget.kind == 'broadcast'
+            ? 'payments/for-job/$_orderId'
+            : 'payments/for-order/$_orderId';
+        final data = await api.get(path);
+        if (data['payment'] is Map) {
+          existing = Map<String, dynamic>.from(data['payment'] as Map);
+        }
+      } catch (_) {}
+    }();
+    await _loadChannels();
+    await fetch;
+    if (!mounted) return;
+    final status = '${existing?['status'] ?? ''}';
+    if (existing != null && (status == 'pending' || status == 'paid')) {
+      setState(() {
+        _payment = existing;
+        _restoring = false;
+      });
+      if (status == 'pending') _schedulePoll();
+    } else {
+      setState(() => _restoring = false);
     }
   }
 
@@ -243,6 +277,70 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       _copiedTimer = Timer(const Duration(seconds: 2), () {
         if (mounted) setState(() => _copiedKey = null);
       });
+    }
+  }
+
+  Future<void> _changeMethod() async {
+    if (_cancelling) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t('Ganti metode pembayaran?')),
+        content: Text(_t(
+          'Nomor VA/kode pembayaran sebelumnya akan dibatalkan. Pilih metode baru untuk membuat pembayaran.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(_t('Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(_t('Ganti metode')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final paymentId = (_payment?['payment_id'] as num?)?.toInt();
+    if (paymentId == null || paymentId <= 0) {
+      _poll?.cancel();
+      setState(() => _payment = null);
+      return;
+    }
+    setState(() => _cancelling = true);
+    try {
+      await context
+          .read<AuthStore>()
+          .api
+          .post('payments/$paymentId/cancel', {});
+      if (!mounted) return;
+      _poll?.cancel();
+      setState(() {
+        _payment = null;
+        _error = null;
+        _pollFailed = false;
+        _copiedKey = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.code == 'conflict'
+                ? _t('Pembayaran sudah diterima.')
+                : _t('Gagal mengganti metode pembayaran.'),
+          ),
+        ),
+      );
+      if (e.code == 'conflict') await _checkPayment(manual: true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_t('Gagal mengganti metode pembayaran.'))),
+      );
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
     }
   }
 
@@ -482,7 +580,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     final waiting = _isWaitingPayment;
     return Scaffold(
       appBar: AppBar(title: Text(_t('Bayar order'))),
-      bottomNavigationBar: _payment == null
+      bottomNavigationBar: _restoring
+          ? null
+          : _payment == null
           ? _bottomAction(
               FilledButton(
                 onPressed: _busy ? null : _start,
@@ -506,7 +606,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   ),
                 )
               : null,
-      body: Center(
+      body: _restoring
+          ? const Center(child: CircularProgressIndicator())
+          : Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: ListView(
@@ -706,6 +808,25 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 ),
               ] else ...[
                 _waitingContent(context, scheme),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    onPressed: _cancelling ? null : _changeMethod,
+                    icon: _cancelling
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: scheme.primary,
+                            ),
+                          )
+                        : const Icon(Icons.swap_horiz, size: 18),
+                    label: Text(_t('Ganti metode pembayaran')),
+                  ),
+                ),
                 const SizedBox(height: 10),
                 if (_pollFailed) ...[
                   Container(
