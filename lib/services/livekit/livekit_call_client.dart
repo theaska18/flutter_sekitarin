@@ -51,6 +51,11 @@ class LiveKitCallClient {
   bool audioMuted = false;
   bool videoMuted = true;
   bool speakerOn = true;
+
+  /// Whether the active local camera is front-facing (mirror the preview)
+  /// or rear-facing (do not mirror). Derived from the actual camera track
+  /// settings so it can never drift from the real lens.
+  bool frontCamera = true;
   bool connected = false;
   bool closed = false;
   String stage = '';
@@ -280,6 +285,32 @@ class LiveKitCallClient {
       }
     } catch (_) {}
     videoMuted = muted;
+    frontCamera = _detectFrontCamera(found);
+  }
+
+  /// Reads the live camera facing from the track settings; falls back to the
+  /// selected device label/name when the platform does not report facingMode.
+  bool _detectFrontCamera(VideoTrack track) {
+    try {
+      final settings = track.mediaStreamTrack.getSettings();
+      final facing = '${settings['facingMode'] ?? ''}'.toLowerCase();
+      if (facing == 'user') return true;
+      if (facing == 'environment') return false;
+    } catch (_) {}
+    try {
+      final selected = Hardware.instance.selectedVideoInput;
+      final label = '${selected?.label ?? ''}'.toLowerCase();
+      if (label.contains('front') || label.contains('depan')) return true;
+      if (label.contains('back') ||
+          label.contains('rear') ||
+          label.contains('belakang')) {
+        return false;
+      }
+      final name = '${selected?.deviceId ?? ''}'.toLowerCase();
+      if (name.contains('front')) return true;
+      if (name.contains('back') || name.contains('rear')) return false;
+    } catch (_) {}
+    return frontCamera;
   }
 
   void _syncParticipants() {
@@ -435,13 +466,57 @@ class LiveKitCallClient {
     try {
       final devices = await Hardware.instance.videoInputs();
       if (devices.length < 2) return;
-      final current = Hardware.instance.selectedVideoInput?.deviceId ??
+      // Prefer the deviceId of the track that is actually capturing right
+      // now; selectedVideoInput can still point at the initial enumeration
+      // order and make the next pick target the same lens again.
+      String? current;
+      final track = _localTrack;
+      if (track != null) {
+        try {
+          final id = track.mediaStreamTrack.getSettings()['deviceId'];
+          if (id is String && id.isNotEmpty) current = id;
+        } catch (_) {}
+      }
+      current ??= Hardware.instance.selectedVideoInput?.deviceId ??
           room.roomOptions.defaultCameraCaptureOptions.deviceId;
-      final next = devices.firstWhere(
-        (device) => device.deviceId != current,
-        orElse: () => devices.last,
-      );
+      MediaDevice? next;
+      for (final device in devices) {
+        if (device.deviceId != current) {
+          next = device;
+          break;
+        }
+      }
+      next ??= devices.last;
       await room.setVideoInputDevice(next);
+      var detected = false;
+      final active = _localTrack;
+      if (active != null) {
+        try {
+          final facing =
+              '${active.mediaStreamTrack.getSettings()['facingMode'] ?? ''}'
+                  .toLowerCase();
+          if (facing == 'user') {
+            frontCamera = true;
+            detected = true;
+          } else if (facing == 'environment') {
+            frontCamera = false;
+            detected = true;
+          }
+        } catch (_) {}
+      }
+      if (!detected) {
+        final label = '${next.label}'.toLowerCase();
+        if (label.contains('front') || label.contains('depan')) {
+          frontCamera = true;
+        } else if (label.contains('back') ||
+            label.contains('rear') ||
+            label.contains('belakang')) {
+          frontCamera = false;
+        } else {
+          frontCamera = !frontCamera;
+        }
+      }
+      _notify();
     } catch (_) {}
   }
 

@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.674+690** (APK rilis terbaru 0.12.674 build 2690) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.675+691** (APK rilis terbaru 0.12.675 build 2691) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
@@ -57,7 +57,9 @@ Fitur utama:
   dan bisa dijawab dari layar kunci. Media memakai **LiveKit WebRTC SFU**
   (token call dari backend, kamera/mikrofon publish langsung, simulcast 540p,
   dukungan reaksi via data channel); UI panggilan ByDerr menyediakan mute,
-  kamera, speaker, durasi, dan mini window. Panggilan grup tidak berdering,
+  kamera, speaker, durasi, dan mini window. Preview kamera sendiri hanya
+  dicerminkan saat memakai kamera depan; kamera belakang tampil normal
+  (peserta lain selalu melihat gambar normal). Panggilan grup tidak berdering,
   hanya menampilkan banner “Panggilan grup berlangsung” di dalam grup untuk
   gabung. Riwayat panggilan ada di tab **Log Telepon**.
   Kirim **foto** (galeri) dan **file** (PDF, Word, Excel, TXT, ZIP) lewat

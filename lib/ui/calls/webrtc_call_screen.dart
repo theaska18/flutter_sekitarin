@@ -159,6 +159,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _muted = _client.audioMuted;
     _cameraOff = _client.videoMuted;
     _speaker = _client.speakerOn;
+    _frontCamera = _client.frontCamera;
     _error = _client.error;
     CallService.instance.endSignal.addListener(_onRemoteEnd);
     CallService.instance.markCallScreenVisible(widget.callId);
@@ -200,6 +201,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       _muted = _client.audioMuted;
       _cameraOff = _client.videoMuted;
       _speaker = _client.speakerOn;
+      _frontCamera = _client.frontCamera;
     });
     if (!wasConnected && _connected) {
       unawaited(_syncProximity());
@@ -350,7 +352,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   Future<void> _flipCamera() async {
     _showControls();
     await _client.switchCamera();
-    if (mounted) setState(() => _frontCamera = !_frontCamera);
+    if (mounted) setState(() => _frontCamera = _client.frontCamera);
   }
 
   Future<void> _toggleSpeaker() async {

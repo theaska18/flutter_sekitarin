@@ -151,7 +151,7 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                         renderer,
                         objectFit:
                             RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                        mirror: showLocal,
+                        mirror: showLocal && client.frontCamera,
                       ),
                     )
                   else
