@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -246,6 +247,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     onPressed: _cartCount == 0 ? null : _openCart,
                     icon: Badge(
                       isLabelVisible: _cartCount > 0,
+                      backgroundColor: scheme.primary,
+                      textColor: scheme.onPrimary,
                       label: Text('$_cartCount'),
                       child: const Icon(Icons.shopping_cart_outlined),
                     ),
@@ -281,46 +284,50 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                 ),
                 if (_kinds.length > 1)
                   SizedBox(
-                    height: 34,
+                    height: 48,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
                       children: [
                         Padding(
                           padding: const EdgeInsetsDirectional.only(end: 6),
-                          child: ChoiceChip(
-                            label: Text(l10n.catalogAll),
-                            selected: _kindFilter == 'all',
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            labelStyle: const TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.w700),
-                            onSelected: (_) =>
-                                setState(() => _kindFilter = 'all'),
+                          child: Center(
+                            child: ChoiceChip(
+                              shape: const StadiumBorder(),
+                              label: Text(l10n.catalogAll),
+                              selected: _kindFilter == 'all',
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.padded,
+                              labelStyle: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.w700),
+                              onSelected: (_) =>
+                                  setState(() => _kindFilter = 'all'),
+                            ),
                           ),
                         ),
                         for (final kind in _kinds)
                           Padding(
                             padding: const EdgeInsetsDirectional.only(end: 6),
-                            child: ChoiceChip(
-                              avatar: Icon(
-                                kind == 'service'
-                                    ? Icons.handyman_outlined
-                                    : Icons.inventory_2_outlined,
-                                size: 15,
+                            child: Center(
+                              child: ChoiceChip(
+                                shape: const StadiumBorder(),
+                                avatar: Icon(
+                                  kind == 'service'
+                                      ? Icons.handyman_outlined
+                                      : Icons.inventory_2_outlined,
+                                  size: 15,
+                                ),
+                                label: Text(kind == 'service'
+                                    ? UiText.t(context, 'Jasa')
+                                    : UiText.t(context, 'Barang')),
+                                selected: _kindFilter == kind,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.padded,
+                                labelStyle: const TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.w700),
+                                onSelected: (_) =>
+                                    setState(() => _kindFilter = kind),
                               ),
-                              label: Text(kind == 'service'
-                                  ? UiText.t(context, 'Jasa')
-                                  : UiText.t(context, 'Barang')),
-                              selected: _kindFilter == kind,
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              labelStyle: const TextStyle(
-                                  fontSize: 11.5, fontWeight: FontWeight.w700),
-                              onSelected: (_) =>
-                                  setState(() => _kindFilter = kind),
                             ),
                           ),
                       ],
@@ -328,7 +335,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                   ),
                 if (_categories.isNotEmpty)
                   SizedBox(
-                    height: 34,
+                    height: 48,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -337,20 +344,22 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       itemBuilder: (context, index) {
                         final value =
                             index == 0 ? 'all' : _categories[index - 1];
-                        return FilterChip(
-                          label: Text(index == 0 ? l10n.catalogAll : value),
-                          selected: _categoryFilter == value,
-                          onSelected: (_) =>
-                              setState(() => _categoryFilter = value),
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          labelStyle: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
+                        return Center(
+                          child: FilterChip(
+                            shape: const StadiumBorder(),
+                            label: Text(index == 0 ? l10n.catalogAll : value),
+                            selected: _categoryFilter == value,
+                            onSelected: (_) =>
+                                setState(() => _categoryFilter = value),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.padded,
+                            labelStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            showCheckmark: false,
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          showCheckmark: false,
                         );
                       },
                     ),
@@ -363,16 +372,12 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                             final columns = constraints.maxWidth >= 1000
                                 ? 4
                                 : (constraints.maxWidth >= 680 ? 3 : 2);
-                            final grid = GridView.builder(
+                            final grid = MasonryGridView.count(
                               padding:
                                   const EdgeInsets.fromLTRB(10, 4, 10, 130),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columns,
-                                mainAxisSpacing: 10,
-                                crossAxisSpacing: 10,
-                                childAspectRatio: 0.66,
-                              ),
+                              crossAxisCount: columns,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
                               itemCount: _filtered.length,
                               itemBuilder: (_, index) =>
                                   _productCard(_filtered[index], scheme),
@@ -503,9 +508,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isService
-                            ? const Color(0xFF6D28D9)
-                            : scheme.primary,
+                        color: scheme.primary,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Row(
@@ -516,13 +519,13 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                 ? Icons.handyman_outlined
                                 : Icons.inventory_2_outlined,
                             size: 10,
-                            color: Colors.white,
+                            color: scheme.onPrimary,
                           ),
                           const SizedBox(width: 3),
                           Text(
                             UiText.t(context, isService ? 'Jasa' : 'Barang'),
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: scheme.onPrimary,
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
                             ),
@@ -531,6 +534,69 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       ),
                     ),
                   ),
+                  if (!widget.preview)
+                    PositionedDirectional(
+                      top: 6,
+                      end: 6,
+                      child: qty == 0
+                          ? _addControl(
+                              enabled: canAdd,
+                              onTap: () {
+                                setState(() => _qty[id] = qty + 1);
+                                _persistCart();
+                              },
+                            )
+                          : Container(
+                              decoration: BoxDecoration(
+                                color: scheme.surface.withValues(alpha: 0.94),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: scheme.outlineVariant
+                                      .withValues(alpha: 0.7),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _qtyButton(
+                                    icon: Icons.remove,
+                                    onTap: () {
+                                      setState(() {
+                                        if (qty <= 1) {
+                                          _qty.remove(id);
+                                        } else {
+                                          _qty[id] = qty - 1;
+                                        }
+                                      });
+                                      _persistCart();
+                                    },
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 2),
+                                    child: Text(
+                                      '$qty',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: scheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                  _qtyButton(
+                                    icon: Icons.add,
+                                    onTap: canAdd
+                                        ? () {
+                                            setState(
+                                                () => _qty[id] = qty + 1);
+                                            _persistCart();
+                                          }
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
                   if (closed)
                     Positioned.fill(
                       child: ColoredBox(
@@ -559,24 +625,24 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                 ],
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${service['name'] ?? ''}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                      ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(9, 7, 9, 9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${service['name'] ?? ''}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
                     ),
-                    const Spacer(),
-                    Row(
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
@@ -638,88 +704,84 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                             ],
                           ),
                         ),
-                        if (!widget.preview) ...[
-                          const SizedBox(width: 4),
-                          qty == 0
-                              ? SizedBox(
-                                  width: 32,
-                                  height: 32,
-                                  child: IconButton.filledTonal(
-                                    padding: EdgeInsets.zero,
-                                    visualDensity: VisualDensity.compact,
-                                    constraints: const BoxConstraints(),
-                                    tooltip: UiText.t(context, 'Tambah'),
-                                    onPressed: canAdd
-                                        ? () {
-                                            setState(() => _qty[id] = qty + 1);
-                                            _persistCart();
-                                          }
-                                        : null,
-                                    icon: const Icon(Icons.add, size: 18),
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _qtyButton(
-                                      icon: Icons.remove,
-                                      onTap: () {
-                                        setState(() {
-                                          if (qty <= 1) {
-                                            _qty.remove(id);
-                                          } else {
-                                            _qty[id] = qty - 1;
-                                          }
-                                        });
-                                        _persistCart();
-                                      },
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 5),
-                                      child: Text(
-                                        '$qty',
-                                        style: const TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    _qtyButton(
-                                      icon: Icons.add,
-                                      onTap: canAdd
-                                          ? () {
-                                              setState(
-                                                  () => _qty[id] = qty + 1);
-                                              _persistCart();
-                                            }
-                                          : null,
-                                    ),
-                                  ],
-                                ),
-                        ],
                       ],
                     ),
                   ],
                 ),
               ),
-            ),
           ],
         ),
       ),
     );
   }
 
+  Widget _addControl({
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: enabled ? onTap : null,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.add,
+                  size: 18,
+                  color: scheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _qtyButton({required IconData icon, VoidCallback? onTap}) {
-    return SizedBox(
-      width: 26,
-      height: 26,
-      child: IconButton.outlined(
-        padding: EdgeInsets.zero,
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints(),
-        onPressed: onTap,
-        icon: Icon(icon, size: 14),
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.8),
+                ),
+              ),
+              child: Icon(
+                icon,
+                size: 16,
+                color: onTap == null
+                    ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
+                    : scheme.onSurface,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

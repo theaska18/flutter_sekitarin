@@ -15,6 +15,7 @@ import '../map/directions_screen.dart';
 import 'group_map_members_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import '../widgets/app_dialog.dart';
 
 class GroupMapScreen extends StatefulWidget {
   const GroupMapScreen({
@@ -208,7 +209,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
             previous.lng != target.lng)) {
       final replace = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
           content: Text(
             UiText.t(
@@ -406,7 +407,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                           ),
                         )
                       : Card(
-                          color: const Color(0xFFFFF3CD),
+                          color: warningTone(context).bg,
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
                             child: Column(
@@ -415,16 +416,17 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(Icons.warning_amber_rounded,
-                                        size: 20, color: Color(0xFF8A5A00)),
+                                    Icon(Icons.warning_amber_rounded,
+                                        size: 20,
+                                        color: warningTone(context).icon),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         l10n.groupMapRealtimeOff,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           height: 1.4,
-                                          color: Color(0xFF5C4200),
+                                          color: warningTone(context).title,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -439,7 +441,9 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                         size: 18),
                                     label: Text(l10n.openSettings),
                                     style: TextButton.styleFrom(
-                                      foregroundColor: const Color(0xFF8A5A00),
+                                      foregroundColor:
+                                          warningTone(context).icon,
+                                      minimumSize: const Size(0, 44),
                                     ),
                                   ),
                                 ),

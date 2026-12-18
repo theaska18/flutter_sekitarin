@@ -26,6 +26,7 @@ import '../widgets/highlight_text.dart';
 import '../widgets/inline_message.dart';
 import 'chat_room_screen.dart';
 import 'new_chat_sheet.dart';
+import '../widgets/app_dialog.dart';
 
 /// Bumped by the shell whenever the Chat tab is opened so the list reloads
 /// unread counts after messages arrive in the background.
@@ -68,6 +69,9 @@ class _ChatListScreenState extends State<ChatListScreen>
   Set<int> _activeOrderConversations = {};
   DateTime? _ordersQueriedAt;
   Offset? _fabOffset;
+  Offset? _fabDragDown;
+  Offset? _fabDragStart;
+  bool _fabDragging = false;
   bool _loading = true;
   String? _error;
   final TextEditingController _filterController = TextEditingController();
@@ -620,7 +624,7 @@ class _ChatListScreenState extends State<ChatListScreen>
             : 'Percakapan akan dihapus dari daftar Anda. Pesan baru dari kontak akan memunculkannya lagi.';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, title)),
         content: Text(UiText.t(dialogContext, message)),
         actions: [
@@ -942,9 +946,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 9, vertical: 2),
                       labelPadding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      shape: const StadiumBorder(),
                       side: BorderSide(
                         color: _scope == scope.$1
                             ? scheme.primary
@@ -971,6 +973,27 @@ class _ChatListScreenState extends State<ChatListScreen>
     );
   }
 
+  void _snapFab(Size size) {
+    final pos = _fabOffset;
+    if (pos == null) {
+      _fabDragDown = null;
+      _fabDragStart = null;
+      return;
+    }
+    final maxDx = size.width - 68;
+    final maxDy = size.height - 226;
+    final centerX = pos.dx + 30;
+    final snappedDx =
+        maxDx < 8.0 ? 8.0 : (centerX < size.width / 2 ? 8.0 : maxDx);
+    final snappedDy = maxDy < 8.0 ? 8.0 : pos.dy.clamp(8.0, maxDy);
+    setState(() {
+      _fabOffset = Offset(snappedDx, snappedDy);
+      _fabDragging = false;
+      _fabDragDown = null;
+      _fabDragStart = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -987,7 +1010,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       body: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final pos = _fabOffset ?? Offset(size.width - 66, size.height - 300);
+          final pos = _fabOffset ?? Offset(size.width - 68, size.height - 300);
           final maxDx = size.width - 56;
           final maxDy = size.height - 226;
           final dx = maxDx >= 8.0 ? pos.dx.clamp(8.0, maxDx) : 8.0;
@@ -1377,6 +1400,26 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                   .onSurfaceVariant,
                                                         ),
                                                       ),
+                                                    if (typingLabel == null &&
+                                                        !noMessage &&
+                                                        messagePreviewIcon(
+                                                                lastMessage) !=
+                                                            null)
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .only(right: 3),
+                                                        child: Icon(
+                                                          messagePreviewIcon(
+                                                              lastMessage),
+                                                          size: 14,
+                                                          color: hasUnread
+                                                              ? scheme
+                                                                  .onSurface
+                                                              : scheme
+                                                                  .onSurfaceVariant,
+                                                        ),
+                                                      ),
                                                     Flexible(
                                                       child: HighlightText(
                                                         typingLabel ??
@@ -1458,8 +1501,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                                           ),
                                         const SizedBox(width: 4),
                                         SizedBox(
-                                          width: 30,
-                                          height: 30,
+                                          width: 44,
+                                          height: 44,
                                           child: _chatMenu(item, isGroup, peer),
                                         ),
                                       ],
@@ -1480,18 +1523,33 @@ class _ChatListScreenState extends State<ChatListScreen>
           ],
         ),
       )),
-              Positioned(
+              AnimatedPositioned(
+                duration: _fabDragging
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
                 left: dx,
                 top: dy,
                 child: GestureDetector(
+                  onPanDown: (down) {
+                    _fabDragDown = down.globalPosition;
+                    _fabDragStart = Offset(dx, dy);
+                    if (!_fabDragging) setState(() => _fabDragging = true);
+                  },
                   onPanUpdate: (drag) {
+                    final start = _fabDragStart;
+                    final origin = _fabDragDown;
+                    if (start == null || origin == null) return;
+                    final next = start + (drag.globalPosition - origin);
                     setState(() {
                       _fabOffset = Offset(
-                        (dx + drag.delta.dx).clamp(8.0, size.width - 56),
-                        (dy + drag.delta.dy).clamp(8.0, size.height - 226),
+                        next.dx.clamp(8.0, size.width - 68),
+                        next.dy.clamp(8.0, size.height - 226),
                       );
                     });
                   },
+                  onPanEnd: (_) => _snapFab(size),
+                  onPanCancel: () => _snapFab(size),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,

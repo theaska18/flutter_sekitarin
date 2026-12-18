@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:geolocator/geolocator.dart';
@@ -27,6 +28,41 @@ class LocationSample {
 }
 
 class LocationService {
+  // Only one system permission dialog may be in flight at a time: several
+  // screens (map, feed, presence sync) read location on startup and used to
+  // request permission concurrently, stacking GrantPermissionsActivity
+  // dialogs so the user had to answer the same prompt over and over.
+  static Future<LocationPermission>? _permissionRequest;
+  static bool _autoPermissionPrompted = false;
+
+  /// Ensures location permission for ambient reads. At most one dialog is
+  /// shown per app session; concurrent callers share the same request and a
+  /// denied answer stays respected until the user grants it in settings.
+  static Future<LocationPermission> _ensurePermission() async {
+    var permission = await Geolocator.checkPermission();
+    if (permission != LocationPermission.denied) return permission;
+    final inFlight = _permissionRequest;
+    if (inFlight != null) return inFlight;
+    if (_autoPermissionPrompted) return permission;
+    _autoPermissionPrompted = true;
+    final completer = Completer<LocationPermission>();
+    _permissionRequest = completer.future;
+    unawaited(() async {
+      LocationPermission result;
+      try {
+        result = await Geolocator.requestPermission();
+      } catch (_) {
+        _autoPermissionPrompted = false;
+        result = LocationPermission.denied;
+      }
+      if (identical(_permissionRequest, completer.future)) {
+        _permissionRequest = null;
+      }
+      if (!completer.isCompleted) completer.complete(result);
+    }());
+    return completer.future;
+  }
+
   /// Fresh, high-accuracy fix used for orders and anti-spoof checks.
   static Future<LocationSample?> sample() => _read(
         accuracy: LocationAccuracy.high,
@@ -45,10 +81,7 @@ class LocationService {
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();
       if (!enabled) return;
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
+      final permission = await _ensurePermission();
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         return;
@@ -105,10 +138,7 @@ class LocationService {
   }) async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) return null;
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
+    final permission = await _ensurePermission();
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
       return null;

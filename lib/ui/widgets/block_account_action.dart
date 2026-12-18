@@ -5,12 +5,13 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/social_events.dart';
 import '../common.dart';
+import './app_dialog.dart';
 
 /// Asks for confirmation before blocking [name].
 Future<bool> confirmBlockAccount(BuildContext context, String name) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => AppAlertDialog(
       title: Text(UiText.t(dialogContext, 'Blokir akun ini?')),
       content: Text(
         '$name\n${UiText.t(dialogContext, 'Akun ini tidak akan bisa mengirim pesan atau menelepon Anda. Akun personal dan bisnis miliknya ikut diblokir.')}',
@@ -18,7 +19,7 @@ Future<bool> confirmBlockAccount(BuildContext context, String name) async {
       actions: [
         TextButton(
           style: TextButton.styleFrom(
-            minimumSize: const Size(0, 40),
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 16),
           ),
           onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -26,7 +27,7 @@ Future<bool> confirmBlockAccount(BuildContext context, String name) async {
         ),
         FilledButton.icon(
           style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 40),
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             backgroundColor: Theme.of(dialogContext).colorScheme.error,
             foregroundColor: Theme.of(dialogContext).colorScheme.onError,

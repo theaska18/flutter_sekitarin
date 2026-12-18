@@ -13,6 +13,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_dialog.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -227,7 +228,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final l10n = AppLocalizations.of(context);
     final discard = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(l10n.postDiscardTitle),
         content: Text(l10n.postDiscardBody),
         actions: [
@@ -243,11 +244,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 child: Text(l10n.cancel),
               ),
               const SizedBox(width: 6),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                ),
+              AppDangerButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: Text(l10n.catalogDiscardConfirm),
               ),

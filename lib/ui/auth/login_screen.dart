@@ -17,6 +17,7 @@ import '../widgets/byderr_logo.dart';
 import 'pin_pad.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+import '../widgets/app_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -116,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final name = '${entry['display_name'] ?? entry['email'] ?? UiText.t(context, 'Akun')}';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus akun tersimpan?')),
         content: Text(
           UiText.t(
@@ -130,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Hapus')),
           ),

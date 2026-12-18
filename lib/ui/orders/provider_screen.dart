@@ -14,6 +14,7 @@ import '../widgets/account_type_avatar.dart';
 import '../widgets/app_network_image.dart';
 import '../feed/post_detail_screen.dart';
 import 'create_order_screen.dart';
+import '../widgets/app_dialog.dart';
 
 class ProviderScreen extends StatefulWidget {
   const ProviderScreen({
@@ -173,7 +174,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
     final submitted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(
             dialogContext,
             _myReview == null ? 'Beri ulasan' : 'Ubah ulasan',
@@ -480,7 +481,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                               active.accountId != target.accountId) {
                             final replace = await showDialog<bool>(
                               context: context,
-                              builder: (dialogContext) => AlertDialog(
+                              builder: (dialogContext) => AppAlertDialog(
                                 content: Text(
                                   UiText.t(
                                     dialogContext,

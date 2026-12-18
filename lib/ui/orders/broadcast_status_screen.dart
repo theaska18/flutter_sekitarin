@@ -12,6 +12,7 @@ import 'order_payment_screen.dart';
 import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import '../widgets/app_dialog.dart';
 
 /// Requester view for an automatic driver search, refreshed while active.
 class BroadcastStatusScreen extends StatefulWidget {
@@ -167,7 +168,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Beri rating')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -250,7 +251,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   Future<void> _cancel() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Batalkan pencarian driver?')),
         content: Text(
           UiText.t(dialogContext,
@@ -261,7 +262,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Tidak')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Batalkan')),
           ),

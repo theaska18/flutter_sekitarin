@@ -27,6 +27,7 @@ import '../map/directions_screen.dart';
 import '../orders/order_detail_screen.dart';
 import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_search_field.dart';
 import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
 import '../widgets/floating_filter_bar.dart';
@@ -36,6 +37,11 @@ import 'broadcast_tab.dart';
 import 'business_manage_screen.dart';
 import '../../l10n/business_types.dart';
 import '../settings/settings_screen.dart';
+import '../widgets/app_dialog.dart';
+
+/// Shared max content width for the business dashboard header and lists so
+/// tablets keep a readable column instead of stretching rows edge to edge.
+const double _businessMaxWidth = 900;
 
 /// Business dashboard: incoming orders (chat + marketplace) and ratings.
 class BusinessScreen extends StatefulWidget {
@@ -265,19 +271,19 @@ class _BusinessScreenState extends State<BusinessScreen> {
     required String action,
     required VoidCallback onPressed,
   }) {
+    final tone = warningTone(context);
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3CD),
+        color: tone.bg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF0C36D)),
+        border: Border.all(color: tone.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded,
-              size: 20, color: Color(0xFF8A5A00)),
+          Icon(Icons.warning_amber_rounded, size: 20, color: tone.icon),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -286,19 +292,19 @@ class _BusinessScreenState extends State<BusinessScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF5C4200),
+                    color: tone.title,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     height: 1.35,
-                    color: Color(0xFF6B5200),
+                    color: tone.body,
                   ),
                 ),
               ],
@@ -308,7 +314,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
           TextButton(
             onPressed: onPressed,
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF8A5A00),
+              foregroundColor: tone.icon,
+              minimumSize: const Size(0, 44),
               visualDensity: VisualDensity.compact,
             ),
             child: Text(action),
@@ -427,13 +434,20 @@ class _BusinessScreenState extends State<BusinessScreen> {
           ),
         ),
         Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 56,
+          child: IgnorePointer(child: Container(color: scheme.surface)),
+        ),
+        Positioned(
           top: 6,
           left: 12,
           right: 12,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 780),
+              constraints: const BoxConstraints(maxWidth: _businessMaxWidth),
               child: ValueListenableBuilder<bool>(
             valueListenable: businessListScrolled,
             builder: (context, scrolled, _) => Container(
@@ -569,7 +583,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     final name = '${account['display_name'] ?? ''}';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(
           active ? l10n.businessToggleOnTitle : l10n.businessToggleOffTitle,
         ),
@@ -582,7 +596,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             style: TextButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             child: Text(l10n.cancel),
@@ -590,7 +604,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 20),
             ),
             child: Text(active ? l10n.activateBusiness : l10n.deactivate),
@@ -615,8 +629,10 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     final activeUntil = account['active_until'];
     final verified = account['verified'] == true;
     final fixed = '${account['location_mode']}' == 'fixed';
-    final statusColor =
-        active ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final statusColor = active
+        ? (dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+        : (dark ? const Color(0xFFF87171) : const Color(0xFFDC2626));
     final typeLabel = businessTypeName(
       context,
       account['type_code'] as String?,
@@ -663,7 +679,14 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                       const Icon(Icons.verified,
                           size: 13, color: Color(0xFF16A34A)),
                     ],
-                    const SizedBox(width: 6),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 3,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
@@ -706,14 +729,6 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                         ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
                     Text('@${account['handle'] ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -919,14 +934,17 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
         businesses.where((account) => account['is_active'] != false).length;
     Widget filterChip(String value, String label) {
       return ChoiceChip(
-        label: Text(label, style: const TextStyle(fontSize: 11)),
+        shape: const StadiumBorder(),
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
         selected: _filter == value,
         showCheckmark: false,
         onSelected: (_) => setState(() => _filter = value),
-        visualDensity: VisualDensity.compact,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       );
     }
 
@@ -948,15 +966,17 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
           TextButton.icon(
             onPressed: _addBusiness,
             style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 32),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: const Size(0, 44),
+              tapTargetSize: MaterialTapTargetSize.padded,
             ),
-            icon: const Icon(Icons.add_business_outlined, size: 17),
+            icon: const Icon(Icons.add_business_outlined, size: 18),
             label: Text(
               l10n.addBusiness,
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -1063,45 +1083,78 @@ class _BusinessTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final iconWidget = Icon(icon, size: 15);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: SizedBox(
-          height: 38,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            margin: const EdgeInsets.symmetric(horizontal: 1),
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
-            decoration: BoxDecoration(
-              color: selected ? scheme.secondaryContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: badge > 0 ? '$label, $badge' : label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                if (badge > 0)
-                  Badge(
-                    label: Text(badge > 99 ? '99+' : '$badge'),
-                    child: iconWidget,
-                  )
-                else
-                  iconWidget,
-                const SizedBox(width: 3),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  margin: const EdgeInsets.symmetric(horizontal: 0.5),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? scheme.secondaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      iconWidget,
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                if (badge > 0)
+                  PositionedDirectional(
+                    top: 1,
+                    end: 5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3.5,
+                        vertical: 0.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.error,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        badge > 99 ? '99+' : '$badge',
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                          color: scheme.onError,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1209,13 +1262,13 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                 if (mounted) _load();
               },
               style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                minimumSize: const Size(0, 34),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: const StadiumBorder(),
                 textStyle: const TextStyle(
-                    fontSize: 11.5, fontWeight: FontWeight.w600),
+                    fontSize: 12, fontWeight: FontWeight.w600),
               ),
-              icon: const Icon(Icons.arrow_forward, size: 15),
+              icon: const Icon(Icons.arrow_forward, size: 16),
               label: Text(UiText.t(context, 'Tarik saldo')),
             ),
           ],
@@ -1281,7 +1334,7 @@ class _BusinessReportState extends State<_BusinessReport> {
     );
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(title),
         content: TextField(
           controller: controller,
@@ -2141,7 +2194,9 @@ class _BusinessReportState extends State<_BusinessReport> {
       borderRadius: BorderRadius.circular(999),
       onTap: () => setState(() => _period = value),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: selected
               ? scheme.primaryContainer
@@ -2151,7 +2206,7 @@ class _BusinessReportState extends State<_BusinessReport> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 12,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
             color:
                 selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
@@ -2430,12 +2485,19 @@ class _BusinessReportState extends State<_BusinessReport> {
                 runSpacing: 4,
                 children: [
                   _statusPill(sheetContext, UiText.t(sheetContext, 'Tunai'),
-                      cash, const Color(0xFF15803D)),
+                      cash,
+                      Theme.of(sheetContext).brightness == Brightness.dark
+                          ? const Color(0xFF4ADE80)
+                          : const Color(0xFF15803D)),
                   _statusPill(sheetContext,
                       UiText.t(sheetContext, 'Transfer'), transfer, scheme.primary),
-                  _statusPill(sheetContext,
-                      UiText.t(sheetContext, 'Belum dibayar'), unpaid,
-                      const Color(0xFFB45309)),
+                  _statusPill(
+                      sheetContext,
+                      UiText.t(sheetContext, 'Belum dibayar'),
+                      unpaid,
+                      Theme.of(sheetContext).brightness == Brightness.dark
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFFB45309)),
                 ],
               ),
             ],
@@ -2580,7 +2642,8 @@ class _BusinessReportState extends State<_BusinessReport> {
               ),
           ],
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: _accountFilter != null
                   ? scheme.primaryContainer
@@ -2593,8 +2656,8 @@ class _BusinessReportState extends State<_BusinessReport> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.storefront_outlined,
-                    size: 14, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 5),
+                    size: 16, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 6),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 180),
                   child: Text(
@@ -2604,10 +2667,10 @@ class _BusinessReportState extends State<_BusinessReport> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w600),
+                        fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
-                const Icon(Icons.arrow_drop_down, size: 16),
+                const Icon(Icons.arrow_drop_down, size: 18),
               ],
             ),
           ),
@@ -2897,7 +2960,9 @@ class _BusinessReportState extends State<_BusinessReport> {
               context,
               UiText.t(context, 'Baru'),
               _countStatus('terkirim') + _countStatus('ditawar'),
-              const Color(0xFFB45309),
+              scheme.brightness == Brightness.dark
+                  ? const Color(0xFFF59E0B)
+                  : const Color(0xFFB45309),
             ),
             _statusPill(
               context,
@@ -2909,7 +2974,9 @@ class _BusinessReportState extends State<_BusinessReport> {
               context,
               UiText.t(context, 'Selesai'),
               _countStatus('selesai'),
-              const Color(0xFF16A34A),
+              scheme.brightness == Brightness.dark
+                  ? const Color(0xFF4ADE80)
+                  : const Color(0xFF16A34A),
             ),
             _statusPill(
               context,
@@ -3000,20 +3067,18 @@ class _BusinessReportState extends State<_BusinessReport> {
               ),
               IconButton(
                 tooltip: UiText.t(context, 'Atur target'),
-                visualDensity: VisualDensity.compact,
                 constraints:
-                    const BoxConstraints(minWidth: 30, minHeight: 30),
+                    const BoxConstraints(minWidth: 44, minHeight: 44),
                 padding: EdgeInsets.zero,
-                icon: const Icon(Icons.flag_outlined, size: 17),
+                icon: const Icon(Icons.flag_outlined, size: 18),
                 onPressed: _editTarget,
               ),
               IconButton(
                 tooltip: UiText.t(context, 'Atur biaya'),
-                visualDensity: VisualDensity.compact,
                 constraints:
-                    const BoxConstraints(minWidth: 30, minHeight: 30),
+                    const BoxConstraints(minWidth: 44, minHeight: 44),
                 padding: EdgeInsets.zero,
-                icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
                 onPressed: _editExpense,
               ),
             ],
@@ -3135,11 +3200,19 @@ class _BusinessReportState extends State<_BusinessReport> {
             runSpacing: 4,
             children: [
               payChip(Icons.payments_outlined, UiText.t(context, 'Tunai'),
-                  cashCount, const Color(0xFF15803D)),
+                  cashCount,
+                  scheme.brightness == Brightness.dark
+                      ? const Color(0xFF4ADE80)
+                      : const Color(0xFF15803D)),
               payChip(Icons.account_balance_outlined,
                   UiText.t(context, 'Transfer'), transferCount, scheme.primary),
-              payChip(Icons.schedule, UiText.t(context, 'Belum dibayar'),
-                  unpaidCount, const Color(0xFFB45309)),
+              payChip(
+                  Icons.schedule,
+                  UiText.t(context, 'Belum dibayar'),
+                  unpaidCount,
+                  scheme.brightness == Brightness.dark
+                      ? const Color(0xFFF59E0B)
+                      : const Color(0xFFB45309)),
             ],
           ),
           const SizedBox(height: 6),
@@ -3433,27 +3506,32 @@ class _BusinessReportState extends State<_BusinessReport> {
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: UiText.t(context, 'Unduh CSV'),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints(minWidth: 32, minHeight: 32),
-                      icon: const Icon(Icons.table_view_outlined, size: 17),
+                    TextButton.icon(
                       onPressed: () => _downloadCsv(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 44),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      icon: const Icon(Icons.table_view_outlined, size: 18),
+                      label: Text(
+                        UiText.t(context, 'Unduh CSV'),
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: () => _downloadPdf(context),
                       style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 30),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(0, 44),
+                        tapTargetSize: MaterialTapTargetSize.padded,
                       ),
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 17),
+                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
                       label: Text(
                         UiText.t(context, 'Unduh PDF'),
-                        style: const TextStyle(fontSize: 11.5),
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -3591,6 +3669,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
   List<Map<String, dynamic>> _orders = [];
   bool _loading = true;
+  bool _loadFailed = false;
   bool _loadingMore = false;
   bool _chatMore = false;
   bool _marketMore = false;
@@ -3598,10 +3677,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   bool _filterElevated = false;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   Timer? _expiryTimer;
+  Timer? _searchDebounce;
   int _chatCursor = 0;
   int _marketCursor = 0;
   final ScrollController _scroll = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
   String _filter = 'all';
+  String _query = '';
+  int? _businessFilter;
 
   @override
   void initState() {
@@ -3619,7 +3702,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         }
       }
       if (expired) {
-        _load(force: true, silent: true);
+        _load(force: true, silent: true, notify: false);
         chatOrdersRefreshTick.value++;
       }
     });
@@ -3640,18 +3723,130 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   @override
   void dispose() {
     _expiryTimer?.cancel();
+    _searchDebounce?.cancel();
+    _searchController.dispose();
     _wsSub?.cancel();
     _blink.dispose();
     _scroll.dispose();
-    chatOrdersRefreshTick.removeListener(_load);
+    chatOrdersRefreshTick.removeListener(_loadSilently);
     super.dispose();
+  }
+
+  List<Map<String, dynamic>> _businessAccounts(BuildContext context) {
+    return context
+        .read<AuthStore>()
+        .accounts
+        .where((account) =>
+            '${account['type_code']}' != 'personal' &&
+            account['account_id'] is int)
+        .toList();
+  }
+
+  Map<String, dynamic>? _businessById(BuildContext context, Object? id) {
+    if (id is! int) return null;
+    for (final account in _businessAccounts(context)) {
+      if (account['account_id'] == id) return account;
+    }
+    return null;
+  }
+
+  Map<String, dynamic> _businessAccountMap(
+    BuildContext context, {
+    required Object? accountId,
+    Map<String, dynamic>? fallback,
+  }) {
+    final own = _businessById(context, accountId);
+    final source = <String, dynamic>{
+      if (fallback != null) ...fallback,
+      if (own != null) ...own,
+    };
+    final type = '${source['type_code'] ?? ''}';
+    return {
+      ...source,
+      'account_id': accountId,
+      'display_name': '${source['display_name'] ?? ''}',
+      'handle': '${source['handle'] ?? ''}',
+      'type_code': type.isEmpty || type == 'personal' ? 'business' : type,
+      'is_active': source['is_active'] != false,
+      'verified': source['verified'] == true,
+    };
+  }
+
+  int? _orderBusinessId(Map<String, dynamic> order) {
+    final kind = '${order['_kind']}';
+    if (kind == 'market') {
+      final provider = order['provider'];
+      if (provider is Map && provider['account_id'] is int) {
+        return provider['account_id'] as int;
+      }
+      final id = order['provider_account_id'];
+      return id is int ? id : null;
+    }
+    final id = order['driver_account_id'];
+    return id is int ? id : null;
   }
 
   void _onRealtime(Map<String, dynamic> event) {
     if (!mounted) return;
     final name = '${event['event']}';
     if (name == 'reconnected') {
-      _load(force: true, silent: true);
+      _load(force: true, silent: true, notify: false);
+      return;
+    }
+    if (name == 'order.updated') {
+      final payload = event['payload'];
+      if (payload is! Map) {
+        _load(force: true, silent: true, notify: false);
+        chatOrdersRefreshTick.value++;
+        return;
+      }
+      final update = Map<String, dynamic>.from(payload);
+      final orderId = update['order_id'];
+      final myBusinesses = _businessAccounts(context);
+      final myIds = myBusinesses
+          .map((account) => account['account_id'])
+          .whereType<int>()
+          .toSet();
+      final myNames = myBusinesses
+          .map((account) => '${account['display_name'] ?? ''}'.trim())
+          .where((name) => name.isNotEmpty)
+          .toSet();
+      final providerName = '${update['provider_name'] ?? ''}'.trim();
+      var index = _orders.indexWhere(
+        (row) =>
+            '${row['_kind']}' == 'market' && row['order_id'] == orderId,
+      );
+      if (index < 0) {
+        // Only refresh for marketplace updates that belong to one of the
+        // user's business accounts; customer-side updates are irrelevant here.
+        if (myIds.isEmpty ||
+            (providerName.isNotEmpty && !myNames.contains(providerName))) {
+          return;
+        }
+        _load(force: true, silent: true, notify: false);
+        chatOrdersRefreshTick.value++;
+        return;
+      }
+      final previous = _orders[index];
+      final previousPaid = '${previous['payment_status'] ?? ''}' == 'paid';
+      final merged = {...previous, ...update, '_kind': 'market'};
+      final nextStatus = '${merged['status']}';
+      final nextPaid = '${merged['payment_status'] ?? ''}' == 'paid';
+      setState(() {
+        _orders[index] = merged;
+      });
+      _syncBlink();
+      if (!previousPaid &&
+          nextPaid &&
+          !['cancelled'].contains(nextStatus) &&
+          mounted) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.showSnackBar(SnackBar(
+          content: Text(UiText.t(context, 'Pembayaran diterima')),
+          backgroundColor: const Color(0xFF16A34A),
+        ));
+      }
+      chatOrdersRefreshTick.value++;
       return;
     }
     if (name != 'chat_order.updated') return;
@@ -3659,10 +3854,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (payload is! Map) return;
     final order = Map<String, dynamic>.from(payload);
     final driverId = order['driver_account_id'];
-    final myBusinessIds = context
-        .read<AuthStore>()
-        .accounts
-        .where((account) => '${account['type_code']}' != 'personal')
+    final myBusinessIds = _businessAccounts(context)
         .map((account) => account['account_id'])
         .toSet();
     if (!myBusinessIds.contains(driverId)) return;
@@ -3771,26 +3963,22 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   Future<List<Map<String, dynamic>>> _fetchBroadcast() async {
-    try {
-      final data = await context.read<AuthStore>().api.get('broadcast/mine');
-      final rows = data is Map && data['data'] is List
-          ? (data['data'] as List).whereType<Map>()
-          : const Iterable<Map>.empty();
-      return rows.map((item) {
-        final job = Map<String, dynamic>.from(item);
-        return <String, dynamic>{
-          ...job,
-          '_kind': 'broadcast',
-          'order_id': job['job_id'],
-          'code': 'DRV-${job['job_id']}',
-          'driver_name': job['driver_name'] ?? '',
-          'driver_price': job['price'],
-          'currency_code': job['currency'] ?? 'IDR',
-        };
-      }).toList();
-    } catch (_) {
-      return <Map<String, dynamic>>[];
-    }
+    final data = await context.read<AuthStore>().api.get('broadcast/mine');
+    final rows = data is Map && data['data'] is List
+        ? (data['data'] as List).whereType<Map>()
+        : const Iterable<Map>.empty();
+    return rows.map((item) {
+      final job = Map<String, dynamic>.from(item);
+      return <String, dynamic>{
+        ...job,
+        '_kind': 'broadcast',
+        'order_id': job['job_id'],
+        'code': 'DRV-${job['job_id']}',
+        'driver_name': job['driver_name'] ?? '',
+        'driver_price': job['price'],
+        'currency_code': job['currency'] ?? 'IDR',
+      };
+    }).toList();
   }
 
   List<Map<String, dynamic>> _merge(
@@ -3813,10 +4001,18 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }
 
   void _loadSilently() {
-    _load(silent: true);
+    _load(silent: true, notify: false);
   }
 
-  Future<void> _load({bool force = false, bool silent = false}) async {
+  Future<void> _refresh() => _load(force: true, silent: true);
+
+  Future<void> _retry() => _load(force: true);
+
+  Future<void> _load({
+    bool force = false,
+    bool silent = false,
+    bool notify = true,
+  }) async {
     if (!force && _suppressReload) {
       _suppressReload = false;
       return;
@@ -3825,12 +4021,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     _chatCursor = 0;
     _marketCursor = 0;
     final rows = <Map<String, dynamic>>[];
+    var failed = false;
     try {
       final page = await _fetchChat(0);
       rows.addAll(page.rows);
       _chatMore = page.more;
       _chatCursor = page.cursor;
     } catch (_) {
+      failed = true;
+      // Keep the previously loaded chat orders instead of wiping the list.
+      rows.addAll(_orders.where((row) => '${row['_kind']}' == 'chat'));
       _chatMore = false;
     }
     try {
@@ -3839,9 +4039,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       _marketMore = page.more;
       _marketCursor = page.cursor;
     } catch (_) {
+      failed = true;
+      rows.addAll(_orders.where((row) => '${row['_kind']}' == 'market'));
       _marketMore = false;
     }
-    rows.addAll(await _fetchBroadcast());
+    try {
+      rows.addAll(await _fetchBroadcast());
+    } catch (_) {
+      failed = true;
+      rows.addAll(_orders.where((row) => '${row['_kind']}' == 'broadcast'));
+    }
     rows.sort(
       (a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'),
     );
@@ -3849,8 +4056,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     setState(() {
       _orders = rows;
       _loading = false;
+      _loadFailed = failed;
     });
     _syncBlink();
+    if (failed && rows.isNotEmpty && notify && mounted) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(SnackBar(
+        content: Text(UiText.t(context, 'Periksa koneksi lalu coba lagi.')),
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
   }
 
   Future<void> _loadMore() async {
@@ -3883,6 +4098,70 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       _loadingMore = false;
     });
     _syncBlink();
+  }
+
+  Future<void> _loadRemainingForSearch() async {
+    var guard = 0;
+    // Search covers the whole history, not just the first loaded page.
+    while (mounted &&
+        _query.trim().isNotEmpty &&
+        (_chatMore || _marketMore) &&
+        !_loadingMore &&
+        guard < 20) {
+      await _loadMore();
+      guard++;
+    }
+  }
+
+  bool _matchesQuery(Map<String, dynamic> order, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    final provider = order['provider'] is Map
+        ? Map<String, dynamic>.from(order['provider'] as Map)
+        : const <String, dynamic>{};
+    final customer = order['customer'] is Map
+        ? Map<String, dynamic>.from(order['customer'] as Map)
+        : const <String, dynamic>{};
+    final requester = order['requester'] is Map
+        ? Map<String, dynamic>.from(order['requester'] as Map)
+        : const <String, dynamic>{};
+    final fields = <String>[
+      '${order['code'] ?? ''}',
+      '${order['requester_name'] ?? ''}',
+      '${order['requester_handle'] ?? ''}',
+      '${order['driver_name'] ?? ''}',
+      '${customer['display_name'] ?? ''}',
+      '${provider['display_name'] ?? ''}',
+      '${requester['display_name'] ?? ''}',
+      '${requester['handle'] ?? ''}',
+    ];
+    return fields.any((field) => field.toLowerCase().contains(q));
+  }
+
+  bool _matchesBusiness(Map<String, dynamic> order, int? accountId) {
+    if (accountId == null) return true;
+    return _orderBusinessId(order) == accountId;
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _query = value);
+    _searchDebounce?.cancel();
+    if (value.trim().isEmpty) return;
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted && _query.trim().isNotEmpty) {
+        _loadRemainingForSearch();
+      }
+    });
+  }
+
+  void _clearFilters() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _filter = 'all';
+      _businessFilter = null;
+    });
   }
 
   bool _isOngoing(Map<String, dynamic> order) {
@@ -3927,11 +4206,19 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return true;
   }
 
-  List<Map<String, dynamic>> get _visible =>
-      _orders.where((order) => _matchesFilter(order, _filter)).toList();
+  List<Map<String, dynamic>> get _visible => _orders
+      .where((order) =>
+          _matchesFilter(order, _filter) &&
+          _matchesBusiness(order, _businessFilter) &&
+          _matchesQuery(order, _query))
+      .toList();
 
-  int _countFor(String filter) =>
-      _orders.where((order) => _matchesFilter(order, filter)).length;
+  int _countFor(String filter) => _orders
+      .where((order) =>
+          _matchesFilter(order, filter) &&
+          _matchesBusiness(order, _businessFilter) &&
+          _matchesQuery(order, _query))
+      .length;
 
   String _statusLabel(String status) {
     const labels = {
@@ -3959,17 +4246,17 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         onPressed: () => _run(order, action),
         style: TextButton.styleFrom(
           visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-          minimumSize: const Size(0, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.padded,
           backgroundColor:
               primary ? scheme.primary.withValues(alpha: 0.10) : null,
         ),
-        icon: Icon(data, size: 17, color: color),
+        icon: Icon(data, size: 18, color: color),
         label: Text(
           UiText.t(context, label),
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: color,
           ),
@@ -4002,17 +4289,17 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         onPressed: () => _run(order, 'mark-paid'),
         style: TextButton.styleFrom(
           visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-          minimumSize: const Size(0, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.padded,
           backgroundColor: const Color(0xFF16A34A)
               .withValues(alpha: darkCash ? 0.22 : 0.12),
         ),
-        icon: Icon(Icons.payments_outlined, size: 17, color: cashColor),
+        icon: Icon(Icons.payments_outlined, size: 18, color: cashColor),
         label: Text(
           UiText.t(context, 'Lunas tunai'),
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: cashColor,
           ),
@@ -4048,7 +4335,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       final rating = order['rating'] as int?;
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Rating')),
           content: Text(
             rating == null
@@ -4088,7 +4375,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     } else if (action == 'mark-paid') {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Tandai lunas tunai?')),
           actions: [
             TextButton(
@@ -4108,7 +4395,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     } else {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Lanjutkan?')),
           actions: [
             TextButton(
@@ -4194,23 +4481,211 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       },
       selected: _filter,
       elevated: _filterElevated,
-      fontSize: 10,
+      fontSize: 12,
       onChanged: (value) => setState(() => _filter = value),
     );
   }
 
   Widget _floatingFilters() {
     return Positioned(
-      top: 56,
+      top: 62,
       left: 12,
       right: 12,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
+          constraints: const BoxConstraints(maxWidth: _businessMaxWidth),
           child: _filterChips(),
         ),
       ),
+    );
+  }
+
+  double _topInset(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    final extra = ((scale - 1).clamp(0.0, 1.5)) * 28.0;
+    return 118.0 + extra;
+  }
+
+  Widget _searchRow(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final businesses = _businessAccounts(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: AppSearchField(
+              controller: _searchController,
+              hint: UiText.t(context, 'Cari kode order atau nama…'),
+              showClear: _query.isNotEmpty,
+              onClear: () => _onSearchChanged(''),
+              onChanged: _onSearchChanged,
+            ),
+          ),
+          if (businesses.length > 1) ...[
+            const SizedBox(width: 8),
+            PopupMenuButton<int>(
+              tooltip: UiText.t(context, 'Filter bisnis'),
+              onSelected: (value) =>
+                  setState(() => _businessFilter = value == 0 ? null : value),
+              itemBuilder: (menuContext) => [
+                PopupMenuItem<int>(
+                  value: 0,
+                  child: Row(
+                    children: [
+                      Icon(
+                        _businessFilter == null
+                            ? Icons.check
+                            : Icons.storefront_outlined,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(UiText.t(menuContext, 'Semua bisnis')),
+                    ],
+                  ),
+                ),
+                for (final account in businesses)
+                  PopupMenuItem<int>(
+                    value: account['account_id'] as int,
+                    child: Row(
+                      children: [
+                        Icon(
+                          _businessFilter == account['account_id']
+                              ? Icons.check
+                              : Icons.storefront_outlined,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '${account['display_name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: _businessFilter == null
+                      ? scheme.surfaceContainerHigh
+                      : scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.8),
+                  ),
+                ),
+                child: Icon(
+                  _businessFilter == null
+                      ? Icons.storefront_outlined
+                      : Icons.filter_alt,
+                  size: 20,
+                  color: _businessFilter == null
+                      ? scheme.onSurfaceVariant
+                      : scheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _stateMessage(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    String? actionLabel,
+    IconData actionIcon = Icons.refresh,
+    VoidCallback? onAction,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 44, color: scheme.onSurfaceVariant),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.35,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              icon: Icon(actionIcon, size: 18),
+              label: Text(actionLabel),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _stateView(BuildContext context, Widget message) {
+    final scheme = Theme.of(context).colorScheme;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: _businessMaxWidth),
+              child: SizedBox.expand(
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.only(
+                      top: _topInset(context),
+                      bottom: 150,
+                    ),
+                    children: [
+                      _searchRow(context),
+                      if (widget.header != null) widget.header!,
+                      const SizedBox(height: 48),
+                      Center(child: message),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: _topInset(context),
+          child: IgnorePointer(child: Container(color: scheme.surface)),
+        ),
+        _floatingFilters(),
+      ],
     );
   }
 
@@ -4219,22 +4694,45 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (_loading) return const Center(child: CircularProgressIndicator());
     final scheme = Theme.of(context).colorScheme;
     final rows = _visible;
+    final hasFilters = _query.trim().isNotEmpty ||
+        _businessFilter != null ||
+        _filter != 'all';
+    if (_orders.isEmpty && _loadFailed) {
+      return _stateView(
+        context,
+        _stateMessage(
+          context,
+          icon: Icons.cloud_off_outlined,
+          title: UiText.t(context, 'Gagal memuat pesanan'),
+          subtitle: UiText.t(context, 'Periksa koneksi lalu coba lagi.'),
+          actionLabel: UiText.t(context, 'Coba lagi'),
+          onAction: _retry,
+        ),
+      );
+    }
     if (rows.isEmpty) {
-      return Stack(
-        children: [
-          RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              padding: const EdgeInsets.only(top: 102, bottom: 150),
-              children: [
-                if (widget.header != null) widget.header!,
-                const SizedBox(height: 40),
-                Center(child: Text(UiText.t(context, 'Belum ada pesanan'))),
-              ],
-            ),
+      if (hasFilters) {
+        return _stateView(
+          context,
+          _stateMessage(
+            context,
+            icon: Icons.search_off,
+            title: UiText.t(context, 'Tidak ada pesanan yang cocok'),
+            subtitle: UiText.t(context, 'Ubah kata kunci atau hapus filter.'),
+            actionLabel: UiText.t(context, 'Hapus filter'),
+            actionIcon: Icons.filter_alt_off_outlined,
+            onAction: _clearFilters,
           ),
-          _floatingFilters(),
-        ],
+        );
+      }
+      return _stateView(
+        context,
+        _stateMessage(
+          context,
+          icon: Icons.receipt_long_outlined,
+          title: UiText.t(context, 'Belum ada pesanan'),
+          subtitle: UiText.t(context, 'Pesanan baru akan muncul di sini.'),
+        ),
       );
     }
     final items = <Widget>[];
@@ -4269,45 +4767,67 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       );
     }
     final showFooter = _chatMore || _marketMore || _loadingMore;
+    final children = <Widget>[
+      _searchRow(context),
+      if (widget.header != null) widget.header!,
+      if (items.isNotEmpty) const Divider(height: 1),
+    ];
+    for (var i = 0; i < items.length; i++) {
+      children.add(items[i]);
+      if (i < items.length - 1) children.add(const Divider(height: 1));
+    }
+    if (showFooter) {
+      children.add(const Divider(height: 1));
+      children.add(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: _loadingMore
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : TextButton(
+                  onPressed: _loadMore,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: Text(UiText.t(context, 'Muat lagi')),
+                ),
+        ),
+      ));
+    }
     return Stack(
       children: [
         Positioned.fill(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: ListView.separated(
-              controller: _scroll,
-              padding: const EdgeInsets.only(top: 102, bottom: 150),
-              itemCount: items.length +
-                  (widget.header != null ? 1 : 0) +
-                  (showFooter ? 1 : 0),
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                if (widget.header != null && index == 0) {
-                  return widget.header!;
-                }
-                final itemIndex =
-                    index - (widget.header != null ? 1 : 0);
-                if (itemIndex == items.length) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Center(
-                      child: _loadingMore
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : TextButton(
-                              onPressed: _loadMore,
-                              child: Text(UiText.t(context, 'Muat lagi')),
-                            ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: _businessMaxWidth),
+              child: SizedBox.expand(
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: ListView(
+                    controller: _scroll,
+                    padding: EdgeInsets.only(
+                      top: _topInset(context),
+                      bottom: 150,
                     ),
-                  );
-                }
-                return items[itemIndex];
-              },
+                    children: children,
+                  ),
+                ),
+              ),
             ),
           ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: _topInset(context),
+          child: IgnorePointer(child: Container(color: scheme.surface)),
         ),
         _floatingFilters(),
       ],
@@ -4319,28 +4839,31 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     Map<String, dynamic> job,
     ColorScheme scheme,
   ) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final status = '${job['status']}';
     final requester = job['requester'] is Map
         ? Map<String, dynamic>.from(job['requester'] as Map)
         : <String, dynamic>{};
     final statusLabel = broadcastStatusLabel(context, job);
+    final rating = job['rating'] as int?;
     final active = ['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
         .contains(status);
+    final cancelled = ['batal', 'kedaluwarsa'].contains(status);
     final paid = '${job['payment_status'] ?? 'unpaid'}' == 'paid';
     final pendingTransfer =
         '${job['payment_record_status'] ?? ''}' == 'pending';
     final cashMarkable = !paid && !pendingTransfer;
-    final darkCash = Theme.of(context).brightness == Brightness.dark;
+    final darkCash = dark;
     final cashColor =
         darkCash ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
     final cashBg = const Color(0xFF16A34A)
         .withValues(alpha: darkCash ? 0.22 : 0.12);
     final statusColor = switch (status) {
-      'selesai' => const Color(0xFF16A34A),
+      'selesai' => dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
       'dibatalkan' || 'kedaluwarsa' => scheme.error,
       'ditugaskan' || 'menuju_pickup' || 'diambil' || 'mengantar' =>
         scheme.primary,
-      'ditahan' => const Color(0xFFB45309),
+      'ditahan' => dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
       _ => scheme.onSurfaceVariant,
     };
     final distanceKm =
@@ -4354,226 +4877,180 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         .where((account) => account['account_id'] == driverAccountId)
         .map((account) => '${account['display_name'] ?? ''}')
         .firstWhere((_) => true, orElse: () => '');
+    final business = _businessAccountMap(
+      context,
+      accountId: driverAccountId,
+      fallback: {'display_name': businessName},
+    );
+    final businessDisplayName = '${business['display_name'] ?? ''}'.trim();
+    final businessHandle = '${business['handle'] ?? ''}'.trim();
+    final requesterName =
+        '${requester['display_name'] ?? UiText.t(context, 'Pemesan')}'.trim();
     final meta = [
       if (distanceKm != '0.0') '$distanceKm km',
       if (minutes > 0) '$minutes ${UiText.t(context, 'mnt')}',
       if (time.isNotEmpty) time,
     ].join(' · ');
     final paymentBadge = _paymentBadge(context, job, scheme);
+    final actionStyle = TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(0, 40),
+      tapTargetSize: MaterialTapTargetSize.padded,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              AccountTypeAvatar(
-                account: {
-                  ...requester,
-                  'type_code': 'personal',
-                  'is_online': true,
-                },
-                radius: 16,
-                showStatusDot: true,
-                token: context.read<AuthStore>().api.accessToken,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${requester['display_name'] ?? UiText.t(context, 'Pemesan')}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '@${requester['handle'] ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10.5),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => _openBroadcastDirections(job),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 30),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: Icon(
-                  active ? Icons.directions_outlined : Icons.map_outlined,
-                  size: 17,
-                ),
-                label: Text(
-                  UiText.t(context, 'Rute'),
-                  style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => _openBroadcastChat(job),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 30),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: const Icon(Icons.chat_bubble_outline, size: 17),
-                label: Text(
-                  UiText.t(context, 'Chat'),
-                  style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
+          _orderHeader(
+            context,
+            avatar: AccountTypeAvatar(
+              account: business,
+              radius: 18,
+              showStatusDot: true,
+              token: context.read<AuthStore>().api.accessToken,
+            ),
+            title: businessDisplayName.isNotEmpty
+                ? businessDisplayName
+                : requesterName,
+            subtitle: businessHandle.isNotEmpty ? '@$businessHandle' : '',
+            price: formatMoney('${job['currency']}', job['price'] as num?),
+            priceColor: cancelled ? scheme.error : scheme.primary,
+            strike: cancelled,
           ),
           const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _tagChip(label: statusLabel, color: statusColor),
-                    if (businessName.isNotEmpty)
-                      _tagChip(
-                        label: businessName,
-                        color: scheme.primary,
-                        icon: Icons.storefront_outlined,
-                      ),
-                  ],
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 44),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _tagChip(
+                  label: statusLabel,
+                  color: statusColor,
+                  fontSize: 11,
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Text(
-                  formatMoney('${job['currency']}', job['price'] as num?),
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: scheme.primary,
+                if (requesterName.isNotEmpty)
+                  _tagChip(
+                    label: requesterName,
+                    color: scheme.onSurfaceVariant,
+                    icon: Icons.person_outline,
+                    fontSize: 11,
                   ),
-                ),
-              ),
-            ],
+                if (status == 'selesai')
+                  _tagChip(
+                    label: (rating ?? 0) > 0
+                        ? '$rating'
+                        : UiText.t(context, 'Belum dinilai'),
+                    color: scheme.onSurfaceVariant,
+                    icon: Icons.star_outline,
+                    fontSize: 11,
+                  ),
+              ],
+            ),
           ),
-          if (meta.isNotEmpty || paymentBadge != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      meta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+          const SizedBox(height: 3),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 44),
+            child: _orderMetaRow(
+              context,
+              meta: meta,
+              trailing: paymentBadge,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (!cancelled)
+                  TextButton.icon(
+                    onPressed: () => _openBroadcastDirections(job),
+                    style: actionStyle,
+                    icon: Icon(
+                      active ? Icons.directions_outlined : Icons.map_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      UiText.t(context, 'Rute'),
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                TextButton.icon(
+                  onPressed: () => _openBroadcastChat(job),
+                  style: actionStyle,
+                  icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                  label: Text(
+                    UiText.t(context, 'Chat'),
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (active)
+                  TextButton.icon(
+                    onPressed: () => _broadcastStatus(job, 'done'),
+                    style: actionStyle.copyWith(
+                      backgroundColor:
+                          WidgetStatePropertyAll(scheme.primary.withValues(alpha: 0.10)),
+                    ),
+                    icon: Icon(Icons.flag_outlined,
+                        size: 18, color: scheme.primary),
+                    label: Text(
+                      UiText.t(context, 'Selesai'),
                       style: TextStyle(
-                        fontSize: 10.5,
-                        color: scheme.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
                       ),
                     ),
                   ),
-                  if (paymentBadge != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: paymentBadge,
+                if (active)
+                  TextButton.icon(
+                    onPressed: () => _broadcastCancel(job),
+                    style: actionStyle,
+                    icon: Icon(Icons.close, size: 18, color: scheme.error),
+                    label: Text(
+                      UiText.t(context, 'Batal'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.error,
+                      ),
                     ),
-                ],
-              ),
+                  ),
+                if (cashMarkable)
+                  TextButton.icon(
+                    onPressed: () => _broadcastMarkPaid(job),
+                    style: actionStyle.copyWith(
+                      backgroundColor: WidgetStatePropertyAll(cashBg),
+                    ),
+                    icon: Icon(Icons.payments_outlined,
+                        size: 18, color: cashColor),
+                    label: Text(
+                      UiText.t(context, 'Lunas tunai'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: cashColor,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          if (active || cashMarkable)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Wrap(
-                spacing: 4,
-                runSpacing: 2,
-                children: [
-                  if (active)
-                    TextButton.icon(
-                      onPressed: () => _broadcastStatus(job, 'done'),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 7),
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor:
-                            scheme.primary.withValues(alpha: 0.10),
-                      ),
-                      icon: Icon(Icons.flag_outlined,
-                          size: 17, color: scheme.primary),
-                      label: Text(
-                        UiText.t(context, 'Selesai'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.primary,
-                        ),
-                      ),
-                    ),
-                  if (active)
-                    TextButton.icon(
-                      onPressed: () => _broadcastCancel(job),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 7),
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: Icon(Icons.close, size: 17, color: scheme.error),
-                      label: Text(
-                        UiText.t(context, 'Batal'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.error,
-                        ),
-                      ),
-                    ),
-                  if (cashMarkable)
-                    TextButton.icon(
-                      onPressed: () => _broadcastMarkPaid(job),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 7),
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor: cashBg,
-                      ),
-                      icon: Icon(Icons.payments_outlined,
-                          size: 17, color: cashColor),
-                      label: Text(
-                        UiText.t(context, 'Lunas tunai'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: cashColor,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          ),
         ],
       ),
     );
   }
-
   Future<void> _broadcastMarkPaid(Map<String, dynamic> job) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Tandai lunas tunai?')),
         actions: [
           TextButton(
@@ -4607,7 +5084,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (action == 'done') {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Selesaikan order?')),
           actions: [
             TextButton(
@@ -4638,14 +5115,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   Future<void> _broadcastCancel(Map<String, dynamic> job) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Batalkan order?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Tidak')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Ya')),
           ),
@@ -4808,7 +5285,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         !sameTarget) {
       final replace = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
           content: Text(
             UiText.t(
@@ -4886,13 +5363,283 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (mounted) _load();
   }
 
+  Future<void> _openMarketChat(Map<String, dynamic> order) async {
+    final customer = order['customer'];
+    if (customer is! Map || customer['user_id'] is! int) return;
+    final provider = order['provider'];
+    final providerId = provider is Map
+        ? provider['account_id']
+        : order['provider_account_id'];
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'conversations',
+            {'type': 'direct', 'user_id': customer['user_id']},
+            providerId is int ? '$providerId' : null,
+          );
+      final conversation = data['conversation'];
+      if (!mounted || conversation is! Map) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatRoomScreen(
+            conversation: Map<String, dynamic>.from(conversation),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _openMarketRoute(Map<String, dynamic> order) async {
+    Map<String, dynamic>? point;
+    final delivery = order['delivery'];
+    if (delivery is Map &&
+        delivery['lat'] is num &&
+        delivery['lng'] is num) {
+      point = Map<String, dynamic>.from(delivery);
+    } else {
+      final location = order['customer_location'];
+      if (location is Map &&
+          location['lat'] is num &&
+          location['lng'] is num) {
+        point = Map<String, dynamic>.from(location);
+      }
+    }
+    if (point == null) {
+      if (mounted) {
+        showErrorSnack(
+          context,
+          UiText.t(context, 'Lokasi pemesan belum tersedia.'),
+        );
+      }
+      return;
+    }
+    final customer = order['customer'];
+    final customerName = customer is Map
+        ? '${customer['display_name'] ?? UiText.t(context, 'Pemesan')}'
+        : UiText.t(context, 'Pemesan');
+    final target = DirectionTarget(
+      name: customerName,
+      lat: (point['lat'] as num).toDouble(),
+      lng: (point['lng'] as num).toDouble(),
+    );
+    final previous = DirectionService.instance.active;
+    final sameTarget = previous != null &&
+        (previous.lat - target.lat).abs() < 0.00001 &&
+        (previous.lng - target.lng).abs() < 0.00001;
+    if (previous != null &&
+        DirectionService.instance.navigating &&
+        !sameTarget) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AppAlertDialog(
+          title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
+          content: Text(
+            UiText.t(
+              dialogContext,
+              'Rute ke {0} sedang aktif. Matikan rute itu dan buat rute baru ke {1}?',
+              [previous.name, target.name],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Matikan & ganti')),
+            ),
+          ],
+        ),
+      );
+      if (replace != true) return;
+      DirectionService.instance.stop();
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
+      ),
+    );
+  }
+
+  Color _marketStatusColor(String status, {required bool dark}) {
+    return switch (status) {
+      'pending' => dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+      'accepted' => dark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
+      'in_progress' || 'delivering' =>
+        dark ? const Color(0xFFC4B5FD) : const Color(0xFF7C3AED),
+      'completed' => dark ? const Color(0xFF4ADE80) : const Color(0xFF047857),
+      'cancelled' => dark ? const Color(0xFFFF8A80) : const Color(0xFFB91C1C),
+      _ => dark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+    };
+  }
+
+  Widget? _marketPaymentBadge(
+    BuildContext context,
+    Map<String, dynamic> order, {
+    required bool cancelled,
+  }) {
+    final paymentStatus = '${order['payment_status'] ?? 'unpaid'}';
+    final recordStatus = '${order['payment_record_status'] ?? ''}';
+    final channel = '${order['payment_channel'] ?? ''}'.trim();
+    final paid = paymentStatus == 'paid' || recordStatus == 'paid';
+    final failed = paymentStatus == 'failed' || recordStatus == 'failed';
+    final pending = !paid && !failed && recordStatus == 'pending';
+    if (cancelled && !paid) return null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final methodLabel = order['payment_method'] == 'cash'
+        ? UiText.t(context, 'Tunai')
+        : UiText.t(context, 'Transfer');
+    final channelLabel =
+        channel.isNotEmpty ? _paymentChannelName(channel) : methodLabel;
+    final String label;
+    final Color color;
+    if (failed) {
+      label = '${UiText.t(context, 'Gagal')} · $channelLabel';
+      color = dark ? const Color(0xFFFF8A80) : const Color(0xFFB91C1C);
+    } else if (paid) {
+      label = '${UiText.t(context, 'Lunas')} · $channelLabel';
+      color = dark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+    } else if (pending) {
+      label = '${UiText.t(context, 'Menunggu')} · $channelLabel';
+      color = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    } else {
+      label = '${UiText.t(context, 'Belum dibayar')} · $methodLabel';
+      color = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: dark ? 0.20 : 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            paid
+                ? Icons.check_circle_outline
+                : failed
+                    ? Icons.error_outline
+                    : Icons.payments_outlined,
+            size: 13,
+            color: color,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _orderHeader(
+    BuildContext context, {
+    required Widget avatar,
+    required String title,
+    required String subtitle,
+    required String price,
+    required Color priceColor,
+    bool strike = false,
+    Widget? priceWidget,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        avatar,
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (priceWidget != null)
+          priceWidget
+        else
+          Text(
+            price,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: priceColor,
+              decoration: strike ? TextDecoration.lineThrough : null,
+              decorationColor: priceColor,
+              decorationThickness: 2.5,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _orderMetaRow(
+    BuildContext context, {
+    required String meta,
+    Widget? trailing,
+    Widget? extra,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            meta,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+        ),
+        if (extra != null)
+          Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: extra),
+        if (trailing != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6),
+            child: trailing,
+          ),
+      ],
+    );
+  }
+
   Widget _marketTile(
     BuildContext context,
     Map<String, dynamic> order,
     ColorScheme scheme,
   ) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final status = '${order['status']}';
     final cancelled = status == 'cancelled';
+    final statusColor = _marketStatusColor(status, dark: dark);
     final provider = order['provider'] is Map
         ? Map<String, dynamic>.from(order['provider'] as Map)
         : const <String, dynamic>{};
@@ -4900,79 +5647,131 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ? Map<String, dynamic>.from(order['customer'] as Map)
         : const <String, dynamic>{};
     final type = '${order['type'] ?? ''}';
-    final typeIcon = type == 'ride'
-        ? Icons.two_wheeler
-        : type == 'food'
-            ? Icons.fastfood
-            : Icons.handyman;
     final total = (order['total'] as num? ?? 0).toDouble();
+    final code = '${order['code'] ?? ''}';
+    final customerName = '${customer['display_name'] ?? ''}'.trim();
+    final business = _businessAccountMap(
+      context,
+      accountId: provider['account_id'] ?? order['provider_account_id'],
+      fallback: provider,
+    );
+    final businessName = '${business['display_name'] ?? ''}'.trim();
+    final businessHandle = '${business['handle'] ?? ''}'.trim();
+    final rating = order['rating'] as int?;
+    final time = chatMessageTime(order['created_at']);
+    final meta = [
+      if (code.isNotEmpty) code,
+      if (time.isNotEmpty) time,
+    ].join(' · ');
+    final paymentBadge =
+        _marketPaymentBadge(context, order, cancelled: cancelled);
+    final actionStyle = TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(0, 40),
+      tapTargetSize: MaterialTapTargetSize.padded,
+    );
     return InkWell(
       onTap: () => _openMarket(order),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor:
-                      orderStatusColor(status).withValues(alpha: 0.15),
-                  child:
-                      Icon(typeIcon, size: 19, color: orderStatusColor(status)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${order['code'] ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        '${customer['display_name'] ?? ''} · '
-                        '${orderTypeLabel(type)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  formatMoney('${order['currency'] ?? 'IDR'}', total),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: cancelled ? scheme.error : scheme.primary,
-                    decoration: cancelled ? TextDecoration.lineThrough : null,
-                    decorationColor: scheme.error,
-                    decorationThickness: 2.5,
-                  ),
-                ),
-              ],
+            _orderHeader(
+              context,
+              avatar: AccountTypeAvatar(
+                account: business,
+                radius: 18,
+                showStatusDot: true,
+                token: context.read<AuthStore>().api.accessToken,
+              ),
+              title: businessName.isNotEmpty
+                  ? businessName
+                  : customerName.isNotEmpty
+                      ? customerName
+                      : code,
+              subtitle: businessHandle.isNotEmpty
+                  ? '@$businessHandle'
+                  : '$code · ${orderTypeLabel(type)}',
+              price: formatMoney('${order['currency'] ?? 'IDR'}', total),
+              priceColor: cancelled ? scheme.error : scheme.primary,
+              strike: cancelled,
             ),
-            const SizedBox(height: 2),
-            Text(
-              '${UiText.t(context, 'Bisnis')}: ${provider['display_name'] ?? ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: scheme.primary,
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 44),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _tagChip(
+                    label: orderStatusLabel(status),
+                    color: statusColor,
+                    fontSize: 11,
+                  ),
+                  if (customerName.isNotEmpty)
+                    _tagChip(
+                      label: '$customerName · ${orderTypeLabel(type)}',
+                      color: scheme.onSurfaceVariant,
+                      icon: Icons.person_outline,
+                      fontSize: 11,
+                    ),
+                  if (status == 'completed')
+                    _tagChip(
+                      label: (rating ?? 0) > 0
+                          ? '$rating'
+                          : UiText.t(context, 'Belum dinilai'),
+                      color: scheme.onSurfaceVariant,
+                      icon: Icons.star_outline,
+                      fontSize: 11,
+                    ),
+                ],
               ),
             ),
-            Text(
-              '${orderStatusLabel(status)} · '
-              '${UiText.t(context, 'Marketplace')}'
-              '${chatMessageTime(order['created_at']).isEmpty ? '' : ' · ${chatMessageTime(order['created_at'])}'}',
-              style: Theme.of(context).textTheme.bodySmall,
+            const SizedBox(height: 3),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 44),
+              child: _orderMetaRow(
+                context,
+                meta: meta,
+                trailing: paymentBadge,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 2,
+                children: [
+                  if (!cancelled)
+                    TextButton.icon(
+                      onPressed: () => _openMarketRoute(order),
+                      style: actionStyle,
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: Text(
+                        UiText.t(context, 'Rute'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => _openMarketChat(order),
+                    style: actionStyle,
+                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                    label: Text(
+                      UiText.t(context, 'Chat'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -5045,25 +5844,26 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (channel.isEmpty && !paid && !failed && orderStatus != 'selesai') {
       return null;
     }
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final String label;
     final Color color;
-    final Color background;
+    final Color? background;
     if (failed) {
       label = '${UiText.t(context, 'Gagal')}${channel.isNotEmpty ? ' · ${_paymentChannelName(channel)}' : ''}';
-      color = const Color(0xFFB91C1C);
-      background = const Color(0xFFFEE2E2);
+      color = dark ? const Color(0xFFFF8A80) : const Color(0xFFB91C1C);
+      background = color.withValues(alpha: dark ? 0.20 : 0.12);
     } else if (paid) {
       final method = channel.isNotEmpty
           ? _paymentChannelName(channel)
           : UiText.t(context, 'Tunai');
       label = '${UiText.t(context, 'Lunas')} · $method';
-      color = const Color(0xFF15803D);
-      background = const Color(0xFFDCFCE7);
+      color = dark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+      background = color.withValues(alpha: dark ? 0.20 : 0.12);
     } else if (pending) {
       label =
           '${UiText.t(context, 'Menunggu')} · ${_paymentChannelName(channel)}';
-      color = const Color(0xFFB45309);
-      background = const Color(0xFFFEF3C7);
+      color = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+      background = color.withValues(alpha: dark ? 0.20 : 0.12);
     } else {
       label = orderStatus == 'selesai'
           ? UiText.t(context, 'Tunai')
@@ -5091,7 +5891,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
-                  fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
+                  fontSize: 11, fontWeight: FontWeight.w700, color: color)),
         ],
       ),
     );
@@ -5125,15 +5925,31 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 : phase == 'pickup'
                     ? UiText.t(context, 'Sedang dijemput')
                     : _statusLabel(status);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final amber = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
     final statusColor = switch (status) {
-      'selesai' => const Color(0xFF16A34A),
+      'selesai' =>
+        dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
       'dibatalkan' || 'batal_diminta' => scheme.error,
       'disetujui' => scheme.primary,
-      'ditawar' => const Color(0xFFB45309),
+      'ditawar' => amber,
       _ => scheme.onSurfaceVariant,
     };
     final paymentBadge = _paymentBadge(context, order, scheme);
     final driverName = '${order['driver_name'] ?? ''}'.trim();
+    final requesterName = '${order['requester_name'] ?? ''}'.trim();
+    final business = _businessAccountMap(
+      context,
+      accountId: order['driver_account_id'],
+      fallback: {
+        'display_name': driverName,
+        'handle': order['driver_handle'] ?? '',
+        'type_code': order['driver_type'] ?? 'business',
+        'avatar_media_id': order['driver_avatar_media_id'],
+      },
+    );
+    final businessName = '${business['display_name'] ?? ''}'.trim();
+    final businessHandle = '${business['handle'] ?? ''}'.trim();
     final ratingBody = '${order['rating_body'] ?? ''}'.trim();
     final cancelReason = '${order['cancel_reason'] ?? ''}'.trim();
     final distanceKm =
@@ -5150,222 +5966,158 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final actions = _actionsFor(order);
     final countdown = (status == 'terkirim' || status == 'ditawar') &&
         '${order['expires_at'] ?? ''}'.isNotEmpty;
+    final priceText =
+        price == null ? null : formatMoney('${order['currency']}', price);
+    final priceColor = cancelled
+        ? scheme.error
+        : status == 'ditawar' && '${order['last_offer_by'] ?? ''}' == 'requester'
+            ? amber
+            : scheme.primary;
+    final priceStyle = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w800,
+      color: priceColor,
+      decoration: cancelled ? TextDecoration.lineThrough : null,
+      decorationColor: scheme.error,
+      decorationThickness: 2.5,
+    );
+    final actionStyle = TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(0, 40),
+      tapTargetSize: MaterialTapTargetSize.padded,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              AccountTypeAvatar(
-                account: {
-                  'account_id': order['requester_account_id'],
-                  'display_name': order['requester_name'],
-                  'handle': order['requester_handle'],
-                  'type_code': order['requester_type'],
-                  'avatar_media_id': order['requester_avatar_media_id'],
-                  'verified': order['requester_verified'] == true,
-                  'is_active': order['requester_active'] == true,
-                  'is_online': order['requester_online'] == true,
-                },
-                radius: 16,
-                showStatusDot: true,
-                token: context.read<AuthStore>().api.accessToken,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            '${order['requester_name'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        if (order['requester_verified'] == true) ...[
-                          const SizedBox(width: 3),
-                          const Icon(Icons.verified,
-                              size: 13, color: Color(0xFF16A34A)),
-                        ],
-                      ],
-                    ),
-                    Text(
-                      '@${order['requester_handle'] ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10.5),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => _run(order, 'map'),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 30),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: Icon(
-                  status == 'disetujui'
-                      ? Icons.directions
-                      : Icons.route_outlined,
-                  size: 17,
-                  color: status == 'disetujui' ? scheme.primary : null,
-                ),
-                label: Text(
-                  UiText.t(context, 'Rute'),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: status == 'disetujui' ? scheme.primary : null,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => _openChat(order),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 30),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: const Icon(Icons.chat_bubble_outline, size: 17),
-                label: Text(
-                  UiText.t(context, 'Chat'),
-                  style:
-                      const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _tagChip(
-                      label: displayStatus,
-                      color: statusColor,
-                    ),
-                    if (driverName.isNotEmpty)
-                      _tagChip(
-                        label: driverName,
-                        color: scheme.primary,
-                        icon: Icons.storefront_outlined,
-                      ),
-                    if (status == 'selesai')
-                      (rating ?? 0) > 0
-                          ? _tagChip(
-                              label: '$rating',
-                              color: const Color(0xFFB45309),
-                              icon: Icons.star,
-                            )
-                          : _tagChip(
-                              label: UiText.t(context, 'Belum dinilai'),
-                              color: scheme.onSurfaceVariant,
-                              icon: Icons.star_border,
-                            ),
-                  ],
-                ),
-              ),
-              if (price != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: PulsePrice(
-                    text: formatMoney('${order['currency']}', price),
+          _orderHeader(
+            context,
+            avatar: AccountTypeAvatar(
+              account: business,
+              radius: 18,
+              showStatusDot: true,
+              token: context.read<AuthStore>().api.accessToken,
+            ),
+            title: businessName.isNotEmpty ? businessName : requesterName,
+            subtitle: businessHandle.isNotEmpty
+                ? '@$businessHandle'
+                : '@${order['requester_handle'] ?? ''}',
+            price: priceText ?? '',
+            priceColor: priceColor,
+            strike: cancelled,
+            priceWidget: price == null
+                ? null
+                : PulsePrice(
+                    text: priceText ?? '',
                     active: status == 'ditawar' &&
                         '${order['last_offer_by'] ?? ''}' == 'requester',
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: cancelled
-                          ? scheme.error
-                          : status == 'ditawar' &&
-                                  '${order['last_offer_by'] ?? ''}' ==
-                                      'requester'
-                              ? const Color(0xFFB45309)
-                              : scheme.primary,
-                      decoration:
-                          cancelled ? TextDecoration.lineThrough : null,
-                      decorationColor: scheme.error,
-                      decorationThickness: 2.5,
+                    style: priceStyle,
+                  ),
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 44),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _tagChip(
+                  label: displayStatus,
+                  color: statusColor,
+                  fontSize: 11,
+                ),
+                if (requesterName.isNotEmpty)
+                  _tagChip(
+                    label: requesterName,
+                    color: scheme.onSurfaceVariant,
+                    icon: Icons.person_outline,
+                    fontSize: 11,
+                  ),
+                if (status == 'selesai')
+                  _tagChip(
+                    label: (rating ?? 0) > 0
+                        ? '$rating'
+                        : UiText.t(context, 'Belum dinilai'),
+                    color: scheme.onSurfaceVariant,
+                    icon: Icons.star_outline,
+                    fontSize: 11,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 44),
+            child: _orderMetaRow(
+              context,
+              meta: meta,
+              extra: countdown
+                  ? CountdownText(
+                      expiresAt: order['expires_at'],
+                      onFinished: () {
+                        _load(force: true, silent: true, notify: false);
+                        chatOrdersRefreshTick.value++;
+                      },
+                    )
+                  : null,
+              trailing: paymentBadge,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (!cancelled)
+                  TextButton.icon(
+                    onPressed: () => _run(order, 'map'),
+                    style: actionStyle,
+                    icon: Icon(
+                      status == 'disetujui'
+                          ? Icons.directions
+                          : Icons.route_outlined,
+                      size: 18,
+                      color: status == 'disetujui' ? scheme.primary : null,
+                    ),
+                    label: Text(
+                      UiText.t(context, 'Rute'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: status == 'disetujui' ? scheme.primary : null,
+                      ),
+                    ),
+                  ),
+                TextButton.icon(
+                  onPressed: () => _openChat(order),
+                  style: actionStyle,
+                  icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                  label: Text(
+                    UiText.t(context, 'Chat'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-            ],
-          ),
-          if (meta.isNotEmpty || paymentBadge != null || countdown)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      meta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                ...actions,
+                if (waiting)
+                  Text(
+                    '· ${UiText.t(context, 'Menunggu penawaran pemesan')}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  if (countdown)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: CountdownText(
-                        expiresAt: order['expires_at'],
-                        onFinished: () {
-                          _load(force: true, silent: true);
-                          chatOrdersRefreshTick.value++;
-                        },
-                      ),
-                    ),
-                  if (paymentBadge != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: paymentBadge,
-                    ),
-                ],
-              ),
+              ],
             ),
-          if (actions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                children: [
-                  Wrap(spacing: 4, runSpacing: 2, children: actions),
-                  if (waiting)
-                    Flexible(
-                      child: Text(
-                        '· ${UiText.t(context, 'Menunggu penawaran pemesan')}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontStyle: FontStyle.italic,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          ),
         ],
       ),
     );
@@ -5376,7 +6128,7 @@ Widget _tagChip({
   required String label,
   required Color color,
   IconData? icon,
-  double fontSize = 10,
+  double fontSize = 11,
 }) {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -5565,7 +6317,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
         TextEditingController(text: '${review['reply_body'] ?? ''}');
     final text = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Balas ulasan')),
         content: TextField(
           controller: controller,

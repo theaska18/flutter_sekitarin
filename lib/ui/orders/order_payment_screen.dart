@@ -13,6 +13,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/countdown_text.dart';
 import 'payment_webview_screen.dart';
+import '../widgets/app_dialog.dart';
 
 /// Duitku checkout for an approved chat order: pick a channel, show the VA /
 /// QR / payment URL, then poll until the callback marks it paid.
@@ -37,9 +38,11 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   ];
   List<Map<String, String>> _channels = [];
   bool _channelsLoading = true;
+  bool _channelsError = false;
+  bool _channelsEmpty = false;
   bool _userPickedChannel = false;
 
-  String _channel = 'DA';
+  String _channel = '';
   bool _busy = false;
   String? _error;
   Map<String, dynamic>? _payment;
@@ -53,7 +56,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
   String get _selectedChannelName {
     final code = '${_payment?['channel'] ?? _channel}';
-    for (final row in (_channels.isEmpty ? _fallbackChannels : _channels)) {
+    for (final row in [..._channels, ..._fallbackChannels]) {
       if (row['code'] == code) return row['name'] ?? code;
     }
     return code;
@@ -147,6 +150,13 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   }
 
   Future<void> _loadChannels() async {
+    if (mounted) {
+      setState(() {
+        _channelsLoading = true;
+        _channelsError = false;
+        _channelsEmpty = false;
+      });
+    }
     try {
       final data =
           await context.read<AuthStore>().api.get('payments/methods');
@@ -160,7 +170,13 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           .toList();
       if (!mounted) return;
       if (rows.isEmpty) {
-        setState(() => _channelsLoading = false);
+        setState(() {
+          _channels = [];
+          _channel = '';
+          _channelsEmpty = true;
+          _channelsError = false;
+          _channelsLoading = false;
+        });
         return;
       }
       setState(() {
@@ -168,16 +184,74 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
         final keep = _userPickedChannel &&
             rows.any((row) => row['code'] == _channel);
         if (!keep) _channel = rows.first['code']!;
+        _channelsEmpty = false;
+        _channelsError = false;
         _channelsLoading = false;
       });
     } catch (_) {
       if (mounted) {
         setState(() {
-          _channels = List.of(_fallbackChannels);
+          _channels = [];
+          _channel = '';
+          _channelsError = true;
+          _channelsEmpty = false;
           _channelsLoading = false;
         });
       }
     }
+  }
+
+  Widget _channelsStateCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 32, color: scheme.onSurfaceVariant),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: const StadiumBorder(),
+              ),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: Text(actionLabel),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -293,7 +367,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     if (_cancelling) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: Text(_t('Ganti metode pembayaran?')),
         content: Text(_t(
           'Nomor VA/kode pembayaran sebelumnya akan dibatalkan. Pilih metode baru untuk membuat pembayaran.',
@@ -304,6 +378,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
             child: Text(_t('Batal')),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(shape: const StadiumBorder()),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(_t('Ganti metode')),
           ),
@@ -417,6 +492,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
     return Card(
       margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -482,6 +560,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               SizedBox(
                 height: 44,
                 child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
                   onPressed: () => _copy(va, key: 'va'),
                   icon: Icon(
                     _copiedKey == 'va' ? Icons.check : Icons.copy,
@@ -549,6 +630,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 width: double.infinity,
                 height: 48,
                 child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
                   onPressed: () => _openPaymentPage(url),
                   icon: const Icon(Icons.lock_outline, size: 18),
                   label: Text(_t('Buka halaman pembayaran')),
@@ -594,7 +678,14 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           : _payment == null
           ? _bottomAction(
               FilledButton(
-                onPressed: _busy ? null : _start,
+                style: FilledButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  disabledBackgroundColor: _busy ? scheme.primary : null,
+                  disabledForegroundColor: _busy ? scheme.onPrimary : null,
+                ),
+                onPressed: _busy || _channelsLoading || _channels.isEmpty
+                    ? null
+                    : _start,
                 child: _busy
                     ? SizedBox(
                         width: 18,
@@ -610,6 +701,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           : waiting
               ? _bottomAction(
                   OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      shape: const StadiumBorder(),
+                    ),
                     onPressed: () => Navigator.of(context).pop(true),
                     child: Text(_t('Tutup')),
                   ),
@@ -624,6 +718,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             children: [
               Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -691,32 +788,63 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Card(
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final (index, channel) in (_channels.isEmpty
-                              ? _fallbackChannels
-                              : _channels)
-                          .indexed) ...[
-                        if (index > 0) const Divider(height: 1),
-                        _MethodRow(
-                          name: channel['name'] ?? '',
-                          icon: _methodIcon(channel['name'] ?? ''),
-                          selected: _channel == channel['code'],
-                          onTap: _busy
-                              ? null
-                              : () => setState(() {
-                                    _userPickedChannel = true;
-                                    _channel = channel['code']!;
-                                  }),
-                        ),
+                if (_channelsLoading && _channels.isEmpty)
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 28),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  )
+                else if (_channelsError)
+                  _channelsStateCard(
+                    context,
+                    icon: Icons.cloud_off_outlined,
+                    title: _t('Gagal memuat metode pembayaran.'),
+                    subtitle: _t('Periksa koneksi lalu coba lagi.'),
+                    actionLabel: _t('Coba lagi'),
+                    onAction: _loadChannels,
+                  )
+                else if (_channelsEmpty || _channels.isEmpty)
+                  _channelsStateCard(
+                    context,
+                    icon: Icons.payments_outlined,
+                    title: _t('Belum ada metode pembayaran yang tersedia.'),
+                    subtitle: _t('Periksa koneksi lalu coba lagi.'),
+                    actionLabel: _t('Coba lagi'),
+                    onAction: _loadChannels,
+                  )
+                else
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final (index, channel)
+                            in _channels.indexed) ...[
+                          if (index > 0) const Divider(height: 1),
+                          _MethodRow(
+                            name: channel['name'] ?? '',
+                            icon: _methodIcon(channel['name'] ?? ''),
+                            selected: _channel == channel['code'],
+                            onTap: _busy
+                                ? null
+                                : () => setState(() {
+                                      _userPickedChannel = true;
+                                      _channel = channel['code']!;
+                                    }),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Container(
@@ -746,6 +874,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               ] else if (const ['failed', 'expired']
                   .contains('${_payment?['status'] ?? ''}')) ...[
                 Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   color: scheme.errorContainer,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -786,6 +917,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
                   onPressed: () {
                     _poll?.cancel();
                     setState(() {
@@ -802,6 +936,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 ),
               ] else if (paid) ...[
                 Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   color: successBg,
                   child: ListTile(
                     leading: Icon(Icons.check_circle, color: successFg),
@@ -812,6 +949,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
                   onPressed: () => Navigator.of(context).pop(true),
                   child: Text(_t('Selesai')),
                 ),

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/app_dialog.dart';
 
 /// Driver/courier earnings and payout requests.
 class DriverEarningsScreen extends StatefulWidget {
@@ -145,7 +146,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         );
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Tarik saldo')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -204,7 +205,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final controller = TextEditingController();
     final pin = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Konfirmasi PIN')),
         content: TextField(
           controller: controller,
@@ -266,7 +267,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     if (id is! int) return;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Batalkan pencairan?')),
         content: Text(
           formatMoney('IDR', (payout['amount'] as num?) ?? 0),
@@ -276,7 +277,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Ya')),
           ),
@@ -631,15 +632,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                   TextButton(
                     onPressed: _busy ? null : () => _cancelPayout(payout),
                     style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      minimumSize: const Size(0, 26),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(64, 44),
+                      tapTargetSize: MaterialTapTargetSize.padded,
                     ),
                     child: Text(
                       UiText.t(context, 'Batal'),
                       style: TextStyle(
-                          fontSize: 10, color: scheme.error),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.error,
+                      ),
                     ),
                   ),
               ],
@@ -742,14 +745,12 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             ('cancelled', _t('Dibatalkan')),
           ])
             ChoiceChip(
-              label: Text(entry.$2,
-                  style: const TextStyle(fontSize: 10)),
+              label: Text(entry.$2, style: const TextStyle(fontSize: 12)),
               selected: _payoutFilter == entry.$1,
               showCheckmark: false,
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              materialTapTargetSize: MaterialTapTargetSize.padded,
               padding:
-                  const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onSelected: (_) =>
                   setState(() => _payoutFilter = entry.$1),
             ),
@@ -840,12 +841,39 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   }
 
   Widget _statusChip(String status) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final (label, color) = switch (status) {
-      'paid' => (_t('Dibayar'), const Color(0xFF16A34A)),
-      'failed' => (_t('Gagal'), const Color(0xFFDC2626)),
-      'cancelled' => (_t('Dibatalkan'), const Color(0xFF6B7280)),
-      _ => (_t('Menunggu'), const Color(0xFFB45309)),
+      'paid' => (
+          _t('Dibayar'),
+          dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A)
+        ),
+      'failed' => (
+          _t('Gagal'),
+          dark ? const Color(0xFFFF8A80) : const Color(0xFFDC2626)
+        ),
+      'cancelled' => (
+          _t('Dibatalkan'),
+          dark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280)
+        ),
+      _ => (
+          _t('Menunggu'),
+          dark ? const Color(0xFFF59E0B) : const Color(0xFFB45309)
+        ),
     };
-    return Text(label, style: TextStyle(fontSize: 12, color: color));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: dark ? 0.18 : 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
   }
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import 'app_dialog.dart';
 
 /// Ask for a reason and POST an account report. Returns true when sent.
 Future<bool> showReportAccountDialog(
@@ -13,7 +14,9 @@ Future<bool> showReportAccountDialog(
 }) async {
   final reason = await showDialog<String>(
     context: context,
-    builder: (dialogContext) => SimpleDialog(
+    builder: (dialogContext) => AppDialogTheme(
+      child: SimpleDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(UiText.t(dialogContext, 'Laporkan akun')),
       children: [
         for (final entry in <String, String>{
@@ -28,6 +31,7 @@ Future<bool> showReportAccountDialog(
             child: Text(entry.value),
           ),
       ],
+      ),
     ),
   );
   if (reason == null || !context.mounted) return false;

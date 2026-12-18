@@ -13,6 +13,7 @@ import '../widgets/account_type_avatar.dart';
 import '../../state/search_focus.dart';
 import '../widgets/app_search_field.dart';
 import 'call_status_screen.dart';
+import '../widgets/app_dialog.dart';
 
 /// Phone call history for direct (1:1) calls.
 class CallLogScreen extends StatefulWidget {
@@ -326,7 +327,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   Future<void> _clearHistory() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus semua')),
         content: Text(
           UiText.t(dialogContext, 'Hapus seluruh riwayat panggilan?'),
@@ -336,7 +337,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Hapus')),
           ),

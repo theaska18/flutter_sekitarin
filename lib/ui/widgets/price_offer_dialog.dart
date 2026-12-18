@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/ui_text.dart';
+import 'app_dialog.dart';
 import '../common.dart';
 
 /// Compact "offer a price" dialog with a big amount field, quick add chips and
@@ -102,7 +103,8 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: ConstrainedBox(
+      child: AppDialogTheme(
+        child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
         child: SingleChildScrollView(
           child: Column(
@@ -300,6 +302,7 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

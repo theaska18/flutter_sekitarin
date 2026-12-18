@@ -6,6 +6,7 @@ import '../../state/auth_store.dart';
 import '../../state/social_events.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_dialog.dart';
 
 /// Lists the accounts the signed-in user blocked, with an unblock action.
 ///
@@ -70,7 +71,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
     final name = '${account['display_name'] ?? account['handle'] ?? ''}';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Buka blokir akun ini?')),
         content: Text(
           '$name\n${UiText.t(dialogContext, 'Akun ini akan bisa mengirim pesan lagi.')}',
@@ -78,7 +79,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
         actions: [
           TextButton(
             style: TextButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -86,7 +87,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -206,12 +207,9 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                             ),
                             trailing: TextButton.icon(
                               style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 34),
+                                minimumSize: const Size(0, 44),
                                 padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                visualDensity: VisualDensity.compact,
-                                tapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
+                                    const EdgeInsets.symmetric(horizontal: 10),
                               ),
                               onPressed: () => _unblock(account),
                               icon: const Icon(Icons.lock_open, size: 18),

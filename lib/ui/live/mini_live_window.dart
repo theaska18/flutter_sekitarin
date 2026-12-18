@@ -6,6 +6,7 @@ import '../../services/live_host_service.dart';
 import 'live_host_preview.dart';
 import 'live_host_screen.dart';
 import 'live_widgets.dart';
+import '../widgets/app_dialog.dart';
 
 /// Draggable floating mini live window shown after leaving the host screen
 /// with the back button. Streaming keeps running in [LiveHostService].
@@ -41,7 +42,7 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
     final navContext = CallService.navigatorKey.currentContext ?? context;
     final confirmed = await showDialog<bool>(
       context: navContext,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Akhiri live?')),
         content: Text(
           UiText.t(dialogContext, 'Siaran akan berhenti untuk semua penonton.'),
@@ -51,7 +52,7 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Ya, akhiri')),
           ),

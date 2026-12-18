@@ -1574,6 +1574,9 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
     duration: const Duration(milliseconds: 1100),
   )..repeat(reverse: true);
   Offset? _offset;
+  Offset? _dragDown;
+  Offset? _dragStart;
+  bool _dragging = false;
 
   @override
   void dispose() {
@@ -1594,29 +1597,49 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
         return LayoutBuilder(
           builder: (context, constraints) {
             final size = Size(constraints.maxWidth, constraints.maxHeight);
-            final groupHeight = (showOrder ? 82.0 : 0) +
+            final double groupHeight = (showOrder ? 82.0 : 0) +
                 (showRoute ? 82.0 : 0) +
                 (showOrder && showRoute ? 10.0 : 0);
             // Keep clear of the map attribution line at the bottom-left.
             final defaultPos = Offset(16, size.height - groupHeight - 170);
             final pos = _offset ?? defaultPos;
-            final dx = pos.dx.clamp(8.0, size.width - 72);
+            final dx = pos.dx.clamp(8.0, size.width - 64);
             final dy = pos.dy.clamp(8.0, size.height - groupHeight - 8);
             return Stack(
               children: [
-                Positioned(
+                AnimatedPositioned(
+                  duration: _dragging
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
                   left: dx,
                   top: dy,
                   child: GestureDetector(
+                    onPanDown: (down) {
+                      _dragDown = down.globalPosition;
+                      _dragStart = Offset(dx, dy);
+                      if (!_dragging) setState(() => _dragging = true);
+                    },
                     onPanUpdate: (drag) {
+                      final start = _dragStart;
+                      final origin = _dragDown;
+                      if (start == null || origin == null) return;
+                      final next = start + (drag.globalPosition - origin);
+                      final maxDx = size.width - 64;
+                      final maxDy = size.height - groupHeight - 8;
                       setState(() {
                         _offset = Offset(
-                          (dx + drag.delta.dx).clamp(8.0, size.width - 72),
-                          (dy + drag.delta.dy)
-                              .clamp(8.0, size.height - groupHeight - 8),
+                          next.dx
+                              .clamp(8.0, maxDx < 8.0 ? 8.0 : maxDx)
+                              .toDouble(),
+                          next.dy
+                              .clamp(8.0, maxDy < 8.0 ? 8.0 : maxDy)
+                              .toDouble(),
                         );
                       });
                     },
+                    onPanEnd: (_) => _snap(size, groupHeight),
+                    onPanCancel: () => _snap(size, groupHeight),
                     child: AnimatedBuilder(
                       animation: _pulse,
                       builder: (context, child) => Transform.scale(
@@ -1653,6 +1676,27 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
         );
       },
     );
+  }
+
+  void _snap(Size size, double groupHeight) {
+    final pos = _offset;
+    if (pos == null) {
+      _dragDown = null;
+      _dragStart = null;
+      return;
+    }
+    final maxDx = size.width - 64;
+    final maxDy = size.height - groupHeight - 8;
+    final centerX = pos.dx + 28;
+    final snappedDx =
+        maxDx < 8.0 ? 8.0 : (centerX < size.width / 2 ? 8.0 : maxDx);
+    final snappedDy = maxDy < 8.0 ? 8.0 : pos.dy.clamp(8.0, maxDy);
+    setState(() {
+      _offset = Offset(snappedDx, snappedDy);
+      _dragging = false;
+      _dragDown = null;
+      _dragStart = null;
+    });
   }
 
   Widget _floatButton({

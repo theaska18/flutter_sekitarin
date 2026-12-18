@@ -38,6 +38,23 @@ ThemeData buildSekitarTheme(Brightness brightness) {
         ),
       ),
     ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      titleTextStyle: TextStyle(
+        color: scheme.onSurface,
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
+      contentTextStyle: TextStyle(
+        color: scheme.onSurfaceVariant,
+        fontSize: 13.5,
+        height: 1.4,
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    ),
     popupMenuTheme: PopupMenuThemeData(
       // Rows are already compact (height 40); keep the outer padding thin so
       // popup menus do not look airy.
@@ -47,8 +64,13 @@ ThemeData buildSekitarTheme(Brightness brightness) {
     cardTheme: CardThemeData(
       elevation: 0,
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       margin: EdgeInsets.zero,
+    ),
+    chipTheme: ChipThemeData(
+      shape: const StadiumBorder(),
+      labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -70,7 +92,7 @@ ThemeData buildSekitarTheme(Brightness brightness) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: const StadiumBorder(),
       ),
     ),
   );

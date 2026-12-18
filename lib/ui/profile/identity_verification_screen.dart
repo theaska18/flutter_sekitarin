@@ -10,6 +10,7 @@ import '../../config.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/app_dialog.dart';
 
 const Color _verifiedGreen = Color(0xFF16A34A);
 
@@ -210,7 +211,7 @@ class _IdentityVerificationScreenState
   Future<void> _withdraw() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Tarik persetujuan & hapus data')),
         content: Text(
           UiText.t(
@@ -223,10 +224,7 @@ class _IdentityVerificationScreenState
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFB91C1C),
-            ),
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Hapus')),
           ),

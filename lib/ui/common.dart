@@ -351,24 +351,42 @@ String messagePreview(Map<String, dynamic>? message) {
   final type = '${message['type'] ?? 'text'}';
   switch (type) {
     case 'image':
-      return UiText.global('📷 Foto');
+      return UiText.global('Foto');
     case 'file':
-      return UiText.global('📎 File');
+      return UiText.global('File');
     case 'audio':
-      return UiText.global('🎙️ Voice note');
+      return UiText.global('Voice note');
     case 'location':
-      return UiText.global('📍 Lokasi');
+      return UiText.global('Lokasi');
     case 'poll':
       final poll = message['poll'];
       final question =
           poll is Map ? '${poll['question'] ?? ''}'.trim() : '';
-      return question.isEmpty
-          ? '📊 ${UiText.global('Poll')}'
-          : '📊 $question';
+      return question.isEmpty ? UiText.global('Poll') : question;
     case 'broadcast_order':
-      return '🚕 ${UiText.global('Order driver otomatis')}';
+      return UiText.global('Order driver otomatis');
     default:
       return '${message['body'] ?? ''}';
+  }
+}
+
+IconData? messagePreviewIcon(Map<String, dynamic>? message) {
+  if (message == null || message['deleted_at'] != null) return null;
+  switch ('${message['type'] ?? 'text'}') {
+    case 'image':
+      return Icons.photo_outlined;
+    case 'file':
+      return Icons.attach_file;
+    case 'audio':
+      return Icons.mic_none;
+    case 'location':
+      return Icons.place_outlined;
+    case 'poll':
+      return Icons.poll_outlined;
+    case 'broadcast_order':
+      return Icons.local_taxi_outlined;
+    default:
+      return null;
   }
 }
 
@@ -411,6 +429,25 @@ String normalizeUsername(String value) {
 
 bool validUsername(String value) {
   return RegExp(r'^[a-z0-9._]{3,40}$').hasMatch(normalizeUsername(value));
+}
+
+String paymentChannelName(String code) {
+  switch (code.trim().toUpperCase()) {
+    case 'BC':
+      return 'BCA VA';
+    case 'OV':
+      return 'OVO';
+    case 'DA':
+      return 'DANA';
+    case 'SP':
+      return 'ShopeePay';
+    case 'LA':
+      return 'LinkAja';
+    case 'NQ':
+      return 'Nobu QRIS';
+    default:
+      return code.trim();
+  }
 }
 
 String orderStatusLabel(String? status) {
@@ -581,4 +618,28 @@ String broadcastStatusLabel(
     'kedaluwarsa' => UiText.t(context, 'Tidak ada driver'),
     _ => UiText.t(context, 'Dibatalkan'),
   };
+}
+
+
+/// Adaptive warning panel colours that stay legible in light and dark themes.
+({Color bg, Color border, Color icon, Color title, Color body}) warningTone(
+  BuildContext context,
+) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  if (dark) {
+    return (
+      bg: const Color(0xFF3A2E12),
+      border: const Color(0xFF8A6A1F),
+      icon: const Color(0xFFFBBF24),
+      title: const Color(0xFFFDE68A),
+      body: const Color(0xFFE8D9A8),
+    );
+  }
+  return (
+    bg: const Color(0xFFFFF3CD),
+    border: const Color(0xFFF0C36D),
+    icon: const Color(0xFF8A5A00),
+    title: const Color(0xFF5C4200),
+    body: const Color(0xFF6B5200),
+  );
 }

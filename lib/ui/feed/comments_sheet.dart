@@ -6,6 +6,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/app_dialog.dart';
 
 class CommentsSheet extends StatefulWidget {
   const CommentsSheet({super.key, required this.post});
@@ -229,7 +230,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
     if (id is! int) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus komentar?')),
         content: Text(
           UiText.t(dialogContext, 'Komentar ini akan dihapus permanen.'),
@@ -239,7 +240,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Hapus')),
           ),

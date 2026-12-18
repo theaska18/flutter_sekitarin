@@ -191,7 +191,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                 children: [
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 34),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       visualDensity: VisualDensity.compact,
                       side: BorderSide(color: scheme.outlineVariant),
@@ -207,7 +207,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                   if (_selected.isNotEmpty)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 34),
+                        minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         visualDensity: VisualDensity.compact,
                       ),

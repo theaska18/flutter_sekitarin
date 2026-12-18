@@ -40,16 +40,22 @@ class AccountAvatar extends StatelessWidget {
         ? null
         : <String, String>{'Authorization': 'Bearer $token'};
     return ClipOval(
-      child: AppNetworkImage(
-        url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
-        headers: headers,
-        width: radius * 2,
-        height: radius * 2,
-        fit: BoxFit.cover,
-        lowQuality: true,
-        thumbnailWidth: (radius * 2).round(),
-        errorWidget: fallback,
-        persist: true,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          fallback,
+          AppNetworkImage(
+            url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+            headers: headers,
+            width: radius * 2,
+            height: radius * 2,
+            fit: BoxFit.cover,
+            lowQuality: true,
+            thumbnailWidth: (radius * 2).round(),
+            errorWidget: const SizedBox.shrink(),
+            persist: true,
+          ),
+        ],
       ),
     );
   }

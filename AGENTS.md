@@ -99,6 +99,7 @@ the manifest and downloads/installs the APK.
 
 | Date | Version | Highlights |
 | --- | --- | --- |
+| 2026-12-18 | 0.12.676+692 | **Audit UI/UX menyeluruh & penyeragaman dialog prompt**: target sentuh 44 dp, radius kartu/tombol konsisten, badge tab Tawaran tidak menimpa label dan hanya menghitung tawaran terbuka (`status=mencari`), empty state Tawaran terpusat dengan tombol **Coba lagi**, tombol tambah/qty katalog pindah ke gambar dengan harga penuh, kartu checkout lebih rapat, badge keranjang satu aksen, petunjuk pembayaran order pending, state error/kosong/retry pemilih metode pembayaran (pilihan channel fallback tidak lagi dipalsukan), komponen dialog baru `AppAlertDialog`/`AppDialogTheme`/`AppDangerButton` + `dialogTheme` global (radius 20, tombol pill 44 dp, aksi destruktif merah), label konfirmasi hapus/keluar percakapan diperjelas, pratinjau chat tanpa emoji, serta perbaikan kecil lain pada pesanan, laporan, saldo, peta, feed, dan profil. **Rilis APK** arm64 build **2692** (sha256 `f6c0887…a662`, 55,4 MB), `latest.json` versi **0.12.676**. |
 | 2026-12-17 | 0.12.675+691 | **Fix video call kamera belakang terbalik di layar sendiri**: preview diri (`RTCVideoView.mirror`) kini hanya dicerminkan saat lensa aktif **kamera depan**; kamera belakang tampil normal kiri-kanan dan peserta lain tetap normal. `LiveKitCallClient.frontCamera` dibaca dari `facingMode`/label perangkat track aktif dan dipakai di layar panggilan penuh, tile grid, PiP, serta `MiniCallScreen` (sebelumnya mini window selalu mirror lokal dan flag `_frontCamera` di-toggle buta sehingga bisa meleset dari lensa sebenarnya). `switchCamera()` juga memilih lensa berdasarkan `deviceId` aktual dari track, lalu menyinkronkan status kamera depan; tidak ada teks UI baru. **Rilis APK** arm64 build **2691** (sha256 `4d14f61…442f`, 55,4 MB), `latest.json` versi **0.12.675**. |
 | 2026-12-16 | 0.12.674+690 | **Penilaian order marketplace setelah selesai (seperti order driver)**: `sek_order` mendapat kolom `rating`/`rating_body`/`rated_at` (migrasi `20261216090006_sekitar_order_rating.sql`), endpoint `POST /orders/{id}/rate` (hanya pemesan, status harus `completed`, rating 1–5 + catatan maks 500) yang juga mencerminkan ulasan ke `sek_review` akun usaha penyedia dengan kunci negatif unik, dan payload `order.updated`/order memuat `customer_user_id`, `rating`, `provider_name`, total. Di aplikasi, `HomeShell` memantau event `order.updated` dan memuat order `completed` yang belum dinilai saat aplikasi dibuka sehingga dialog **Beri penilaian** otomatis muncul (maks 2 pengingat, sama seperti chat/driver order), mengirim ke `orders/{id}/rate`; Detail Order menampilkan tombol **Beri penilaian** bagi pemesan saat selesai dan kartu **Penilaian Anda / Penilaian pembeli** berisi bintang + catatan setelah dinilai. Teks baru dilokalkan 16 bahasa. **Rilis APK** arm64 build **2690** (sha256 `7d41f5b…173f2`, 55,4 MB), `latest.json` versi **0.12.674**. |
 | 2026-12-16 | 0.12.673+689 | **Alur order marketplace baru + cetak struk thermal Bluetooth**: penerima kini bisa **Terima order** saat pending tanpa menunggu transfer, setelah sebelumnya mengecek/mengubah item (edit item hanya boleh saat `pending`, dikunci setelah diterima). Untuk pembayaran **transfer**, pemesan membayar via **Duitku** setelah diterima (`POST /orders/{id}/pay`, `GET /payments/for-market-order/{id}`, callback menandai `sek_order.payment_status=paid` & `paid_at`, migrasi `20261216090005_sekitar_order_duitku_payment.sql`), penerima melihat petunjuk menunggu pembayaran dan tombol **Mulai proses/antar/selesai** nonaktif sampai lunas; **Bayar di tempat** tetap bisa diproses lalu ditandai lunas (tandai transfer manual ditolak). **Cetak struk**: tombol printer di AppBar Detail Order mengirim ESC/POS 58 mm via Bluetooth SPP native (`sekitarin/thermal_printer`, pilih printer, simpan alamat terakhir, izin Bluetooth Android 12+), dan hanya aktif bila transfer sudah **lunas** atau metode **Bayar di tempat/tunai**. Teks baru dilokalkan 16 bahasa. **Rilis APK** arm64 build **2689** (sha256 `47e75da…5ed08`, 55,4 MB), `latest.json` versi **0.12.673**. |
@@ -779,6 +780,76 @@ When designing, reviewing, or modifying UI, prioritize compact and space-efficie
 Compact does not mean cramped. Preserve readability, accessibility, visual hierarchy, and usability.
 
 When I say **"audit design"**, read and follow `docs/ui-ux-audit.md`, paying special attention to space efficiency and oversized UI elements.
+
+## UI design workflow (UIZZE skills)
+
+For any UI task in the Flutter client (designing, redesigning, implementing,
+critiquing, or pre-release reviewing screens/widgets), use the installed UIZZE
+skills automatically instead of improvising:
+
+- Load `ui-design` before changing UI structure, layout, typography, colors,
+  components, interactions, or states.
+- Load `anti-ui-slop` before declaring a UI task done (design contract, required
+  states, finish gate).
+- Load `image-to-ui` when implementing a screenshot or mockup 1:1.
+- Load `ui-radar` when looking for reference screens, flows, or patterns.
+- Load `uizze-ui` when using UIZZE design resources or its official workflow.
+
+OpenCode advertises these skills automatically; invoke them with the `skill`
+tool (or mention `@ui-design`, `@anti-ui-slop`, etc.) whenever the task matches.
+Load only the relevant skill(s), do not load all five for every task. When the
+user says "audit design", "audit UI", or "audit UI/UX", load `ui-design` and
+`anti-ui-slop` as review criteria alongside `docs/ui-ux-audit.md`; the audit is
+still read-only (no code/file changes) and waits for explicit approval before
+implementing fixes. These skills supplement existing rules: keep the
+phone/tablet compact layout rule, follow `docs/ui-ux-audit.md`, localize every
+user-facing string, verify on the connected device when present, and keep
+`flutter analyze` / `flutter test` clean.
+
+## Superpowers workflow (automatic)
+
+The Superpowers plugin is installed; use its skills automatically on this
+project:
+
+- New feature, creative, or planning work: load `brainstorming` before writing
+  code or a plan, then `writing-plans` after the design is approved.
+- Bugs, test failures, or unexpected behavior: load `systematic-debugging`
+  before proposing or applying fixes.
+- Implementation: follow `test-driven-development` where practical with
+  `flutter test`; use `executing-plans` inline, or
+  `subagent-driven-development` only when tasks are genuinely independent.
+- Before declaring work done or committing: load
+  `verification-before-completion` and run `flutter analyze`, relevant
+  `flutter test` suites (including `test/l10n_test.dart` when strings change),
+  and `flutter gen-l10n` when ARB files change.
+- For major features or before merge: load `requesting-code-review`.
+
+When the user explicitly names UIZZE skills for a concrete UI fix (for example
+"Gunakan skill ui-radar, uizze-ui, ui-design, dan anti-ui-slop untuk
+memperbaiki halaman yang sedang terbuka"), load those requested UIZZE skills,
+perform the fix directly, and do not run Superpowers `brainstorming` for
+straightforward UI polish unless requirements are ambiguous or it is a new
+feature. Still use `systematic-debugging` for bugs and
+`verification-before-completion` before claiming done. Never skip explicitly
+requested skills.
+
+Repo-specific rules always take precedence (especially device-first hot reload
+and the no-release-without-permission rule), and keep small tasks fast: do not
+spin up subagents or git worktrees unless the task justifies it.
+
+## Domain skills (project-local farmage subset)
+
+`.opencode/skills/flutter-expert/` is installed for Flutter/Dart work and loads
+automatically for widget, state, navigation, platform, or performance tasks.
+
+- The app currently uses Provider + `http` + `web_socket_channel`; do not
+  migrate to Riverpod/Bloc/GoRouter or add packages just because the skill
+  mentions them. Keep existing state/navigation patterns unless the user asks
+  for a migration.
+- UIZZE skills handle UI design/audit; this skill must not override them or the
+  compact-layout/localization rules.
+- For ordinary small edits with no Flutter/Dart depth, skip loading it to keep
+  tasks fast.
 
 ## UI/UX Design Audit Rule
 

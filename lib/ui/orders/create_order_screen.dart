@@ -14,6 +14,7 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import 'location_picker_screen.dart';
 import 'order_detail_screen.dart';
+import '../widgets/app_dialog.dart';
 
 class CreateOrderScreen extends StatefulWidget {
   const CreateOrderScreen({
@@ -472,7 +473,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                                 ? () async {
                                     final confirmed = await showDialog<bool>(
                                       context: ctx,
-                                      builder: (dctx) => AlertDialog(
+                                      builder: (dctx) => AppAlertDialog(
                                         title: Text(UiText.t(
                                           dctx,
                                           'Hapus alamat tersimpan ini?',
@@ -483,7 +484,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                                                 Navigator.of(dctx).pop(false),
                                             child: Text(UiText.t(dctx, 'Batal')),
                                           ),
-                                          FilledButton(
+                                          AppDangerButton(
                                             onPressed: () =>
                                                 Navigator.of(dctx).pop(true),
                                             child: Text(UiText.t(dctx, 'Hapus')),
@@ -873,7 +874,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         final payment = _payment == 'cash'
             ? UiText.t(dialogContext, 'Bayar di tempat')
             : UiText.t(dialogContext, 'Transfer bank');
-        return AlertDialog(
+        return AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Konfirmasi pesanan')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1188,6 +1189,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         ),
         Card(
           margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Column(
             children: [
               for (var i = 0; i < _available.length; i++) ...[
@@ -1235,7 +1239,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   ) {
     final selected = _fulfillment == option['value'];
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       onTap: () {
         final value = option['value'] as String;
         setState(() {
@@ -1258,7 +1262,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           color: selected
               ? scheme.primaryContainer.withValues(alpha: 0.45)
               : scheme.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected ? scheme.primary : scheme.outlineVariant,
             width: selected ? 1.6 : 1,
@@ -1349,6 +1353,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final eta = _deliveryEtaMinutes;
     return Card(
       margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         child: Column(
@@ -1610,6 +1617,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         const SizedBox(height: 16),
         Card(
           margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: ListTile(
             leading: const Icon(Icons.my_location),
             title: Text(UiText.t(context, 'Titik jemput')),
@@ -1621,6 +1631,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         const SizedBox(height: 8),
         Card(
           margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: ListTile(
             onTap: _pickDropoff,
             leading: const Icon(Icons.place),
@@ -1753,7 +1766,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: enabled ? () => setState(() => _payment = value) : null,
         child: Container(
           constraints: const BoxConstraints(minHeight: 52),
@@ -1764,7 +1777,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 : (disabled
                     ? scheme.surfaceContainerLow
                     : scheme.surface),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected ? scheme.primary : scheme.outlineVariant,
               width: selected ? 1.6 : 1,
@@ -1839,6 +1852,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       children: [
         Card(
           margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Column(
@@ -2105,6 +2121,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     return Card(
       margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(
@@ -2234,6 +2253,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   FilledButton(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(150, 46),
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: _busy || error != null ? null : _submit,
                     child: _busy
@@ -2404,7 +2424,7 @@ class _ServiceRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(12),
             child: SizedBox(
               width: 46,
               height: 46,
@@ -2571,47 +2591,38 @@ class _ServiceRow extends StatelessWidget {
               ),
             )
           else
-            Column(
+            Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _QtyButton(
-                      icon: Icons.remove,
-                      onTap: () => onChanged(quantity - 1),
+                _QtyButton(
+                  icon: Icons.remove,
+                  onTap: () => onChanged(quantity - 1),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    '$quantity',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        '$quantity',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    _QtyButton(
-                      icon: Icons.add,
-                      onTap: canAdd ? () => onChanged(quantity + 1) : null,
-                    ),
-                  ],
+                  ),
+                ),
+                _QtyButton(
+                  icon: Icons.add,
+                  onTap: canAdd ? () => onChanged(quantity + 1) : null,
                 ),
                 if (onRemove != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: onRemove,
-                      child: Padding(
-                        padding: const EdgeInsets.all(2),
-                        child: Icon(
-                          Icons.delete_outline,
-                          size: 17,
-                          color: scheme.error,
-                          semanticLabel: UiText.t(context, 'Hapus item'),
-                        ),
-                      ),
+                  IconButton(
+                    tooltip: UiText.t(context, 'Hapus item'),
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    padding: EdgeInsets.zero,
+                    onPressed: onRemove,
+                    icon: Icon(
+                      Icons.delete_outline,
+                      size: 19,
+                      color: scheme.error,
                     ),
                   ),
               ],
@@ -2630,16 +2641,12 @@ class _QtyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 28,
-      height: 28,
-      child: IconButton.outlined(
-        padding: EdgeInsets.zero,
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints(),
-        onPressed: onTap,
-        icon: Icon(icon, size: 15),
-      ),
+    return IconButton.outlined(
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      iconSize: 16,
+      icon: Icon(icon),
     );
   }
 }

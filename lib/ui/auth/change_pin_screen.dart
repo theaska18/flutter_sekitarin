@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import 'pin_pad.dart';
+import '../widgets/app_dialog.dart';
 
 enum _PinStep { current, next, confirm }
 
@@ -54,7 +55,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           if (_attempts >= 3) {
             await showDialog<void>(
               context: context,
-              builder: (dialogContext) => AlertDialog(
+              builder: (dialogContext) => AppAlertDialog(
                 title: Text(l10n.pinCurrent),
                 content: Text(l10n.pinTooMany),
                 actions: [

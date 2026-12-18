@@ -10,6 +10,7 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/app_dialog.dart';
 
 class PostDetailScreen extends StatefulWidget {
   const PostDetailScreen({
@@ -150,7 +151,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final controller = TextEditingController(text: '${post['caption'] ?? ''}');
     final caption = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Edit post')),
         content: TextField(
           controller: controller,
@@ -193,7 +194,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Future<void> _deletePost() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Hapus post?')),
         content: Text(
           UiText.t(context, 'Post akan dihapus dari feed dan profil.'),
@@ -203,7 +204,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(UiText.t(context, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(UiText.t(context, 'Hapus')),
           ),

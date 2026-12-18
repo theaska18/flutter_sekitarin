@@ -13,6 +13,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/app_dialog.dart';
 
 class LiveAvatar extends StatelessWidget {
   const LiveAvatar({
@@ -1309,7 +1310,7 @@ Future<void> showLiveSummaryDialog(
       );
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => AppAlertDialog(
       title: Text(UiText.t(dialogContext, 'Ringkasan live')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1423,7 +1424,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Buat flash sale')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1551,7 +1552,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Buat voucher')),
           content: SingleChildScrollView(
             child: Column(

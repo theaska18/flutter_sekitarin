@@ -31,6 +31,7 @@ import '../live/live_host_screen.dart';
 import '../live/live_viewer_screen.dart';
 import '../live/live_widgets.dart';
 import '../contacts/contacts_screen.dart';
+import '../widgets/app_dialog.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key, this.active = true});
@@ -793,7 +794,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final controller = TextEditingController(text: '${post['caption'] ?? ''}');
     final caption = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Edit post')),
         content: TextField(
           controller: controller,
@@ -839,7 +840,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _deletePost(Map<String, dynamic> post) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Hapus post?')),
         content: Text(
           UiText.t(context, 'Post akan dihapus dari feed dan profil.'),
@@ -849,7 +850,7 @@ class _FeedScreenState extends State<FeedScreen> {
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(UiText.t(context, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(UiText.t(context, 'Hapus')),
           ),
@@ -982,7 +983,7 @@ class _FeedScreenState extends State<FeedScreen> {
     if (active != null && active.accountId != target.accountId) {
       final replace = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           content: Text(
             UiText.t(
               dialogContext,
@@ -1608,9 +1609,10 @@ class _FeedScreenState extends State<FeedScreen> {
               top: 0,
               child: Container(
                 key: _filterKey,
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                padding: const EdgeInsets.fromLTRB(12, 4, 64, 4),
                 decoration: const BoxDecoration(color: Colors.transparent),
-                child: Center(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 360),
                     child: _scopeChips(context),
@@ -1620,7 +1622,7 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
             Positioned(
               right: 12,
-              top: 10,
+              top: 4,
               child: _createPostAction(context),
             ),
           ],
@@ -2441,7 +2443,7 @@ class _FeedSkeleton extends StatelessWidget {
               if (!wide)
                 Positioned(
                   right: 12,
-                  top: 10,
+                  top: 4,
                   child: Container(
                     width: 44,
                     height: 44,

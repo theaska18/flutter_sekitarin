@@ -20,6 +20,7 @@ import '../orders/business_catalog_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_search_field.dart';
+import '../widgets/app_dialog.dart';
 
 /// Business workspace opened from the Akun tab. Non-driver businesses manage
 /// their products/services here; the gear in the app bar opens the full
@@ -621,7 +622,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(l10n.delete),
         content: Text('${service['name'] ?? ''}'),
         actions: [
@@ -630,18 +631,14 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             children: [
               TextButton(
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(l10n.cancel),
               ),
               const SizedBox(width: 6),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                ),
+              AppDangerButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: Text(l10n.delete),
               ),
@@ -992,26 +989,29 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                       ),
                     ),
                 ],
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.swap_vert,
-                        size: 17,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        sortLabel,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.swap_vert,
+                          size: 17,
+                          color: scheme.onSurfaceVariant,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          sortLabel,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1019,7 +1019,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           ),
         ),
         SizedBox(
-          height: 32,
+          height: 48,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1027,18 +1027,20 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 6),
             itemBuilder: (context, index) {
               final item = items[index];
-              return FilterChip(
-                label: Text(item.label),
-                selected: _chipSelected(item.value),
-                onSelected: (_) => _selectChip(item.value),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                labelStyle: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+              return Center(
+                child: FilterChip(
+                  shape: const StadiumBorder(),
+                  label: Text(item.label),
+                  selected: _chipSelected(item.value),
+                  onSelected: (_) => _selectChip(item.value),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  labelStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  showCheckmark: false,
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                showCheckmark: false,
               );
             },
           ),
@@ -1046,7 +1048,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         if (_categories.isNotEmpty) ...[
           const SizedBox(height: 4),
           SizedBox(
-            height: 32,
+            height: 48,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1055,22 +1057,24 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               itemBuilder: (context, index) {
                 final value =
                     index == 0 ? 'all' : _categories[index - 1];
-                return FilterChip(
-                  label: Text(
-                    index == 0 ? l10n.catalogAllCategories : value,
+                return Center(
+                  child: FilterChip(
+                    shape: const StadiumBorder(),
+                    label: Text(
+                      index == 0 ? l10n.catalogAllCategories : value,
+                    ),
+                    selected: _categoryFilter == value,
+                    onSelected: (_) => setState(() {
+                      _categoryFilter = value;
+                    }),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    labelStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    showCheckmark: false,
                   ),
-                  selected: _categoryFilter == value,
-                  onSelected: (_) => setState(() {
-                    _categoryFilter = value;
-                  }),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  labelStyle: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  showCheckmark: false,
                 );
               },
             ),
@@ -1372,7 +1376,11 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       InkWell(
         onTap: () => _editService(service),
         child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: 12, end: 0),
+          padding: const EdgeInsetsDirectional.only(
+            start: 12,
+            top: 10,
+            bottom: 10,
+          ),
           child: Row(
             children: [
               _thumb(service, scheme),
@@ -1828,7 +1836,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     final l10n = AppLocalizations.of(context);
     return showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(l10n.catalogDiscardTitle),
         content: Text(l10n.catalogDiscardBody),
         actions: [
@@ -1837,18 +1845,14 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             children: [
               TextButton(
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(l10n.cancel),
               ),
               const SizedBox(width: 6),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                ),
+              AppDangerButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: Text(l10n.catalogDiscardConfirm),
               ),
@@ -2142,31 +2146,60 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionTitle(l10n.availability, scheme),
-        Wrap(
-          spacing: 5,
-          runSpacing: 4,
+        Row(
           children: [
-            for (final entry in weekdays)
-              FilterChip(
-                label: Text(entry.label),
-                selected: _days.contains(entry.day),
-                onSelected: (selected) => setState(() {
-                  if (selected) {
-                    _days.add(entry.day);
-                  } else {
-                    _days.remove(entry.day);
-                  }
-                  _dirty = true;
-                }),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                labelStyle: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+            for (var i = 0; i < weekdays.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: Builder(
+                  builder: (chipContext) {
+                    final entry = weekdays[i];
+                    final selected = _days.contains(entry.day);
+                    return Material(
+                      color: selected
+                          ? scheme.primaryContainer
+                          : scheme.surfaceContainerHighest,
+                      shape: StadiumBorder(
+                        side: BorderSide(
+                          color: selected
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => setState(() {
+                          if (selected) {
+                            _days.remove(entry.day);
+                          } else {
+                            _days.add(entry.day);
+                          }
+                          _dirty = true;
+                        }),
+                        child: SizedBox(
+                          height: 44,
+                          child: Center(
+                            child: Text(
+                              entry.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: selected
+                                    ? scheme.onPrimaryContainer
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                showCheckmark: false,
               ),
+            ],
           ],
         ),
         const SizedBox(height: 6),
@@ -2176,7 +2209,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               child: OutlinedButton.icon(
                 onPressed: () => _pickTime(true),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 icon: const Icon(Icons.schedule, size: 16),
@@ -2193,7 +2226,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               child: OutlinedButton.icon(
                 onPressed: () => _pickTime(false),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 icon: const Icon(Icons.schedule_outlined, size: 16),
@@ -2206,7 +2239,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             if (_from != null || _to != null)
               IconButton(
                 tooltip: l10n.cancel,
-                visualDensity: VisualDensity.compact,
+                constraints:
+                    const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: () => setState(() {
                   _from = null;
                   _to = null;
@@ -2744,11 +2778,19 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                   child: _formFields(l10n, scheme),
                 ),
               ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: keyboardInset),
-                  child: _actions(l10n),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  border: Border(
+                    top: BorderSide(color: scheme.outlineVariant),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: keyboardInset),
+                    child: _actions(l10n),
+                  ),
                 ),
               ),
             ],
@@ -2775,7 +2817,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         child: Dialog(
           insetPadding:
               EdgeInsets.fromLTRB(wide ? 64 : 6, 20, wide ? 64 : 6, 20),
-          child: ConstrainedBox(
+          child: AppDialogTheme(
+            child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: wide ? 760 : double.infinity,
               maxHeight: screen.height - 48,
@@ -2823,6 +2866,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

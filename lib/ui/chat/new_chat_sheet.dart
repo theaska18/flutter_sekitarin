@@ -260,7 +260,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
                 ),
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 32),
+                    minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     visualDensity: VisualDensity.compact,
                     textStyle: const TextStyle(fontSize: 12.5),

@@ -13,6 +13,7 @@ import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
 import 'add_member_sheet.dart';
+import '../widgets/app_dialog.dart';
 
 class GroupInfoScreen extends StatefulWidget {
   const GroupInfoScreen({
@@ -205,7 +206,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
         TextEditingController(text: '${_conversation?['title'] ?? ''}');
     final title = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Ganti nama grup')),
         content: TextField(
           controller: controller,
@@ -218,7 +219,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
         actions: [
           TextButton(
             style: TextButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
             onPressed: () => Navigator.of(context).pop(),
@@ -226,7 +227,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 18),
             ),
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
@@ -269,7 +270,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
   Future<void> _leave() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Keluar dari grup?')),
         content: Text(
           UiText.t(context, 'Anda tidak akan menerima pesan grup ini lagi.'),
@@ -279,7 +280,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(UiText.t(context, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(UiText.t(context, 'Keluar')),
           ),
@@ -474,24 +475,24 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     margin: const EdgeInsets.only(top: 8),
                     padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3CD),
+                      color: warningTone(context).bg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFF0C36D)),
+                      border: Border.all(color: warningTone(context).border),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.warning_amber_rounded,
-                            size: 18, color: Color(0xFF8A5A00)),
+                        Icon(Icons.warning_amber_rounded,
+                            size: 18, color: warningTone(context).icon),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             l10n.groupLocationNeedsRealtime,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               height: 1.3,
-                              color: Color(0xFF5C4200),
+                              color: warningTone(context).title,
                             ),
                           ),
                         ),
@@ -510,11 +511,11 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             ),
                           ),
                           style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF8A5A00),
+                            foregroundColor: warningTone(context).icon,
                             visualDensity: VisualDensity.compact,
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: const Size(0, 34),
+                            minimumSize: const Size(0, 44),
                           ),
                           child: Text(
                             l10n.openSettings,
@@ -532,7 +533,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton.icon(
                       style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 36),
+                        minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         visualDensity: VisualDensity.compact,
                       ),

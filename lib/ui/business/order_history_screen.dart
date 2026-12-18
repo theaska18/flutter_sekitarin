@@ -13,6 +13,7 @@ import '../orders/order_detail_screen.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import 'order_track_screen.dart';
+import '../widgets/app_dialog.dart';
 
 /// Personal-account chat order history (orders this user placed).
 class OrderHistoryScreen extends StatefulWidget {
@@ -434,7 +435,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Beri penilaian')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -563,7 +564,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Beri penilaian')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -624,7 +625,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final rating = order['rating'] as int? ?? 0;
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Rating')),
         content: Text(
           '${'★' * rating}${'☆' * (5 - rating)}\n'

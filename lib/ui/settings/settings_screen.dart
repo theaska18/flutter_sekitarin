@@ -24,6 +24,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/app_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.highlightRealtimeLocation = false});
@@ -241,7 +242,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(l10n.logoutTitle),
         content: Text(l10n.logoutBody),
         actions: [
@@ -393,7 +394,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final email = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus akun')),
         content: SingleChildScrollView(
           child: Column(
@@ -435,19 +436,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               TextButton(
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
               const SizedBox(width: 6),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
-                ),
+              AppDangerButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: Text(UiText.t(dialogContext, 'Hapus permanen')),
               ),

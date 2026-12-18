@@ -17,6 +17,7 @@ import '../../services/thermal_printer_service.dart';
 import '../common.dart';
 import '../widgets/rate_order_dialog.dart';
 import 'order_payment_screen.dart';
+import '../widgets/app_dialog.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({
@@ -368,7 +369,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final result = await showDialog<Map<String, String>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Tolak order')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -402,7 +403,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
-            FilledButton(
+            AppDangerButton(
               onPressed: () => Navigator.of(dialogContext).pop({
                 'reason_code': code,
                 'reason': controller.text.trim(),
@@ -449,7 +450,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (previous != null && previous.accountId != target.accountId) {
       final replace = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
           content: Text(UiText.t(dialogContext, 'Ganti rute aktif dengan rute ke pemesan?')),
           actions: [
@@ -502,7 +503,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final controller = TextEditingController();
     final reason = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Batalkan order?')),
         content: TextField(
           controller: controller,
@@ -514,7 +515,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             onPressed: () => Navigator.of(context).pop(),
             child: Text(UiText.t(context, 'Tidak')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
             child: Text(UiText.t(context, 'Batalkan')),
           ),
@@ -530,17 +531,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final order = _order;
     if (order == null) return;
     try {
+      final auth = context.read<AuthStore>();
+      final customer = order['customer'];
+      final customerAccountId = customer is Map && customer['account_id'] is int
+          ? customer['account_id'] as int
+          : auth.personalAccountId;
       final body = _isCustomer
           ? {
               'type': 'direct',
               'account_id': (order['provider'] as Map)['account_id'],
+              if (customerAccountId != null) 'my_account_id': customerAccountId,
             }
           : {
               'type': 'direct',
               'user_id': (order['customer'] as Map)['user_id'],
             };
       final providerId = (order['provider'] as Map)['account_id'];
-      final data = await context.read<AuthStore>().api.post(
+      final data = await auth.api.post(
             'conversations',
             body,
             _isProvider && providerId is int ? '$providerId' : null,
@@ -624,7 +631,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Widget _paymentHint(BuildContext context) {
     String? message;
-    if (_status == 'accepted' && _transferUnpaid) {
+    if (_status == 'pending' && _transferUnpaid && _isCustomer) {
+      message = UiText.t(
+        context,
+        'Menunggu konfirmasi penjual. Pembayaran tersedia setelah order diterima.',
+      );
+    } else if (_status == 'accepted' && _transferUnpaid) {
       if (_isCustomer) {
         message = UiText.t(
           context,
@@ -1783,7 +1795,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                       children: [
-                        if (hasPrimary) _paymentHint(context),
+                        _paymentHint(context),
                         if (hasPrimary) _actionButtons(context),
                         if (hasPrimary && secondary.isNotEmpty)
                           const SizedBox(height: 12),
@@ -1803,6 +1815,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ...leftColumn,
                     if (secondary.isNotEmpty) ...[
                       const SizedBox(height: 16),
+                      if (!hasPrimary) _paymentHint(context),
                       ...secondaryList,
                     ],
                   ],

@@ -9,6 +9,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/app_dialog.dart';
 
 /// Bottom sheet that lists the businesses inside one map area.
 ///
@@ -136,7 +137,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
     final submitted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Laporkan area')),
           content: SingleChildScrollView(
             child: Column(

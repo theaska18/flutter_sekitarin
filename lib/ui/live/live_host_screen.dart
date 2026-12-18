@@ -19,6 +19,7 @@ import '../widgets/app_network_image.dart';
 import 'live_guest_tiles.dart';
 import 'live_host_preview.dart';
 import 'live_widgets.dart';
+import '../widgets/app_dialog.dart';
 
 class LiveHostScreen extends StatefulWidget {
   const LiveHostScreen({
@@ -349,7 +350,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         : '${guest['display_name']}';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Keluarkan peserta?')),
         content: Text(
           UiText.t(dialogContext, '{0} akan dikeluarkan dari live.', [name]),
@@ -359,7 +360,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Keluarkan')),
           ),
@@ -834,7 +835,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     if (id is! int) return;
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Akhiri live?')),
         content: Text(
           UiText.t(dialogContext, 'Siaran akan berhenti untuk semua penonton.'),
@@ -844,7 +845,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Ya, akhiri')),
           ),

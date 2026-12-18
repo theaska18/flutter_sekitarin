@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/ui_text.dart';
+import 'app_dialog.dart';
 
 /// Compact rating dialog shown to the requester when an order is completed.
 Future<({int stars, String body})?> showRateOrderDialog(
@@ -15,7 +16,8 @@ Future<({int stars, String body})?> showRateOrderDialog(
       builder: (dialogContext, setState) => Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: ConstrainedBox(
+        child: AppDialogTheme(
+          child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -128,6 +130,7 @@ Future<({int stars, String body})?> showRateOrderDialog(
               ),
             ],
           ),
+        ),
         ),
       ),
     ),

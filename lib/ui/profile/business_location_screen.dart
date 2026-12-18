@@ -11,6 +11,7 @@ import '../common.dart';
 import '../orders/location_picker_screen.dart';
 import '../widgets/account_avatar.dart';
 import 'business_verification_screen.dart';
+import '../widgets/app_dialog.dart';
 
 class BusinessLocationScreen extends StatefulWidget {
   const BusinessLocationScreen({
@@ -34,6 +35,12 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   final _internalBaseController = TextEditingController();
   final _internalPerKmController = TextEditingController();
   String _currencyCode = 'IDR';
+
+  String get _currencyPrefix {
+    final formatted = formatMoney(_currencyCode, 0);
+    final symbol = formatted.replaceAll(RegExp(r'[0-9.,\s\u00a0]+'), '');
+    return symbol.isEmpty ? '$_currencyCode ' : '$symbol ';
+  }
   int? _avatarMediaId;
   bool _avatarBusy = false;
   String _typeCode = 'warung';
@@ -194,7 +201,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     if (value && !_active) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppAlertDialog(
           title: Text(UiText.t(context, 'Aktifkan akun 24 jam?')),
           content: Text(
             UiText.t(
@@ -435,7 +442,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           ),
           IconButton.filledTonal(
             tooltip: UiText.t(context, 'Ganti foto usaha'),
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             onPressed: _avatarBusy ? null : _pickAvatar,
             icon: const Icon(Icons.photo_camera_outlined, size: 18),
           ),
@@ -482,7 +489,6 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
               context, 'Kata kunci agar mudah ditemukan di peta.'),
           helperMaxLines: 1,
           alignLabelWithHint: true,
-          prefixIcon: const Icon(Icons.description_outlined),
         ),
       ),
       const SizedBox(height: 6),
@@ -590,7 +596,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                               decoration: InputDecoration(
                                 isDense: true,
                                 labelText: UiText.t(context, 'Nilai awal'),
-                                prefixText: '$_currencyCode ',
+                                prefixText: _currencyPrefix,
                                 prefixStyle: TextStyle(
                                   fontSize: 12.5,
                                   color: scheme.onSurfaceVariant,
@@ -609,7 +615,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                               decoration: InputDecoration(
                                 isDense: true,
                                 labelText: UiText.t(context, 'Harga per KM'),
-                                prefixText: '$_currencyCode ',
+                                prefixText: _currencyPrefix,
                                 prefixStyle: TextStyle(
                                   fontSize: 12.5,
                                   color: scheme.onSurfaceVariant,
@@ -849,7 +855,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         if (didPop) return;
         final leave = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Buang perubahan?')),
             content: Text(UiText.t(dialogContext,
                 'Perubahan belum disimpan. Keluar tanpa menyimpan?')),
@@ -858,7 +864,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
-              FilledButton(
+              AppDangerButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child: Text(UiText.t(dialogContext, 'Ya, buang')),
               ),

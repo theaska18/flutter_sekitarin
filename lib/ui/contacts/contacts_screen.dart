@@ -20,6 +20,7 @@ import '../widgets/highlight_text.dart';
 import '../widgets/inline_message.dart';
 import 'add_contact_screen.dart';
 import 'blocked_accounts_screen.dart';
+import '../widgets/app_dialog.dart';
 
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
@@ -238,7 +239,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
         '${account['alias'] ?? account['display_name'] ?? fallbackName}';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus kontak?')),
         content: Text(
           UiText.t(
@@ -252,7 +253,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Hapus')),
           ),

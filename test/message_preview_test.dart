@@ -14,8 +14,11 @@ void main() {
     expect(messagePreview({'type': 'location'}), contains('Lokasi'));
     expect(
       messagePreview({'type': 'poll', 'poll': {'question': 'Makan apa?'}}),
-      '📊 Makan apa?',
+      'Makan apa?',
     );
+    expect(messagePreviewIcon({'type': 'audio'}), isNotNull);
+    expect(messagePreviewIcon({'type': 'poll'}), isNotNull);
+    expect(messagePreviewIcon({'type': 'text', 'body': 'x'}), isNull);
   });
 
   test('deleted and empty messages use safe fallbacks', () {

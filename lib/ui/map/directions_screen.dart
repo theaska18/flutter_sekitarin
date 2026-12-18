@@ -18,6 +18,7 @@ import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import '../widgets/app_dialog.dart';
 
 class _RouteStep {
   _RouteStep({
@@ -1780,7 +1781,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   Future<void> _confirmReplaceTarget(_StopByPlace place) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Ganti tujuan?')),
         content: Text(UiText.t(
           dialogContext,
@@ -2123,7 +2124,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   Future<void> _stop() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hentikan rute aktif?')),
         content: Text(
           UiText.t(
@@ -2137,10 +2138,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Ya')),
           ),

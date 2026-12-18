@@ -444,10 +444,9 @@ class _AddContactScreenState extends State<AddContactScreen> {
                             // The app theme uses Size.fromHeight (infinite
                             // width); override it inside this Row so the
                             // button does not swallow the name text.
-                            minimumSize: const Size(0, 34),
+                            minimumSize: const Size(0, 44),
                             padding:
-                                const EdgeInsets.symmetric(horizontal: 10),
-                            visualDensity: VisualDensity.compact,
+                                const EdgeInsets.symmetric(horizontal: 12),
                             textStyle: const TextStyle(fontSize: 11.5),
                             backgroundColor: already
                                 ? Theme.of(context)

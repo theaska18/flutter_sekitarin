@@ -130,7 +130,8 @@ class _BroadcastTabState extends State<BroadcastTab> {
     _seenOffers
       ..clear()
       ..addAll(ids);
-    broadcastOffersCount.value = offers.length;
+    broadcastOffersCount.value =
+        offers.where((job) => '${job['status']}' == 'mencari').length;
     setState(() {
       _offers = offers;
       _held = heldJob;
@@ -171,6 +172,70 @@ class _BroadcastTabState extends State<BroadcastTab> {
     final scheme = Theme.of(context).colorScheme;
     if (_loading) return const Center(child: CircularProgressIndicator());
     final holding = _held != null && '${_held!['status']}' == 'ditahan';
+    if (!holding && _offers.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 66, bottom: 150),
+            children: [
+              SizedBox(
+                height: (constraints.maxHeight - 216).clamp(240.0, 900.0),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.campaign_outlined,
+                          size: 44,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.noBroadcastOffers,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          UiText.t(
+                            context,
+                            'Tawaran di sekitar akan muncul di sini. Tetap online agar menerima tawaran.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.4,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            shape: const StadiumBorder(),
+                          ),
+                          onPressed: _load,
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: Text(UiText.t(context, 'Coba lagi')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -202,17 +267,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                 ),
               ),
             ),
-            if (_offers.isEmpty)
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-                child: Text(
-                  l10n.noBroadcastOffers,
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              )
-            else
-              for (final job in _offers) _offerRow(job),
+            for (final job in _offers) _offerRow(job),
           ],
         ],
       ),

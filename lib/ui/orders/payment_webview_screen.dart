@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/ui_text.dart';
+import '../widgets/app_dialog.dart';
 
 /// In-app WebView for the Duitku hosted payment page.
 ///
@@ -81,7 +82,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
   Future<void> _confirmClose() async {
     final leave = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Tutup pembayaran?')),
         content: Text(_t(
             'Pembayaran belum tentu selesai. Anda dapat membuka halaman ini lagi dari detail pembayaran.')),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/ui_text.dart';
+import './app_dialog.dart';
 
 /// Asks why an order is being cancelled. Returns the selected reason, or null
 /// when the user backs out.
@@ -20,7 +21,7 @@ Future<String?> showCancelReasonDialog(
   return showDialog<String>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setState) => AlertDialog(
+      builder: (dialogContext, setState) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Alasan pembatalan')),
         contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         content: Column(

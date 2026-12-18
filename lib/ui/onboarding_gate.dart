@@ -428,8 +428,9 @@ class _ChatPreview extends StatelessWidget {
           alignment: AlignmentDirectional.centerEnd,
           child: _bubble(
             scheme,
-            'Siap kak, 10 menit lagi 🛵',
+            'Siap kak, 10 menit lagi',
             incoming: false,
+            trailingIcon: Icons.delivery_dining,
           ),
         ),
         const Spacer(),
@@ -451,7 +452,12 @@ class _ChatPreview extends StatelessWidget {
     );
   }
 
-  Widget _bubble(ColorScheme scheme, String text, {required bool incoming}) {
+  Widget _bubble(
+    ColorScheme scheme,
+    String text, {
+    required bool incoming,
+    IconData? trailingIcon,
+  }) {
     return Container(
       constraints: const BoxConstraints(maxWidth: 220),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -466,12 +472,27 @@ class _ChatPreview extends StatelessWidget {
           bottomEnd: Radius.circular(incoming ? 12 : 3),
         ),
       ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 10.5,
-          color: incoming ? scheme.onSurface : scheme.onPrimary,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: incoming ? scheme.onSurface : scheme.onPrimary,
+              ),
+            ),
+          ),
+          if (trailingIcon != null) ...[
+            const SizedBox(width: 4),
+            Icon(
+              trailingIcon,
+              size: 13,
+              color: incoming ? scheme.onSurface : scheme.onPrimary,
+            ),
+          ],
+        ],
       ),
     );
   }

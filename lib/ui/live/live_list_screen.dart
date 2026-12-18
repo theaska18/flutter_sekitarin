@@ -11,6 +11,7 @@ import '../widgets/app_network_image.dart';
 import 'live_host_screen.dart';
 import 'live_viewer_screen.dart';
 import 'live_widgets.dart';
+import '../widgets/app_dialog.dart';
 
 class LiveListScreen extends StatefulWidget {
   const LiveListScreen({super.key});
@@ -254,14 +255,14 @@ class _LiveListScreenState extends State<LiveListScreen> {
     if (id is! int || _busyUpcomingId != null) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Batalkan jadwal live?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          FilledButton(
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Batalkan jadwal')),
           ),

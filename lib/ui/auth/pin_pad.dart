@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
+import '../widgets/app_dialog.dart';
 
 /// Six dots that fill as the PIN is typed, like banking apps.
 class PinDots extends StatelessWidget {
@@ -187,7 +188,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
     if (_attempts >= 3) {
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(l10n.pinEnterTitle),
           content: Text(l10n.pinTooMany),
           actions: [

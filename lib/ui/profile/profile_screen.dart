@@ -624,15 +624,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             ConstrainedBox(
                               constraints: const BoxConstraints(minHeight: 46),
-                              child: ActionChip(
-                                visualDensity: VisualDensity.compact,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.padded,
-                                avatar: const Icon(Icons.add, size: 16),
-                                label: Text(
-                                  UiText.t(context, 'Buat post'),
-                                  style: const TextStyle(fontSize: 12),
-                                ),
+                              child: FilledButton.tonalIcon(
                                 onPressed: () async {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute<void>(
@@ -646,6 +638,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     );
                                   }
                                 },
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 46),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14),
+                                  shape: const StadiumBorder(),
+                                  visualDensity: VisualDensity.compact,
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                icon: const Icon(Icons.add, size: 16),
+                                label: Text(UiText.t(context, 'Buat post')),
                               ),
                             ),
                             if (auth.accounts.length > 1)
@@ -653,6 +658,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 constraints:
                                     const BoxConstraints(minHeight: 46),
                                 child: ActionChip(
+                                  shape: const StadiumBorder(),
                                   visualDensity: VisualDensity.compact,
                                   materialTapTargetSize:
                                       MaterialTapTargetSize.padded,
@@ -747,7 +753,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: InkWell(
                                 onTap: () => _openPost(post),
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.zero,
                                   child: first is Map
                                       ? AppNetworkImage(
                                           url: AppConfig.absoluteUrl(
