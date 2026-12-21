@@ -914,7 +914,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
         ? (((original - price) / original) * 100).round()
         : 0;
     return Material(
-      color: scheme.surfaceContainerLow,
+      color: scheme.surfaceContainerLow.withValues(alpha: 0.78),
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
@@ -1293,7 +1293,8 @@ class _LiveListScreenState extends State<LiveListScreen> {
                   ),
                 ),
                 selectedColor: scheme.primary,
-                backgroundColor: scheme.surfaceContainerHighest,
+                backgroundColor:
+                    scheme.surfaceContainerHighest.withValues(alpha: 0.65),
                 side: BorderSide.none,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               );

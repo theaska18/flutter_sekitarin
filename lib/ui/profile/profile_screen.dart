@@ -112,33 +112,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final selected = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(UiText.t(context, 'Pilih akun'),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.62,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Text(
+                  UiText.t(sheetContext, 'Pilih akun'),
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700)),
-            ),
-            for (final account in auth.accounts)
-              ListTile(
-                leading: AccountTypeAvatar(
-                  account: account,
-                  radius: 20,
-                  token: auth.api.accessToken,
-                  showBadge: true,
+                      fontSize: 16, fontWeight: FontWeight.w700),
                 ),
-                title: Text('${account['display_name'] ?? ''}'),
-                subtitle: Text('@${account['handle'] ?? ''}'),
-                trailing: account['account_id'] == auth.activeAccountId
-                    ? const Icon(Icons.check)
-                    : null,
-                onTap: () => Navigator.of(context).pop(account['account_id']),
               ),
-            const SizedBox(height: 10),
-          ],
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 8),
+                  children: [
+                    for (final account in auth.accounts)
+                      ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        minVerticalPadding: 2,
+                        leading: AccountTypeAvatar(
+                          account: account,
+                          radius: 18,
+                          token: auth.api.accessToken,
+                          showBadge: true,
+                        ),
+                        title: Text(
+                          '${account['display_name'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '@${account['handle'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        trailing: account['account_id'] == auth.activeAccountId
+                            ? const Icon(Icons.check, size: 20)
+                            : null,
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(account['account_id']),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -428,7 +462,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius: BorderRadius.zero,
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -446,7 +480,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       size: 62,
                                       child: AccountTypeAvatar(
                                         account: account,
-                                        radius: 26,
+                                        radius: 23,
                                         token: token,
                                         showBadge: true,
                                         backgroundColor: typeColor(type)
@@ -456,7 +490,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     )
                                   : AccountTypeAvatar(
                                       account: account,
-                                      radius: 26,
+                                      radius: 23,
                                       token: token,
                                       showBadge: true,
                                       backgroundColor: typeColor(type)
@@ -464,7 +498,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       foregroundColor: typeColor(type),
                                     ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: ProfileStats(
                                 posts: _posts.length,
@@ -520,7 +554,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 4),
                         Semantics(
                           container: true,
                           child: Row(
@@ -531,7 +565,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 16,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -555,7 +589,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 12,
                               color: Theme.of(context)
                                   .colorScheme
                                   .onSurfaceVariant,
@@ -617,13 +651,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: ExpandableBio('${account?['bio']}'),
                           ),
                         ],
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Wrap(
-                          spacing: 8,
+                          spacing: 6,
                           runSpacing: 6,
                           children: [
                             ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 46),
+                              constraints: const BoxConstraints(minHeight: 44),
                               child: FilledButton.tonalIcon(
                                 onPressed: () async {
                                   await Navigator.of(context).push(
@@ -639,38 +673,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   }
                                 },
                                 style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 46),
+                                  minimumSize: const Size(0, 44),
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 14),
+                                      horizontal: 10),
                                   shape: const StadiumBorder(),
                                   visualDensity: VisualDensity.compact,
                                   textStyle: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                icon: const Icon(Icons.add, size: 16),
+                                icon: const Icon(Icons.add, size: 15),
                                 label: Text(UiText.t(context, 'Buat post')),
                               ),
                             ),
                             if (auth.accounts.length > 1)
                               ConstrainedBox(
                                 constraints:
-                                    const BoxConstraints(minHeight: 46),
+                                    const BoxConstraints(minHeight: 44),
                                 child: ActionChip(
                                   shape: const StadiumBorder(),
                                   visualDensity: VisualDensity.compact,
                                   materialTapTargetSize:
                                       MaterialTapTargetSize.padded,
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 6),
+                                  labelPadding:
+                                      const EdgeInsets.only(left: 2, right: 4),
                                   avatar: const Icon(
                                     Icons.switch_account_outlined,
-                                    size: 16,
+                                    size: 15,
                                   ),
                                   label: Text(
                                     otherBusiness
                                         ? UiText.t(context, 'Ganti ke bisnis')
                                         : UiText.t(context, 'Ganti akun'),
-                                    style: const TextStyle(fontSize: 12),
+                                    style: const TextStyle(fontSize: 11.5),
                                   ),
                                   onPressed: _switchAccount,
                                 ),
@@ -686,7 +724,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       if (_loading)
                         const Padding(
                           padding: EdgeInsets.all(32),

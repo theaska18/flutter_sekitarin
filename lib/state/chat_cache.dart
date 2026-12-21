@@ -2,14 +2,19 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
+
+import '../core/cache_cipher.dart';
 
 /// Disk-backed message cache so opening a conversation paints instantly, even
 /// after the app process was restarted (like a messenger app).
 class ChatCache {
   static const int _maxMessages = 200;
+  static const String _keyStorageName = 'sekitar_chat_cache_key_v1';
 
   static final Map<int, List<Map<String, dynamic>>> _messages = {};
   static final Map<int, int> _lastIds = {};
@@ -17,6 +22,7 @@ class ChatCache {
   static final Map<int, Timer> _writeTimers = {};
 
   static Directory? _dir;
+  static Uint8List? _key;
 
   static Future<void> init() async {
     try {
@@ -26,6 +32,28 @@ class ChatCache {
       _dir = dir;
     } catch (_) {
       // Disk cache is best-effort; the API still loads messages.
+    }
+    try {
+      const storage = FlutterSecureStorage();
+      final existing = await storage.read(key: _keyStorageName);
+      if (existing != null && existing.isNotEmpty) {
+        final decoded = base64.decode(existing);
+        if (decoded.length == CacheCipher.keyLength) {
+          _key = Uint8List.fromList(decoded);
+        }
+      }
+      if (_key == null) {
+        final created = CacheCipher.generateKey();
+        await storage.write(
+          key: _keyStorageName,
+          value: base64.encode(created),
+        );
+        _key = created;
+      }
+    } catch (_) {
+      // No secure key available: keep chat cache in memory only and never
+      // write plaintext message bodies to disk.
+      _key = null;
     }
   }
 
@@ -42,7 +70,27 @@ class ChatCache {
     final file = _file(conversationId);
     if (file == null || !file.existsSync()) return;
     try {
-      final decoded = jsonDecode(file.readAsStringSync());
+      final raw = file.readAsBytesSync();
+      dynamic decoded;
+      var migratedPlaintext = false;
+      if (CacheCipher.hasMagic(raw)) {
+        final key = _key;
+        if (key == null) return;
+        final plain = CacheCipher.decrypt(key, raw);
+        if (plain == null) {
+          // Corrupt or tampered cache: drop it; the API reloads from server.
+          try {
+            file.deleteSync();
+          } catch (_) {}
+          return;
+        }
+        decoded = jsonDecode(utf8.decode(plain));
+      } else {
+        // Legacy plaintext cache from an older app version: migrate it to
+        // encrypted storage immediately (or erase it when no key exists).
+        decoded = jsonDecode(utf8.decode(raw));
+        migratedPlaintext = true;
+      }
       if (decoded is! List) return;
       final messages = decoded
           .whereType<Map>()
@@ -54,6 +102,15 @@ class ChatCache {
         (value, item) => math.max(value, (item['message_id'] as int?) ?? 0),
       );
       _present.add(conversationId);
+      if (migratedPlaintext) {
+        if (_key != null) {
+          _writeEncrypted(file, messages);
+        } else {
+          try {
+            file.deleteSync();
+          } catch (_) {}
+        }
+      }
     } catch (_) {
       // Corrupt cache: ignore and let the API fill it.
     }
@@ -129,19 +186,27 @@ class ChatCache {
     _persist(conversationId);
   }
 
+  static void _writeEncrypted(File file, List<Map<String, dynamic>> messages) {
+    final key = _key;
+    if (key == null) return;
+    try {
+      final plain = utf8.encode(jsonEncode(messages));
+      final encrypted = CacheCipher.encrypt(key, plain);
+      file.writeAsBytesSync(encrypted, flush: true);
+    } catch (_) {
+      // Ignore disk errors; the in-memory cache still works.
+    }
+  }
+
   /// Debounced so a burst of incoming messages does not block the UI thread.
   static void _persist(int conversationId) {
-    if (_dir == null) return;
+    if (_dir == null || _key == null) return;
     _writeTimers[conversationId]?.cancel();
     _writeTimers[conversationId] = Timer(const Duration(milliseconds: 400), () {
       _writeTimers.remove(conversationId);
       final file = _file(conversationId);
       if (file == null) return;
-      try {
-        file.writeAsStringSync(jsonEncode(_messages[conversationId] ?? []));
-      } catch (_) {
-        // Ignore disk errors; the in-memory cache still works.
-      }
+      _writeEncrypted(file, _messages[conversationId] ?? []);
     });
   }
 

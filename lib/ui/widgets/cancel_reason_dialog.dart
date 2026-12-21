@@ -20,7 +20,9 @@ Future<String?> showCancelReasonDialog(
   final custom = TextEditingController();
   return showDialog<String>(
     context: context,
-    builder: (dialogContext) => StatefulBuilder(
+    builder: (dialogContext) {
+      final scheme = Theme.of(dialogContext).colorScheme;
+      return StatefulBuilder(
       builder: (dialogContext, setState) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Alasan pembatalan')),
         contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -33,14 +35,32 @@ Future<String?> showCancelReasonDialog(
               runSpacing: 6,
               children: [
                 for (final reason in reasons)
-                  ChoiceChip(
-                    label: Text(UiText.t(dialogContext, reason),
-                        style: const TextStyle(fontSize: 11)),
-                    selected: selected == reason,
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onSelected: (_) => setState(() => selected = reason),
-                  ),
+                  Builder(builder: (chipContext) {
+                    final isSelected = selected == reason;
+                    final chipBg = isSelected
+                        ? scheme.primaryContainer
+                        : scheme.surface;
+                    final chipFg = isSelected
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurface;
+                    return ChoiceChip(
+                      label: Text(
+                        UiText.t(dialogContext, reason),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: chipFg,
+                        ),
+                      ),
+                      selected: isSelected,
+                      selectedColor: scheme.primaryContainer,
+                      backgroundColor: chipBg,
+                      side: BorderSide(color: scheme.outlineVariant),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onSelected: (_) => setState(() => selected = reason),
+                    );
+                  }),
               ],
             ),
             if (selected == 'Lainnya')
@@ -76,6 +96,7 @@ Future<String?> showCancelReasonDialog(
           ),
         ],
       ),
-    ),
+    );
+    },
   ).whenComplete(custom.dispose);
 }

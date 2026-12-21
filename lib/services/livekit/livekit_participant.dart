@@ -1,6 +1,6 @@
-/// Participant state used by the Jitsi/SDP helpers.
-class JitsiParticipant {
-  JitsiParticipant({
+/// Participant state for an active LiveKit call.
+class LiveKitParticipant {
+  LiveKitParticipant({
     required this.jid,
     this.nickName = '',
     this.email = '',
@@ -32,7 +32,7 @@ class JitsiParticipant {
   final bool videoMute;
   final bool desktopMute;
 
-  JitsiParticipant copyWith({
+  LiveKitParticipant copyWith({
     String? jid,
     String? nickName,
     String? email,
@@ -48,7 +48,7 @@ class JitsiParticipant {
     bool? videoMute,
     bool? desktopMute,
   }) {
-    return JitsiParticipant(
+    return LiveKitParticipant(
       jid: jid ?? this.jid,
       nickName: nickName ?? this.nickName,
       email: email ?? this.email,
@@ -65,13 +65,4 @@ class JitsiParticipant {
       desktopMute: desktopMute ?? this.desktopMute,
     );
   }
-}
-
-/// Mutable view of the call session that the SDP helper reads.
-abstract class JitsiSessionView {
-  List<JitsiParticipant> get participants;
-  String get sdpApplication;
-  set sdpApplication(String value);
-  String get sdpDataMid;
-  set sdpDataMid(String value);
 }

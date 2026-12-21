@@ -1260,7 +1260,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
+          color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: scheme.outlineVariant.withValues(alpha: 0.45),

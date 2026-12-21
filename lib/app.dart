@@ -7,6 +7,7 @@ import 'state/locale_controller.dart';
 import 'state/theme_controller.dart';
 import 'ui/auth/auth_gate.dart';
 import 'ui/onboarding_gate.dart';
+import 'ui/chat/chat_wallpaper.dart';
 import 'ui/theme.dart';
 import 'ui/auth/pin_setup_screen.dart';
 import 'ui/widgets/network_gate.dart';
@@ -70,11 +71,13 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
         builder: (context, child) => Directionality(
           textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
           child: NetworkGate(
-            child: Stack(
-              children: [
-                PinGate(child: child ?? const SizedBox.shrink()),
-                const Positioned.fill(child: MiniLiveWindow()),
-              ],
+            child: ChatWallpaper(
+              child: Stack(
+                children: [
+                  PinGate(child: child ?? const SizedBox.shrink()),
+                  const Positioned.fill(child: MiniLiveWindow()),
+                ],
+              ),
             ),
           ),
         ),

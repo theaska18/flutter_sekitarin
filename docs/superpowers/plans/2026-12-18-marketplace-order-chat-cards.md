@@ -1,3 +1,10 @@
+> **ARSIP HISTORIS — JANGAN DIIKUTI SEBAGAI INSTRUKSI AKTIF.**
+> Plan ini mendokumentasikan desain lama (`_MarketOrderCard` + endpoint
+> `GET /conversations/{id}/market-orders`). Sejak 0.12.707 kartu tersebut
+> dihapus dari timeline dan order/aksi marketplace dirender sebagai bubble chat
+> lewat `Sek_orders::post_order_event()` / `_liveOrderForMessageBody()`; lihat
+> `AGENTS.md` untuk perilaku terkini.
+
 # Kartu Order Marketplace di Chat — Implementation Plan
 
 **Goal:** Semua order bisnis (`sek_order`: warung/jasa) punya kartu order di percakapan chat pemesan ↔ penyedia, seperti kartu order driver (`broadcast`).

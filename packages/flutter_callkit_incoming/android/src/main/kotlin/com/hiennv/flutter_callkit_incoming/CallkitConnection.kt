@@ -67,6 +67,14 @@ class CallkitConnection(
             activeConnections.clear()
         }
 
+        /** Disconnect every registered self-managed connection except [keepId]. */
+        fun endAllExcept(keepId: String? = null) {
+            activeConnections.values
+                .filter { it.callId != keepId }
+                .toList()
+                .forEach { it.forceEnd() }
+        }
+
         fun activeCount(): Int = activeConnections.size
     }
 
@@ -291,6 +299,12 @@ class CallkitConnection(
         } catch (e: Exception) {
             Log.w(TAG, "[DIAG-DECLINE-CS] recovery failed: ${e.message}")
         }
+    }
+
+    /** Mark the call as ended from outside (stale cleanup). */
+    fun forceEnd() {
+        Log.d(TAG, "forceEnd id=$callId")
+        finishWithCause(DisconnectCause.LOCAL)
     }
 
     /** Mark the call as terminated — call ended (either side hung up). */

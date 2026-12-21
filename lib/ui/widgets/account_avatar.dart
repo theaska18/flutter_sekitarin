@@ -39,23 +39,29 @@ class AccountAvatar extends StatelessWidget {
     final headers = token == null || token!.isEmpty
         ? null
         : <String, String>{'Authorization': 'Bearer $token'};
-    return ClipOval(
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          fallback,
-          AppNetworkImage(
-            url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
-            headers: headers,
-            width: radius * 2,
-            height: radius * 2,
-            fit: BoxFit.cover,
-            lowQuality: true,
-            thumbnailWidth: (radius * 2).round(),
-            errorWidget: const SizedBox.shrink(),
-            persist: true,
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: radius * 2, maxHeight: radius * 2),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ClipOval(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              fallback,
+              AppNetworkImage(
+                url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+                headers: headers,
+                width: radius * 2,
+                height: radius * 2,
+                fit: BoxFit.cover,
+                lowQuality: true,
+                thumbnailWidth: (radius * 2).round(),
+                errorWidget: const SizedBox.shrink(),
+                persist: true,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

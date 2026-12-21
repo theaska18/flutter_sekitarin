@@ -91,7 +91,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       final price = widget.order['price'];
       if (price is num && price > 0) return price.toInt();
     }
-    if (widget.kind == 'market') {
+    if (widget.kind == 'market' || widget.kind == 'debt') {
       final total = widget.order['total'];
       if (total is num && total > 0) return total.round();
     }
@@ -123,11 +123,13 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     Map<String, dynamic>? existing;
     final fetch = () async {
       try {
-        final path = widget.kind == 'broadcast'
-            ? 'payments/for-job/$_orderId'
-            : widget.kind == 'market'
-                ? 'payments/for-market-order/$_orderId'
-                : 'payments/for-order/$_orderId';
+        final path = widget.kind == 'debt'
+            ? 'payments/for-wallet-debt'
+            : widget.kind == 'broadcast'
+                ? 'payments/for-job/$_orderId'
+                : widget.kind == 'market'
+                    ? 'payments/for-market-order/$_orderId'
+                    : 'payments/for-order/$_orderId';
         final data = await api.get(path);
         if (data['payment'] is Map) {
           existing = Map<String, dynamic>.from(data['payment'] as Map);
@@ -271,12 +273,19 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           .read<AuthStore>()
           .api
           .post(
-            widget.kind == 'broadcast'
-                ? 'broadcast/$_orderId/pay'
-                : widget.kind == 'market'
-                    ? 'orders/$_orderId/pay'
-                    : 'chat-orders/$_orderId/pay',
-            {'channel': _channel},
+            widget.kind == 'debt'
+                ? 'me/wallet/pay-debt'
+                : widget.kind == 'broadcast'
+                    ? 'broadcast/$_orderId/pay'
+                    : widget.kind == 'market'
+                        ? 'orders/$_orderId/pay'
+                        : 'chat-orders/$_orderId/pay',
+            widget.kind == 'debt'
+                ? {
+                    'channel': _channel,
+                    'currency': '${widget.order['currency'] ?? 'IDR'}',
+                  }
+                : {'channel': _channel},
           );
       final payment =
           data['payment'] is Map ? Map<String, dynamic>.from(data['payment'] as Map) : null;
@@ -672,7 +681,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     final orderSubtitle = _orderSubtitle();
     final waiting = _isWaitingPayment;
     return Scaffold(
-      appBar: AppBar(title: Text(_t('Bayar order'))),
+      appBar: AppBar(
+        title: Text(_t(widget.kind == 'debt' ? 'Bayar hutang' : 'Bayar order')),
+      ),
       bottomNavigationBar: _restoring
           ? null
           : _payment == null

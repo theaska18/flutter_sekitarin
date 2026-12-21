@@ -150,8 +150,10 @@ class _BusinessScreenState extends State<BusinessScreen> {
         final raw = jobs is Map && jobs['data'] is List
             ? (jobs['data'] as List).whereType<Map>()
             : const Iterable<Map>.empty();
-        broadcastRows = raw.map((item) {
-          final job = Map<String, dynamic>.from(item);
+        broadcastRows = raw
+            .map((item) => Map<String, dynamic>.from(item))
+            .where((job) => '${job['status']}' != 'ditahan')
+            .map((job) {
           final status = switch ('${job['status']}') {
             'selesai' => 'selesai',
             'batal' || 'kedaluwarsa' => 'dibatalkan',
@@ -438,7 +440,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
           left: 0,
           right: 0,
           height: 56,
-          child: IgnorePointer(child: Container(color: scheme.surface)),
+          child: IgnorePointer(
+            child: Container(color: scheme.surface.withValues(alpha: 0.30)),
+          ),
         ),
         Positioned(
           top: 6,
@@ -452,7 +456,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
             valueListenable: businessListScrolled,
             builder: (context, scrolled, _) => Container(
               decoration: BoxDecoration(
-                color: scheme.surface,
+                color: scheme.surface.withValues(alpha: 0.68),
                 borderRadius: BorderRadius.circular(26),
                 boxShadow: scrolled
                     ? [
@@ -858,7 +862,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     if (card) {
       return Container(
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
+          color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(14),
           border:
               Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
@@ -1178,6 +1182,7 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
   bool _loading = true;
   Map<String, dynamic> _summary = {};
   List<Map<String, dynamic>> _accounts = [];
+  List<Map<String, dynamic>> _entries = [];
 
   @override
   void initState() {
@@ -1198,6 +1203,10 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
             .whereType<Map>()
             .map((row) => Map<String, dynamic>.from(row))
             .toList();
+        _entries = (data['orders'] as List? ?? const [])
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
       });
     } catch (_) {
     } finally {
@@ -1205,7 +1214,26 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
     }
   }
 
-  String _money(int value) => formatMoney('IDR', value);
+  String _money(num value) => formatMoney('IDR', value);
+
+  Future<void> _openEarnings() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const DriverEarningsScreen()),
+    );
+    if (mounted) _load();
+  }
+
+  String _entryKindLabel(String kind) {
+    switch (kind) {
+      case 'cash_commission':
+        return UiText.t(context, 'Komisi cash');
+      case 'earning':
+      case 'market_earning':
+        return UiText.t(context, 'Pendapatan order');
+      default:
+        return UiText.t(context, 'Saldo');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1221,56 +1249,168 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
         : (_summary['available'] as num?)?.toInt() ?? 0;
     final processing = (_summary['processing'] as num?)?.toInt() ?? 0;
     final paid = (_summary['paid'] as num?)?.toInt() ?? 0;
+    final entries = _entries.take(5).toList();
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(UiText.t(context, 'Saldo siap cair'),
-                      style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant)),
-                  Text(
-                    _loading ? '…' : _money(available),
-                    style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w800),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(UiText.t(context, 'Saldo siap cair'),
+                          style: TextStyle(
+                              fontSize: 11, color: scheme.onSurfaceVariant)),
+                      Text(
+                        _loading ? '…' : _money(available),
+                        style: const TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.w800),
+                      ),
+                      if (filtered == null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '${UiText.t(context, 'Sedang diproses')}: ${_money(processing)}'
+                          ' · ${UiText.t(context, 'Sudah dicairkan')}: ${_money(paid)}',
+                          maxLines: 2,
+                          style: TextStyle(
+                              fontSize: 10, color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ],
                   ),
-                  if (filtered == null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      '${UiText.t(context, 'Sedang diproses')}: ${_money(processing)}'
-                      ' · ${UiText.t(context, 'Sudah dicairkan')}: ${_money(paid)}',
-                      maxLines: 2,
-                      style: TextStyle(
-                          fontSize: 10, color: scheme.onSurfaceVariant),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: _openEarnings,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  icon: const Icon(Icons.arrow_forward, size: 16),
+                  label: Text(UiText.t(context, 'Tarik saldo')),
+                ),
+              ],
+            ),
+            if (!_loading && entries.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Divider(
+                height: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.7),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Riwayat saldo'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ],
+                  ),
+                  TextButton(
+                    onPressed: _openEarnings,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: Text(
+                      UiText.t(context, 'Lihat semua'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-            ),
-
-            FilledButton.tonalIcon(
-              onPressed: () async {
-                await Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => const DriverEarningsScreen(),
+              for (final entry in entries)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, bottom: 3),
+                  child: Row(
+                    children: [
+                      Icon(
+                        (entry['net'] as num? ?? 0) < 0
+                            ? Icons.remove_circle_outline
+                            : Icons.add_circle_outline,
+                        size: 15,
+                        color: (entry['net'] as num? ?? 0) < 0
+                            ? scheme.error
+                            : const Color(0xFF16A34A),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${entry['label'] ?? _entryKindLabel('${entry['kind'] ?? ''}')}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '${_entryKindLabel('${entry['kind'] ?? ''}')}'
+                              '${'${entry['finished_at'] ?? ''}'.isEmpty ? '' : ' · ${chatMessageTime(entry['finished_at'])}'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${(entry['net'] as num? ?? 0) > 0 ? '+' : ''}'
+                        '${_money((entry['net'] as num?) ?? 0)}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: (entry['net'] as num? ?? 0) < 0
+                              ? scheme.error
+                              : const Color(0xFF16A34A),
+                        ),
+                      ),
+                    ],
                   ),
-                );
-                if (mounted) _load();
-              },
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: const StadiumBorder(),
-                textStyle: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-              icon: const Icon(Icons.arrow_forward, size: 16),
-              label: Text(UiText.t(context, 'Tarik saldo')),
-            ),
+                ),
+              if (_entries.length > entries.length)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _openEarnings,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: Text(
+                      UiText.t(context, 'Lihat semua'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
       ),
@@ -2151,33 +2291,33 @@ class _BusinessReportState extends State<_BusinessReport> {
     Color color,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 5,
-            height: 5,
+            width: 4.5,
+            height: 4.5,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 3),
           Text(
             label,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 10,
               fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 3),
           Text(
             '$count',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10.5,
               fontWeight: FontWeight.w800,
               color: color,
             ),
@@ -2196,7 +2336,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       child: Container(
         constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
         alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
           color: selected
               ? scheme.primaryContainer
@@ -2206,7 +2346,7 @@ class _BusinessReportState extends State<_BusinessReport> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
             color:
                 selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
@@ -2251,9 +2391,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     final average =
         totalOrders == 0 ? 0 : (totalRevenue / totalOrders).round();
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 9),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
       ),
@@ -2315,7 +2455,7 @@ class _BusinessReportState extends State<_BusinessReport> {
             )
           else ...[
           SizedBox(
-            height: 84,
+            height: 76,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -2338,8 +2478,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                           child: Container(
                             height: maxRevenue == 0
                                 ? 2
-                                : (entry.revenue / maxRevenue * 70)
-                                    .clamp(2.0, 70.0),
+                                : (entry.revenue / maxRevenue * 62)
+                                    .clamp(2.0, 62.0),
                             decoration: BoxDecoration(
                               color: entry.day.year == today.year &&
                                       entry.day.month == today.month &&
@@ -2622,7 +2762,7 @@ class _BusinessReportState extends State<_BusinessReport> {
             orElse: () => const <String, dynamic>{},
           );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+      padding: const EdgeInsets.fromLTRB(2, 0, 2, 2),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: PopupMenuButton<int>(
@@ -2643,7 +2783,7 @@ class _BusinessReportState extends State<_BusinessReport> {
           ],
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: _accountFilter != null
                   ? scheme.primaryContainer
@@ -2898,7 +3038,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       ),
     ];
     Widget sectionTitle(String text, {Widget? trailing}) => Padding(
-          padding: const EdgeInsets.only(left: 2, top: 12, bottom: 6),
+          padding: const EdgeInsets.only(left: 2, top: 6, bottom: 3),
           child: Row(
             children: [
               Expanded(
@@ -2916,7 +3056,7 @@ class _BusinessReportState extends State<_BusinessReport> {
           ),
         );
     Widget rowLine(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(
             children: [
               Expanded(
@@ -2929,7 +3069,7 @@ class _BusinessReportState extends State<_BusinessReport> {
         );
     Widget summaryGrid(int columns) => LayoutBuilder(
           builder: (context, constraints) {
-            const spacing = 8.0;
+            const spacing = 5.0;
             final width =
                 (constraints.maxWidth - spacing * (columns - 1)) / columns;
             return Wrap(
@@ -2945,44 +3085,60 @@ class _BusinessReportState extends State<_BusinessReport> {
     final statusCard = Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Wrap(
-          spacing: 4,
-          runSpacing: 4,
+        padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _statusPill(
-              context,
-              UiText.t(context, 'Total'),
-              rows.length,
-              scheme.onSurfaceVariant,
+            Text(
+              UiText.t(context, 'Status'),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-            _statusPill(
-              context,
-              UiText.t(context, 'Baru'),
-              _countStatus('terkirim') + _countStatus('ditawar'),
-              scheme.brightness == Brightness.dark
-                  ? const Color(0xFFF59E0B)
-                  : const Color(0xFFB45309),
-            ),
-            _statusPill(
-              context,
-              UiText.t(context, 'Aktif'),
-              _countStatus('disetujui') + _countStatus('batal_diminta'),
-              scheme.primary,
-            ),
-            _statusPill(
-              context,
-              UiText.t(context, 'Selesai'),
-              _countStatus('selesai'),
-              scheme.brightness == Brightness.dark
-                  ? const Color(0xFF4ADE80)
-                  : const Color(0xFF16A34A),
-            ),
-            _statusPill(
-              context,
-              UiText.t(context, 'Batal'),
-              _countStatus('dibatalkan'),
-              scheme.error,
+            const SizedBox(width: 6),
+            Expanded(
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 3,
+                children: [
+                  _statusPill(
+                    context,
+                    UiText.t(context, 'Total'),
+                    rows.length,
+                    scheme.onSurfaceVariant,
+                  ),
+                  _statusPill(
+                    context,
+                    UiText.t(context, 'Baru'),
+                    _countStatus('terkirim') + _countStatus('ditawar'),
+                    scheme.brightness == Brightness.dark
+                        ? const Color(0xFFF59E0B)
+                        : const Color(0xFFB45309),
+                  ),
+                  _statusPill(
+                    context,
+                    UiText.t(context, 'Aktif'),
+                    _countStatus('disetujui') + _countStatus('batal_diminta'),
+                    scheme.primary,
+                  ),
+                  _statusPill(
+                    context,
+                    UiText.t(context, 'Selesai'),
+                    _countStatus('selesai'),
+                    scheme.brightness == Brightness.dark
+                        ? const Color(0xFF4ADE80)
+                        : const Color(0xFF16A34A),
+                  ),
+                  _statusPill(
+                    context,
+                    UiText.t(context, 'Batal'),
+                    _countStatus('dibatalkan'),
+                    scheme.error,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -3047,9 +3203,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     final targetProgress =
         _target <= 0 ? 0.0 : (monthNet / _target).clamp(0.0, 1.0);
     final monthlyCard = Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
+      padding: const EdgeInsets.fromLTRB(10, 2, 6, 4),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
       ),
@@ -3058,13 +3214,44 @@ class _BusinessReportState extends State<_BusinessReport> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  UiText.t(context, 'Bulan ini'),
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700),
-                ),
+              Text(
+                UiText.t(context, 'Bulan ini'),
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w700),
               ),
+              const SizedBox(width: 6),
+              if (_target <= 0)
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: _editTarget,
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.add, size: 15),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              UiText.t(context, 'Belum ada target'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                const Spacer(),
               IconButton(
                 tooltip: UiText.t(context, 'Atur target'),
                 constraints:
@@ -3102,52 +3289,46 @@ class _BusinessReportState extends State<_BusinessReport> {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: targetProgress,
-                minHeight: 7,
+                minHeight: 6,
                 backgroundColor:
                     scheme.onSurfaceVariant.withValues(alpha: 0.15),
                 color: scheme.primary,
               ),
             ),
-          ] else
-            TextButton.icon(
-              onPressed: _editTarget,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: const Icon(Icons.add, size: 15),
-              label: Text(
-                UiText.t(context, 'Belum ada target'),
-                style: const TextStyle(fontSize: 11),
-              ),
-            ),
-          const SizedBox(height: 4),
+            const SizedBox(height: 4),
+          ],
           Row(
             children: [
               Expanded(
                 child: Text(
                   '${UiText.t(context, 'Biaya bulan ini')}: '
                   '${formatMoney(currency, _expense)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 10, color: scheme.onSurfaceVariant),
+                      fontSize: 9.5, color: scheme.onSurfaceVariant),
                 ),
               ),
-              Text(
-                '${UiText.t(context, 'Laba bulan ini')}: '
-                '${formatMoney(currency, profit)}',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: profit >= 0
-                      ? const Color(0xFF16A34A)
-                      : scheme.error,
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  '${UiText.t(context, 'Laba bulan ini')}: '
+                  '${formatMoney(currency, profit)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: profit >= 0
+                        ? const Color(0xFF16A34A)
+                        : scheme.error,
+                  ),
                 ),
               ),
             ],
@@ -3156,9 +3337,9 @@ class _BusinessReportState extends State<_BusinessReport> {
       ),
     );
     final financeCard = Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
       ),
@@ -3228,7 +3409,7 @@ class _BusinessReportState extends State<_BusinessReport> {
     final peakCard = Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
         child: peakHours.isEmpty
             ? Text(
                 UiText.t(context, 'Belum ada order pada periode ini.'),
@@ -3284,7 +3465,7 @@ class _BusinessReportState extends State<_BusinessReport> {
     final topProducts = Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
         child: topList.isEmpty
             ? Text(
                 UiText.t(context, 'Tidak ada data produk.'),
@@ -3377,7 +3558,7 @@ class _BusinessReportState extends State<_BusinessReport> {
           builder: (context, constraints) {
             if (constraints.maxWidth >= 900) {
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 52, 16, 150),
+                padding: const EdgeInsets.fromLTRB(16, 62, 16, 112),
                 children: [
                   Center(
                     child: ConstrainedBox(
@@ -3396,8 +3577,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                                 monthlyCard,
                                 const SizedBox(height: 8),
                                 summaryGrid(2),
-                                sectionTitle(
-                                    UiText.t(context, 'Rincian status')),
+                                const SizedBox(height: 4),
                                 statusCard,
                                 const SizedBox(height: 10),
                                 Card(
@@ -3485,7 +3665,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               );
             }
             return ListView(
-              padding: const EdgeInsets.fromLTRB(10, 52, 10, 150),
+              padding: const EdgeInsets.fromLTRB(10, 62, 10, 112),
               children: [
                 accountSelector,
                 balanceCard,
@@ -3536,9 +3716,9 @@ class _BusinessReportState extends State<_BusinessReport> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                summaryGrid(2),
-                sectionTitle(UiText.t(context, 'Rincian status')),
+                const SizedBox(height: 2),
+                summaryGrid(4),
+                const SizedBox(height: 5),
                 statusCard,
                 sectionTitle(
                   UiText.t(context, 'Pendapatan'),
@@ -3581,10 +3761,10 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(14),
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
@@ -3593,8 +3773,8 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 15, color: scheme.primary),
-              const SizedBox(width: 4),
+              Icon(icon, size: 13, color: scheme.primary),
+              const SizedBox(width: 3),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -3602,38 +3782,39 @@ class _SummaryCard extends StatelessWidget {
                   child: Text(
                     label,
                     maxLines: 1,
-                    style: const TextStyle(fontSize: 10),
+                    style: const TextStyle(fontSize: 9.5),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Flexible(
-                child: Text(
+          const SizedBox(height: 1),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
                   value,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w800),
+                      fontSize: 14.5, fontWeight: FontWeight.w800),
                 ),
-              ),
-              if (hint != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 3, bottom: 2),
-                  child: Text(
-                    hint!,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      color: scheme.onSurfaceVariant,
+                if (hint != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 3, bottom: 2),
+                    child: Text(
+                      hint!,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -3967,13 +4148,15 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final rows = data is Map && data['data'] is List
         ? (data['data'] as List).whereType<Map>()
         : const Iterable<Map>.empty();
-    return rows.map((item) {
-      final job = Map<String, dynamic>.from(item);
+    return rows
+        .map((item) => Map<String, dynamic>.from(item))
+        .where((job) => '${job['status']}' != 'ditahan')
+        .map((job) {
       return <String, dynamic>{
         ...job,
         '_kind': 'broadcast',
         'order_id': job['job_id'],
-        'code': 'DRV-${job['job_id']}',
+        'code': job['code'] ?? 'DRV-${job['job_id']}',
         'driver_name': job['driver_name'] ?? '',
         'driver_price': job['price'],
         'currency_code': job['currency'] ?? 'IDR',
@@ -4682,7 +4865,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           left: 0,
           right: 0,
           height: _topInset(context),
-          child: IgnorePointer(child: Container(color: scheme.surface)),
+          child: IgnorePointer(
+            child: Container(color: scheme.surface.withValues(alpha: 0.30)),
+          ),
         ),
         _floatingFilters(),
       ],
@@ -4754,7 +4939,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             return Container(
               color: isActive
                   ? scheme.primary.withValues(alpha: glow)
-                  : scheme.surface,
+                  : Colors.transparent,
               child: child,
             );
           },
@@ -4827,7 +5012,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           left: 0,
           right: 0,
           height: _topInset(context),
-          child: IgnorePointer(child: Container(color: scheme.surface)),
+          child: IgnorePointer(
+            child: Container(color: scheme.surface.withValues(alpha: 0.30)),
+          ),
         ),
         _floatingFilters(),
       ],
@@ -4870,22 +5057,24 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1);
     final minutes = ((job['duration_s'] as num? ?? 0) / 60).round();
     final time = chatMessageTime(job['created_at']);
-    final driverAccountId = job['driver_account_id'];
-    final businessName = context
-        .read<AuthStore>()
-        .accounts
-        .where((account) => account['account_id'] == driverAccountId)
-        .map((account) => '${account['display_name'] ?? ''}')
-        .firstWhere((_) => true, orElse: () => '');
-    final business = _businessAccountMap(
-      context,
-      accountId: driverAccountId,
-      fallback: {'display_name': businessName},
-    );
-    final businessDisplayName = '${business['display_name'] ?? ''}'.trim();
-    final businessHandle = '${business['handle'] ?? ''}'.trim();
     final requesterName =
         '${requester['display_name'] ?? UiText.t(context, 'Pemesan')}'.trim();
+    final requesterHandle = '${requester['handle'] ?? ''}'.trim();
+    final requesterAccount = <String, dynamic>{
+      'account_id': requester['account_id'],
+      'display_name': requesterName,
+      'handle': requesterHandle,
+      'type_code': requester['type_code'] ?? 'personal',
+      'avatar_media_id': requester['avatar_media_id'],
+    };
+    final businessAccount = _businessAccountMap(
+      context,
+      accountId: job['driver_account_id'],
+      fallback: {
+        'display_name': job['driver_name'] ?? '',
+      },
+    );
+    final businessLabel = '${businessAccount['display_name'] ?? ''}'.trim();
     final meta = [
       if (distanceKm != '0.0') '$distanceKm km',
       if (minutes > 0) '$minutes ${UiText.t(context, 'mnt')}',
@@ -4906,15 +5095,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           _orderHeader(
             context,
             avatar: AccountTypeAvatar(
-              account: business,
+              account: requesterAccount,
               radius: 18,
-              showStatusDot: true,
+              showStatusDot: false,
               token: context.read<AuthStore>().api.accessToken,
             ),
-            title: businessDisplayName.isNotEmpty
-                ? businessDisplayName
-                : requesterName,
-            subtitle: businessHandle.isNotEmpty ? '@$businessHandle' : '',
+            title: requesterName,
+            subtitle: requesterHandle.isNotEmpty ? '@$requesterHandle' : '',
             price: formatMoney('${job['currency']}', job['price'] as num?),
             priceColor: cancelled ? scheme.error : scheme.primary,
             strike: cancelled,
@@ -4932,11 +5119,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   color: statusColor,
                   fontSize: 11,
                 ),
-                if (requesterName.isNotEmpty)
+                if (businessLabel.isNotEmpty)
                   _tagChip(
-                    label: requesterName,
+                    label: '${UiText.t(context, 'Bisnis')}: $businessLabel',
                     color: scheme.onSurfaceVariant,
-                    icon: Icons.person_outline,
+                    icon: Icons.storefront_outlined,
                     fontSize: 11,
                   ),
                 if (status == 'selesai')
@@ -5209,12 +5396,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       name: '${job['pickup_label'] ?? UiText.t(context, 'Titik jemput')}',
       lat: pickupLat,
       lng: pickupLng,
+      ref: 'broadcast_${job['job_id']}',
     );
     final dropOff = dropLat != null && dropLng != null
         ? DirectionTarget(
             name: '${job['drop_label'] ?? UiText.t(context, 'Tujuan')}',
             lat: dropLat,
             lng: dropLng,
+            ref: 'broadcast_${job['job_id']}',
           )
         : null;
     final status = '${job['status']}';
@@ -5264,12 +5453,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       name: '${start['label'] ?? UiText.t(context, 'Titik awal')}',
       lat: (start['lat'] as num).toDouble(),
       lng: (start['lng'] as num).toDouble(),
+      ref: 'chat_order_${order['order_id']}',
     );
     final dropOff = end is Map
         ? DirectionTarget(
             name: '${end['label'] ?? UiText.t(context, 'Tujuan')}',
             lat: (end['lat'] as num).toDouble(),
             lng: (end['lng'] as num).toDouble(),
+            ref: 'chat_order_${order['order_id']}',
           )
         : null;
     // Once the driver is delivering, navigate straight to the destination.
@@ -5422,6 +5613,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       name: customerName,
       lat: (point['lat'] as num).toDouble(),
       lng: (point['lng'] as num).toDouble(),
+      ref: 'market_${order['order_id']}',
     );
     final previous = DirectionService.instance.active;
     final sameTarget = previous != null &&
@@ -5650,13 +5842,19 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final total = (order['total'] as num? ?? 0).toDouble();
     final code = '${order['code'] ?? ''}';
     final customerName = '${customer['display_name'] ?? ''}'.trim();
+    final customerHandle = '${customer['handle'] ?? ''}'.trim();
+    final customerAccount = <String, dynamic>{
+      ...customer,
+      'type_code': customer['type_code'] ?? 'personal',
+      'display_name': customerName,
+      'handle': customerHandle,
+    };
     final business = _businessAccountMap(
       context,
       accountId: provider['account_id'] ?? order['provider_account_id'],
       fallback: provider,
     );
     final businessName = '${business['display_name'] ?? ''}'.trim();
-    final businessHandle = '${business['handle'] ?? ''}'.trim();
     final rating = order['rating'] as int?;
     final time = chatMessageTime(order['created_at']);
     final meta = [
@@ -5681,18 +5879,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             _orderHeader(
               context,
               avatar: AccountTypeAvatar(
-                account: business,
+                account: customerAccount,
                 radius: 18,
-                showStatusDot: true,
+                showStatusDot: false,
                 token: context.read<AuthStore>().api.accessToken,
               ),
-              title: businessName.isNotEmpty
-                  ? businessName
-                  : customerName.isNotEmpty
-                      ? customerName
-                      : code,
-              subtitle: businessHandle.isNotEmpty
-                  ? '@$businessHandle'
+              title: customerName.isNotEmpty
+                  ? customerName
+                  : (businessName.isNotEmpty ? businessName : code),
+              subtitle: customerHandle.isNotEmpty
+                  ? '@$customerHandle'
                   : '$code · ${orderTypeLabel(type)}',
               price: formatMoney('${order['currency'] ?? 'IDR'}', total),
               priceColor: cancelled ? scheme.error : scheme.primary,
@@ -5711,11 +5907,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     color: statusColor,
                     fontSize: 11,
                   ),
-                  if (customerName.isNotEmpty)
+                  if (businessName.isNotEmpty)
                     _tagChip(
-                      label: '$customerName · ${orderTypeLabel(type)}',
+                      label: '${UiText.t(context, 'Bisnis')}: $businessName',
                       color: scheme.onSurfaceVariant,
-                      icon: Icons.person_outline,
+                      icon: Icons.storefront_outlined,
                       fontSize: 11,
                     ),
                   if (status == 'completed')
@@ -5936,20 +6132,26 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       _ => scheme.onSurfaceVariant,
     };
     final paymentBadge = _paymentBadge(context, order, scheme);
-    final driverName = '${order['driver_name'] ?? ''}'.trim();
-    final requesterName = '${order['requester_name'] ?? ''}'.trim();
-    final business = _businessAccountMap(
+    final requesterName =
+        '${order['requester_name'] ?? UiText.t(context, 'Pemesan')}'.trim();
+    final requesterHandle = '${order['requester_handle'] ?? ''}'.trim();
+    final requesterAccount = <String, dynamic>{
+      'account_id': order['requester_account_id'],
+      'display_name': requesterName,
+      'handle': requesterHandle,
+      'type_code': order['requester_type'] ?? 'personal',
+      'avatar_media_id': order['requester_avatar_media_id'],
+      'is_active': order['requester_active'],
+      'is_online': order['requester_online'],
+    };
+    final businessAccount = _businessAccountMap(
       context,
       accountId: order['driver_account_id'],
       fallback: {
-        'display_name': driverName,
-        'handle': order['driver_handle'] ?? '',
-        'type_code': order['driver_type'] ?? 'business',
-        'avatar_media_id': order['driver_avatar_media_id'],
+        'display_name': order['driver_name'] ?? '',
       },
     );
-    final businessName = '${business['display_name'] ?? ''}'.trim();
-    final businessHandle = '${business['handle'] ?? ''}'.trim();
+    final businessLabel = '${businessAccount['display_name'] ?? ''}'.trim();
     final ratingBody = '${order['rating_body'] ?? ''}'.trim();
     final cancelReason = '${order['cancel_reason'] ?? ''}'.trim();
     final distanceKm =
@@ -5995,15 +6197,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           _orderHeader(
             context,
             avatar: AccountTypeAvatar(
-              account: business,
+              account: requesterAccount,
               radius: 18,
               showStatusDot: true,
               token: context.read<AuthStore>().api.accessToken,
             ),
-            title: businessName.isNotEmpty ? businessName : requesterName,
-            subtitle: businessHandle.isNotEmpty
-                ? '@$businessHandle'
-                : '@${order['requester_handle'] ?? ''}',
+            title: requesterName,
+            subtitle: requesterHandle.isNotEmpty ? '@$requesterHandle' : '',
             price: priceText ?? '',
             priceColor: priceColor,
             strike: cancelled,
@@ -6029,11 +6229,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   color: statusColor,
                   fontSize: 11,
                 ),
-                if (requesterName.isNotEmpty)
+                if (businessLabel.isNotEmpty)
                   _tagChip(
-                    label: requesterName,
+                    label: '${UiText.t(context, 'Bisnis')}: $businessLabel',
                     color: scheme.onSurfaceVariant,
-                    icon: Icons.person_outline,
+                    icon: Icons.storefront_outlined,
                     fontSize: 11,
                   ),
                 if (status == 'selesai')
@@ -6143,12 +6343,16 @@ Widget _tagChip({
           Icon(icon, size: fontSize + 1, color: color),
           const SizedBox(width: 3),
         ],
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-            color: color,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
         ),
       ],

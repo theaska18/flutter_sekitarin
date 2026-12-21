@@ -2358,6 +2358,53 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _searchActionButton(
+    BuildContext context, {
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    int? badge,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final iconWidget = Icon(icon, size: 20, color: scheme.onSurfaceVariant);
+    return Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          elevation: 2,
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onPressed,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: badge != null && badge > 0
+                    ? Badge(
+                        label: Text(
+                          '$badge',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        child: iconWidget,
+                      )
+                    : iconWidget,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _mapToolButton(
     BuildContext context, {
     required String tooltip,
@@ -2622,36 +2669,59 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Material(
-                elevation: 2,
-                borderRadius: BorderRadius.circular(22),
-                child: AppSearchField(
-                  controller: _searchController,
-                  focusNode: _searchFocus,
-                  hint: UiText.t(context, _pickingPoint ? 'Cari tempat atau alamat' : 'Cari bisnis atau alamat'),
-                  onChanged: _onQueryChanged,
-                  onFocusChange: (focused) =>
-                      searchFocusMode.value = focused,
-                  showClear: _query.isNotEmpty,
-                  onClear: () {
-                    _searchController.clear();
-                    setState(() {
-                      _query = '';
-                      _addressResults = [];
-                      _searchPlaces = const [];
-                      _businessSearching = false;
-                      _addressLoading = false;
-                    });
-                  },
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Material(
+                      elevation: 2,
+                      borderRadius: BorderRadius.circular(22),
+                      child: AppSearchField(
+                        controller: _searchController,
+                        focusNode: _searchFocus,
+                        hint: UiText.t(context, _pickingPoint ? 'Cari tempat atau alamat' : 'Cari bisnis atau alamat'),
+                        onChanged: _onQueryChanged,
+                        onFocusChange: (focused) =>
+                            searchFocusMode.value = focused,
+                        showClear: _query.isNotEmpty,
+                        onClear: () {
+                          _searchController.clear();
+                          setState(() {
+                            _query = '';
+                            _addressResults = [];
+                            _searchPlaces = const [];
+                            _businessSearching = false;
+                            _addressLoading = false;
+                          });
+                        },
+                      ),
+                    ),
+                  ),
+                  if (!_pickingPoint) ...[
+                    const SizedBox(width: 6),
+                    _searchActionButton(
+                      context,
+                      icon: Icons.storefront_outlined,
+                      tooltip: UiText.t(context, '{0} bisnis', ['${_places.length}']),
+                      badge: _places.length,
+                      onPressed: _showNearbyPlaces,
+                    ),
+                    const SizedBox(width: 6),
+                    _searchActionButton(
+                      context,
+                      icon: Icons.refresh,
+                      tooltip: UiText.t(context, 'Cari di area ini'),
+                      onPressed: () => _loadPlaces(),
+                    ),
+                  ],
+                ],
               ),
               if (!_pickingPoint) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Row(
                 children: [
                   Expanded(
                     child: SizedBox(
-                      height: 48,
+                      height: 44,
                       child: ShaderMask(
                         shaderCallback: (bounds) => const LinearGradient(
                           begin: Alignment.centerLeft,
@@ -2693,44 +2763,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ],
-                ],
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _showNearbyPlaces,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      visualDensity: VisualDensity.compact,
-                      shape: const StadiumBorder(),
-                      side: BorderSide(
-                        color: scheme.outlineVariant.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    icon: const Icon(Icons.storefront_outlined, size: 16),
-                    label: Text(
-                      UiText.t(context, '{0} bisnis', ['${_places.length}']),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  FilledButton.tonalIcon(
-                    onPressed: () => _loadPlaces(),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      visualDensity: VisualDensity.compact,
-                      shape: const StadiumBorder(),
-                    ),
-                    icon: const Icon(Icons.refresh, size: 16),
-                    label: Text(
-                      UiText.t(context, 'Cari di area ini'),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
                 ],
               ),
               ],
@@ -2995,7 +3027,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (!_resultsVisible)
           Positioned(
             left: 12,
-            top: 190,
+            top: 118,
             child: Material(
               elevation: 2,
               color: scheme.surface,

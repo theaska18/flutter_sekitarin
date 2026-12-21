@@ -1463,8 +1463,11 @@ class _FeedScreenState extends State<FeedScreen> {
                         Theme.of(context)
                             .colorScheme
                             .surface
-                            .withValues(alpha: 0.78),
-                        Theme.of(context).colorScheme.surface,
+                            .withValues(alpha: 0.35),
+                        Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withValues(alpha: 0.55),
                       ],
                     ),
                   ),
@@ -1487,11 +1490,14 @@ class _FeedScreenState extends State<FeedScreen> {
                       end: Alignment.bottomCenter,
                       stops: const [0, 0.72, 1],
                       colors: [
-                        Theme.of(context).colorScheme.surface,
                         Theme.of(context)
                             .colorScheme
                             .surface
-                            .withValues(alpha: 0.92),
+                            .withValues(alpha: 0.38),
+                        Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withValues(alpha: 0.24),
                         Theme.of(context)
                             .colorScheme
                             .surface
@@ -2094,7 +2100,7 @@ class _PostCard extends StatelessWidget {
       final scheme = Theme.of(context).colorScheme;
       return Card(
         elevation: 3,
-        color: scheme.surfaceContainerHigh,
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.78),
         shadowColor: Colors.black.withValues(alpha: 0.28),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
@@ -2106,7 +2112,7 @@ class _PostCard extends StatelessWidget {
     }
     return fullBleed
         ? Material(
-            color: Theme.of(context).colorScheme.surface,
+            color: Colors.transparent,
             child: content,
           )
         : Card(child: content);

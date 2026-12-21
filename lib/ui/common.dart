@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -345,6 +346,211 @@ String formatWhen(dynamic iso) {
   return DateFormat('d MMM HH:mm', UiText.languageCode).format(parsed);
 }
 
+/// Decodes the JSON body attached to order/order_action chat messages.
+Map<String, dynamic> decodeOrderMessageBody(dynamic body) {
+  if (body is Map) return Map<String, dynamic>.from(body);
+  final raw = '$body'.trim();
+  if (raw.isEmpty) return <String, dynamic>{};
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+  } catch (_) {}
+  return <String, dynamic>{};
+}
+
+/// Localized call-history bubble title (kind + direction from the viewer).
+String callLogTitle(
+  String Function(String) tr,
+  Map<String, dynamic> data, {
+  required bool outgoing,
+}) {
+  final video = '${data['call_kind'] ?? ''}' == 'video';
+  if (video) {
+    return tr(outgoing ? 'Panggilan video keluar' : 'Panggilan video masuk');
+  }
+  return tr(outgoing ? 'Panggilan suara keluar' : 'Panggilan suara masuk');
+}
+
+/// Formats a connected call duration like "2 mnt 05 dtk" / "45 dtk".
+String callLogDurationText(String Function(String) tr, int seconds) {
+  final total = seconds < 0 ? 0 : seconds;
+  final minutes = total ~/ 60;
+  final rest = total % 60;
+  if (minutes <= 0) {
+    return tr('{0} dtk').replaceAll('{0}', '$rest');
+  }
+  return tr('{0} mnt {1} dtk')
+      .replaceAll('{0}', '$minutes')
+      .replaceAll('{1}', rest.toString().padLeft(2, '0'));
+}
+
+String callLogStatusText(
+  String Function(String) tr,
+  Map<String, dynamic> data, {
+  required bool outgoing,
+}) {
+  switch ('${data['status'] ?? ''}') {
+    case 'ended':
+      final seconds = (data['duration_seconds'] as num?)?.toInt() ?? 0;
+      return callLogDurationText(tr, seconds);
+    case 'declined':
+      return tr('Ditolak');
+    case 'canceled':
+      return outgoing ? tr('Dibatalkan') : tr('Tidak dijawab');
+    case 'missed':
+      return tr('Tidak dijawab');
+    default:
+      return tr('Tidak dijawab');
+  }
+}
+
+bool callLogIsMissed(
+  Map<String, dynamic> data, {
+  required bool outgoing,
+}) {
+  final status = '${data['status'] ?? ''}';
+  if (status == 'missed' || status == 'declined') return true;
+  return status == 'canceled' && !outgoing;
+}
+
+String callMessagePreview(
+  String Function(String) tr,
+  Map<String, dynamic> data,
+) {
+  final video = '${data['call_kind'] ?? ''}' == 'video';
+  final kind = tr(video ? 'Panggilan video' : 'Panggilan suara');
+  switch ('${data['status'] ?? ''}') {
+    case 'ended':
+      final seconds = (data['duration_seconds'] as num?)?.toInt() ?? 0;
+      return '$kind · ${callLogDurationText(tr, seconds)}';
+    case 'declined':
+      return '$kind · ${tr('Ditolak')}';
+    case 'canceled':
+      return '$kind · ${tr('Dibatalkan')}';
+    default:
+      return '$kind · ${tr('Tidak dijawab')}';
+  }
+}
+
+/// Localized label for a driver-order action chat message.
+String orderActionText(
+  String Function(String) tr,
+  Map<String, dynamic> data,
+) {
+  final action = '${data['action'] ?? ''}';
+  final amount = formatMoney(
+    '${data['currency'] ?? 'IDR'}',
+    (data['amount'] as num?) ?? 0,
+  );
+  final code = '${data['code'] ?? ''}'.trim();
+  String withCode(String text) =>
+      code.isEmpty ? text : '$code · $text';
+  switch (action) {
+    case 'offer':
+      final locked = data['locked'] == true;
+      return withCode([
+        tr('Penawaran driver'),
+        amount,
+        if (locked) tr('Harga dikunci'),
+      ].join(' · '));
+    case 'counter':
+      return withCode('${tr('Tawar balik')} · $amount');
+    case 'accept':
+      if ('${data['kind'] ?? ''}' == 'market') {
+        return withCode(tr('Penjual menerima pesananmu'));
+      }
+      return withCode(tr('Driver menyetujui dan akan menjemputmu'));
+    case 'request_cancel':
+      return tr('Minta batal');
+    case 'cancel_rejected':
+      return tr('Disetujui');
+    case 'cancel':
+      final rawReason = '${data['reason'] ?? ''}'.trim();
+      final reason = switch (rawReason) {
+        'requester_cancelled' => tr('Dibatalkan pemesan'),
+        'driver_cancelled' => tr('Dibatalkan driver'),
+        'destination_report' => tr('Tujuan tidak sesuai'),
+        'out_of_stock' => tr('Stok habis'),
+        'closed' => tr('Toko tutup'),
+        'busy' => tr('Sedang sibuk'),
+        'too_far' => tr('Terlalu jauh'),
+        'timeout' => tr('Order kedaluwarsa'),
+        _ => rawReason,
+      };
+      final base = code.isEmpty
+          ? tr('Order dibatalkan')
+          : tr('{0} dibatalkan').replaceAll('{0}', code);
+      return reason.isEmpty
+          ? base
+          : '$base\n${tr('Alasan pembatalan')}: $reason';
+    case 'finish':
+      return withCode(tr('Order selesai'));
+    case 'payment':
+      if ('${data['payment_status'] ?? ''}' != 'paid') {
+        return tr('Belum dibayar');
+      }
+      final channel = '${data['channel'] ?? ''}'.trim().toLowerCase();
+      if (channel == 'cash') return withCode(tr('Tunai lunas'));
+      if (channel.isNotEmpty) {
+        final name = paymentChannelName(channel.toUpperCase());
+        return withCode(tr('Transfer {0} lunas').replaceAll('{0}', name));
+      }
+      return withCode(tr('Pembayaran diterima'));
+    case 'rate':
+      return '${tr('Beri penilaian')} · ${data['rating'] ?? ''}★';
+    case 'phase':
+      return withCode(
+        '${data['phase'] ?? ''}' == 'delivering'
+            ? tr('Driver mengantarmu')
+            : tr('Driver menjemputmu'),
+      );
+    case 'pickup':
+      return withCode(tr('Driver menjemputmu'));
+    case 'delivering':
+      return withCode(tr('Driver mengantarmu'));
+    case 'progress':
+      return withCode(tr('Pesanan sedang diproses'));
+    case 'deliver':
+      return withCode(tr('Pesanan sedang diantar'));
+    case 'courier':
+      final name = '${data['courier_name'] ?? ''}'.trim();
+      final plate = '${data['courier_plate'] ?? ''}'.trim();
+      final who = [
+        if (name.isNotEmpty) name,
+        if (plate.isNotEmpty) plate,
+      ].join(' · ');
+      final stage = '${data['stage'] ?? ''}';
+      final label = switch (stage) {
+        'assigned' => tr('Kurir ditugaskan'),
+        'pickup' => tr('Kurir menuju lokasi'),
+        'picked' => tr('Pesanan diambil kurir'),
+        'delivering' => tr('Kurir mengantar pesanan'),
+        'done' => tr('Pesanan tiba di tujuan'),
+        'cancelled' => tr('Kurir membatalkan'),
+        _ => tr('Kurir'),
+      };
+      return withCode(who.isEmpty ? label : '$label: $who');
+    case 'picked':
+      return withCode(
+        '${data['job_kind'] ?? 'ride'}' == 'delivery'
+            ? tr('Sudah diambil')
+            : tr('Sudah dijemput'),
+      );
+    case 'destination_report':
+      final reason = '${data['reason'] ?? ''}'.trim();
+      final base = code.isEmpty
+          ? tr('Tujuan tidak sesuai')
+          : '${tr('Tujuan tidak sesuai')} · $code';
+      return reason.isEmpty ? base : '$base\n${tr('Alasan pembatalan')}: $reason';
+    case 'expired':
+      return code.isEmpty
+          ? tr('Order kedaluwarsa')
+          : tr('{0} kedaluwarsa').replaceAll('{0}', code);
+    default:
+      return tr('Order');
+  }
+}
+
 String messagePreview(Map<String, dynamic>? message) {
   if (message == null) return UiText.global('Belum ada pesan');
   if (message['deleted_at'] != null) return UiText.global('Pesan ini dihapus');
@@ -365,6 +571,20 @@ String messagePreview(Map<String, dynamic>? message) {
       return question.isEmpty ? UiText.global('Poll') : question;
     case 'broadcast_order':
       return UiText.global('Order driver otomatis');
+    case 'order':
+      final data = decodeOrderMessageBody(message['body']);
+      final amount = (data['amount'] as num?) ?? 0;
+      final code = '${data['code'] ?? ''}'.trim();
+      final prefix = code.isEmpty ? UiText.global('Order') : code;
+      return amount > 0
+          ? '$prefix · ${formatMoney('${data['currency'] ?? 'IDR'}', amount)}'
+          : prefix;
+    case 'order_action':
+      return orderActionText(UiText.global,
+          decodeOrderMessageBody(message['body']));
+    case 'call':
+      return callMessagePreview(
+          UiText.global, decodeOrderMessageBody(message['body']));
     default:
       return '${message['body'] ?? ''}';
   }
@@ -385,6 +605,14 @@ IconData? messagePreviewIcon(Map<String, dynamic>? message) {
       return Icons.poll_outlined;
     case 'broadcast_order':
       return Icons.local_taxi_outlined;
+    case 'order':
+    case 'order_action':
+      return Icons.receipt_long_outlined;
+    case 'call':
+      final data = decodeOrderMessageBody(message['body']);
+      return '${data['call_kind'] ?? ''}' == 'video'
+          ? Icons.videocam_outlined
+          : Icons.call_outlined;
     default:
       return null;
   }

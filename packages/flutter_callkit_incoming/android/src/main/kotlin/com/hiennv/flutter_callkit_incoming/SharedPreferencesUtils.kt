@@ -24,10 +24,16 @@ fun addCall(context: Context?, data: Data, isAccepted: Boolean = false) {
     val json = getString(context, "ACTIVE_CALLS", "[]")
     val arrayData: ArrayList<Data> = Utils.getGsonInstance()
         .readValue(json, object : TypeReference<ArrayList<Data>>() {})
-    val currentData = arrayData.find { it == data }
-    if(currentData != null) {
-        currentData.isAccepted = isAccepted
-    }else {
+    // One active entry per call id: repeated startCall/update broadcasts must
+    // refresh the existing entry instead of appending duplicates (which left
+    // stale calls behind after the call ended).
+    val currentData = arrayData.find { it.id == data.id }
+    if (currentData != null) {
+        val wasAccepted = currentData.isAccepted
+        arrayData.removeAll { it.id == data.id }
+        data.isAccepted = isAccepted || wasAccepted
+        arrayData.add(data)
+    } else {
         data.isAccepted = isAccepted
         arrayData.add(data)
     }
@@ -39,8 +45,21 @@ fun removeCall(context: Context?, data: Data) {
     Log.d("JSON", json!!)
     val arrayData: ArrayList<Data> = Utils.getGsonInstance()
         .readValue(json, object : TypeReference<ArrayList<Data>>() {})
-    arrayData.remove(data)
+    arrayData.removeAll { it.id == data.id }
     putString(context, "ACTIVE_CALLS", Utils.getGsonInstance().writeValueAsString(arrayData))
+}
+
+fun removeOtherCalls(context: Context?, keepId: String) {
+    val json = getString(context, "ACTIVE_CALLS", "[]")
+    val arrayData: ArrayList<Data> = Utils.getGsonInstance()
+        .readValue(json, object : TypeReference<ArrayList<Data>>() {})
+    arrayData.removeAll { it.id != keepId }
+    putString(context, "ACTIVE_CALLS", Utils.getGsonInstance().writeValueAsString(arrayData))
+}
+
+fun hasActiveCall(context: Context?, id: String): Boolean {
+    if (id.isEmpty()) return false
+    return getDataActiveCalls(context).any { it.id == id }
 }
 
 fun removeAllCalls(context: Context?) {

@@ -40,7 +40,7 @@ class CallArgs {
   final int? callId;
 }
 
-/// Owns the live [JitsiCallClient] so the call can outlive the full-screen
+/// Owns the live [LiveKitCallClient] so the call can outlive the full-screen
 /// page: minimising pops the page, keeps the media running and shows the mini
 /// call window over the rest of the app (chat, feed, ...).
 class CallSession extends ChangeNotifier {

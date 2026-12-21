@@ -237,6 +237,10 @@ class CallkitNotificationService : Service() {
 
 
     override fun onDestroy() {
+        try {
+            stopForeground(true)
+        } catch (_: Exception) {
+        }
         super.onDestroy()
         // Don't destroy the notification manager here as it's shared across the app
         // The plugin will handle cleanup when all engines are detached

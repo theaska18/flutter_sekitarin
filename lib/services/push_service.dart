@@ -95,6 +95,8 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
       'server_url': '${data['server_url'] ?? ''}',
       'token': '${data['token'] ?? ''}',
       'caller_name': '${data['caller_name'] ?? UiText.global('Panggilan')}',
+      'ring_token': '${data['ring_token'] ?? ''}',
+      'api_base_url': AppConfig.apiBaseUrl,
     },
     missedCallNotification: NotificationParams(
       showNotification: true,

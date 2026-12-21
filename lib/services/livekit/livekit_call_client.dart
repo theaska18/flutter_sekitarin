@@ -6,7 +6,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
 
 import '../../l10n/ui_text.dart';
-import '../jitsi/jitsi_participant.dart';
+import 'livekit_participant.dart';
 
 /// LiveKit-backed call client with the same surface the existing call screen
 /// uses from the old Jitsi client (renderers, participant names, mute/camera,
@@ -44,7 +44,7 @@ class LiveKitCallClient {
   void Function(String stage, String payload)? onDebug;
   void Function(String owner, List<String> keys)? onReaction;
 
-  final List<JitsiParticipant> participants = [];
+  final List<LiveKitParticipant> participants = [];
   final RTCVideoRenderer localRenderer = RTCVideoRenderer();
   final Map<String, RTCVideoRenderer> remoteRenderers = {};
 
@@ -316,7 +316,7 @@ class LiveKitCallClient {
   void _syncParticipants() {
     final room = _room;
     if (room == null) return;
-    final list = <JitsiParticipant>[];
+    final list = <LiveKitParticipant>[];
     final activeOwners = <String>{};
     for (final participant in room.remoteParticipants.values) {
       final identity = participant.identity;
@@ -341,7 +341,7 @@ class LiveKitCallClient {
         }
       }
       _peerVideoMuted[identity] = videoMuted;
-      list.add(JitsiParticipant(
+      list.add(LiveKitParticipant(
         jid: identity,
         nickName: name,
         audioMute: audioMuted,

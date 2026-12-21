@@ -1,7 +1,7 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.676+692** (APK rilis terbaru 0.12.676 build 2692) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.719+735** (APK rilis terbaru 0.12.719 build 2735) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
@@ -167,12 +167,14 @@ Default production:
 - `API_BASE_URL` = `https://byderr.com/api/v1`
 - `WS_URL` = `wss://ws.byderr.com`
 
-Untuk development lokal, override lewat `--dart-define`:
+Untuk development lokal di perangkat USB, siapkan port reverse dulu lalu
+override lewat `--dart-define`:
 
 ```bash
+adb reverse tcp:8089 tcp:8089 && adb reverse tcp:8090 tcp:8090
 flutter run \
-  --dart-define=API_BASE_URL=http://192.168.1.10:8088/api/v1 \
-  --dart-define=WS_URL=ws://192.168.1.10:8090
+  --dart-define=API_BASE_URL=http://127.0.0.1:8089/api/v1 \
+  --dart-define=WS_URL=ws://127.0.0.1:8090
 ```
 
 WebSocket default memakai `wss://` (TLS) karena host sudah mendukungnya. Untuk
@@ -199,8 +201,8 @@ Debug APK memakai default production (`https://byderr.com/api/v1`,
 
 ```bash
 flutter build apk --debug \
-  --dart-define=API_BASE_URL=http://192.168.1.10:8088/api/v1 \
-  --dart-define=WS_URL=ws://192.168.1.10:8090
+  --dart-define=API_BASE_URL=http://127.0.0.1:8089/api/v1 \
+  --dart-define=WS_URL=ws://127.0.0.1:8090
 ```
 
 Aplikasi memakai HTTP/cleartext untuk development. Sebelum rilis produksi:
@@ -246,8 +248,23 @@ Android dibuka (izin `REQUEST_INSTALL_PACKAGES` sudah diminta di manifest).
 APK yang sudah terunduh disimpan per versi; jika installer gagal/tidak sengaja
 ditutup, tombol **Pasang** membuka ulang installer tanpa mengunduh lagi.
 
-Proses rilis (wajib untuk setiap perubahan): lihat `AGENTS.md` dan
-`../cms_sekitarin/AGENTS.md`.
+### Keamanan & privasi chat
+
+- Cache pesan lokal di perangkat dienkripsi **AES-256-GCM** (`CacheCipher`,
+  key di secure storage); cache plaintext lama dimigrasi/dihapus.
+- Isi pesan chat di database server dienkripsi **AES-256-GCM at-rest**
+  (`Sek_message_crypto`, prefix `enc:v1:`).
+- Cache gambar/media lokal juga terenkripsi AES-256-GCM dan dihapus saat
+  logout/ganti akun.
+- Push & notifikasi chat hanya menyimpan **"Pesan baru"**, bukan cuplikan isi.
+- Refresh token **berputar tiap refresh** dengan reuse detection (replay token
+  lama di luar grace 60 detik mencabut semua sesi) dan sliding **90 hari**.
+- Rencana E2EE ada di [`docs/security/e2ee-architecture.md`](docs/security/e2ee-architecture.md).
+
+Proses rilis (checklist wajib saat rilis dilakukan): lihat `AGENTS.md` dan
+`../cms_sekitarin/AGENTS.md`. Patuhi **Device-first workflow** di `AGENTS.md`:
+selama HP terdeteksi, jangan bump versi/build release/publish sebelum user
+memerintahkan rilis; cukup jalankan `flutter run` + hot reload.
 
 ## Struktur
 

@@ -68,4 +68,42 @@ void main() {
     expect(orderStatusLabel('cancelled'), 'Dibatalkan');
     expect(orderTypeLabel('ride'), 'Ojek / Ride');
   });
+
+  test('call history helpers format direction, status and duration', () {
+    String tr(String key) => key;
+    final ended = <String, dynamic>{
+      'call_kind': 'video',
+      'status': 'ended',
+      'duration_seconds': 65,
+    };
+    expect(callLogTitle(tr, ended, outgoing: true), 'Panggilan video keluar');
+    expect(callLogTitle(tr, ended, outgoing: false), 'Panggilan video masuk');
+    expect(callLogStatusText(tr, ended, outgoing: true), '1 mnt 05 dtk');
+    expect(callLogIsMissed(ended, outgoing: false), false);
+    expect(
+      callMessagePreview(tr, ended),
+      'Panggilan video · 1 mnt 05 dtk',
+    );
+    final missed = <String, dynamic>{
+      'call_kind': 'video',
+      'status': 'missed',
+      'duration_seconds': 0,
+    };
+    expect(callLogStatusText(tr, missed, outgoing: false), 'Tidak dijawab');
+    expect(callLogIsMissed(missed, outgoing: false), true);
+    final canceled = <String, dynamic>{
+      'call_kind': 'voice',
+      'status': 'canceled',
+      'duration_seconds': 0,
+    };
+    expect(callLogStatusText(tr, canceled, outgoing: true), 'Dibatalkan');
+    expect(callLogStatusText(tr, canceled, outgoing: false), 'Tidak dijawab');
+    expect(callMessagePreview(tr, canceled), 'Panggilan suara · Dibatalkan');
+    final message = <String, dynamic>{
+      'type': 'call',
+      'body': '{"kind":"call","call_kind":"video","status":"ended","duration_seconds":9}',
+    };
+    expect(messagePreview(message), contains('9 dtk'));
+    expect(messagePreviewIcon(message), Icons.videocam_outlined);
+  });
 }

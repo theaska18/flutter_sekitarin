@@ -1212,23 +1212,23 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 8),
+          Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 7),
           Expanded(
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           Icon(
             ok ? Icons.check_circle : Icons.error_outline,
-            size: 16,
+            size: 15,
             color: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
           ),
           const SizedBox(width: 4),
@@ -1237,7 +1237,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 ? UiText.t(context, 'Siap')
                 : (notReadyLabel ?? UiText.t(context, 'Belum diizinkan')),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10.5,
               fontWeight: FontWeight.w700,
               color: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
             ),
@@ -1251,7 +1251,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final scheme = Theme.of(context).colorScheme;
     final needsPermission = !_cameraGranted || !_micGranted;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
       decoration: BoxDecoration(
         color: scheme.primaryContainer.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(14),
@@ -1260,13 +1260,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.fact_check_outlined, size: 19, color: scheme.primary),
-              const SizedBox(width: 7),
+              Icon(Icons.fact_check_outlined, size: 17, color: scheme.primary),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   UiText.t(context, 'Periksa sebelum siaran'),
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: scheme.primary,
                   ),
@@ -1279,7 +1279,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 30),
+                  minimumSize: const Size(0, 32),
                 ),
                 child: Text(
                   needsPermission
@@ -1762,7 +1762,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final name = '${widget.account['display_name'] ?? ''}';
     final submitButton = FilledButton.icon(
       onPressed: _canSubmit ? _startLive : null,
-      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
       icon: _starting
           ? const SizedBox(
               width: 18,
@@ -1773,7 +1773,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       label: Text(UiText.t(context, 'Mulai siaran')),
     );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       children: [
         Center(
           child: ConstrainedBox(
@@ -1783,8 +1783,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               children: [
                 Row(
                   children: [
-                    LiveAvatar(host: widget.account, radius: 22),
-                    const SizedBox(width: 10),
+                    LiveAvatar(host: widget.account, radius: 18),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1794,14 +1794,14 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           Text(
                             UiText.t(context, 'Siaran langsung'),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
@@ -1810,11 +1810,11 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
                 _preflightCard(context),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(14),
@@ -1823,8 +1823,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.bolt_rounded, size: 18, color: scheme.primary),
-                      const SizedBox(width: 8),
+                      Icon(Icons.bolt_rounded, size: 16, color: scheme.primary),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           UiText.t(
@@ -1832,8 +1832,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                             'Tidak perlu mengisi apa pun. Siaran langsung tayang ke kontak, akun yang diikuti, dan sekitar 2 km.',
                           ),
                           style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.35,
+                            fontSize: 12,
+                            height: 1.3,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -1841,7 +1841,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 submitButton,
               ],
             ),
@@ -2068,7 +2068,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ? UiText.t(context, 'Terputus')
             : UiText.t(context, 'Menghubungkan…');
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(14),
@@ -2078,16 +2078,16 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 7,
-            height: 7,
+            width: 6.5,
+            height: 6.5,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 4),
           Text(
             label,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11.5,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -2115,7 +2115,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             child: Center(
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: active
                       ? const Color(0xFF0D9488).withValues(alpha: 0.85)
@@ -2130,12 +2130,12 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                       size: 15,
                       color: Colors.white,
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 4),
                     Text(
                       label,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -2529,7 +2529,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
-                vertical: 10,
+                vertical: 8,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(22),
@@ -2614,7 +2614,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             onDeleteComment: _showCommentMenu,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         _commentArea(),
       ],
     );
@@ -2626,12 +2626,12 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             top: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
           ),
         ),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         child: SafeArea(top: false, child: content),
       );
     }
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -2652,7 +2652,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final hasGuests = _joinedGuests().isNotEmpty;
     // In meeting mode reserve the control rows so video tiles never sit
     // under the header, and put comments below the stage instead of over it.
-    final stageTopInset = topPad + 110;
+    final stageTopInset = topPad + 96;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -2667,7 +2667,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   ),
                 ),
               ),
-              _phoneBottomPanel(solid: true, commentMaxHeight: 76),
+              _phoneBottomPanel(solid: true, commentMaxHeight: 68),
             ],
           )
         else
@@ -2677,7 +2677,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           right: 0,
           top: 0,
           child: Container(
-            padding: EdgeInsets.fromLTRB(6, topPad + 4, 8, 12),
+            padding: EdgeInsets.fromLTRB(6, topPad + 4, 8, 6),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -2689,7 +2689,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _topBar(showShare: false),
-                const SizedBox(height: 1),
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Row(
@@ -2721,13 +2720,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           Positioned(
             left: 10,
             right: 10,
-            top: topPad + 100,
+            top: topPad + 86,
             child: _errorBanner(),
           ),
         Positioned(
           left: 10,
           right: 10,
-          top: topPad + 122,
+          top: topPad + 106,
           child: Align(
             alignment: Alignment.centerLeft,
             child: _hostGuestsOverlay(),
@@ -2740,7 +2739,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             bottom: 0,
             child: _phoneBottomPanel(
               solid: false,
-              commentMaxHeight: 118,
+              commentMaxHeight: 96,
             ),
           ),
         if ('${live['status']}' != 'live')
@@ -2843,11 +2842,11 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
                   child: _topBar(showVideoControls: false),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
                   child: Row(
                     children: [
                       _connectionPill(),
@@ -2870,12 +2869,12 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                   child: _statsRow(wrap: true),
                 ),
                 const Divider(color: Colors.white12, height: 1),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
                   child: _pinnedArea(compact: false),
                 ),
                 const SizedBox(height: 4),
@@ -2894,7 +2893,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
                   child: _commentArea(),
                 ),
               ],

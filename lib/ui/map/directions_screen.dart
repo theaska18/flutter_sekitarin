@@ -2285,6 +2285,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         children: [
                           IconButton(
                             tooltip: UiText.t(context, 'Kembali'),
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                                width: 44, height: 44),
+                            padding: EdgeInsets.zero,
+                            iconSize: 21,
                             onPressed: () => Navigator.of(context).pop(),
                             icon: const Icon(Icons.arrow_back),
                           ),
@@ -2324,10 +2329,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                             'Lanjut ke {0} setelah tiba',
                                             [widget.nextTarget!.name],
                                           ),
-                                          maxLines: 1,
+                                          maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 10.5,
+                                            height: 1.25,
                                             color: scheme.onSurfaceVariant,
                                           ),
                                         ),
@@ -2340,12 +2346,22 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           if (_routeChoices.length > 1)
                             IconButton(
                               tooltip: UiText.t(context, 'Rute alternatif'),
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints.tightFor(
+                                  width: 44, height: 44),
+                              padding: EdgeInsets.zero,
+                              iconSize: 21,
                               onPressed: _showRouteChoices,
                               icon: const Icon(Icons.alt_route),
                             ),
                           if (_navigating)
                             IconButton(
                               tooltip: UiText.t(context, 'Suara'),
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints.tightFor(
+                                  width: 44, height: 44),
+                              padding: EdgeInsets.zero,
+                              iconSize: 21,
                               onPressed: () {
                                 setState(() => _voiceOn = !_voiceOn);
                                 if (!_voiceOn) _tts.stop();
@@ -2359,6 +2375,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           if (!_navigating)
                             PopupMenuButton<String>(
                               tooltip: UiText.t(context, 'Opsi rute'),
+                              padding: EdgeInsets.zero,
+                              iconSize: 21,
+                              constraints: const BoxConstraints.tightFor(
+                                  width: 44, height: 44),
                               icon: const Icon(Icons.tune),
                               onSelected: (value) async {
                                 if (value != 'toll') return;
@@ -2389,11 +2409,21 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           if (!_navigating && _steps.isNotEmpty)
                             IconButton(
                               tooltip: UiText.t(context, 'Langkah rute'),
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints.tightFor(
+                                  width: 44, height: 44),
+                              padding: EdgeInsets.zero,
+                              iconSize: 21,
                               onPressed: _showStepsSheet,
                               icon: const Icon(Icons.list_alt),
                             ),
                           IconButton(
                             tooltip: UiText.t(context, 'Fokus rute'),
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                                width: 44, height: 44),
+                            padding: EdgeInsets.zero,
+                            iconSize: 21,
                             onPressed: _recenter,
                             icon: const Icon(Icons.center_focus_strong),
                           ),
@@ -2429,46 +2459,39 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         ],
                       ),
                       const SizedBox(height: 2),
-                      SizedBox(
-                        height: 32,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                  end: 6, top: 6),
-                              child: Text(
-                                UiText.t(context, 'Mampir'),
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            UiText.t(context, 'Mampir'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          for (final category in _poiCategories)
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.padded,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 2),
+                              avatar: Icon(category.$2,
+                                  size: 14, color: scheme.primary),
+                              label: Text(
+                                UiText.t(context, category.$1),
+                                style: const TextStyle(fontSize: 10.5),
+                              ),
+                              onPressed: () => _openStopBy(
+                                UiText.t(context, category.$1),
+                                category.$2,
+                                category.$3,
                               ),
                             ),
-                            for (final category in _poiCategories)
-                              Padding(
-                                padding:
-                                    const EdgeInsetsDirectional.only(end: 6),
-                                child: ActionChip(
-                                  visualDensity: VisualDensity.compact,
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  avatar: Icon(category.$2,
-                                      size: 14, color: scheme.primary),
-                                  label: Text(
-                                    UiText.t(context, category.$1),
-                                    style: const TextStyle(fontSize: 10.5),
-                                  ),
-                                  onPressed: () => _openStopBy(
-                                    UiText.t(context, category.$1),
-                                    category.$2,
-                                    category.$3,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
                       if (_stops.isNotEmpty)
                         SizedBox(
@@ -2655,7 +2678,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           if (!_pip)
             Positioned(
               left: 14,
-              bottom: 84,
+              bottom: (_navigating && step != null) ? 126 : 84,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: scheme.surface.withValues(alpha: 0.82),
@@ -2676,11 +2699,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             Positioned(
               left: 20,
               right: 20,
-              bottom: _navigating ? 96 : 82,
+              bottom: _navigating ? 150 : 82,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
-                  child: FilledButton.icon(
+                  child: FilledButton.tonalIcon(
                 onPressed: _loading
                     ? null
                     : () async {
@@ -2688,9 +2711,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         if (!_navigating) await _startNavigation();
                       },
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(44),
+                  shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.flag_outlined, size: 18),
                 label: Text(UiText.t(context, 'Lanjut antar ke tujuan')),
@@ -2701,9 +2723,13 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           if (!_pip)
             Positioned(
               right: 14,
-              bottom: (_navigating ? 104 : 86) +
-                  ((widget.nextTarget != null && !_switchedToNext) ? 58 : 0),
-              child: FloatingActionButton.small(
+              bottom: (_navigating
+                      ? (step != null ? 126 : 104)
+                      : 86) +
+                  ((widget.nextTarget != null && !_switchedToNext)
+                      ? (_navigating ? 74 : 46)
+                      : 0),
+              child: FloatingActionButton(
                 heroTag: 'directions-recenter',
                 onPressed: _recenter,
                 tooltip: UiText.t(context, 'Fokus rute'),

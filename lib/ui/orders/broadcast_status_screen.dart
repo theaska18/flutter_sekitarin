@@ -447,7 +447,9 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                       'Driver terdekat menerima tawaran; status diperbarui otomatis.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                if ('${job['status']}' == 'selesai' && job['rating'] == null) ...[
+                if ('${job['status']}' == 'selesai' &&
+                    job['rating'] == null &&
+                    job['order_id'] == null) ...[
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: _rate,

@@ -223,7 +223,11 @@ class _PriceOfferDialogState extends State<_PriceOfferDialog> {
                                       horizontal: 3),
                                   label: Text(
                                     '+${_thousands.format(amount)}',
-                                    style: const TextStyle(fontSize: 12),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurface,
+                                    ),
                                   ),
                                   onPressed: () => _add(amount),
                                 ),

@@ -553,6 +553,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         final payload = event['payload'];
         if (payload is Map) {
           final job = Map<String, dynamic>.from(payload);
+          if (['selesai', 'batal', 'kedaluwarsa']
+              .contains('${job['status']}')) {
+            DirectionService.instance.stopIfRef('broadcast_${job['job_id']}');
+          }
           final myId = context.read<AuthStore>().user?['user_id'];
           if ('${job['status']}' == 'selesai' &&
               job['requester_user_id'] == myId &&
@@ -569,6 +573,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final payload = event['payload'];
       if (payload is Map) {
         final order = Map<String, dynamic>.from(payload);
+        if (['completed', 'cancelled'].contains('${order['status']}')) {
+          DirectionService.instance.stopIfRef('market_${order['order_id']}');
+        }
         final myId = context.read<AuthStore>().user?['user_id'];
         if ('${order['status']}' == 'completed' &&
             order['customer_user_id'] == myId &&
@@ -585,6 +592,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final payload = event['payload'];
     if (payload is! Map) return;
     final order = Map<String, dynamic>.from(payload);
+    if (['selesai', 'dibatalkan'].contains('${order['status']}')) {
+      DirectionService.instance.stopIfRef('chat_order_${order['order_id']}');
+    }
     final myAccounts = context
         .read<AuthStore>()
         .accounts
@@ -1016,12 +1026,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   Widget _railScale(Widget child, bool selected) {
-    return AnimatedScale(
-      scale: selected ? 1.22 : 1.0,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      child: child,
-    );
+    return _RailBounce(selected: selected, child: child);
   }
 
   Future<void> _openActiveRoute() async {
@@ -1110,7 +1115,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget _emptyChatPane(ThemeData theme) {
     final scheme = theme.colorScheme;
     return ColoredBox(
-      color: scheme.surfaceContainerLowest,
+      color: Colors.transparent,
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1425,7 +1430,8 @@ class _BottomNavigation extends StatelessWidget {
 }
 
 /// Telegram-style tab: icon + label inside a pill highlight when selected.
-class _NavItem extends StatelessWidget {
+/// Tapping plays a springy squash-and-pop animation on the icon.
+class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.destination,
     required this.selected,
@@ -1437,8 +1443,39 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+  late final Animation<double> _scale = _bounceScale(_controller);
+  late final Animation<double> _lift = _bounceLift(_controller);
+
+  @override
+  void didUpdateWidget(covariant _NavItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.selected && widget.selected) _play();
+  }
+
+  void _play() {
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final selected = widget.selected;
     final color = selected ? scheme.primary : scheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
@@ -1446,12 +1483,15 @@ class _NavItem extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: Tooltip(
-            message: destination.label,
+            message: widget.destination.label,
             excludeFromSemantics: true,
             waitDuration: const Duration(milliseconds: 500),
             child: InkWell(
               borderRadius: BorderRadius.circular(24),
-              onTap: onTap,
+              onTap: () {
+                _play();
+                widget.onTap();
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
@@ -1464,30 +1504,41 @@ class _NavItem extends StatelessWidget {
                 ),
                 child: Semantics(
                   container: true,
-                  label: destination.label,
+                  label: widget.destination.label,
                   button: true,
                   selected: selected,
                   excludeSemantics: true,
-                  onTap: onTap,
+                  onTap: widget.onTap,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       AnimatedScale(
-                        scale: selected ? 1.12 : 1.0,
+                        scale: selected ? 1.08 : 1.0,
                         duration: const Duration(milliseconds: 180),
                         curve: Curves.easeOut,
-                        child: IconTheme(
-                          data: IconThemeData(size: 21, color: color),
-                          child: selected
-                              ? (destination.selectedIcon ?? destination.icon)
-                              : destination.icon,
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          child: IconTheme(
+                            data: IconThemeData(size: 21, color: color),
+                            child: selected
+                                ? (widget.destination.selectedIcon ??
+                                    widget.destination.icon)
+                                : widget.destination.icon,
+                          ),
+                          builder: (context, child) => Transform.translate(
+                            offset: Offset(0, _lift.value),
+                            child: Transform.scale(
+                              scale: _scale.value,
+                              child: child,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 1),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: Text(
-                          destination.label,
+                          widget.destination.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
@@ -1506,6 +1557,101 @@ class _NavItem extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Springy pop used when a navigation icon is tapped (Telegram-like):
+/// quick squash, overshoot, settle.
+Animation<double> _bounceScale(AnimationController controller) {
+  return TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(begin: 1.0, end: 0.84)
+          .chain(CurveTween(curve: Curves.easeOut)),
+      weight: 18,
+    ),
+    TweenSequenceItem(
+      tween: Tween(begin: 0.84, end: 1.22)
+          .chain(CurveTween(curve: Curves.easeOutCubic)),
+      weight: 30,
+    ),
+    TweenSequenceItem(
+      tween: Tween(begin: 1.22, end: 0.94)
+          .chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 24,
+    ),
+    TweenSequenceItem(
+      tween: Tween(begin: 0.94, end: 1.0)
+          .chain(CurveTween(curve: Curves.easeOut)),
+      weight: 28,
+    ),
+  ]).animate(controller);
+}
+
+Animation<double> _bounceLift(AnimationController controller) {
+  return TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(begin: 0.0, end: -3.5)
+          .chain(CurveTween(curve: Curves.easeOut)),
+      weight: 42,
+    ),
+    TweenSequenceItem(
+      tween: Tween(begin: -3.5, end: 0.0)
+          .chain(CurveTween(curve: Curves.easeOutCubic)),
+      weight: 58,
+    ),
+  ]).animate(controller);
+}
+
+/// Tablet rail icon that bounces when it becomes selected.
+class _RailBounce extends StatefulWidget {
+  const _RailBounce({required this.child, required this.selected});
+
+  final Widget child;
+  final bool selected;
+
+  @override
+  State<_RailBounce> createState() => _RailBounceState();
+}
+
+class _RailBounceState extends State<_RailBounce>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+  late final Animation<double> _scale = _bounceScale(_controller);
+
+  @override
+  void didUpdateWidget(covariant _RailBounce oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.selected &&
+        widget.selected &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: widget.selected ? 1.22 : 1.0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      child: AnimatedBuilder(
+        animation: _controller,
+        child: widget.child,
+        builder: (context, child) => Transform.scale(
+          scale: _scale.value,
+          child: child,
         ),
       ),
     );

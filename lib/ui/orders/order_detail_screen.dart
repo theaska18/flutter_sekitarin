@@ -14,6 +14,7 @@ import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../../services/receipt_printer.dart';
 import '../../services/thermal_printer_service.dart';
+import '../business/order_track_screen.dart';
 import '../common.dart';
 import '../widgets/rate_order_dialog.dart';
 import 'order_payment_screen.dart';
@@ -137,6 +138,54 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       _ => UiText.t(context, 'Dibatalkan'),
     };
     return driver.isEmpty ? label : '$label · $driver';
+  }
+
+  void _trackCourier(Map<String, dynamic> courier) {
+    final order = _order;
+    final driverAccountId = courier['driver_account_id'];
+    if (order == null || driverAccountId is! int) return;
+    final startLat = courier['pickup_lat'] ?? (order['pickup'] is Map ? (order['pickup'] as Map)['lat'] : null);
+    final startLng = courier['pickup_lng'] ?? (order['pickup'] is Map ? (order['pickup'] as Map)['lng'] : null);
+    final endLat = courier['drop_lat'] ?? (order['delivery'] is Map ? (order['delivery'] as Map)['lat'] : null);
+    final endLng = courier['drop_lng'] ?? (order['delivery'] is Map ? (order['delivery'] as Map)['lng'] : null);
+    if (startLat is! num || startLng is! num || endLat is! num || endLng is! num) return;
+    final courierStatus = '${courier['status'] ?? ''}';
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderTrackScreen(
+          order: {
+            ...order,
+            'status': courierStatus == 'mengantar' ? 'mengantar' : 'in_progress',
+            'start': {'lat': startLat, 'lng': startLng},
+            'end': {'lat': endLat, 'lng': endLng},
+          },
+          driverAccountId: driverAccountId,
+          driverName: '${courier['driver_name'] ?? ''}',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _rateCourier(int jobId, String driverName) async {
+    final result = await showRateOrderDialog(
+      context,
+      subtitle: driverName.isEmpty
+          ? UiText.t(context, 'Kurir')
+          : driverName,
+    );
+    if (result == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api.post(
+            'broadcast/$jobId/rate',
+            {'rating': result.stars, 'body': result.body},
+          );
+      await _load();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _action(String action, [Map<String, dynamic>? body]) async {
@@ -445,6 +494,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       name: customerName,
       lat: (point['lat'] as num).toDouble(),
       lng: (point['lng'] as num).toDouble(),
+      ref: 'market_${order['order_id']}',
     );
     final previous = DirectionService.instance.active;
     if (previous != null && previous.accountId != target.accountId) {
@@ -1075,23 +1125,88 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
               if (order['courier'] is Map) ...[
                 const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.delivery_dining_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        _courierText(Map<String, dynamic>.from(
-                          order['courier'] as Map,
-                        )),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                Builder(builder: (context) {
+                  final courier = Map<String, dynamic>.from(order['courier'] as Map);
+                  final courierStatus = '${courier['status'] ?? ''}';
+                  final jobId = courier['job_id'];
+                  final rating = courier['rating'] as int?;
+                  final driverName = '${courier['driver_name'] ?? ''}'.trim();
+                  final activeCourier = !['batal', 'selesai', 'kedaluwarsa']
+                      .contains(courierStatus);
+                  final canTrack = _isCustomer &&
+                      activeCourier &&
+                      courier['driver_account_id'] is int;
+                  final canRateCourier = _isCustomer &&
+                      _status == 'completed' &&
+                      jobId is int &&
+                      rating == null;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.delivery_dining_outlined, size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _courierText(courier),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          if (rating != null) ...[
+                            const Icon(Icons.star,
+                                size: 14, color: Color(0xFFF59E0B)),
+                            const SizedBox(width: 2),
+                            Text(
+                              '$rating',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                    ),
-                  ],
-                ),
+                      if (canTrack)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: SizedBox(
+                            height: 44,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              onPressed: () => _trackCourier(courier),
+                              icon: const Icon(Icons.my_location, size: 18),
+                              label: Text(UiText.t(context, 'Lacak kurir')),
+                            ),
+                          ),
+                        ),
+                      if (canRateCourier)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: SizedBox(
+                            height: 44,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _rateCourier(jobId, driverName),
+                              icon: const Icon(Icons.star_outline, size: 18),
+                              label: Text(UiText.t(context, 'Nilai kurir')),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                }),
               ],
             ],
             if (dropoff != null) ...[

@@ -11,6 +11,7 @@ class FloatingFilterBar extends StatelessWidget {
     this.elevated = false,
     this.fontSize = 11,
     this.fitWidth = false,
+    this.icons,
   });
 
   final Map<String, String> items;
@@ -19,6 +20,10 @@ class FloatingFilterBar extends StatelessWidget {
   final bool elevated;
   final double fontSize;
 
+  /// Optional leading icon per filter key. Shown at 14 px so labels stay
+  /// readable on narrow phones without truncating.
+  final Map<String, IconData>? icons;
+
   /// When true the bar hugs its labels (with a minimum comfortable width)
   /// instead of stretching across the whole available width.
   final bool fitWidth;
@@ -26,6 +31,20 @@ class FloatingFilterBar extends StatelessWidget {
   Widget _item(BuildContext context, String key, String label) {
     final scheme = Theme.of(context).colorScheme;
     final selectedItem = selected == key;
+    final icon = icons?[key];
+    final text = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: fontSize < 12 ? 12 : fontSize,
+        fontWeight: selectedItem ? FontWeight.w700 : FontWeight.w500,
+        color: selectedItem
+            ? scheme.onSecondaryContainer
+            : scheme.onSurfaceVariant,
+      ),
+    );
     return Semantics(
       container: true,
       button: true,
@@ -56,20 +75,22 @@ class FloatingFilterBar extends StatelessWidget {
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: fontSize < 12 ? 12 : fontSize,
-                    fontWeight:
-                        selectedItem ? FontWeight.w700 : FontWeight.w500,
-                    color: selectedItem
-                        ? scheme.onSecondaryContainer
-                        : scheme.onSurfaceVariant,
-                  ),
-                ),
+                child: icon == null
+                    ? text
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            icon,
+                            size: 14,
+                            color: selectedItem
+                                ? scheme.onSecondaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(child: text),
+                        ],
+                      ),
               ),
             ),
           ),
@@ -109,7 +130,7 @@ class FloatingFilterBar extends StatelessWidget {
         );
         return Container(
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
+            color: scheme.surfaceContainerHigh.withValues(alpha: 0.66),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: scheme.outlineVariant.withValues(alpha: 0.6),

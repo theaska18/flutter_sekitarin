@@ -7,12 +7,17 @@ class DirectionTarget {
     required this.name,
     required this.lat,
     required this.lng,
+    this.ref,
   });
 
   final int? accountId;
   final String name;
   final double lat;
   final double lng;
+
+  /// Optional order/job identifier that owns this route (e.g. market_15,
+  /// chat_order_4, broadcast_11). The route is cleared when that order ends.
+  final String? ref;
 }
 
 /// Only one route can be active at a time. Starting a new one must explicitly
@@ -50,5 +55,10 @@ class DirectionService extends ChangeNotifier {
     _active = null;
     _navigating = false;
     notifyListeners();
+  }
+
+  /// Stops the route only when it belongs to [ref] (order/job identifier).
+  void stopIfRef(String ref) {
+    if (_active?.ref == ref) stop();
   }
 }

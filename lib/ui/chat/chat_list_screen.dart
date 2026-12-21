@@ -68,10 +68,6 @@ class _ChatListScreenState extends State<ChatListScreen>
   List<Map<String, dynamic>> _items = [];
   Set<int> _activeOrderConversations = {};
   DateTime? _ordersQueriedAt;
-  Offset? _fabOffset;
-  Offset? _fabDragDown;
-  Offset? _fabDragStart;
-  bool _fabDragging = false;
   bool _loading = true;
   String? _error;
   final TextEditingController _filterController = TextEditingController();
@@ -226,11 +222,57 @@ class _ChatListScreenState extends State<ChatListScreen>
     if (mounted) setState(() {});
   }
 
+  String _orderPreviewText(BuildContext context, Map<String, dynamic> order) {
+    final kind = '${order['kind'] ?? ''}';
+    final status = '${order['status'] ?? ''}';
+    final active = order['active'] == true;
+    String statusLabel;
+    if (kind == 'broadcast') {
+      statusLabel = broadcastStatusLabel(context, {
+        'status': status,
+        'kind': order['job_kind'] ?? 'delivery',
+      });
+    } else if (kind == 'chat') {
+      statusLabel = switch (status) {
+        'mengirim' => UiText.t(context, 'Mengirim'),
+        'terkirim' => UiText.t(context, 'Terkirim'),
+        'ditawar' => UiText.t(context, 'Ditawar'),
+        'disetujui' => UiText.t(context, 'Disetujui'),
+        'selesai' => UiText.t(context, 'Selesai'),
+        'dibatalkan' => UiText.t(context, 'Dibatalkan'),
+        _ => status,
+      };
+    } else {
+      statusLabel = orderStatusLabel(status);
+    }
+    final code = '${order['code'] ?? ''}'.trim();
+    final amount = formatMoney(
+      '${order['currency'] ?? 'IDR'}',
+      (order['amount'] as num?) ?? 0,
+    );
+    return [
+      if (code.isNotEmpty) code,
+      if (active) UiText.t(context, 'Order aktif'),
+      if (statusLabel.isNotEmpty) statusLabel,
+      if (amount.isNotEmpty) amount,
+    ].join(' · ');
+  }
+
   void _sortItems() {
     int pinned(Map<String, dynamic> item) => item['pinned'] == true ? 1 : 0;
-    DateTime at(Map<String, dynamic> item) =>
-        DateTime.tryParse('${item['last_message_at'] ?? ''}') ??
-        DateTime.fromMillisecondsSinceEpoch(0);
+    DateTime at(Map<String, dynamic> item) {
+      final messageAt = DateTime.tryParse('${item['last_message_at'] ?? ''}');
+      final order = item['last_order'];
+      final orderAt = order is Map
+          ? DateTime.tryParse('${order['created_at'] ?? ''}')
+          : null;
+      if (messageAt != null && orderAt != null) {
+        return messageAt.isAfter(orderAt) ? messageAt : orderAt;
+      }
+      return messageAt ??
+          orderAt ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+    }
     _items.sort((a, b) {
       final byPinned = pinned(b).compareTo(pinned(a));
       if (byPinned != 0) return byPinned;
@@ -705,6 +747,11 @@ class _ChatListScreenState extends State<ChatListScreen>
             title: Text(UiText.t(routeContext, 'Log Telepon')),
             actions: [
               IconButton(
+                tooltip: UiText.t(routeContext, 'Cari'),
+                icon: const Icon(Icons.search),
+                onPressed: () => CallLogScreen.searchRequests.value++,
+              ),
+              IconButton(
                 tooltip: UiText.t(routeContext, 'Hapus semua'),
                 icon: const Icon(Icons.delete_sweep_outlined),
                 onPressed: () => CallLogScreen.clearRequests.value++,
@@ -720,26 +767,6 @@ class _ChatListScreenState extends State<ChatListScreen>
   Future<void> _openContacts() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const ContactsScreen()),
-    );
-  }
-
-  Widget _fabLabel(BuildContext context, String text) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surface.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ),
     );
   }
 
@@ -878,7 +905,39 @@ class _ChatListScreenState extends State<ChatListScreen>
     });
   }
 
-  Widget _filterBar({bool showChips = true}) {
+  Widget _filterActionButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Widget? badgeChild,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        shape: CircleBorder(
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.65),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: badgeChild ?? Icon(icon, size: 20),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filterBar({bool showChips = true, bool showActions = true}) {
     _measureFilter();
     final scheme = Theme.of(context).colorScheme;
     final scopes = [
@@ -891,9 +950,9 @@ class _ChatListScreenState extends State<ChatListScreen>
       key: _filterKey,
       padding: const EdgeInsets.fromLTRB(0, 6, 0, 0),
       decoration: BoxDecoration(
-        // Slightly translucent so the list stays visible at the edges while
-        // scrolling behind the floating filter.
-        color: scheme.surface.withValues(alpha: 0.92),
+        // Light scrim only: the global ChatWallpaper motif must stay visible
+        // behind the search field, action buttons and filter chips.
+        color: scheme.surface.withValues(alpha: 0.28),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
       ),
       child: Column(
@@ -901,16 +960,54 @@ class _ChatListScreenState extends State<ChatListScreen>
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: AppSearchField(
-              controller: _filterController,
-              hint: UiText.t(context, 'Cari nama atau isi pesan…'),
-              onChanged: (value) => setState(() => _query = value),
-              onFocusChange: (focused) => searchFocusMode.value = focused,
-              showClear: _query.isNotEmpty,
-              onClear: () {
-                _filterController.clear();
-                setState(() => _query = '');
-              },
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppSearchField(
+                    controller: _filterController,
+                    hint: UiText.t(context, 'Cari nama atau isi pesan…'),
+                    onChanged: (value) => setState(() => _query = value),
+                    onFocusChange: (focused) =>
+                        searchFocusMode.value = focused,
+                    showClear: _query.isNotEmpty,
+                    onClear: () {
+                      _filterController.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+                ),
+                if (showActions) ...[
+                  const SizedBox(width: 6),
+                  ValueListenableBuilder<int>(
+                    valueListenable: callLogMissed,
+                    builder: (context, missed, _) => _filterActionButton(
+                      icon: Icons.phone_in_talk_outlined,
+                      tooltip: UiText.t(context, 'Log Telepon'),
+                      onPressed: _openCallLog,
+                      badgeChild: Badge(
+                        isLabelVisible: missed > 0,
+                        label: Text(missed > 9 ? '9+' : '$missed'),
+                        child: const Icon(
+                          Icons.phone_in_talk_outlined,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  _filterActionButton(
+                    icon: Icons.contacts_outlined,
+                    tooltip: UiText.t(context, 'Kontak'),
+                    onPressed: _openContacts,
+                  ),
+                  const SizedBox(width: 4),
+                  _filterActionButton(
+                    icon: Icons.add,
+                    tooltip: UiText.t(context, 'Chat baru'),
+                    onPressed: _newChat,
+                  ),
+                ],
+              ],
             ),
           ),
           if (showChips) ...[
@@ -973,27 +1070,6 @@ class _ChatListScreenState extends State<ChatListScreen>
     );
   }
 
-  void _snapFab(Size size) {
-    final pos = _fabOffset;
-    if (pos == null) {
-      _fabDragDown = null;
-      _fabDragStart = null;
-      return;
-    }
-    final maxDx = size.width - 68;
-    final maxDy = size.height - 226;
-    final centerX = pos.dx + 30;
-    final snappedDx =
-        maxDx < 8.0 ? 8.0 : (centerX < size.width / 2 ? 8.0 : maxDx);
-    final snappedDy = maxDy < 8.0 ? 8.0 : pos.dy.clamp(8.0, maxDy);
-    setState(() {
-      _fabOffset = Offset(snappedDx, snappedDy);
-      _fabDragging = false;
-      _fabDragDown = null;
-      _fabDragStart = null;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -1009,15 +1085,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       resizeToAvoidBottomInset: false,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final pos = _fabOffset ?? Offset(size.width - 68, size.height - 300);
-          final maxDx = size.width - 56;
-          final maxDy = size.height - 226;
-          final dx = maxDx >= 8.0 ? pos.dx.clamp(8.0, maxDx) : 8.0;
-          final dy = maxDy >= 8.0 ? pos.dy.clamp(8.0, maxDy) : 8.0;
-          return Stack(
-            children: [
-              Positioned.fill(child: ReadableWidth(
+          return ReadableWidth(
         maxWidth: 680,
         child: Stack(
           children: [
@@ -1118,7 +1186,27 @@ class _ChatListScreenState extends State<ChatListScreen>
                                   ? Map<String, dynamic>.from(
                                       item['last_message'] as Map)
                                   : null;
-                              final noMessage = lastMessage == null;
+                              final lastOrder = item['last_order'] is Map
+                                  ? Map<String, dynamic>.from(
+                                      item['last_order'] as Map)
+                                  : null;
+                              final lastMessageAt = DateTime.tryParse(
+                                  '${item['last_message_at'] ?? ''}');
+                              final lastOrderAt = DateTime.tryParse(
+                                  '${lastOrder?['created_at'] ?? ''}');
+                              final orderIsLatest = lastOrder != null &&
+                                  (lastMessage == null ||
+                                      (lastOrderAt != null &&
+                                          (lastMessageAt == null ||
+                                              lastOrderAt
+                                                  .isAfter(lastMessageAt))));
+                              final messageIsLatest =
+                                  lastMessage != null && !orderIsLatest;
+                              final noMessage =
+                                  lastMessage == null && lastOrder == null;
+                              final previewAt = orderIsLatest
+                                  ? lastOrder['created_at']
+                                  : item['last_message_at'];
                               final senderPrefix = isGroup &&
                                       lastMessage?['sender_name'] != null &&
                                       '${lastMessage?['sender_name']}'
@@ -1132,7 +1220,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                               );
                               final myUserId =
                                   context.read<AuthStore>().user?['user_id'];
-                              final lastMine = lastMessage != null &&
+                              final lastMine = messageIsLatest &&
                                   lastMessage['sender_user_id'] == myUserId;
                               final lastRead =
                                   (lastMessage?['read_count'] as int? ?? 0) > 0;
@@ -1203,6 +1291,9 @@ class _ChatListScreenState extends State<ChatListScreen>
                                 );
                               }
                               return Material(
+                                // Explicit transparent keeps the global
+                                // ChatWallpaper visible behind rows; a null
+                                // color would paint Material's opaque canvas.
                                 color: hasUnread
                                     ? scheme.primaryContainer
                                         .withValues(alpha: 0.25)
@@ -1210,7 +1301,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                             item['conversation_id'] ==
                                                 widget.selectedConversationId
                                         ? scheme.primary.withValues(alpha: 0.08)
-                                        : null),
+                                        : Colors.transparent),
                                 child: InkWell(
                                   onTap: () => _openConversation(item),
                                   child: Padding(
@@ -1401,17 +1492,21 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         ),
                                                       ),
                                                     if (typingLabel == null &&
-                                                        !noMessage &&
-                                                        messagePreviewIcon(
-                                                                lastMessage) !=
-                                                            null)
+                                                        (orderIsLatest ||
+                                                            (messageIsLatest &&
+                                                                messagePreviewIcon(
+                                                                        lastMessage) !=
+                                                                    null)))
                                                       Padding(
                                                         padding:
                                                             const EdgeInsets
                                                                 .only(right: 3),
                                                         child: Icon(
-                                                          messagePreviewIcon(
-                                                              lastMessage),
+                                                          orderIsLatest
+                                                              ? Icons
+                                                                  .receipt_long_outlined
+                                                              : messagePreviewIcon(
+                                                                  lastMessage),
                                                           size: 14,
                                                           color: hasUnread
                                                               ? scheme
@@ -1435,7 +1530,13 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                     context,
                                                                     'Panggilan grup berlangsung',
                                                                   )
-                                                                : '$senderPrefix${messagePreview(lastMessage)}'),
+                                                                : orderIsLatest
+                                                                    ? _orderPreviewText(
+                                                                        context,
+                                                                        lastOrder)
+                                                                    : (messageIsLatest
+                                                                        ? '$senderPrefix${messagePreview(lastMessage)}'
+                                                                        : UiText.t(context, 'Belum ada pesan'))),
                                                         query: _query,
                                                         maxLines: 1,
                                                         overflow: TextOverflow
@@ -1468,9 +1569,10 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         ),
                                                       ),
                                                     ),
-                                                    if (!noMessage)
+                                                    if (previewAt != null &&
+                                                        '${previewAt}'.isNotEmpty)
                                                       Text(
-                                                        ' · ${timeAgo(item['last_message_at'])}',
+                                                        ' · ${timeAgo(previewAt)}',
                                                         style: Theme.of(context)
                                                             .textTheme
                                                             .labelSmall,
@@ -1518,85 +1620,14 @@ class _ChatListScreenState extends State<ChatListScreen>
               left: 0,
               right: 0,
               top: 0,
-              child: _filterBar(showChips: !searchFocused),
+              child: _filterBar(
+                showChips: !searchFocused,
+                showActions: !searchFocused,
+              ),
             ),
           ],
         ),
-      )),
-              AnimatedPositioned(
-                duration: _fabDragging
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                left: dx,
-                top: dy,
-                child: GestureDetector(
-                  onPanDown: (down) {
-                    _fabDragDown = down.globalPosition;
-                    _fabDragStart = Offset(dx, dy);
-                    if (!_fabDragging) setState(() => _fabDragging = true);
-                  },
-                  onPanUpdate: (drag) {
-                    final start = _fabDragStart;
-                    final origin = _fabDragDown;
-                    if (start == null || origin == null) return;
-                    final next = start + (drag.globalPosition - origin);
-                    setState(() {
-                      _fabOffset = Offset(
-                        next.dx.clamp(8.0, size.width - 68),
-                        next.dy.clamp(8.0, size.height - 226),
-                      );
-                    });
-                  },
-                  onPanEnd: (_) => _snapFab(size),
-                  onPanCancel: () => _snapFab(size),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      ValueListenableBuilder<int>(
-                        valueListenable: callLogMissed,
-                        builder: (context, missed, _) => Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            FloatingActionButton.small(
-                              heroTag: 'chat-calllog',
-                              onPressed: _openCallLog,
-                              tooltip: UiText.t(context, 'Log Telepon'),
-                              child: Badge(
-                                isLabelVisible: missed > 0,
-                                label: Text(missed > 9 ? '9+' : '$missed'),
-                                child:
-                                    const Icon(Icons.phone_in_talk_outlined),
-                              ),
-                            ),
-                            _fabLabel(context, UiText.t(context, 'Log Telepon')),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      FloatingActionButton.small(
-                        heroTag: 'chat-contacts',
-                        onPressed: _openContacts,
-                        tooltip: UiText.t(context, 'Kontak'),
-                        child: const Icon(Icons.contacts_outlined),
-                      ),
-                      _fabLabel(context, UiText.t(context, 'Kontak')),
-                      const SizedBox(height: 8),
-                      FloatingActionButton.small(
-                        heroTag: 'chat-new',
-                        onPressed: _newChat,
-                        tooltip: UiText.t(context, 'Chat baru'),
-                        child: const Icon(Icons.add),
-                      ),
-                      _fabLabel(context, UiText.t(context, 'Chat baru')),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
+      );
         },
       ),
     );

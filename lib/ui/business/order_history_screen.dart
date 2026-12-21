@@ -143,7 +143,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: scheme.surface,
+      color: scheme.surfaceContainerLow.withValues(alpha: 0.62),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       child: InkWell(
         onTap: () async {
@@ -366,12 +366,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         name: '${job['pickup_label'] ?? UiText.t(context, 'Titik awal')}',
         lat: pickupLat,
         lng: pickupLng,
+        ref: 'broadcast_${job['job_id']}',
       );
       final dropOff = dropLat != null && dropLng != null
           ? DirectionTarget(
               name: '${job['drop_label'] ?? UiText.t(context, 'Tujuan')}',
               lat: dropLat,
               lng: dropLng,
+              ref: 'broadcast_${job['job_id']}',
             )
           : null;
       final delivering = ['diambil', 'mengantar'].contains(status);
@@ -737,7 +739,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   return Card(
                     margin: EdgeInsets.zero,
                     elevation: 0,
-                    color: scheme.surface,
+                    color: scheme.surfaceContainerLow.withValues(alpha: 0.62),
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.zero,
                     ),

@@ -891,6 +891,11 @@ class CallkitNotificationManager(
         val notificationId =
             data.getString(CallkitConstants.EXTRA_CALLKIT_ID, "callkit_incoming").hashCode()
         getNotificationManager().cancel(notificationId)
+        val ongoingNotificationId = data.getString(
+            CallkitConstants.EXTRA_CALLKIT_CALLING_ID,
+            data.getString(CallkitConstants.EXTRA_CALLKIT_ID, "callkit_incoming")
+        ).hashCode()
+        getNotificationManager().cancel(ongoingNotificationId)
         targetInComingAvatarDefault?.let {
             targetInComingAvatarDefault?.isCancelled = true
             targetInComingAvatarDefault = null

@@ -5,10 +5,12 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/cache_cipher.dart';
 import '../../state/auth_store.dart';
 
 /// Shared network image widget.
@@ -66,8 +68,39 @@ class AppNetworkImage extends StatefulWidget {
 class _AppNetworkImageState extends State<AppNetworkImage> {
   static const int _maxCacheBytes = 150 * 1024 * 1024;
   static const int _trimToBytes = 120 * 1024 * 1024;
+  static const String _keyStorageName = 'sekitar_media_cache_key_v1';
   static final Map<String, Future<Uint8List?>> _inflight = {};
   static int _writes = 0;
+  static Uint8List? _mediaKey;
+  static bool _mediaKeyTried = false;
+
+  /// AES-256-GCM key for persisted images, stored in secure storage.
+  static Future<Uint8List?> _ensureMediaKey() async {
+    if (_mediaKey != null) return _mediaKey;
+    if (_mediaKeyTried) return null;
+    _mediaKeyTried = true;
+    try {
+      const storage = FlutterSecureStorage();
+      final existing = await storage.read(key: _keyStorageName);
+      if (existing != null && existing.isNotEmpty) {
+        final decoded = base64.decode(existing);
+        if (decoded.length == CacheCipher.keyLength) {
+          _mediaKey = Uint8List.fromList(decoded);
+          return _mediaKey;
+        }
+      }
+      final created = CacheCipher.generateKey();
+      await storage.write(
+        key: _keyStorageName,
+        value: base64.encode(created),
+      );
+      _mediaKey = created;
+    } catch (_) {
+      // No secure key: display images but never persist plaintext to disk.
+      _mediaKey = null;
+    }
+    return _mediaKey;
+  }
 
   Uint8List? _bytes;
   bool _loading = true;
@@ -138,8 +171,38 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       final dir = await _cacheDir();
       file = File('${dir.path}${Platform.pathSeparator}$key');
       if (await file.exists()) {
-        final bytes = await file.readAsBytes();
-        if (bytes.isNotEmpty) {
+        final raw = await file.readAsBytes();
+        Uint8List? bytes;
+        if (raw.isNotEmpty) {
+          if (CacheCipher.hasMagic(raw)) {
+            final key = await _ensureMediaKey();
+            bytes = key == null ? null : CacheCipher.decrypt(key, raw);
+            if (bytes == null) {
+              // Corrupt/tampered or missing key: drop and redownload.
+              try {
+                await file.delete();
+              } catch (_) {}
+            }
+          } else {
+            // Legacy plaintext image cache: migrate it to encrypted storage
+            // immediately (or delete it when no secure key is available).
+            bytes = raw;
+            final key = await _ensureMediaKey();
+            if (key != null) {
+              try {
+                await file.writeAsBytes(
+                  CacheCipher.encrypt(key, raw),
+                  flush: false,
+                );
+              } catch (_) {}
+            } else {
+              try {
+                await file.delete();
+              } catch (_) {}
+            }
+          }
+        }
+        if (bytes != null && bytes.isNotEmpty) {
           if (!mounted) return;
           setState(() {
             _bytes = bytes;
@@ -188,10 +251,13 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     final bytes = response.bodyBytes;
     if (file != null) {
       try {
-        await file.writeAsBytes(bytes, flush: false);
-        _writes++;
-        if (_writes % 40 == 0) {
-          unawaited(_trim(file.parent));
+        final key = await _ensureMediaKey();
+        if (key != null) {
+          await file.writeAsBytes(CacheCipher.encrypt(key, bytes), flush: false);
+          _writes++;
+          if (_writes % 40 == 0) {
+            unawaited(_trim(file.parent));
+          }
         }
       } catch (_) {}
     }

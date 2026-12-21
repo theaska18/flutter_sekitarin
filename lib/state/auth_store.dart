@@ -14,6 +14,7 @@ import '../core/api_client.dart';
 import '../core/api_exception.dart';
 import '../core/token_store.dart';
 import '../core/ws_client.dart';
+import '../services/local_media_cache.dart';
 import '../services/location_service.dart';
 import '../services/push_service.dart';
 import 'chat_cache.dart';
@@ -446,6 +447,10 @@ class AuthStore extends ChangeNotifier {
         'login_key': key,
         'device': await _devicePayload(),
       });
+      // Do not carry the previous user's cached chats/media across accounts.
+      ChatCache.clearAll();
+      ChatDrafts.clearAll();
+      await LocalMediaCache.clear();
       _loginKey = key;
       await _applySession(
         Map<String, dynamic>.from(data as Map),
@@ -900,6 +905,7 @@ class AuthStore extends ChangeNotifier {
   Future<void> _clearSession() async {
     ChatCache.clearAll();
     ChatDrafts.clearAll();
+    await LocalMediaCache.clear();
     _accessToken = null;
     _refreshToken = null;
     _loginKey = null;

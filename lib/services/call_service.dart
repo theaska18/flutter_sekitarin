@@ -210,6 +210,13 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       // The accept may have arrived while the process was starting (CallKit
       // cold start) or the call screen may have been lost while resuming.
       unawaited(_resumeAcceptedCall());
+      // If the remote side ended an outgoing call while the app was in the
+      // background, close it immediately on resume instead of waiting for the
+      // ringing screen poll.
+      final pendingOutgoing = _asInt(_outgoing?['call_id']);
+      if (pendingOutgoing != null) {
+        unawaited(refreshCall(pendingOutgoing));
+      }
       Future.delayed(const Duration(seconds: 3), _retryAnsweredCallScreen);
     }
   }
@@ -359,13 +366,22 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           notifyListeners();
         }
       case 'call.answered':
+        final answeredId = _asInt(data['call_id']);
+        final wasOutgoing = _outgoing != null &&
+            answeredId != null &&
+            _asInt(_outgoing?['call_id']) == answeredId;
         _outgoing = data;
         _active = data;
         _incoming = null;
-        final answeredId = _asInt(data['call_id']);
         // From this point the CallKit notification teardown must not be
         // treated as a user hang-up; the in-app media takes over.
-        if (answeredId != null) _acceptedCalls.add(answeredId);
+        if (answeredId != null) {
+          _acceptedCalls.add(answeredId);
+          if (wasOutgoing) {
+            unawaited(FlutterCallkitIncoming.setCallConnected('call-$answeredId')
+                .catchError((_) {}));
+          }
+        }
         notifyListeners();
       case 'call.ended':
       case 'call.canceled':
@@ -386,19 +402,24 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   void _handleRemoteEnd(Map<String, dynamic> data) {
     final callId = _asInt(data['call_id']);
-    if (callId != null && _incoming?['call_id'] == callId) {
-      _incoming = null;
-      _endCallKit(callId);
+    final wasIncoming =
+        callId != null && _incoming?['call_id'] == callId;
+    final wasOutgoing =
+        callId != null && _outgoing?['call_id'] == callId;
+    final wasActive = callId != null && _active?['call_id'] == callId;
+    if (wasIncoming) _incoming = null;
+    if (wasOutgoing) _outgoing = null;
+    if (wasActive) _active = null;
+    if (wasIncoming || wasOutgoing || wasActive) {
+      outgoingRinging = false;
+      _outgoingParams = null;
     }
-    if (callId != null && _outgoing?['call_id'] == callId) {
-      _outgoing = null;
-      _endCallKit(callId);
-    }
-    if (callId != null && _active?['call_id'] == callId) {
-      _active = null;
+    if (callId != null && (wasIncoming || wasOutgoing)) {
+      unawaited(_endCallKit(callId));
     }
     if (callId != null && _activeMeetCallId == callId) {
       _heartbeat?.cancel();
+      _heartbeat = null;
       _activeMeetCallId = null;
       _mediaReadyCalls.remove(callId);
       endSignal.value = callId;
@@ -422,7 +443,13 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       _presentFromData(data);
     } else if (data['call_event'] == 'cancel') {
       final callId = _asInt(data['call_id']);
-      if (callId != null) _endCallKit(callId);
+      if (callId != null) {
+        _handleRemoteEnd({
+          'call_id': callId,
+          'conversation_id': _asInt(data['conversation_id']) ?? 0,
+          'active_call': null,
+        });
+      }
     }
   }
 
@@ -500,6 +527,9 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       'server_url': '${call['server_url'] ?? ''}',
       'token': '${call['token'] ?? ''}',
       'caller_name': '${caller['display_name'] ?? 'Panggilan'}',
+      'ring_token': '${call['ring_token'] ?? ''}',
+      'api_base_url': AppConfig.apiBaseUrl,
+      'access_token': _auth?.api.accessToken ?? '',
     };
     final avatarUrl = avatarId != null && avatarId > 0
         ? '${AppConfig.absoluteUrl('/api/v1/media/$avatarId')}?v='
@@ -567,10 +597,14 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _programmaticCallKitEnds.add(callId);
     try {
       await FlutterCallkitIncoming.endCall('call-$callId');
+    } catch (_) {}
+    try {
       // Finish any CallKit full-screen page left open (the user may have
       // opened it from the notification without answering).
       await PipService.dismissCallkitPage();
-      await Future.delayed(const Duration(milliseconds: 400));
+    } catch (_) {}
+    try {
+      await Future.delayed(const Duration(milliseconds: 200));
       await FlutterCallkitIncoming.endAllCalls();
     } catch (_) {
       // Ignore: the call may already be gone.
@@ -718,14 +752,19 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     required int accountId,
     required String kind,
     int? conversationId,
+    int? callerAccountId,
   }) async {
     final auth = _auth;
     if (auth == null) return null;
-    final data = await auth.api.post('calls', {
-      'account_id': accountId,
-      'kind': kind,
-      if (conversationId != null) 'conversation_id': conversationId,
-    });
+    final data = await auth.api.post(
+      'calls',
+      {
+        'account_id': accountId,
+        'kind': kind,
+        if (conversationId != null) 'conversation_id': conversationId,
+      },
+      callerAccountId != null ? '$callerAccountId' : null,
+    );
     final call = data['call'] is Map
         ? Map<String, dynamic>.from(data['call'] as Map)
         : null;
@@ -823,9 +862,16 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       final call = Map<String, dynamic>.from(data['call'] as Map);
       final status = '${call['status']}';
       if (status == 'answered') {
+        final wasOutgoing = _outgoing != null &&
+            _asInt(_outgoing?['call_id']) == callId;
         _outgoing = call;
         _active = call;
         _incoming = null;
+        _acceptedCalls.add(callId);
+        if (wasOutgoing) {
+          unawaited(FlutterCallkitIncoming.setCallConnected('call-$callId')
+              .catchError((_) {}));
+        }
       } else if (status == 'ringing') {
         if (_outgoing != null && _asInt(_outgoing!['call_id']) == callId) {
           _outgoing = call;
@@ -838,9 +884,25 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           status == 'missed' ||
           status == 'canceled' ||
           status == 'declined') {
+        final wasKnown = (_outgoing != null &&
+                _asInt(_outgoing?['call_id']) == callId) ||
+            (_active != null && _asInt(_active?['call_id']) == callId) ||
+            (_incoming != null && _asInt(_incoming?['call_id']) == callId);
         _outgoing = null;
         _active = null;
         _incoming = null;
+        outgoingRinging = false;
+        _outgoingParams = null;
+        if (wasKnown || status == 'ended') {
+          unawaited(_endCallKit(callId));
+        }
+        if (_activeMeetCallId == callId) {
+          _heartbeat?.cancel();
+          _heartbeat = null;
+          _activeMeetCallId = null;
+          _mediaReadyCalls.remove(callId);
+          endSignal.value = callId;
+        }
       } else {
         return;
       }
@@ -851,12 +913,14 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   Future<Map<String, dynamic>?> startGroupCall(
     int conversationId, {
     String kind = 'voice',
+    int? callerAccountId,
   }) async {
     final auth = _auth;
     if (auth == null) return null;
     final data = await auth.api.post(
       'conversations/$conversationId/call',
       {'kind': kind},
+      callerAccountId != null ? '$callerAccountId' : null,
     );
     final jitsi = data['jitsi'] is Map
         ? Map<String, dynamic>.from(data['jitsi'] as Map)

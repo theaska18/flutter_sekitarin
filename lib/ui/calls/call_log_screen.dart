@@ -24,19 +24,23 @@ class CallLogScreen extends StatefulWidget {
   /// Incremented from the app header to open the "clear all" confirmation.
   static final ValueNotifier<int> clearRequests = ValueNotifier<int>(0);
 
+  /// Incremented from the app bar search action to expand the search field.
+  static final ValueNotifier<int> searchRequests = ValueNotifier<int>(0);
+
   @override
   State<CallLogScreen> createState() => _CallLogScreenState();
 }
 
 class _CallLogScreenState extends State<CallLogScreen> {
   final GlobalKey _filterKey = GlobalKey();
-  double _filterHeight = 92;
+  double _filterHeight = 60;
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
   int? _busyCallAccount;
   String _filter = 'all';
   String _query = '';
+  bool _searchOpen = false;
   final _search = TextEditingController();
   final ScrollController _scroll = ScrollController();
   bool _filterElevated = false;
@@ -47,6 +51,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   void initState() {
     super.initState();
     CallLogScreen.clearRequests.addListener(_onClearRequest);
+    CallLogScreen.searchRequests.addListener(_onSearchRequest);
     _load();
     _restartPolling();
     _scroll.addListener(_onScroll);
@@ -73,6 +78,21 @@ class _CallLogScreenState extends State<CallLogScreen> {
     if (mounted && _items.isNotEmpty) _clearHistory();
   }
 
+  void _onSearchRequest() {
+    if (!mounted) return;
+    setState(() => _searchOpen = true);
+  }
+
+  void _closeSearch() {
+    if (!_searchOpen && _query.isEmpty) return;
+    _search.clear();
+    searchFocusMode.value = false;
+    setState(() {
+      _searchOpen = false;
+      _query = '';
+    });
+  }
+
   @override
   void didUpdateWidget(covariant CallLogScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -83,6 +103,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   void dispose() {
     searchFocusMode.value = false;
     CallLogScreen.clearRequests.removeListener(_onClearRequest);
+    CallLogScreen.searchRequests.removeListener(_onSearchRequest);
     _search.dispose();
     _scroll.dispose();
     _poll?.cancel();
@@ -144,10 +165,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
       final sameDirection =
           '${previous['direction']}' == '${item['direction']}';
       final sameDay = _sameDay(previous['created_at'], item['created_at']);
+      final sameStatus = previousStatus == status;
       if (previousGroupable &&
           samePeer &&
           sameKind &&
           sameDirection &&
+          sameStatus &&
           sameDay) {
         previous['_group_count'] = (previous['_group_count'] as int? ?? 1) + 1;
         continue;
@@ -181,10 +204,16 @@ class _CallLogScreenState extends State<CallLogScreen> {
     if (accountId is! int) return;
     setState(() => _busyCallAccount = accountId);
     try {
+      final direction = '${item['direction'] ?? 'outgoing'}';
+      final mySide = direction == 'incoming' ? item['callee'] : item['caller'];
+      final myAccountId = mySide is Map && mySide['account_id'] is int
+          ? mySide['account_id'] as int
+          : null;
       final result = await CallService.instance.startDirectCall(
         accountId: accountId,
         kind: kind ?? '${item['kind'] ?? 'voice'}',
         conversationId: item['conversation_id'] as int?,
+        callerAccountId: myAccountId,
       );
       if (!mounted) return;
       if (result == null) {
@@ -266,20 +295,20 @@ class _CallLogScreenState extends State<CallLogScreen> {
             : chatDateLabel(day.toIso8601String());
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 2),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 12, 1),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w700,
                 color: scheme.onSurfaceVariant,
               ),
@@ -303,9 +332,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
     if (_filter == 'missed') {
       return source.where((item) {
         final status = '${item['status'] ?? ''}';
-        return status == 'missed' ||
-            status == 'declined' ||
-            status == 'canceled';
+        return status == 'missed' || status == 'declined';
       }).toList();
     }
     return source
@@ -368,15 +395,31 @@ class _CallLogScreenState extends State<CallLogScreen> {
     return FloatingFilterBar(
       items: {
         'all': UiText.t(context, 'Semua'),
-        'missed': UiText.t(context, 'Tidak dijawab'),
-        'incoming': UiText.t(context, 'Panggilan masuk'),
-        'outgoing': UiText.t(context, 'Panggilan keluar'),
+        'missed': UiText.t(context, 'Terlewat'),
+        'incoming': UiText.t(context, 'Masuk'),
+        'outgoing': UiText.t(context, 'Keluar'),
+      },
+      icons: const {
+        'all': Icons.call_outlined,
+        'missed': Icons.call_missed,
+        'incoming': Icons.call_received,
+        'outgoing': Icons.call_made,
       },
       selected: _filter,
       elevated: _filterElevated,
-      fontSize: 10.5,
+      fontSize: 12,
       onChanged: (value) => setState(() => _filter = value),
     );
+  }
+
+  void _showAllCalls() {
+    _search.clear();
+    searchFocusMode.value = false;
+    setState(() {
+      _filter = 'all';
+      _query = '';
+      _searchOpen = false;
+    });
   }
 
   @override
@@ -392,16 +435,29 @@ class _CallLogScreenState extends State<CallLogScreen> {
       return Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(UiText.t(context, 'Gagal memuat log panggilan')),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _load,
-                child: Text(UiText.t(context, 'Coba lagi')),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.cloud_off_outlined, size: 44, color: scheme.outline),
+                const SizedBox(height: 10),
+                Text(
+                  UiText.t(context, 'Gagal memuat log panggilan'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.tonalIcon(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: Text(UiText.t(context, 'Coba lagi')),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -455,8 +511,37 @@ class _CallLogScreenState extends State<CallLogScreen> {
             Positioned.fill(
               child: _filteredItems.isEmpty
                   ? Center(
-                      child:
-                          Text(UiText.t(context, 'Riwayat panggilan kosong')),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.filter_alt_off_outlined,
+                              size: 44,
+                              color: scheme.outline,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              UiText.t(
+                                context,
+                                'Tidak ada panggilan yang cocok',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              onPressed: _showAllCalls,
+                              icon: const Icon(Icons.list_alt, size: 18),
+                              label: Text(UiText.t(context, 'Tampilkan semua')),
+                            ),
+                          ],
+                        ),
+                      ),
                     )
                   : RefreshIndicator(
                       onRefresh: _load,
@@ -464,12 +549,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
                         controller: _scroll,
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.only(
-                            top: _filterHeight + 14, bottom: 130),
+                            top: _filterHeight + 6, bottom: 20),
                         itemCount: _filteredItems.length,
-                        separatorBuilder: (_, __) => const Divider(
-                          height: 1,
-                          indent: 66,
-                        ),
+                        separatorBuilder: (_, index) =>
+                            _displayRows[index] is DateTime
+                                ? const SizedBox.shrink()
+                                : const Divider(height: 1, indent: 62),
                         itemBuilder: (context, index) {
                           final row = _displayRows[index];
                           if (row is DateTime) {
@@ -494,35 +579,41 @@ class _CallLogScreenState extends State<CallLogScreen> {
                 decoration: const BoxDecoration(color: Colors.transparent),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // ignore: prefer_const_constructors
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: _filterElevated
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.30),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ]
-                            : null,
+                    if (_searchOpen) ...[
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(22),
+                          boxShadow: _filterElevated
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black
+                                        .withValues(alpha: 0.30),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: AppSearchField(
+                          controller: _search,
+                          autofocus: true,
+                          hint: UiText.t(context, 'Cari nama…'),
+                          onChanged: (value) => setState(() => _query = value),
+                          onFocusChange: (focused) {
+                            searchFocusMode.value = focused;
+                            if (!focused) _closeSearch();
+                          },
+                          showClear: _query.isNotEmpty,
+                          onClear: () {
+                            _search.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
                       ),
-                      child: AppSearchField(
-                        controller: _search,
-                        hint: UiText.t(context, 'Cari nama…'),
-                        onChanged: (value) => setState(() => _query = value),
-                        onFocusChange: (focused) =>
-                            searchFocusMode.value = focused,
-                        showClear: _query.isNotEmpty,
-                        onClear: () {
-                          _search.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 4),
+                      const SizedBox(height: 4),
+                    ],
                     _filters(context),
                   ],
                 ),
@@ -541,12 +632,16 @@ class _CallLogScreenState extends State<CallLogScreen> {
         : <String, dynamic>{};
     final direction = '${item['direction'] ?? 'outgoing'}';
     final status = '${item['status'] ?? ''}';
-    final missed =
-        status == 'missed' || status == 'declined' || status == 'canceled';
+    final failed = status == 'missed' || status == 'declined';
+    final canceled = status == 'canceled';
     final icon = direction == 'incoming'
-        ? (missed ? Icons.call_missed : Icons.call_received)
+        ? (failed ? Icons.call_missed : Icons.call_received)
         : Icons.call_made;
-    final color = missed ? scheme.error : scheme.primary;
+    final color = failed
+        ? scheme.error
+        : canceled
+            ? scheme.onSurfaceVariant
+            : scheme.primary;
     final busy =
         _busyCallAccount != null && _busyCallAccount == peer['account_id'];
     return Dismissible(
@@ -560,13 +655,16 @@ class _CallLogScreenState extends State<CallLogScreen> {
       ),
       onDismissed: (_) => _deleteCall(item),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        minVerticalPadding: 2,
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        minVerticalPadding: 0,
         horizontalTitleGap: 10,
-        visualDensity: VisualDensity.compact,
+        // -1 keeps the 40 dp avatar fully round (ListTile caps leading at
+        // 48 + density adjustment) while the row stays at a 44 dp target.
+        visualDensity: const VisualDensity(horizontal: 0, vertical: -1),
         leading: AccountTypeAvatar(
           account: peer,
-          radius: 22,
+          radius: 20,
           showStatusDot: true,
         ),
         title: Row(
@@ -579,8 +677,9 @@ class _CallLogScreenState extends State<CallLogScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontWeight: missed ? FontWeight.w600 : FontWeight.w500,
-                  color: missed ? scheme.error : null,
+                  fontSize: 14.5,
+                  fontWeight: failed ? FontWeight.w600 : FontWeight.w500,
+                  color: failed ? scheme.error : null,
                 ),
               ),
             ),
@@ -592,8 +691,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
         ),
         subtitle: Text(
           _describe(context, item),
-          maxLines: 2,
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            color: scheme.onSurfaceVariant,
+          ),
         ),
         trailing: busy
             ? const SizedBox(
@@ -604,6 +707,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
             : PopupMenuButton<String>(
                 tooltip: UiText.t(context, 'Aksi panggilan'),
                 icon: const Icon(Icons.more_vert),
+                iconSize: 20,
+                padding: const EdgeInsets.all(12),
                 onSelected: (value) {
                   if (value == 'voice') _callBack(item, kind: 'voice');
                   if (value == 'video') _callBack(item, kind: 'video');
@@ -675,7 +780,9 @@ class _CallLogScreenState extends State<CallLogScreen> {
     if (count > 1) {
       final noun = status == 'canceled'
           ? UiText.t(context, 'Dibatalkan')
-          : UiText.t(context, 'Tidak terjawab');
+          : status == 'declined'
+              ? UiText.t(context, 'Ditolak')
+              : UiText.t(context, 'Tidak terjawab');
       return '$kind · $noun $count× · $when';
     }
     return '$kind · $label · $when';

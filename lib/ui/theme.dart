@@ -9,9 +9,9 @@ ThemeData buildSekitarTheme(Brightness brightness) {
     useMaterial3: true,
     colorScheme: scheme,
     brightness: brightness,
-    scaffoldBackgroundColor: brightness == Brightness.light
-        ? const Color(0xFFF6F8F7)
-        : scheme.surface,
+    // The app-wide ChatWallpaper sits behind the Navigator; transparent
+    // scaffolds let every page show the subtle doodle pattern.
+    scaffoldBackgroundColor: Colors.transparent,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
@@ -63,14 +63,21 @@ ThemeData buildSekitarTheme(Brightness brightness) {
     ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: scheme.surfaceContainerLow,
+      // Slightly translucent so the global ChatWallpaper stays visible
+      // behind card-based lists (notifications, orders, settings, profil).
+      color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       margin: EdgeInsets.zero,
     ),
     chipTheme: ChipThemeData(
       shape: const StadiumBorder(),
-      labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      labelStyle: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: scheme.onSurfaceVariant,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 6),
+      side: BorderSide(color: scheme.outlineVariant),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

@@ -382,7 +382,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
               Builder(builder: (context) {
                 final account = _results[i];
                 return ColoredBox(
-                color: Theme.of(context).colorScheme.surface,
+                color: Colors.transparent,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 7, 6, 7),
                   child: Row(

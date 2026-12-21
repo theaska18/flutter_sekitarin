@@ -155,6 +155,9 @@ class _NewChatSheetState extends State<NewChatSheet> {
         'account_id': accountId,
       });
       final conversation = data['conversation'];
+      final myAccountId = conversation is Map && conversation['my_account_id'] is int
+          ? conversation['my_account_id'] as int
+          : null;
       final conversationId =
           conversation is Map && conversation['conversation_id'] is int
               ? conversation['conversation_id'] as int
@@ -163,6 +166,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
         accountId: accountId,
         kind: kind,
         conversationId: conversationId,
+        callerAccountId: myAccountId,
       );
       if (result == null) {
         if (mounted) {

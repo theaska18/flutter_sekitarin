@@ -412,9 +412,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                             .colorScheme
                                             .primaryContainer
                                             .withValues(alpha: 0.28)
-                                        : Theme.of(context)
-                                            .colorScheme
-                                            .surface,
+                                        : Colors.transparent,
                                     child: ListTile(
                                       contentPadding: const EdgeInsets.only(
                                         left: 12,

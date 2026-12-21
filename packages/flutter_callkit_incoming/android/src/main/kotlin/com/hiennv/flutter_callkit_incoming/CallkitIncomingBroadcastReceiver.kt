@@ -12,6 +12,9 @@ import android.os.Bundle
 import android.telecom.TelecomManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class CallkitIncomingBroadcastReceiver : BroadcastReceiver() {
 
@@ -122,10 +125,15 @@ class CallkitIncomingBroadcastReceiver : BroadcastReceiver() {
             null
         } ?: return
         if (parsed.id.isEmpty()) return
-        if (CallkitConnection.find(parsed.id) != null) {
+        if (CallkitConnection.find(parsed.id) != null || hasActiveCall(context, parsed.id)) {
             Log.d(TAG, "Telecom call already registered id=${parsed.id} — skip")
             return
         }
+        // Single-call client: clear any stale Telecom call from an earlier
+        // session before asking Telecom to place a new one, otherwise Android
+        // shows "Making this call will end <app> call".
+        CallkitConnection.endAllExcept(parsed.id)
+        removeOtherCalls(context, parsed.id)
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.MANAGE_OWN_CALLS)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -169,10 +177,17 @@ class CallkitIncomingBroadcastReceiver : BroadcastReceiver() {
             null
         } ?: return
         if (parsed.id.isEmpty()) return
-        if (CallkitConnection.find(parsed.id) != null) {
+        // Repeated startCall broadcasts (e.g. the "Berdering" notification
+        // update) must not place the call in Telecom a second time. The
+        // Connection is created asynchronously, so also check the persisted
+        // active-call list; a second placeCall made Android show the
+        // "Making this call will end ByDerr Beta call" confirmation.
+        if (CallkitConnection.find(parsed.id) != null || hasActiveCall(context, parsed.id)) {
             Log.d(TAG, "Telecom call already registered id=${parsed.id} — skip")
             return
         }
+        CallkitConnection.endAllExcept(parsed.id)
+        removeOtherCalls(context, parsed.id)
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.MANAGE_OWN_CALLS)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -198,6 +213,54 @@ class CallkitIncomingBroadcastReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             Log.w(TAG, "Telecom placeCall error: ${e.message}")
         }
+    }
+
+    /**
+     * Declining must reach the server even when the Flutter isolate is frozen
+     * in the background; otherwise the caller keeps ringing until the app is
+     * opened again. Fire-and-forget the decline from native code in parallel
+     * with the Dart handler.
+     */
+    private fun postDeclineToBackend(data: Bundle) {
+        val extra = try {
+            Data.fromBundle(data).extra
+        } catch (e: Exception) {
+            return
+        }
+        val callId = (extra["call_id"]?.toString() ?: "").toIntOrNull() ?: return
+        val apiBase = (extra["api_base_url"]?.toString() ?: "").trimEnd('/')
+        if (callId <= 0 || apiBase.isEmpty()) return
+        val ringToken = extra["ring_token"]?.toString().orEmpty()
+        val accessToken = extra["access_token"]?.toString().orEmpty()
+        if (ringToken.isEmpty() && accessToken.isEmpty()) return
+        Thread {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL("$apiBase/calls/$callId/decline").openConnection() as HttpURLConnection)
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                if (accessToken.isNotEmpty()) {
+                    conn.setRequestProperty("Authorization", "Bearer $accessToken")
+                }
+                val body = if (ringToken.isNotEmpty()) {
+                    JSONObject().put("ring_token", ringToken).toString()
+                } else {
+                    "{}"
+                }
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                Log.d(TAG, "Native decline call=$callId code=${conn.responseCode}")
+            } catch (e: Exception) {
+                Log.w(TAG, "Native decline failed call=$callId: ${e.message}")
+            } finally {
+                try {
+                    conn?.disconnect()
+                } catch (_: Exception) {
+                }
+            }
+        }.start()
     }
 
     private fun driveTelecomConnection(context: Context, data: Bundle, action: String) {
@@ -281,10 +344,12 @@ class CallkitIncomingBroadcastReceiver : BroadcastReceiver() {
 
             "${context.packageName}.${CallkitConstants.ACTION_CALL_DECLINE}" -> {
                 try {
+                    postDeclineToBackend(data)
                     driveTelecomConnection(context, data, CallkitConstants.ACTION_CALL_DECLINE)
                     FlutterCallkitIncomingPlugin.notifyEventCallbacks(CallkitEventCallback.CallEvent.DECLINE, data)
                     // clear notification
                     getCallkitNotificationManager()?.clearIncomingNotification(data, false)
+                    CallkitNotificationService.stopService(context)
                     sendEventFlutter(CallkitConstants.ACTION_CALL_DECLINE, data)
                     removeCall(context, Data.fromBundle(data))
                 } catch (error: Exception) {

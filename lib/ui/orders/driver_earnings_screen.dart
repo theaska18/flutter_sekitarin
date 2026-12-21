@@ -9,6 +9,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_dialog.dart';
+import 'order_payment_screen.dart';
 
 /// Driver/courier earnings and payout requests.
 class DriverEarningsScreen extends StatefulWidget {
@@ -110,8 +111,39 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   }
 
   num get _available => (_summary['available'] as num?) ?? 0;
+  String get _currency => '${_summary['currency'] ?? 'IDR'}';
+  num get _debt => (_summary['debt'] as num?) ?? 0;
+  num get _debtLimit => (_summary['debt_limit'] as num?) ?? 0;
+
+  Future<void> _payDebt() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderPaymentScreen(
+            order: {
+              'order_id': 0,
+              'currency': _currency,
+              'total': _debt,
+              'end': {'label': _t('Hutang')},
+            },
+            kind: 'debt',
+          ),
+        ),
+      );
+      if (mounted) await _load();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _requestPayout() async {
+    if (_debt > 0) {
+      showErrorSnack(
+          context, _t('Lunasi hutang terlebih dahulu sebelum mencairkan saldo.'));
+      return;
+    }
     if (_available < 10000) {
       showErrorSnack(context, _t('Minimal pencairan Rp10.000.'));
       return;
@@ -123,7 +155,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
       return;
     }
-    String money(num value) => formatMoney('IDR', value);
+    String money(num value) => formatMoney(_currency, value);
     final scheme = Theme.of(context).colorScheme;
     Widget row(String label, String value, {bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
@@ -415,31 +447,66 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_t('Gabungan semua akun driver/kurir'),
+            Text(_t('Gabungan semua akun bisnis'),
                 style: TextStyle(
                     fontSize: 12, color: scheme.onSurfaceVariant)),
             const SizedBox(height: 4),
             Text(_t('Saldo siap cair'),
                 style: const TextStyle(fontSize: 12)),
             Text(
-              formatMoney('IDR', _available),
-              style:
-                  const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              formatMoney(_currency, _available),
+              style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: _available < 0
+                      ? (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFFF8A80)
+                          : const Color(0xFFB91C1C))
+                      : null),
             ),
+            if (_debt > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                '${_t('Hutang')}: ${formatMoney(_currency, _debt)}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFFF8A80)
+                      : const Color(0xFFB91C1C),
+                ),
+              ),
+              Text(
+                _t('Batas hutang: {0}')
+                    .replaceAll('{0}', formatMoney(_currency, _debtLimit)),
+                style: TextStyle(
+                    fontSize: 11, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: _busy ? null : _payDebt,
+                icon: const Icon(Icons.payments_outlined, size: 18),
+                label: Text(_t('Bayar hutang')),
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
                   child: Text(
                     '${_t('Sedang diproses')}: '
-                    '${formatMoney('IDR', (_summary['processing'] as num?) ?? 0)}',
+                    '${formatMoney(_currency, (_summary['processing'] as num?) ?? 0)}',
                     style: TextStyle(
                         fontSize: 11, color: scheme.onSurfaceVariant),
                   ),
                 ),
                 Text(
                   '${_t('Sudah dicairkan')}: '
-                  '${formatMoney('IDR', (_summary['paid'] as num?) ?? 0)}',
+                  '${formatMoney(_currency, (_summary['paid'] as num?) ?? 0)}',
                   style: TextStyle(
                       fontSize: 11, color: scheme.onSurfaceVariant),
                 ),
@@ -457,10 +524,15 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                             style: const TextStyle(fontSize: 12)),
                       ),
                       Text(
-                        formatMoney('IDR',
+                        formatMoney(
+                            '${account['currency_code'] ?? _currency}',
                             (account['available'] as num?) ?? 0),
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ((account['available'] as num?) ?? 0) < 0
+                                ? scheme.error
+                                : null),
                       ),
                     ],
                   ),

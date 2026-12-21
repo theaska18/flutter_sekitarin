@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -176,6 +177,18 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
     return [from, to];
   }
 
+  double _distanceMeters(LatLng a, LatLng b) {
+    const earth = 6371000.0;
+    double rad(double v) => v * math.pi / 180.0;
+    final dLat = rad(b.latitude - a.latitude);
+    final dLng = rad(b.longitude - a.longitude);
+    final lat1 = rad(a.latitude);
+    final lat2 = rad(b.latitude);
+    final h = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(lat1) * math.cos(lat2) * math.pow(math.sin(dLng / 2), 2);
+    return 2 * earth * math.sqrt(h.clamp(0, 1));
+  }
+
   Future<void> _loadRoute() async {
     final start = _start;
     final end = _end;
@@ -247,6 +260,11 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
             .toLowerCase();
     final status = '${widget.order['status'] ?? ''}';
     final activePhase = status != 'selesai' && status != 'dibatalkan';
+    final phaseVisible = activePhase &&
+        const ['disetujui', 'delivering', 'mengantar'].contains(status);
+    final driverNearStart = _driver != null &&
+        _start != null &&
+        _distanceMeters(_driver!, _start!) < 300;
     return Scaffold(
       appBar: AppBar(title: Text(UiText.t(context, 'Lacak order'))),
       body: Stack(
@@ -291,7 +309,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                       point: _driver!,
                       width: 42,
                       height: 42,
-                      child: Semantics(
+                      child: Transform.translate(
+                        offset: Offset(0, driverNearStart ? -32 : 0),
+                        child: Semantics(
                         label: UiText.t(context, 'Driver'),
                         child: Container(
                           decoration: BoxDecoration(
@@ -318,22 +338,26 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                           ),
                         ),
                       ),
+                      ),
                     ),
                   if (_start != null)
                     Marker(
                       point: _start!,
                       width: 34,
                       height: 34,
-                      child: Semantics(
-                        label: UiText.t(context, 'Titik awal'),
-                        child: const Icon(
-                          Icons.trip_origin,
-                          color: Color(0xFF2563EB),
-                          size: 28,
-                          shadows: [
-                            Shadow(color: Colors.white, blurRadius: 3),
-                            Shadow(color: Colors.black38, blurRadius: 4),
-                          ],
+                      child: Transform.translate(
+                        offset: Offset(0, driverNearStart ? 22 : 0),
+                        child: Semantics(
+                          label: UiText.t(context, 'Titik awal'),
+                          child: const Icon(
+                            Icons.trip_origin,
+                            color: Color(0xFF2563EB),
+                            size: 28,
+                            shadows: [
+                              Shadow(color: Colors.white, blurRadius: 3),
+                              Shadow(color: Colors.black38, blurRadius: 4),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -499,6 +523,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                               .bodySmall
                                               ?.copyWith(fontSize: 12),
                                         ),
+                                      if (phaseVisible)
                                       Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [

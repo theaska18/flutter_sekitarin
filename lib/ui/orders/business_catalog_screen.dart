@@ -439,7 +439,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     final token = context.read<AuthStore>().api.accessToken;
     final icon = isService ? Icons.handyman_outlined : _categoryIcon(category);
     return Material(
-      color: scheme.surfaceContainerLow,
+      color: scheme.surfaceContainerLow.withValues(alpha: 0.78),
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
