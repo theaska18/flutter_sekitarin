@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: unused_element_parameter
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -13,12 +15,12 @@ import '../widgets/account_avatar.dart';
 import 'business_verification_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
 
 class BusinessLocationScreen extends StatefulWidget {
-  const BusinessLocationScreen({
-    super.key,
-    required this.accountId,
-  });
+  const BusinessLocationScreen({super.key, required this.accountId});
 
   final int accountId;
 
@@ -42,6 +44,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     final symbol = formatted.replaceAll(RegExp(r'[0-9.,\s\u00a0]+'), '');
     return symbol.isEmpty ? '$_currencyCode ' : '$symbol ';
   }
+
   int? _avatarMediaId;
   bool _avatarBusy = false;
   String _typeCode = 'warung';
@@ -111,8 +114,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   Future<void> _load() async {
     try {
       final data = await context.read<AuthStore>().api.get(
-            'accounts/${widget.accountId}',
-          );
+        'accounts/${widget.accountId}',
+      );
       final account = data is Map ? data['account'] : null;
       if (account is Map) {
         final location = account['location'];
@@ -134,10 +137,12 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           _unitController.text = '${account['unit_label'] ?? ''}';
           _plateController.text = '${account['vehicle_plate'] ?? ''}';
           _currencyCode = '${account['currency_code'] ?? 'IDR'}';
-          _internalBaseController.text =
-              _moneyInput(account['internal_delivery_base']);
-          _internalPerKmController.text =
-              _moneyInput(account['internal_delivery_per_km']);
+          _internalBaseController.text = _moneyInput(
+            account['internal_delivery_base'],
+          );
+          _internalPerKmController.text = _moneyInput(
+            account['internal_delivery_per_km'],
+          );
           _addressController.text = '${account['address'] ?? ''}';
           if (location is Map) {
             _location = LatLng(
@@ -166,11 +171,11 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     setState(() => _avatarBusy = true);
     try {
       final media = await context.read<AuthStore>().api.uploadBytes(
-            'media',
-            bytes: await picked.readAsBytes(),
-            filename: picked.name,
-            purpose: 'avatar',
-          );
+        'media',
+        bytes: await picked.readAsBytes(),
+        filename: picked.name,
+        purpose: 'avatar',
+      );
       final payload = media['media'];
       if (payload is Map && payload['media_id'] is int) {
         setState(() {
@@ -187,9 +192,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
 
   Future<void> _pickLocation() async {
     final picked = await Navigator.of(context).push<LatLng>(
-      MaterialPageRoute(
-        builder: (_) => LocationPickerScreen(initial: _location),
-      ),
+      FluentPageRoute(builder: (_) => LocationPickerScreen(initial: _location)),
     );
     if (picked != null && mounted) {
       setState(() {
@@ -201,18 +204,19 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
 
   Future<void> _toggleActive(bool value) async {
     if (value && !_active) {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog(
         context: context,
         builder: (context) => AppAlertDialog(
           title: Text(UiText.t(context, 'Aktifkan akun 24 jam?')),
           content: Text(
             UiText.t(
-                context,
-                'Akun akan tampil aktif di peta selama 24 jam. Setelah itu akun '
-                'mati otomatis dan harus diaktifkan kembali dari Setelan.'),
+              context,
+              'Akun akan tampil aktif di peta selama 24 jam. Setelah itu akun '
+              'mati otomatis dan harus diaktifkan kembali dari Setelan.',
+            ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(UiText.t(context, 'Batal')),
             ),
@@ -232,10 +236,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   }
 
   Future<void> _pickTimezone() async {
-    final selected = await showModalBottomSheet<String>(
+    final selected = await showAppSheet(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => _TimezoneSheet(current: _timezone),
     );
     if (selected != null && mounted) {
@@ -256,7 +259,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     }
     if (!validUsername(handle)) {
       showErrorSnack(
-          context, UiText.t(context, 'Username bisnis tidak valid.'));
+        context,
+        UiText.t(context, 'Username bisnis tidak valid.'),
+      );
       return;
     }
     final internalBase =
@@ -269,13 +274,17 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         !_fulfillDelivery &&
         !_fulfillInternal) {
       showErrorSnack(
-          context, UiText.t(context, 'Pilih minimal satu metode pemenuhan.'));
+        context,
+        UiText.t(context, 'Pilih minimal satu metode pemenuhan.'),
+      );
       return;
     }
     setState(() => _busy = true);
     final auth = context.read<AuthStore>();
-    final pickLocationFirst =
-        UiText.t(context, 'Pilih titik lokasi terlebih dahulu.');
+    final pickLocationFirst = UiText.t(
+      context,
+      'Pilih titik lokasi terlebih dahulu.',
+    );
     try {
       if (_mode == 'realtime') {
         await auth.api.put('me/consents/location', {
@@ -286,7 +295,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       final position = _mode == 'fixed'
           ? _location
           : (_location ?? await LocationService.current());
-      final isDriver = _typeCode.startsWith('driver_') || _typeCode == 'courier';
+      final isDriver =
+          _typeCode.startsWith('driver_') || _typeCode == 'courier';
       final body = <String, dynamic>{
         'location_mode': _mode,
         'timezone': _timezone,
@@ -323,10 +333,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       await auth.refresh();
       if (!mounted) return;
       setState(() => _dirty = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(UiText.t(context, 'Pengaturan usaha disimpan.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Pengaturan usaha disimpan.'));
       Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -336,7 +343,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   }
 
   Widget _fieldHint(BuildContext context, String text) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Text(
       text,
       style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
@@ -344,7 +351,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   }
 
   Widget _sectionTitle(BuildContext context, String text) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
@@ -360,9 +367,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
 
   Future<void> _openVerification() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            BusinessVerificationScreen(accountId: widget.accountId),
+      FluentPageRoute<void>(
+        builder: (_) => BusinessVerificationScreen(accountId: widget.accountId),
       ),
     );
     if (mounted) await _load();
@@ -371,10 +377,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   @override
   Widget build(BuildContext context) {
     final realtime = _mode == 'realtime';
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final token = context.read<AuthStore>().api.accessToken;
-    final isDriver =
-        _typeCode.startsWith('driver_') || _typeCode == 'courier';
+    final isDriver = _typeCode.startsWith('driver_') || _typeCode == 'courier';
     final address = _addressController.text.trim();
     final profile = <Widget>[
       Row(
@@ -401,13 +406,16 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                       ? SizedBox(
                           width: 11,
                           height: 11,
-                          child: CircularProgressIndicator(
+                          child: ProgressRing(
                             strokeWidth: 2,
-                            color: scheme.onPrimary,
+                            activeColor: scheme.onPrimary,
                           ),
                         )
-                      : Icon(Icons.photo_camera,
-                          size: 12, color: scheme.onPrimary),
+                      : Icon(
+                          Icons.photo_camera,
+                          size: 12,
+                          color: scheme.onPrimary,
+                        ),
                 ),
               ],
             ),
@@ -426,7 +434,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w800),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 AnimatedBuilder(
@@ -436,75 +446,76 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 11, color: scheme.onSurfaceVariant),
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          IconButton.filledTonal(
-            tooltip: UiText.t(context, 'Ganti foto usaha'),
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            onPressed: _avatarBusy ? null : _pickAvatar,
-            icon: const Icon(Icons.photo_camera_outlined, size: 18),
+          Tooltip(
+            message: UiText.t(context, 'Ganti foto usaha'),
+            child: IconButton(
+              onPressed: _avatarBusy ? null : _pickAvatar,
+              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              style: ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  FluentTheme.of(
+                    context,
+                  ).accentColor.normal.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
           ),
         ],
       ),
       const SizedBox(height: 14),
       _sectionTitle(context, UiText.t(context, 'Profil usaha')),
-      TextField(
+      _TField(
         controller: _nameController,
         textCapitalization: TextCapitalization.words,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Nama usaha'),
-          prefixIcon: const Icon(Icons.storefront_outlined),
-        ),
+        label: UiText.t(context, 'Nama usaha'),
+        prefixIcon: const Icon(Icons.storefront_outlined),
       ),
       const SizedBox(height: 10),
-      TextField(
+      _TField(
         controller: _handleController,
         autocorrect: false,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Username bisnis'),
-          prefixText: '@',
-          helperText: UiText.t(
-              context, 'Username khusus bisnis, tidak bisa dipakai login.'),
-          helperMaxLines: 1,
-          suffixIcon: Tooltip(
-            message: UiText.t(
-              context,
-              'Terpisah dari username personal dan tidak bisa dipakai login.',
-            ),
-            child: const Icon(Icons.info_outline, size: 17),
+        label: UiText.t(context, 'Username bisnis'),
+        prefixText: '@',
+        suffixIcon: Tooltip(
+          message: UiText.t(
+            context,
+            'Terpisah dari username personal dan tidak bisa dipakai login.',
           ),
+          child: const Icon(Icons.info_outline, size: 17),
+        ),
+        helperText: UiText.t(
+          context,
+          'Username khusus bisnis, tidak bisa dipakai login.',
         ),
       ),
       const SizedBox(height: 10),
-      TextField(
+      _TField(
         controller: _descriptionController,
         maxLines: 3,
         maxLength: 500,
         textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Deskripsi usaha'),
-          helperText: UiText.t(
-              context, 'Kata kunci agar mudah ditemukan di peta.'),
-          helperMaxLines: 1,
-          alignLabelWithHint: true,
+        label: UiText.t(context, 'Deskripsi usaha'),
+        helperText: UiText.t(
+          context,
+          'Kata kunci agar mudah ditemukan di peta.',
         ),
       ),
       const SizedBox(height: 6),
-      TextField(
+      _TField(
         controller: _unitController,
         maxLength: 60,
         textCapitalization: TextCapitalization.words,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Lantai / unit (opsional)'),
-          helperText: UiText.t(
-              context, 'Membantu driver menemukan unit.'),
-          helperMaxLines: 1,
-          prefixIcon: const Icon(Icons.meeting_room_outlined),
-        ),
+        label: UiText.t(context, 'Lantai / unit (opsional)'),
+        prefixIcon: const Icon(Icons.meeting_room_outlined),
+        helperText: UiText.t(context, 'Membantu driver menemukan unit.'),
       ),
       if (_typeCode != 'personal' && !_isFulfillmentDriver) ...[
         const SizedBox(height: 6),
@@ -513,9 +524,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           margin: EdgeInsets.zero,
           child: Column(
             children: [
-              SwitchListTile(
+              _SwitchRow(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 value: _fulfillPickup,
                 onChanged: (value) => setState(() {
                   _fulfillPickup = value;
@@ -524,7 +534,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 title: Text(
                   UiText.t(context, 'Ambil di tempat'),
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w700),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 subtitle: Text(
                   UiText.t(context, 'Pembeli mengambil pesanan sendiri.'),
@@ -532,10 +544,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 ),
                 secondary: const Icon(Icons.storefront_outlined, size: 19),
               ),
-              const Divider(height: 1),
-              SwitchListTile(
+              const Divider(),
+              _SwitchRow(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 value: _fulfillDelivery,
                 onChanged: (value) => setState(() {
                   _fulfillDelivery = value;
@@ -544,7 +555,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 title: Text(
                   UiText.t(context, 'Diantar'),
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w700),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 subtitle: Text(
                   UiText.t(
@@ -553,13 +566,11 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   ),
                   style: const TextStyle(fontSize: 11),
                 ),
-                secondary:
-                    const Icon(Icons.delivery_dining_outlined, size: 19),
+                secondary: const Icon(Icons.delivery_dining_outlined, size: 19),
               ),
-              const Divider(height: 1),
-              SwitchListTile(
+              const Divider(),
+              _SwitchRow(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 value: _fulfillInternal,
                 onChanged: (value) => setState(() {
                   _fulfillInternal = value;
@@ -568,19 +579,18 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 title: Text(
                   UiText.t(context, 'Kirim internal'),
                   style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w700),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 subtitle: Text(
-                  UiText.t(
-                    context,
-                    'Dikirim sendiri oleh usaha tanpa kurir.',
-                  ),
+                  UiText.t(context, 'Dikirim sendiri oleh usaha tanpa kurir.'),
                   style: const TextStyle(fontSize: 11),
                 ),
                 secondary: const Icon(Icons.local_shipping_outlined, size: 19),
               ),
               if (_fulfillInternal) ...[
-                const Divider(height: 1),
+                const Divider(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                   child: Column(
@@ -589,40 +599,26 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: TextField(
+                            child: _TField(
                               controller: _internalBaseController,
                               keyboardType: TextInputType.number,
                               inputFormatters: [
                                 FilteringTextInputFormatter.digitsOnly,
                               ],
-                              decoration: InputDecoration(
-                                isDense: true,
-                                labelText: UiText.t(context, 'Nilai awal'),
-                                prefixText: _currencyPrefix,
-                                prefixStyle: TextStyle(
-                                  fontSize: 12.5,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
+                              label: UiText.t(context, 'Nilai awal'),
+                              prefixText: _currencyPrefix,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: TextField(
+                            child: _TField(
                               controller: _internalPerKmController,
                               keyboardType: TextInputType.number,
                               inputFormatters: [
                                 FilteringTextInputFormatter.digitsOnly,
                               ],
-                              decoration: InputDecoration(
-                                isDense: true,
-                                labelText: UiText.t(context, 'Harga per KM'),
-                                prefixText: _currencyPrefix,
-                                prefixStyle: TextStyle(
-                                  fontSize: 12.5,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
+                              label: UiText.t(context, 'Harga per KM'),
+                              prefixText: _currencyPrefix,
                             ),
                           ),
                         ],
@@ -651,9 +647,8 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     ];
     final status = <Widget>[
       _sectionTitle(context, UiText.t(context, 'Status & lokasi')),
-      SwitchListTile(
+      _SwitchRow(
         contentPadding: EdgeInsets.zero,
-        dense: true,
         value: _active,
         onChanged: _toggleActive,
         title: Text(
@@ -673,8 +668,10 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                           ]),
                   ],
                 )
-              : UiText.t(context,
-                  'Tampil sebagai tutup/nonaktif. Aktifkan untuk tampil 24 jam.'),
+              : UiText.t(
+                  context,
+                  'Tampil sebagai tutup/nonaktif. Aktifkan untuk tampil 24 jam.',
+                ),
           style: const TextStyle(fontSize: 10.5),
         ),
         secondary: Icon(
@@ -683,36 +680,66 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         ),
       ),
       const SizedBox(height: 10),
-      SegmentedButton<String>(
-        expandedInsets: EdgeInsets.zero,
-        segments: [
-          ButtonSegment(
-            value: 'fixed',
-            icon: const Icon(Icons.push_pin_outlined, size: 16),
-            label: Text(UiText.t(context, 'Lokasi tetap'),
-                style: const TextStyle(fontSize: 11.5)),
+      Row(
+        children: [
+          Expanded(
+            child: ToggleButton(
+              checked: _mode == 'fixed',
+              onChanged: (_) => setState(() {
+                _mode = 'fixed';
+                _dirty = true;
+              }),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.push_pin_outlined, size: 16),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      UiText.t(context, 'Lokasi tetap'),
+                      style: const TextStyle(fontSize: 11.5),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          ButtonSegment(
-            value: 'realtime',
-            icon: const Icon(Icons.gps_fixed, size: 16),
-            label: Text(UiText.t(context, 'Realtime GPS'),
-                style: const TextStyle(fontSize: 11.5)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: ToggleButton(
+              checked: _mode == 'realtime',
+              onChanged: (_) => setState(() {
+                _mode = 'realtime';
+                _dirty = true;
+              }),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.gps_fixed, size: 16),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      UiText.t(context, 'Realtime GPS'),
+                      style: const TextStyle(fontSize: 11.5),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
-        selected: {_mode},
-        onSelectionChanged: (value) => setState(() {
-          _mode = value.first;
-          _dirty = true;
-        }),
       ),
       const SizedBox(height: 6),
       _fieldHint(
         context,
         realtime
-            ? UiText.t(
-                context, 'Posisi mengikuti GPS selama aplikasi aktif.')
-            : UiText.t(context,
-                'Pin tetap di titik yang dipilih; usaha tidak bergerak di peta.'),
+            ? UiText.t(context, 'Posisi mengikuti GPS selama aplikasi aktif.')
+            : UiText.t(
+                context,
+                'Pin tetap di titik yang dipilih; usaha tidak bergerak di peta.',
+              ),
       ),
       const SizedBox(height: 12),
       if (realtime)
@@ -727,18 +754,26 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   children: [
                     Icon(Icons.gps_fixed, color: scheme.primary, size: 18),
                     const SizedBox(width: 8),
-                    Text(UiText.t(context, 'Realtime GPS'),
-                        style: const TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    Text(
+                      UiText.t(context, 'Realtime GPS'),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   _allowsPresence
-                      ? UiText.t(context,
-                          'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.')
-                      : UiText.t(context,
-                          'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.'),
+                      ? UiText.t(
+                          context,
+                          'Lokasi presence diperbarui tiap 15 detik selama aplikasi aktif, sehingga driver/layanan terlihat bergerak di peta.',
+                        )
+                      : UiText.t(
+                          context,
+                          'Lokasi usaha diperbarui tiap 15 detik selama aplikasi aktif.',
+                        ),
                   style: const TextStyle(fontSize: 11, height: 1.3),
                 ),
                 if (_location != null) ...[
@@ -749,7 +784,9 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                       _location!.longitude.toStringAsFixed(5),
                     ]),
                     style: TextStyle(
-                        fontSize: 10.5, color: scheme.onSurfaceVariant),
+                      fontSize: 10.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ],
@@ -760,27 +797,34 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         Card(
           margin: EdgeInsets.zero,
           child: ListTile(
-            dense: true,
-            onTap: _busy ? null : _pickLocation,
+            onPressed: _busy ? null : _pickLocation,
             leading: const Icon(Icons.place_outlined),
-            title: Text(UiText.t(context, 'Titik lokasi tetap'),
-                style: const TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w600)),
+            title: Text(
+              UiText.t(context, 'Titik lokasi tetap'),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (address.isNotEmpty)
-                  Text(address,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10.5)),
+                  Text(
+                    address,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5),
+                  ),
                 Text(
                   _location == null
                       ? UiText.t(context, 'Ketuk untuk memilih di peta')
                       : '${_location!.latitude.toStringAsFixed(5)}, '
-                          '${_location!.longitude.toStringAsFixed(5)}',
+                            '${_location!.longitude.toStringAsFixed(5)}',
                   style: TextStyle(
-                      fontSize: 10, color: scheme.onSurfaceVariant),
+                    fontSize: 10,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -791,13 +835,11 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       Card(
         margin: EdgeInsets.zero,
         child: ListTile(
-          dense: true,
-          onTap: _busy ? null : _pickTimezone,
+          onPressed: _busy ? null : _pickTimezone,
           leading: const Icon(Icons.public_outlined),
           title: Text(
             UiText.t(context, 'Zona waktu'),
-            style:
-                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
             '$_timezone · ${UiText.t(context, 'Dipakai untuk jam ketersediaan barang.')}',
@@ -808,38 +850,34 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       ),
       if (isDriver) ...[
         const SizedBox(height: 10),
-        TextField(
+        _TField(
           controller: _plateController,
           textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Plat nomor'),
-            hintText: 'B 1234 XYZ',
-            prefixIcon: const Icon(Icons.directions_car_outlined),
-          ),
+          label: UiText.t(context, 'Plat nomor'),
+          placeholder: 'B 1234 XYZ',
+          prefixIcon: const Icon(Icons.directions_car_outlined),
         ),
       ],
       const SizedBox(height: 10),
-      TextField(
+      _TField(
         controller: _addressController,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Alamat tampilan (opsional)'),
-          prefixIcon: const Icon(Icons.home_outlined),
-        ),
+        label: UiText.t(context, 'Alamat tampilan (opsional)'),
+        prefixIcon: const Icon(Icons.home_outlined),
       ),
       const SizedBox(height: 12),
       Card(
         margin: EdgeInsets.zero,
         child: ListTile(
-          dense: true,
-          onTap: _openVerification,
+          onPressed: _openVerification,
           leading: Icon(
             _verified ? Icons.verified : Icons.verified_user_outlined,
-            color: _verified ? context.sekitar.success : scheme.onSurfaceVariant,
+            color: _verified
+                ? context.sekitar.success
+                : scheme.onSurfaceVariant,
           ),
           title: Text(
             UiText.t(context, 'Verifikasi bisnis'),
-            style:
-                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
             _verified
@@ -855,14 +893,18 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        final leave = await showDialog<bool>(
+        final leave = await showAppDialog(
           context: context,
           builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Buang perubahan?')),
-            content: Text(UiText.t(dialogContext,
-                'Perubahan belum disimpan. Keluar tanpa menyimpan?')),
+            content: Text(
+              UiText.t(
+                dialogContext,
+                'Perubahan belum disimpan. Keluar tanpa menyimpan?',
+              ),
+            ),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
@@ -875,24 +917,29 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         );
         if (leave == true && context.mounted) Navigator.of(context).pop();
       },
-      child: Scaffold(
+      child: AppScaffold(
         appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+
           title: Text(UiText.t(context, 'Pengaturan usaha')),
           actions: [
-            TextButton(
+            Button(
               onPressed: (_loading || _busy || !_dirty) ? null : _save,
               child: _busy
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     )
                   : Text(UiText.t(context, 'Simpan')),
             ),
           ],
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
@@ -901,8 +948,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                       if (constraints.maxWidth >= 900) {
                         return Center(
                           child: ConstrainedBox(
-                            constraints:
-                                const BoxConstraints(maxWidth: 1100),
+                            constraints: const BoxConstraints(maxWidth: 1100),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -1020,7 +1066,7 @@ class _TimezoneSheetState extends State<_TimezoneSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final filtered = zones
         .where((zone) => zone.toLowerCase().contains(_query.toLowerCase()))
         .toList();
@@ -1031,33 +1077,232 @@ class _TimezoneSheetState extends State<_TimezoneSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
+            child: _TField(
               controller: _search,
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: UiText.t(context, 'Cari zona waktu…'),
-                prefixIcon: const Icon(Icons.search, size: 20),
-              ),
               onChanged: (value) => setState(() => _query = value),
+              placeholder: UiText.t(context, 'Cari zona waktu…'),
+              prefixIcon: const Icon(Icons.search, size: 20),
             ),
           ),
           Expanded(
             child: ListView.separated(
               itemCount: filtered.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, __) => const Divider(),
               itemBuilder: (context, index) {
                 final zone = filtered[index];
                 return ListTile(
-                  dense: true,
                   title: Text(zone, style: const TextStyle(fontSize: 13)),
                   trailing: zone == widget.current
                       ? Icon(Icons.check, color: scheme.primary, size: 20)
                       : null,
-                  onTap: () => Navigator.of(context).pop(zone),
+                  onPressed: () => Navigator.of(context).pop(zone),
                 );
               },
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.value,
+    required this.onChanged,
+    required this.title,
+    this.subtitle,
+    this.secondary,
+    this.contentPadding,
+  });
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? secondary;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: contentPadding ?? EdgeInsets.zero,
+      child: Row(
+        children: [
+          if (secondary != null) ...[secondary!, const SizedBox(width: 10)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                title,
+                if (subtitle != null) ...[const SizedBox(height: 2), subtitle!],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ToggleSwitch(checked: value, onChanged: onChanged),
         ],
       ),
     );

@@ -253,7 +253,7 @@ class CallkitNotificationManager(
             smallIcon = R.drawable.ic_video
         }
         notificationBuilder?.setSmallIcon(smallIcon)
-        val actionColor = data.getString(CallkitConstants.EXTRA_CALLKIT_ACTION_COLOR, "#4CAF50")
+        val actionColor = data.getString(CallkitConstants.EXTRA_CALLKIT_ACTION_COLOR, "#107C10")
         try {
             notificationBuilder?.color = Color.parseColor(actionColor)
         } catch (_: Exception) {
@@ -622,7 +622,7 @@ class CallkitNotificationManager(
                 missedNotificationId, data
             )
         )
-        val actionColor = data.getString(CallkitConstants.EXTRA_CALLKIT_ACTION_COLOR, "#4CAF50")
+        val actionColor = data.getString(CallkitConstants.EXTRA_CALLKIT_ACTION_COLOR, "#107C10")
         try {
             notificationMissingBuilder?.color = Color.parseColor(actionColor)
         } catch (_: Exception) {
@@ -861,7 +861,7 @@ class CallkitNotificationManager(
                 onGoingNotificationId, data
             )
         )
-        val actionColor = data.getString(CallkitConstants.EXTRA_CALLKIT_ACTION_COLOR, "#4CAF50")
+        val actionColor = data.getString(CallkitConstants.EXTRA_CALLKIT_ACTION_COLOR, "#107C10")
         try {
             notificationOngoingBuilder?.color = Color.parseColor(actionColor)
         } catch (_: Exception) {

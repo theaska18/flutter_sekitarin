@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -22,6 +23,7 @@ import '../widgets/profile_stats.dart';
 
 import 'follow_list_screen.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Read-only profile for another account. Mirrors the post grid on the
 /// owner's Profile tab and is used from posts and comments.
@@ -58,10 +60,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     try {
       final results = await Future.wait([
         api.get('accounts/${widget.accountId}'),
-        api.get(
-          'accounts/${widget.accountId}/posts',
-          query: {'limit': '50'},
-        ),
+        api.get('accounts/${widget.accountId}/posts', query: {'limit': '50'}),
         fetchActiveLiveForAccount(api, widget.accountId),
       ]);
       if (!mounted) return;
@@ -71,9 +70,9 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       final live = results[2];
       final parsedPosts = posts is List
           ? posts
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : <Map<String, dynamic>>[];
       setState(() {
         _error = null;
@@ -99,23 +98,19 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   }
 
   Widget _profileSkeleton(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final color = _schemeOf(context).surfaceContainerHighest;
     Widget bar(double width, double height) => Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        );
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
     Widget statSkeleton() => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            bar(22, 15),
-            const SizedBox(height: 5),
-            bar(54, 10),
-          ],
-        );
+      mainAxisSize: MainAxisSize.min,
+      children: [bar(22, 15), const SizedBox(height: 5), bar(54, 10)],
+    );
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
@@ -127,7 +122,14 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
               children: [
                 Row(
                   children: [
-                    CircleAvatar(radius: 28, backgroundColor: color),
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Row(
@@ -177,7 +179,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   }
 
   Widget _profileError(BuildContext context, String message) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
@@ -187,8 +189,11 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.cloud_off_outlined,
-                    size: 38, color: scheme.onSurfaceVariant),
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 38,
+                  color: scheme.onSurfaceVariant,
+                ),
                 const SizedBox(height: 10),
                 Text(
                   message,
@@ -199,14 +204,16 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                FilledButton.icon(
+                FilledButton(
                   onPressed: _retry,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.refresh_rounded, size: 18),
+                      const SizedBox(width: 6),
+                      Text(UiText.t(context, 'Coba lagi')),
+                    ],
                   ),
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(UiText.t(context, 'Coba lagi')),
                 ),
               ],
             ),
@@ -220,11 +227,9 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     final live = _live;
     if (live == null || live['live_id'] is! int) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => LiveViewerScreen(
-          liveId: live['live_id'] as int,
-          initialLive: live,
-        ),
+      FluentPageRoute<void>(
+        builder: (_) =>
+            LiveViewerScreen(liveId: live['live_id'] as int, initialLive: live),
       ),
     );
     if (mounted) await _load();
@@ -239,7 +244,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       final conversation = data['conversation'];
       if (!mounted || conversation is! Map) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(
             conversation: Map<String, dynamic>.from(conversation),
           ),
@@ -269,11 +274,9 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
 
   Future<void> _openPost(Map<String, dynamic> post) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PostDetailScreen(
-          postId: post['post_id'] as int,
-          initial: post,
-        ),
+      FluentPageRoute<void>(
+        builder: (_) =>
+            PostDetailScreen(postId: post['post_id'] as int, initial: post),
       ),
     );
   }
@@ -298,10 +301,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     final handleText = showType
         ? '@${account?['handle'] ?? ''} · $typeLabel'
         : '@${account?['handle'] ?? ''}';
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false,
-        titleSpacing: 0,
         title: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 956),
@@ -309,10 +310,14 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
               children: [
                 SizedBox(
                   width: 56,
-                  child: IconButton(
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.of(context).maybePop(),
+                  child: Tooltip(
+                    message: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -322,13 +327,15 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                IconButton(
-                  tooltip: UiText.t(context, 'Laporkan akun'),
-                  icon: const Icon(Icons.flag_outlined),
-                  onPressed: () => showReportAccountDialog(
-                    context,
-                    accountId: widget.accountId,
-                    accountName: name,
+                Tooltip(
+                  message: UiText.t(context, 'Laporkan akun'),
+                  child: IconButton(
+                    icon: const Icon(Icons.flag_outlined),
+                    onPressed: () => showReportAccountDialog(
+                      context,
+                      accountId: widget.accountId,
+                      accountName: name,
+                    ),
                   ),
                 ),
               ],
@@ -344,7 +351,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
           final columns = innerWidth >= 880 ? 5 : (innerWidth >= 600 ? 4 : 3);
           final initialLoading = _loading && account == null;
           final initialError = _error != null && account == null;
-          return RefreshIndicator(
+          return _Refreshable(
             onRefresh: _load,
             child: ListView(
               padding: EdgeInsets.fromLTRB(side + 12, 12, side + 12, 24),
@@ -355,197 +362,206 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                   _profileError(context, _error!)
                 else
                   Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                if (_live != null)
-                                  LiveProfileRing(
-                                    onTap: _openLive,
-                                    label: UiText.t(context, 'Sedang live'),
-                                    child: AccountAvatar(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  if (_live != null)
+                                    LiveProfileRing(
+                                      onTap: _openLive,
+                                      label: UiText.t(context, 'Sedang live'),
+                                      child: AccountAvatar(
+                                        account: account,
+                                        radius: 28,
+                                        token: token,
+                                        fallbackIcon: typeIcon(type),
+                                        backgroundColor: typeColor(
+                                          context,
+                                          type,
+                                        ).withValues(alpha: 0.15),
+                                        foregroundColor: typeColor(
+                                          context,
+                                          type,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    AccountAvatar(
                                       account: account,
                                       radius: 28,
                                       token: token,
                                       fallbackIcon: typeIcon(type),
-                                      backgroundColor: typeColor(context, type)
-                                          .withValues(alpha: 0.15),
+                                      backgroundColor: typeColor(
+                                        context,
+                                        type,
+                                      ).withValues(alpha: 0.15),
                                       foregroundColor: typeColor(context, type),
                                     ),
-                                  )
-                                else
-                                  AccountAvatar(
-                                    account: account,
-                                    radius: 28,
-                                    token: token,
-                                    fallbackIcon: typeIcon(type),
-                                    backgroundColor:
-                                        typeColor(context, type).withValues(alpha: 0.15),
-                                    foregroundColor: typeColor(context, type),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: ProfileStats(
+                                      posts: _postsTotal ?? _posts.length,
+                                      followers:
+                                          (account?['followers_count'] as num?)
+                                              ?.toInt() ??
+                                          0,
+                                      following:
+                                          (account?['following_count'] as num?)
+                                              ?.toInt() ??
+                                          0,
+                                      onFollowersTap: () =>
+                                          Navigator.of(context).push(
+                                            FluentPageRoute<void>(
+                                              builder: (_) => FollowListScreen(
+                                                accountId: widget.accountId,
+                                                initialTab: 0,
+                                                accountName: name,
+                                                followersCount:
+                                                    (account?['followers_count']
+                                                            as num?)
+                                                        ?.toInt() ??
+                                                    0,
+                                                followingCount:
+                                                    (account?['following_count']
+                                                            as num?)
+                                                        ?.toInt() ??
+                                                    0,
+                                              ),
+                                            ),
+                                          ),
+                                      onFollowingTap: () =>
+                                          Navigator.of(context).push(
+                                            FluentPageRoute<void>(
+                                              builder: (_) => FollowListScreen(
+                                                accountId: widget.accountId,
+                                                initialTab: 1,
+                                                accountName: name,
+                                                followersCount:
+                                                    (account?['followers_count']
+                                                            as num?)
+                                                        ?.toInt() ??
+                                                    0,
+                                                followingCount:
+                                                    (account?['following_count']
+                                                            as num?)
+                                                        ?.toInt() ??
+                                                    0,
+                                              ),
+                                            ),
+                                          ),
+                                    ),
                                   ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: ProfileStats(
-                                    posts: _postsTotal ?? _posts.length,
-                                    followers:
-                                        (account?['followers_count'] as num?)
-                                                ?.toInt() ??
-                                            0,
-                                    following:
-                                        (account?['following_count'] as num?)
-                                                ?.toInt() ??
-                                            0,
-                                    onFollowersTap: () =>
-                                        Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => FollowListScreen(
-                                          accountId: widget.accountId,
-                                          initialTab: 0,
-                                          accountName: name,
-                                          followersCount:
-                                              (account?['followers_count']
-                                                          as num?)
-                                                      ?.toInt() ??
-                                                  0,
-                                          followingCount:
-                                              (account?['following_count']
-                                                          as num?)
-                                                      ?.toInt() ??
-                                                  0,
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Semantics(
+                                container: true,
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ),
-                                    onFollowingTap: () =>
-                                        Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => FollowListScreen(
-                                          accountId: widget.accountId,
-                                          initialTab: 1,
-                                          accountName: name,
-                                          followersCount:
-                                              (account?['followers_count']
-                                                          as num?)
-                                                      ?.toInt() ??
-                                                  0,
-                                          followingCount:
-                                              (account?['following_count']
-                                                          as num?)
-                                                      ?.toInt() ??
-                                                  0,
+                                    if (account?['verified'] == true) ...[
+                                      const SizedBox(width: 4),
+                                      Semantics(
+                                        label: UiText.t(
+                                          context,
+                                          'Terverifikasi',
+                                        ),
+                                        child: Icon(
+                                          Icons.verified,
+                                          size: 14,
+                                          color: context.sekitar.success,
                                         ),
                                       ),
-                                    ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Semantics(
+                                container: true,
+                                child: Text(
+                                  handleText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: _schemeOf(context).onSurfaceVariant,
                                   ),
                                 ),
+                              ),
+                              if ('${account?['bio'] ?? ''}'
+                                  .trim()
+                                  .isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Semantics(
+                                  container: true,
+                                  child: ExpandableBio('${account?['bio']}'),
+                                ),
                               ],
-                            ),
-                            const SizedBox(height: 8),
-                            Semantics(
-                              container: true,
-                              child: Row(
+                              const SizedBox(height: 10),
+                              Row(
                                 children: [
-                                  Flexible(
-                                    child: Text(
-                                      name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
+                                  Expanded(
+                                    child: FilledButton(
+                                      onPressed: _chat,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.chat_bubble_outline,
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            UiText.t(context, 'Kirim pesan'),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                  if (account?['verified'] == true) ...[
-                                    const SizedBox(width: 4),
-                                    Semantics(
-                                      label: UiText.t(
-                                          context, 'Terverifikasi'),
-                                      child: Icon(
-                                        Icons.verified,
-                                        size: 14,
-                                        color: context.sekitar.success,
+                                  if (account != null &&
+                                      account['is_self'] != true) ...[
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: FollowButton(
+                                        accountId: widget.accountId,
+                                        initialFollowing:
+                                            account['is_following'] == true,
+                                        onChanged: _applyFollowResult,
                                       ),
                                     ),
                                   ],
                                 ],
                               ),
-                            ),
-                            const SizedBox(height: 1),
-                            Semantics(
-                              container: true,
-                              child: Text(
-                                handleText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                            if ('${account?['bio'] ?? ''}'
-                                .trim()
-                                .isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Semantics(
-                                container: true,
-                                child: ExpandableBio('${account?['bio']}'),
-                              ),
                             ],
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: FilledButton.icon(
-                                    onPressed: _chat,
-                                    style: FilledButton.styleFrom(
-                                      minimumSize: const Size(0, 44),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10),
-                                    ),
-                                    icon: const Icon(
-                                      Icons.chat_bubble_outline,
-                                      size: 18,
-                                    ),
-                                    label:
-                                        Text(UiText.t(context, 'Kirim pesan')),
-                                  ),
-                                ),
-                                if (account != null &&
-                                    account['is_self'] != true) ...[
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: FollowButton(
-                                      accountId: widget.accountId,
-                                      initialFollowing:
-                                          account['is_following'] == true,
-                                      onChanged: _applyFollowResult,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 if (!initialError) ...[
                   const SizedBox(height: 8),
                   if (_loading)
                     const Padding(
                       padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: ProgressRing()),
                     )
                   else if (_error != null)
                     _profileError(context, _error!)
@@ -558,63 +574,137 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                     )
                   else
                     GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      crossAxisSpacing: 2,
-                      mainAxisSpacing: 2,
-                    ),
-                    itemCount: _posts.length,
-                    itemBuilder: (context, index) {
-                      final post = _posts[index];
-                      final media = post['media'];
-                      final first = media is List && media.isNotEmpty
-                          ? media.first
-                          : null;
-                      final caption = '${post['caption'] ?? ''}'.trim();
-                      return Semantics(
-                        button: true,
-                        label: caption.isEmpty
-                            ? UiText.t(context, 'Post')
-                            : '${UiText.t(context, 'Post')}: $caption',
-                        child: InkWell(
-                          onTap: () => _openPost(post),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: first is Map
-                                ? AppNetworkImage(
-                                    url: AppConfig.absoluteUrl(
-                                        '${first['url'] ?? ''}'),
-                                    headers: headers,
-                                    fit: BoxFit.cover,
-                                    lowQuality: true,
-                                    thumbnailWidth: 240,
-                                    errorWidget: const ColoredBox(
-                                      color: Colors.black12,
-                                      child: Icon(Icons.image_not_supported),
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        crossAxisSpacing: 2,
+                        mainAxisSpacing: 2,
+                      ),
+                      itemCount: _posts.length,
+                      itemBuilder: (context, index) {
+                        final post = _posts[index];
+                        final media = post['media'];
+                        final first = media is List && media.isNotEmpty
+                            ? media.first
+                            : null;
+                        final caption = '${post['caption'] ?? ''}'.trim();
+                        return Semantics(
+                          button: true,
+                          label: caption.isEmpty
+                              ? UiText.t(context, 'Post')
+                              : '${UiText.t(context, 'Post')}: $caption',
+                          child: GestureDetector(
+                            onTap: () => _openPost(post),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: first is Map
+                                  ? AppNetworkImage(
+                                      url: AppConfig.absoluteUrl(
+                                        '${first['url'] ?? ''}',
+                                      ),
+                                      headers: headers,
+                                      fit: BoxFit.cover,
+                                      lowQuality: true,
+                                      thumbnailWidth: 240,
+                                      errorWidget: const ColoredBox(
+                                        color: const Color(0x1F000000),
+                                        child: Icon(Icons.image_not_supported),
+                                      ),
+                                    )
+                                  : Container(
+                                      color: const Color(0x1F000000),
+                                      padding: const EdgeInsets.all(6),
+                                      child: Text(
+                                        '${post['caption'] ?? ''}',
+                                        maxLines: 4,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 11.5),
+                                      ),
                                     ),
-                                  )
-                                : Container(
-                                    color: Colors.black12,
-                                    padding: const EdgeInsets.all(6),
-                                    child: Text(
-                                      '${post['caption'] ?? ''}',
-                                      maxLines: 4,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 11.5),
-                                    ),
-                                  ),
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
                 ],
               ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _Refreshable extends StatefulWidget {
+  const _Refreshable({required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  @override
+  State<_Refreshable> createState() => _RefreshableState();
+}
+
+class _RefreshableState extends State<_Refreshable> {
+  bool _busy = false;
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.pixels < -40 && !_busy) _run();
+        return false;
+      },
+      child: Stack(
+        children: [
+          widget.child,
+          if (_busy)
+            const Positioned(
+              top: 6,
+              left: 0,
+              right: 0,
+              child: Center(child: ProgressRing(strokeWidth: 2)),
+            ),
+        ],
       ),
     );
   }

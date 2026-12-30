@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import '../../services/offline_tile_cache.dart';
 
@@ -17,30 +17,78 @@ class ThemeMapTileLayer extends StatelessWidget {
   static const _subdomains = ['0', '1', '2', '3'];
 
   static const ColorFilter _invert = ColorFilter.matrix(<double>[
-    -1, 0, 0, 0, 255,
-    0, -1, 0, 0, 255,
-    0, 0, -1, 0, 255,
-    0, 0, 0, 1, 0,
+    -1,
+    0,
+    0,
+    0,
+    255,
+    0,
+    -1,
+    0,
+    0,
+    255,
+    0,
+    0,
+    -1,
+    0,
+    255,
+    0,
+    0,
+    0,
+    1,
+    0,
   ]);
 
   static const ColorFilter _hueRotate180 = ColorFilter.matrix(<double>[
-    -0.574, 1.430, 0.144, 0, 0,
-    0.426, 0.430, 0.144, 0, 0,
-    0.426, 1.430, -0.856, 0, 0,
-    0, 0, 0, 1, 0,
+    -0.574,
+    1.430,
+    0.144,
+    0,
+    0,
+    0.426,
+    0.430,
+    0.144,
+    0,
+    0,
+    0.426,
+    1.430,
+    -0.856,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
   ]);
 
   /// Lift the very dark inverted tiles so streets remain readable at night.
   static const ColorFilter _brighten = ColorFilter.matrix(<double>[
-    1, 0, 0, 0, 34,
-    0, 1, 0, 0, 34,
-    0, 0, 1, 0, 34,
-    0, 0, 0, 1, 0,
+    1,
+    0,
+    0,
+    0,
+    34,
+    0,
+    1,
+    0,
+    0,
+    34,
+    0,
+    0,
+    1,
+    0,
+    34,
+    0,
+    0,
+    0,
+    1,
+    0,
   ]);
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final tiles = TileLayer(
       urlTemplate: _url,
       subdomains: _subdomains,

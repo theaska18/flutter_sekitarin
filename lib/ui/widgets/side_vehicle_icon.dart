@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 
 /// Side-view vehicle glyph for moving order status indicators.
 /// Car uses a small custom side silhouette because Material's directions_car
@@ -63,12 +64,13 @@ class _SideCarPainter extends CustomPainter {
 
     final windows = Path()
       ..addRRect(
-          RRect.fromLTRBR(8.9, 8.9, 12.1, 12.0, const Radius.circular(0.9)))
+        RRect.fromLTRBR(8.9, 8.9, 12.1, 12.0, const Radius.circular(0.9)),
+      )
       ..addRRect(
-          RRect.fromLTRBR(12.7, 8.9, 15.5, 12.0, const Radius.circular(0.9)));
+        RRect.fromLTRBR(12.7, 8.9, 15.5, 12.0, const Radius.circular(0.9)),
+      );
 
-    final silhouette =
-        Path.combine(PathOperation.difference, body, windows);
+    final silhouette = Path.combine(PathOperation.difference, body, windows);
     canvas.drawPath(silhouette, fill);
 
     final wheelStroke = Paint()

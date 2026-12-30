@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:video_player/video_player.dart';
 
 /// Inline video player used for video posts and stories.
@@ -102,30 +102,31 @@ class _VideoAttachmentState extends State<VideoAttachment> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    final ratio = widget.aspectRatio ??
+    final ratio =
+        widget.aspectRatio ??
         (_ready && controller != null && controller.value.aspectRatio > 0
             ? controller.value.aspectRatio
             : 16 / 9);
     Widget child;
     if (_failed || controller == null) {
       child = ColoredBox(
-        color: Colors.black87,
+        color: const Color(0xDD000000),
         child: Center(
           child: Icon(
-            _failed ? Icons.videocam_off_outlined : Icons.movie_outlined,
-            color: Colors.white70,
+            _failed ? FluentIcons.video_off : FluentIcons.video,
+            color: const Color(0xB3FFFFFF),
             size: 38,
           ),
         ),
       );
     } else if (!_ready) {
       child = const ColoredBox(
-        color: Colors.black87,
+        color: Color(0xDD000000),
         child: Center(
           child: SizedBox(
             width: 24,
             height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            child: ProgressRing(strokeWidth: 2, activeColor: Colors.white),
           ),
         ),
       );
@@ -154,13 +155,13 @@ class _VideoAttachmentState extends State<VideoAttachment> {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: const BoxDecoration(
-                      color: Colors.black54,
+                      color: Color(0x8A000000),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       controller.value.isPlaying
-                          ? Icons.pause
-                          : Icons.play_arrow,
+                          ? FluentIcons.pause
+                          : FluentIcons.play,
                       color: Colors.white,
                       size: 30,
                     ),

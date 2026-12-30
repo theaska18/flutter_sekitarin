@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -16,6 +17,9 @@ import 'call_recordings_screen.dart';
 import 'call_status_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_buttons.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Phone call history for direct (1:1) calls.
 class CallLogScreen extends StatefulWidget {
@@ -224,7 +228,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
         return;
       }
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => CallStatusScreen(
             call: result['call'] as Map<String, dynamic>,
             jitsi: result['jitsi'] as Map<String, dynamic>,
@@ -253,7 +257,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
       final conversation = data['conversation'];
       if (!mounted || conversation is! Map) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(
             conversation: Map<String, dynamic>.from(conversation),
           ),
@@ -295,7 +299,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
         : day == yesterday
             ? UiText.t(context, 'Kemarin')
             : chatDateLabel(day.toIso8601String());
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Cs(context);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 12, 1),
       child: Align(
@@ -354,7 +358,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   }
 
   Future<void> _clearHistory() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus semua')),
@@ -362,9 +366,10 @@ class _CallLogScreenState extends State<CallLogScreen> {
           UiText.t(dialogContext, 'Hapus seluruh riwayat panggilan?'),
         ),
         actions: [
-          TextButton(
+          AppButton(
+            label: UiText.t(dialogContext, 'Batal'),
+            style: AppButtonStyle.subtle,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -426,15 +431,15 @@ class _CallLogScreenState extends State<CallLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Cs(context);
     if (_loading) {
-      return const Scaffold(
+      return const AppScaffold(
         backgroundColor: Colors.transparent,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: ProgressRing()),
       );
     }
     if (_error != null && _items.isEmpty) {
-      return Scaffold(
+      return AppScaffold(
         backgroundColor: Colors.transparent,
         body: Center(
           child: Padding(
@@ -442,7 +447,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.cloud_off_outlined, size: 44, color: scheme.outline),
+                Icon(FluentIcons.cloud, size: 44, color: scheme.outline),
                 const SizedBox(height: 10),
                 Text(
                   UiText.t(context, 'Gagal memuat log panggilan'),
@@ -453,10 +458,16 @@ class _CallLogScreenState extends State<CallLogScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                FilledButton.tonalIcon(
+                FilledButton(
                   onPressed: _load,
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: Text(UiText.t(context, 'Coba lagi')),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(FluentIcons.refresh, size: 18),
+                      const SizedBox(width: 6),
+                      Text(UiText.t(context, 'Coba lagi')),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -465,15 +476,13 @@ class _CallLogScreenState extends State<CallLogScreen> {
       );
     }
     if (_items.isEmpty) {
-      return Scaffold(
+      return AppScaffold(
         backgroundColor: Colors.transparent,
-        body: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
+        body: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
               SizedBox(height: MediaQuery.of(context).size.height * 0.3),
-              Icon(Icons.phone_in_talk_outlined,
+              Icon(FluentIcons.phone,
                   size: 48, color: scheme.outline),
               const SizedBox(height: 12),
               Center(
@@ -493,18 +502,24 @@ class _CallLogScreenState extends State<CallLogScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              Center(
+                child: IconButton(
+                  icon: const Icon(FluentIcons.refresh),
+                  onPressed: _load,
+                ),
+              ),
             ],
           ),
-        ),
       );
     }
     _measureFilter();
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: Colors.transparent,
       body: ReadableWidth(
         maxWidth: 720,
@@ -519,7 +534,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.filter_alt_off_outlined,
+                              FluentIcons.clear_filter,
                               size: 44,
                               color: scheme.outline,
                             ),
@@ -536,39 +551,45 @@ class _CallLogScreenState extends State<CallLogScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            TextButton.icon(
+                            Button(
                               onPressed: _showAllCalls,
-                              icon: const Icon(Icons.list_alt, size: 18),
-                              label: Text(UiText.t(context, 'Tampilkan semua')),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.list_alt, size: 18),
+                                  const SizedBox(width: 6),
+                                  Text(UiText.t(context, 'Tampilkan semua')),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
                     )
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView.separated(
-                        controller: _scroll,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.only(
-                            top: _filterHeight + 6, bottom: 20),
-                        itemCount: _filteredItems.length,
-                        separatorBuilder: (_, index) =>
-                            _displayRows[index] is DateTime
-                                ? const SizedBox.shrink()
-                                : const Divider(height: 1, indent: 62),
-                        itemBuilder: (context, index) {
-                          final row = _displayRows[index];
-                          if (row is DateTime) {
-                            return _dayHeader(context, row);
-                          }
-                          return _callTile(
-                            context,
-                            row as Map<String, dynamic>,
-                            scheme,
-                          );
-                        },
-                      ),
+                  : ListView.separated(
+                      controller: _scroll,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.only(
+                          top: _filterHeight + 6, bottom: 20),
+                      itemCount: _displayRows.length,
+                      separatorBuilder: (_, index) =>
+                          _displayRows[index] is DateTime
+                              ? const SizedBox.shrink()
+                              : const Padding(
+                                  padding: EdgeInsetsDirectional.only(start: 62),
+                                  child: Divider(),
+                                ),
+                      itemBuilder: (context, index) {
+                        final row = _displayRows[index];
+                        if (row is DateTime) {
+                          return _dayHeader(context, row);
+                        }
+                        return _callTile(
+                          context,
+                          row as Map<String, dynamic>,
+                          scheme,
+                        );
+                      },
                     ),
             ),
             Positioned(
@@ -616,7 +637,15 @@ class _CallLogScreenState extends State<CallLogScreen> {
                       ),
                       const SizedBox(height: 4),
                     ],
-                    _filters(context),
+                    Row(
+                      children: [
+                        Expanded(child: _filters(context)),
+                        IconButton(
+                          icon: const Icon(FluentIcons.refresh, size: 18),
+                          onPressed: _load,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -628,7 +657,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   }
 
   Widget _callTile(
-      BuildContext context, Map<String, dynamic> item, ColorScheme scheme) {
+      BuildContext context, Map<String, dynamic> item, _Cs scheme) {
     final peer = item['peer'] is Map
         ? Map<String, dynamic>.from(item['peer'] as Map)
         : <String, dynamic>{};
@@ -653,17 +682,13 @@ class _CallLogScreenState extends State<CallLogScreen> {
         color: scheme.error,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.delete_outline, color: Colors.white),
+        child: const Icon(FluentIcons.delete, color: Colors.white),
       ),
       onDismissed: (_) => _deleteCall(item),
       child: ListTile(
-        dense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        minVerticalPadding: 0,
-        horizontalTitleGap: 10,
-        // -1 keeps the 40 dp avatar fully round (ListTile caps leading at
-        // 48 + density adjustment) while the row stays at a 44 dp target.
-        visualDensity: const VisualDensity(horizontal: 0, vertical: -1),
+        margin: EdgeInsets.zero,
+        shape: const RoundedRectangleBorder(),
         leading: AccountTypeAvatar(
           account: peer,
           radius: 20,
@@ -687,7 +712,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
             ),
             if (peer['verified'] == true) ...[
               const SizedBox(width: 4),
-              Icon(Icons.verified, size: 14, color: context.sekitar.success),
+              Icon(FluentIcons.completed, size: 14, color: context.sekitar.success),
             ],
           ],
         ),
@@ -704,13 +729,10 @@ class _CallLogScreenState extends State<CallLogScreen> {
             ? const SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: ProgressRing(strokeWidth: 2),
               )
-            : PopupMenuButton<String>(
+            : _CallMenuButton(
                 tooltip: UiText.t(context, 'Aksi panggilan'),
-                icon: const Icon(Icons.more_vert),
-                iconSize: 20,
-                padding: const EdgeInsets.all(12),
                 onSelected: (value) {
                   if (value == 'voice') _callBack(item, kind: 'voice');
                   if (value == 'video') _callBack(item, kind: 'video');
@@ -719,7 +741,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                     final id = item['call_id'];
                     if (id is int) {
                       Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        FluentPageRoute<void>(
                           builder: (_) => CallRecordingsScreen(callId: id),
                         ),
                       );
@@ -727,40 +749,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
                   }
                   if (value == 'delete') _deleteCall(item);
                 },
-                itemBuilder: (menuContext) => [
-                  PopupMenuItem(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    value: 'voice',
-                    child: Text(UiText.t(menuContext, 'Panggilan suara')),
-                  ),
-                  PopupMenuItem(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    value: 'video',
-                    child: Text(UiText.t(menuContext, 'Panggilan video')),
-                  ),
-                  PopupMenuItem(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    value: 'chat',
-                    child: Text(UiText.t(menuContext, 'Chat')),
-                  ),
-                  PopupMenuItem(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    value: 'recordings',
-                    child: Text(UiText.t(menuContext, 'Rekaman panggilan')),
-                  ),
-                  PopupMenuItem(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    value: 'delete',
-                    child: Text(UiText.t(menuContext, 'Hapus')),
-                  ),
-                ],
               ),
-        onTap: () => _callBack(item),
+        onPressed: () => _callBack(item),
       ),
     );
   }
@@ -816,6 +806,86 @@ class _CallLogScreenState extends State<CallLogScreen> {
       context,
       '{0} mnt {1} dtk',
       ['$minutes', rest.toString().padLeft(2, '0')],
+    );
+  }
+}
+
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainerLow => _t.cardColor;
+  Color get surfaceContainerHigh => _t.cardColor;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorDefault;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get tertiary => _p.accent;
+}
+
+class _CallMenuButton extends StatefulWidget {
+  const _CallMenuButton({required this.tooltip, required this.onSelected});
+  final String tooltip;
+  final ValueChanged<String> onSelected;
+  @override
+  State<_CallMenuButton> createState() => _CallMenuButtonState();
+}
+
+class _CallMenuButtonState extends State<_CallMenuButton> {
+  final FlyoutController _controller = FlyoutController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FlyoutTarget(
+      controller: _controller,
+      child: Tooltip(
+        message: widget.tooltip,
+        child: IconButton(
+          icon: const Icon(FluentIcons.more_vertical, size: 20),
+          onPressed: () {
+            final labels = <String, String>{
+              'voice': UiText.t(context, 'Panggilan suara'),
+              'video': UiText.t(context, 'Panggilan video'),
+              'chat': UiText.t(context, 'Chat'),
+              'recordings': UiText.t(context, 'Rekaman panggilan'),
+              'delete': UiText.t(context, 'Hapus'),
+            };
+            _controller.showFlyout<void>(
+              builder: (flyoutContext) => MenuFlyout(
+                items: [
+                  for (final entry in labels.entries)
+                    MenuFlyoutItem(
+                      text: Text(entry.value),
+                      onPressed: () {
+                        Flyout.of(flyoutContext).close();
+                        widget.onSelected(entry.key);
+                      },
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

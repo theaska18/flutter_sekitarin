@@ -1,9 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Per-outlet price/discount/stock overrides and stock transfers.
 class OutletStockScreen extends StatefulWidget {
@@ -96,9 +102,9 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
           ? ''
           : '${item['override_stock_quantity']}',
     );
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Atur harga & stok outlet')),
         content: SingleChildScrollView(
           child: Column(
@@ -112,39 +118,37 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: price,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Harga khusus outlet'),
-                  hintText:
-                      '${UiText.t(dialogContext, 'Harga dasar')}: ${_money(item['base_price'] as num? ?? 0)}',
-                  isDense: true,
+              _field(
+                dialogContext,
+                UiText.t(dialogContext, 'Harga khusus outlet'),
+                '${UiText.t(dialogContext, 'Harga dasar')}: ${_money(item['base_price'] as num? ?? 0)}',
+                TextBox(
+                  controller: price,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                 ),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: discount,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Harga diskon outlet'),
-                  hintText: item['base_discount_price'] == null
-                      ? UiText.t(dialogContext, 'Kosongkan bila tanpa diskon')
-                      : '${UiText.t(dialogContext, 'Diskon dasar')}: ${_money(item['base_discount_price'] as num)}',
-                  isDense: true,
+              _field(
+                dialogContext,
+                UiText.t(dialogContext, 'Harga diskon outlet'),
+                item['base_discount_price'] == null
+                    ? UiText.t(dialogContext, 'Kosongkan bila tanpa diskon')
+                    : '${UiText.t(dialogContext, 'Diskon dasar')}: ${_money(item['base_discount_price'] as num)}',
+                TextBox(
+                  controller: discount,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                 ),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: stock,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Stok khusus outlet'),
-                  hintText:
-                      '${UiText.t(dialogContext, 'Stok dasar')}: ${item['base_stock'] ?? '—'}',
-                  isDense: true,
+              _field(
+                dialogContext,
+                UiText.t(dialogContext, 'Stok khusus outlet'),
+                '${UiText.t(dialogContext, 'Stok dasar')}: ${item['base_stock'] ?? '—'}',
+                TextBox(
+                  controller: stock,
+                  keyboardType: TextInputType.number,
                 ),
               ),
               const SizedBox(height: 6),
@@ -157,7 +161,9 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
                   ),
                   style: TextStyle(
                     fontSize: 11,
-                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    color: FluentTheme.of(dialogContext)
+                        .resources
+                        .textFillColorSecondary,
                   ),
                 ),
               ),
@@ -165,7 +171,7 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
           ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -227,67 +233,72 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
         _outlets.where((o) => o['outlet_id'] != widget.outletId).toList();
     var toOutletId = others.first['outlet_id'] as int;
     final quantity = TextEditingController(text: '1');
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Transfer stok')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<int>(
-                  initialValue: serviceId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Produk'),
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final item in transferable)
-                      DropdownMenuItem<int>(
-                        value: item['service_id'] as int,
-                        child: Text(
-                          '${item['name'] ?? ''}',
-                          overflow: TextOverflow.ellipsis,
+                _field(
+                  dialogContext,
+                  UiText.t(dialogContext, 'Produk'),
+                  null,
+                  ComboBox<int>(
+                    value: serviceId,
+                    isExpanded: true,
+                    items: [
+                      for (final item in transferable)
+                        ComboBoxItem<int>(
+                          value: item['service_id'] as int,
+                          child: Text(
+                            '${item['name'] ?? ''}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setDialogState(() => serviceId = value);
-                  },
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => serviceId = value);
+                      }
+                    },
+                  ),
                 ),
                 const SizedBox(height: 8),
-                DropdownButtonFormField<int>(
-                  initialValue: toOutletId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Ke outlet'),
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final outlet in others)
-                      DropdownMenuItem<int>(
-                        value: outlet['outlet_id'] as int,
-                        child: Text(
-                          '${outlet['name'] ?? ''}',
-                          overflow: TextOverflow.ellipsis,
+                _field(
+                  dialogContext,
+                  UiText.t(dialogContext, 'Ke outlet'),
+                  null,
+                  ComboBox<int>(
+                    value: toOutletId,
+                    isExpanded: true,
+                    items: [
+                      for (final outlet in others)
+                        ComboBoxItem<int>(
+                          value: outlet['outlet_id'] as int,
+                          child: Text(
+                            '${outlet['name'] ?? ''}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setDialogState(() => toOutletId = value);
-                    }
-                  },
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => toOutletId = value);
+                      }
+                    },
+                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: quantity,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Jumlah'),
-                    isDense: true,
+                _field(
+                  dialogContext,
+                  UiText.t(dialogContext, 'Jumlah'),
+                  null,
+                  TextBox(
+                    controller: quantity,
+                    keyboardType: TextInputType.number,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -295,14 +306,16 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
                   '${UiText.t(dialogContext, 'Dari')}: ${widget.outletName}',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    color: FluentTheme.of(dialogContext)
+                        .resources
+                        .textFillColorSecondary,
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -331,9 +344,7 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Stok ditransfer.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Stok ditransfer.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -344,23 +355,32 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           '${UiText.t(context, 'Stok outlet')} · ${widget.outletName}',
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Transfer stok'),
-            onPressed: _busy || _loading ? null : _transfer,
-            icon: const Icon(Icons.swap_horiz),
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              onPressed: _busy || _loading ? null : _load,
+              icon: const Icon(Icons.refresh),
+            ),
+          ),
+          Tooltip(
+            message: UiText.t(context, 'Transfer stok'),
+            child: IconButton(
+              onPressed: _busy || _loading ? null : _transfer,
+              icon: const Icon(Icons.swap_horiz),
+            ),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : _items.isEmpty
               ? Center(
                   child: Text(
@@ -368,11 +388,9 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.separated(
+              : ListView.separated(
                     itemCount: _items.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => const Divider(),
                     itemBuilder: (context, index) {
                       final item = _items[index];
                       final hasOverride = item['has_override'] == true;
@@ -384,7 +402,6 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
                           item['override_stock_quantity'] != null;
                       final low = stock is num && stock <= 0;
                       return ListTile(
-                        dense: true,
                         title: Text(
                           '${item['name'] ?? ''}',
                           maxLines: 1,
@@ -426,11 +443,48 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
                             ),
                           ],
                         ),
-                        onTap: _busy ? null : () => _edit(item),
+                        onPressed: _busy ? null : () => _edit(item),
                       );
                     },
                   ),
-                ),
     );
   }
+}
+
+Widget _field(
+  BuildContext context,
+  String label,
+  String? hint,
+  Widget field,
+) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      field,
+      if (hint != null) ...[
+        const SizedBox(height: 3),
+        Text(
+          hint,
+          style: TextStyle(
+            fontSize: 11,
+            color: FluentTheme.of(context).resources.textFillColorSecondary,
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get error => palette.danger;
 }

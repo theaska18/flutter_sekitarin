@@ -1,12 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import 'pin_pad.dart';
 
 /// Scans a QR shown by the web login page and asks the user to approve it.
@@ -61,15 +65,19 @@ class _QrScanScreenState extends State<QrScanScreen> {
     if (!mounted) return;
     final auth = context.read<AuthStore>();
     final name = '${auth.activeAccount?['display_name'] ?? auth.user?['display_name'] ?? ''}';
-    final approved = await showDialog<bool>(
+    final approved = await showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Izinkan login di browser ini?')),
         content: Text(
-          '${UiText.t(dialogContext, 'Login sebagai {0}. Hanya setujui jika Anda sendiri yang membuka halaman login web.', [name])}',
+          UiText.t(
+            dialogContext,
+            'Login sebagai {0}. Hanya setujui jika Anda sendiri yang membuka halaman login web.',
+            [name],
+          ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Tolak')),
           ),
@@ -94,7 +102,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
       final hasPin = await auth.hasPinFor(uid);
       if (hasPin && mounted) {
         final verified = await Navigator.of(context).push<bool>(
-          MaterialPageRoute<bool>(
+          FluentPageRoute<bool>(
             builder: (_) => PinEntryScreen(userId: uid),
           ),
         );
@@ -111,9 +119,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     try {
       await auth.approveQrLogin(qrId, token);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Login web disetujui.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Login web disetujui.'));
       Navigator.of(context).pop();
     } catch (error) {
       if (!mounted) return;
@@ -127,15 +133,21 @@ class _QrScanScreenState extends State<QrScanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Pindai QR Login'))),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(UiText.t(context, 'Pindai QR Login')),
+      ),
       body: Stack(
         children: [
           MobileScanner(controller: _controller, onDetect: _onDetect),
           if (_busy)
             const ColoredBox(
-              color: Colors.black54,
-              child: Center(child: CircularProgressIndicator()),
+              color: Color(0x8A000000),
+              child: Center(child: ProgressRing()),
             ),
           Positioned(
             left: 20,
@@ -145,7 +157,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 UiText.t(

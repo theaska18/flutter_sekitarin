@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -7,6 +8,7 @@ import '../../services/location_service.dart';
 import '../../state/last_location.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 class LocationPickerScreen extends StatefulWidget {
   const LocationPickerScreen({super.key, this.initial});
@@ -20,8 +22,7 @@ class LocationPickerScreen extends StatefulWidget {
 class _LocationPickerScreenState extends State<LocationPickerScreen> {
   late LatLng _center =
       widget.initial ?? LastLocation.cached ?? const LatLng(-2.5, 118);
-  bool get _hasStart =>
-      widget.initial != null || LastLocation.cached != null;
+  bool get _hasStart => widget.initial != null || LastLocation.cached != null;
   LatLng? _selected;
   final _mapController = MapController();
 
@@ -49,8 +50,15 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Pilih titik tujuan'))),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
+        title: Text(UiText.t(context, 'Pilih titik tujuan')),
+      ),
       body: Stack(
         children: [
           FlutterMap(
@@ -70,8 +78,11 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                       point: _selected!,
                       width: 44,
                       height: 44,
-                      child: Icon(Icons.location_on,
-                          size: 44, color: context.sekitar.danger),
+                      child: Icon(
+                        Icons.location_on,
+                        size: 44,
+                        color: context.sekitar.danger,
+                      ),
                     ),
                   ],
                 ),
@@ -83,14 +94,23 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             top: 10,
             child: Card(
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 child: Text(
                   _selected == null
                       ? UiText.t(
-                          context, 'Ketuk peta untuk memilih titik tujuan.')
+                          context,
+                          'Ketuk peta untuk memilih titik tujuan.',
+                        )
                       : '${_selected!.latitude.toStringAsFixed(5)}, ${_selected!.longitude.toStringAsFixed(5)}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: FluentTheme.of(
+                      context,
+                    ).resources.textFillColorSecondary,
+                  ),
                 ),
               ),
             ),
@@ -111,7 +131,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             bottom: 82,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              color: Colors.white70,
+              color: const Color(0xB3FFFFFF),
               child: const Text(
                 '© OpenStreetMap contributors',
                 style: TextStyle(fontSize: 10),

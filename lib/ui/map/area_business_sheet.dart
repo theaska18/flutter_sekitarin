@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +10,11 @@ import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import 'package:flutter/material.dart' show Icons;
 
 /// Bottom sheet that lists the businesses inside one map area.
 ///
@@ -135,63 +139,32 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
     if (areaId == null) return;
     var reason = 'name';
     final note = TextEditingController();
-    final submitted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
+    final submitted = await showAppDialog(context: context, builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Laporkan area')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                RadioListTile<String>(
-                  value: 'name',
+                RadioGroup<String>(
                   groupValue: reason,
                   onChanged: (value) =>
                       setDialogState(() => reason = value ?? 'name'),
-                  title: Text(
-                    UiText.t(dialogContext, 'Nama bangunan tidak sesuai'),
-                  ),
-                  contentPadding: EdgeInsets.zero,
-                ),
-                RadioListTile<String>(
-                  value: 'missing',
-                  groupValue: reason,
-                  onChanged: (value) =>
-                      setDialogState(() => reason = value ?? 'name'),
-                  title:
-                      Text(UiText.t(dialogContext, 'Bangunan sudah tidak ada')),
-                  contentPadding: EdgeInsets.zero,
-                ),
-                RadioListTile<String>(
-                  value: 'location',
-                  groupValue: reason,
-                  onChanged: (value) =>
-                      setDialogState(() => reason = value ?? 'name'),
-                  title: Text(UiText.t(dialogContext, 'Lokasi area salah')),
-                  contentPadding: EdgeInsets.zero,
-                ),
-                RadioListTile<String>(
-                  value: 'other',
-                  groupValue: reason,
-                  onChanged: (value) =>
-                      setDialogState(() => reason = value ?? 'name'),
-                  title: Text(UiText.t(dialogContext, 'Lainnya')),
-                  contentPadding: EdgeInsets.zero,
-                ),
-                TextField(
-                  controller: note,
-                  maxLength: 500,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Catatan (opsional)'),
+                  child: Column(
+                    children: [
+                  ListTile(contentPadding: EdgeInsets.zero, leading: RadioButton<String>(value: 'name'), title: Text(UiText.t(dialogContext, 'Nama bangunan tidak sesuai'))),
+                  ListTile(contentPadding: EdgeInsets.zero, leading: RadioButton<String>(value: 'missing'), title: Text(UiText.t(dialogContext, 'Bangunan sudah tidak ada'))),
+                  ListTile(contentPadding: EdgeInsets.zero, leading: RadioButton<String>(value: 'location'), title: Text(UiText.t(dialogContext, 'Lokasi area salah'))),
+                  ListTile(contentPadding: EdgeInsets.zero, leading: RadioButton<String>(value: 'other'), title: Text(UiText.t(dialogContext, 'Lainnya'))),
+                    ],
                   ),
                 ),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Catatan (opsional)'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: note, maxLength: 500, maxLines: 2)]),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -201,8 +174,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
             ),
           ],
         ),
-      ),
-    );
+      ));
     if (submitted != true || !mounted) return;
     try {
       await context.read<AuthStore>().api.post('areas/$areaId/report', {
@@ -210,13 +182,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
         'note': note.text.trim(),
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            UiText.t(context, 'Laporan terkirim. Terima kasih.'),
-          ),
-        ),
-      );
+      showAppToast(context, UiText.t(context, 'Laporan terkirim. Terima kasih.'),);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -226,7 +192,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final area = widget.area;
     final type = '${area['type'] ?? 'building'}';
     final color =
@@ -277,48 +243,28 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                             if (count is num)
                               UiText.t(context, '{0} bisnis', ['$count']),
                           ].join(' · '),
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: FluentTheme.of(context).typography.caption,
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: _report,
-                    tooltip: UiText.t(context, 'Laporkan area'),
-                    icon: const Icon(Icons.flag_outlined),
-                  ),
+                  _iconBtn(onPressed: _report, tooltip: UiText.t(context, 'Laporkan area'), icon: const Icon(Icons.flag_outlined)),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextField(
-                controller: _search,
-                onChanged: _onSearchChanged,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: UiText.t(context, 'Cari bisnis di area ini'),
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _search.text.isEmpty
+              child: TextBox(controller: _search, onChanged: _onSearchChanged, textInputAction: TextInputAction.search, placeholder: UiText.t(context, 'Cari bisnis di area ini'), prefix: const Icon(Icons.search, size: 20), suffix: _search.text.isEmpty
                       ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () {
+                      : _iconBtn(icon: const Icon(Icons.close, size: 18), onPressed: () {
                             _search.clear();
                             _load();
-                          },
-                        ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                ),
-              ),
+                          })),
             ),
             const SizedBox(height: 8),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: ProgressRing())
                   : _error != null
                       ? Center(
                           child: Padding(
@@ -344,7 +290,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                               itemCount: _rows.length +
                                   (_rows.length < _total ? 1 : 0),
                               separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
+                                  const Divider(),
                               itemBuilder: (context, index) {
                                 if (index >= _rows.length) {
                                   return Padding(
@@ -355,10 +301,9 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                           ? const SizedBox(
                                               width: 20,
                                               height: 20,
-                                              child: CircularProgressIndicator(
-                                                  strokeWidth: 2),
+                                              child: ProgressRing(strokeWidth: 2),
                                             )
-                                          : TextButton(
+                                          : Button(
                                               onPressed: () =>
                                                   _load(more: true),
                                               child: Text(
@@ -376,13 +321,9 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                 final rowType = '${row['type_code'] ?? ''}';
                                 final unit =
                                     '${row['unit_label'] ?? ''}'.trim();
-                                return Material(
-                                  color: highlighted
+                                return _Surface(color: highlighted
                                       ? scheme.primary.withValues(alpha: 0.08)
-                                      : Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => Navigator.of(context).pop(row),
-                                    child: Padding(
+                                      : Colors.transparent, child: GestureDetector(onTap: () => Navigator.of(context).pop(row), child: Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 16,
                                         vertical: 10,
@@ -445,9 +386,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .bodySmall,
+                                                  style: FluentTheme.of(context).typography.caption,
                                                 ),
                                               ],
                                             ),
@@ -456,15 +395,79 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                               size: 20),
                                         ],
                                       ),
-                                    ),
-                                  ),
-                                );
+                                    )));
                               },
                             ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+Widget _iconBtn({
+  required Widget icon, VoidCallback? onPressed, String? tooltip,
+}) {
+  Widget themed = icon;
+  final button = IconButton(
+    icon: themed,
+    onPressed: onPressed,
+  );
+  return tooltip != null && tooltip.isNotEmpty
+      ? Tooltip(message: tooltip, child: button)
+      : button;
+}
+
+class _Surface extends StatelessWidget {
+  const _Surface({this.child, this.color});
+  final Widget? child;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final bg = color ?? Colors.transparent;
+    BoxDecoration dec;
+    dec = BoxDecoration(color: bg);
+    return Container(
+      child: child,
+      decoration: dec,
     );
   }
 }

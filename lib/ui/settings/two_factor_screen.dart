@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +6,9 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// TOTP two-factor authentication for the signed-in app user.
 class TwoFactorScreen extends StatefulWidget {
@@ -71,23 +74,26 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
   Future<void> _confirm() async {
     if (_busy) return;
     final code = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Konfirmasi 2FA')),
-        content: TextField(
-          controller: code,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          maxLength: 6,
-          decoration: const InputDecoration(
-            labelText: '6-digit',
-            counterText: '',
-            isDense: true,
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('6-digit', style: TextStyle(fontSize: 12)),
+            const SizedBox(height: 4),
+            TextBox(
+              controller: code,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+            ),
+          ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -118,7 +124,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         _backupRemaining = backups.length;
       });
       if (mounted) {
-        await showDialog<void>(
+        await showAppDialog<void>(
           context: context,
           builder: (dialogContext) => AppAlertDialog(
             title: Text(_t('Kode backup')),
@@ -159,28 +165,27 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
   Future<void> _disable() async {
     if (_busy) return;
     final code = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Matikan 2FA')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(_t('Masukkan kode autentikator atau kode backup untuk mematikan 2FA.'),
                 style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 8),
-            TextField(
+            const Text('6-digit / backup', style: TextStyle(fontSize: 12)),
+            const SizedBox(height: 4),
+            TextBox(
               controller: code,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '6-digit / backup',
-                isDense: true,
-              ),
             ),
           ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -208,9 +213,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         _backupRemaining = 0;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('2FA dimatikan.'))),
-        );
+        showAppToast(context, _t('2FA dimatikan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -221,132 +224,144 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(_t('Autentikasi dua faktor (2FA)'))),
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(_t('Autentikasi dua faktor (2FA)')),
+      ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
                   Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                _enabled ? Icons.verified_user : Icons.shield_outlined,
-                                color: _enabled ? scheme.primary : scheme.outline,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _enabled ? _t('2FA aktif') : _t('2FA nonaktif'),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _t('Gunakan aplikasi autentikator (Google Authenticator, Authy, 1Password) untuk kode 6 digit saat login.'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: scheme.onSurfaceVariant,
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              FluentIcons.shield,
+                              color: _enabled ? accent : muted,
+                              size: 22,
                             ),
-                          ),
-                          if (_enabled) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              '${_t('Kode backup tersisa')}: $_backupRemaining',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 8),
-                            OutlinedButton(
-                              onPressed: _busy ? null : _disable,
-                              child: Text(_t('Matikan 2FA')),
-                            ),
-                          ] else if (_setupSecret == null) ...[
-                            const SizedBox(height: 10),
-                            FilledButton(
-                              onPressed: _busy ? null : _setup,
-                              child: Text(_pending
-                                  ? _t('Mulai ulang pengaturan 2FA')
-                                  : _t('Aktifkan 2FA')),
+                              _enabled ? _t('2FA aktif') : _t('2FA nonaktif'),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _t('Gunakan aplikasi autentikator (Google Authenticator, Authy, 1Password) untuk kode 6 digit saat login.'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: muted,
+                          ),
+                        ),
+                        if (_enabled) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            '${_t('Kode backup tersisa')}: $_backupRemaining',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            onPressed: _busy ? null : _disable,
+                            child: Text(_t('Matikan 2FA')),
+                          ),
+                        ] else if (_setupSecret == null) ...[
+                          const SizedBox(height: 10),
+                          FilledButton(
+                            onPressed: _busy ? null : _setup,
+                            child: Text(_pending
+                                ? _t('Mulai ulang pengaturan 2FA')
+                                : _t('Aktifkan 2FA')),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                   if (_setupSecret != null) ...[
                     const SizedBox(height: 8),
                     Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _t('Tambahkan kunci ini ke aplikasi autentikator, lalu masukkan kode 6 digit.'),
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(_t('Secret 2FA'),
-                                style: TextStyle(
-                                    fontSize: 11, color: scheme.onSurfaceVariant)),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: SelectableText(
-                                    _setupSecret!,
-                                    style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.2,
-                                    ),
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _t('Tambahkan kunci ini ke aplikasi autentikator, lalu masukkan kode 6 digit.'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(_t('Secret 2FA'),
+                              style: TextStyle(
+                                  fontSize: 11, color: muted)),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SelectableText(
+                                  _setupSecret!,
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
                                   ),
                                 ),
-                                IconButton(
-                                  tooltip: UiText.t(context, 'Salin'),
-                                  icon: const Icon(Icons.copy, size: 17),
+                              ),
+                              Tooltip(
+                                message: UiText.t(context, 'Salin'),
+                                child: IconButton(
+                                  iconButtonMode: IconButtonMode.small,
+                                  icon: const Icon(FluentIcons.copy, size: 17),
                                   onPressed: () async {
                                     await Clipboard.setData(
                                         ClipboardData(text: _setupSecret!));
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                            content: Text(UiText.t(
-                                                context, 'Kode disalin.'))),
-                                      );
+                                      showAppToast(
+                                          context,
+                                          UiText.t(
+                                              context, 'Kode disalin.'));
                                     }
                                   },
                                 ),
+                              ),
+                            ],
+                          ),
+                          if (_setupUri != null && _setupUri!.isNotEmpty)
+                            SelectableText(
+                              _setupUri!,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: muted,
+                              ),
+                            ),
+                          const SizedBox(height: 10),
+                          FilledButton(
+                            onPressed: _busy ? null : _confirm,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(FluentIcons.check_mark, size: 16),
+                                const SizedBox(width: 6),
+                                Text(_t('Konfirmasi 2FA')),
                               ],
                             ),
-                            if (_setupUri != null && _setupUri!.isNotEmpty)
-                              SelectableText(
-                                _setupUri!,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            const SizedBox(height: 10),
-                            FilledButton.icon(
-                              onPressed: _busy ? null : _confirm,
-                              icon: const Icon(Icons.check, size: 16),
-                              label: Text(_t('Konfirmasi 2FA')),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

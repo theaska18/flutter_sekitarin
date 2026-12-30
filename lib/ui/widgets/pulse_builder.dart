@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 /// Lightweight loop animation builder that respects TickerMode and the
 /// platform reduce-motion setting. Hidden routes/tabs are muted automatically.
@@ -79,10 +79,8 @@ class _PulseBuilderState extends State<PulseBuilder>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, _) => widget.builder(
-        context,
-        _shouldAnimate ? _controller.value : 0.5,
-      ),
+      builder: (context, _) =>
+          widget.builder(context, _shouldAnimate ? _controller.value : 0.5),
     );
   }
 }

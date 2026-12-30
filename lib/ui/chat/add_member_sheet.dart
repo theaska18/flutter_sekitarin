@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
 import '../../l10n/ui_text.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/highlight_text.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 
 /// Picks a group member from saved contacts or by username search (including
 /// accounts that are not in the contacts list yet). Returns the handle.
@@ -125,9 +126,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
   Widget _tile(Map<String, dynamic> account, String label) {
     final token = context.read<AuthStore>().api.accessToken;
     final highlight = _query.trim().replaceFirst(RegExp('^@'), '');
-    return InkWell(
-      onTap: () => Navigator.of(context).pop('${account['handle'] ?? ''}'),
-      child: Padding(
+    return GestureDetector(onTap: () => Navigator.of(context).pop('${account['handle'] ?? ''}'), child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 22, 6),
         child: Row(
           children: [
@@ -166,8 +165,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
             const Icon(Icons.person_add_alt_1, size: 20),
           ],
         ),
-      ),
-    );
+      ));
   }
 
   @override
@@ -203,20 +201,13 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-              controller: _search,
-              onChanged: _onQueryChanged,
-              decoration: InputDecoration(
-                hintText: UiText.t(context, 'Cari kontak atau @username…'),
-                prefixIcon: const Icon(Icons.search),
-              ),
-              ),
+              child: TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(Icons.search)),
             ),
             const SizedBox(height: 4),
             if (_loading || _searching)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: ProgressRing()),
               )
             else if (children.isEmpty)
               Padding(
@@ -246,3 +237,4 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
     );
   }
 }
+

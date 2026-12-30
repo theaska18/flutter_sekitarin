@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -14,6 +14,7 @@ import '../widgets/app_network_image.dart';
 import '../widgets/app_search_field.dart';
 import '../feed/post_detail_screen.dart';
 import '../chat/chat_room_screen.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Global search across messages, accounts, posts and Reels.
 class DiscoverSearchScreen extends StatefulWidget {
@@ -31,6 +32,7 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
   bool _loading = false;
   String _query = '';
   String? _error;
+  late int _tab;
   List<Map<String, dynamic>> _messages = [];
   List<Map<String, dynamic>> _accounts = [];
   List<Map<String, dynamic>> _posts = [];
@@ -40,6 +42,7 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
   @override
   void initState() {
     super.initState();
+    _tab = widget.initialTab.clamp(0, 3);
     _loadConversations();
   }
 
@@ -148,7 +151,7 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
     if (_messages.isEmpty) return _empty('Tidak ada pesan yang cocok.');
     return ListView.separated(
       itemCount: _messages.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const Divider(),
       itemBuilder: (context, index) {
         final m = _messages[index];
         final conversationId = m['conversation_id'];
@@ -161,8 +164,10 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
                     ? 'GIF'
                     : body;
         return ListTile(
-          dense: true,
-          leading: const Icon(Icons.chat_bubble_outline, size: 20),
+          margin: EdgeInsets.zero,
+          shape: const RoundedRectangleBorder(),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          leading: const Icon(FluentIcons.chat, size: 20),
           title: Text(
             conversationId is int
                 ? _conversationTitle(conversationId)
@@ -181,9 +186,9 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
             timeAgo('${m['created_at'] ?? ''}'),
             style: const TextStyle(fontSize: 10.5),
           ),
-          onTap: conversationId is int && _conversations[conversationId] != null
+          onPressed: conversationId is int && _conversations[conversationId] != null
               ? () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    FluentPageRoute<void>(
                       builder: (_) => ChatRoomScreen(
                         conversation: _conversations[conversationId]!,
                       ),
@@ -199,12 +204,14 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
     if (_accounts.isEmpty) return _empty('Tidak ada akun yang cocok.');
     return ListView.separated(
       itemCount: _accounts.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const Divider(),
       itemBuilder: (context, index) {
         final account = _accounts[index];
         final accountId = (account['account_id'] as num?)?.toInt();
         return ListTile(
-          dense: true,
+          margin: EdgeInsets.zero,
+          shape: const RoundedRectangleBorder(),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
           leading: AccountTypeAvatar(
             account: account,
             radius: 18,
@@ -218,7 +225,7 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
             '@${account['handle'] ?? ''} · ${businessTypeName(context, '${account['type_code'] ?? 'personal'}', '${account['type_code'] ?? ''}')}',
             style: const TextStyle(fontSize: 11.5),
           ),
-          onTap: accountId == null
+          onPressed: accountId == null
               ? null
               : () => openAccountProfile(
                     context,
@@ -236,9 +243,11 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
         reels ? 'Tidak ada Reels yang cocok.' : 'Tidak ada post yang cocok.',
       );
     }
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
     return ListView.separated(
       itemCount: posts.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const Divider(),
       itemBuilder: (context, index) {
         final post = posts[index];
         final account = post['account'] is Map
@@ -250,11 +259,12 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
             : null;
         final isVideo = first != null && '${first['mime'] ?? ''}'.startsWith('video/');
         final id = (post['post_id'] as num?)?.toInt();
-        return InkWell(
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: id == null
               ? null
               : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    FluentPageRoute<void>(
                       builder: (_) => PostDetailScreen(postId: id, initial: post),
                     ),
                   ),
@@ -264,20 +274,20 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(4),
                   child: SizedBox(
                     width: 52,
                     height: 52,
                     child: first == null
                         ? ColoredBox(
-                            color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                            child: const Icon(Icons.article_outlined, size: 22),
+                            color: theme.resources.cardBackgroundFillColorSecondary,
+                            child: const Icon(FluentIcons.articles, size: 22),
                           )
                         : isVideo
-                            ? const ColoredBox(
-                                color: Colors.black87,
-                                child: Icon(
-                                  Icons.play_circle_outline,
+                            ? ColoredBox(
+                                color: Colors.black.withValues(alpha: 0.87),
+                                child: const Icon(
+                                  FluentIcons.play,
                                   color: Colors.white,
                                   size: 26,
                                 ),
@@ -302,7 +312,7 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: muted,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -319,9 +329,9 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
                 ),
                 const SizedBox(width: 6),
                 Icon(
-                  isVideo ? Icons.movie_creation_outlined : Icons.chevron_right,
+                  isVideo ? FluentIcons.video : FluentIcons.chevron_right,
                   size: 18,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: muted,
                 ),
               ],
             ),
@@ -332,83 +342,109 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
   }
 
   Widget _empty(String text) {
+    final theme = FluentTheme.of(context);
     return Center(
       child: Text(
         UiText.t(context, text),
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        style: TextStyle(color: theme.resources.textFillColorSecondary),
+      ),
+    );
+  }
+
+  Widget _tabButton(int index, String label) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 4),
+      child: ToggleButton(
+        checked: _tab == index,
+        onChanged: (_) => setState(() => _tab = index),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DefaultTabController(
-      length: 4,
-      initialIndex: widget.initialTab,
-      child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: AppSearchField(
-            controller: _controller,
-            hint: UiText.t(context, 'Cari pesan, akun, post, Reels…'),
-            onChanged: _onChanged,
-            showClear: _query.isNotEmpty,
-            onClear: () {
-              _controller.clear();
-              _onChanged('');
-            },
-          ),
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-            tabs: [
-              Tab(text: '${UiText.t(context, 'Pesan')}${_query.length >= 2 ? ' (${_messages.length})' : ''}'),
-              Tab(text: '${UiText.t(context, 'Akun')}${_query.length >= 2 ? ' (${_accounts.length})' : ''}'),
-              Tab(text: '${UiText.t(context, 'Post')}${_query.length >= 2 ? ' (${_posts.length})' : ''}'),
-              Tab(text: '${UiText.t(context, 'Reels')}${_query.length >= 2 ? ' (${_reels.length})' : ''}'),
-            ],
-          ),
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    final hasQuery = _query.length >= 2;
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
-        body: _query.length < 2
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    UiText.t(
-                      context,
-                      'Ketik minimal 2 karakter untuk mencari pesan, akun, post, atau Reels.',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ),
-              )
-            : _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(_error!, textAlign: TextAlign.center),
-                            const SizedBox(height: 8),
-                            TextButton(
-                              onPressed: () => _search(_query),
-                              child: Text(UiText.t(context, 'Coba lagi')),
-                            ),
-                          ],
+        title: AppSearchField(
+          controller: _controller,
+          hint: UiText.t(context, 'Cari pesan, akun, post, Reels…'),
+          onChanged: _onChanged,
+          showClear: _query.isNotEmpty,
+          onClear: () {
+            _controller.clear();
+            _onChanged('');
+          },
+        ),
+      ),
+      body: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+            child: Row(
+              children: [
+                _tabButton(
+                    0, '${UiText.t(context, 'Pesan')}${hasQuery ? ' (${_messages.length})' : ''}'),
+                _tabButton(
+                    1, '${UiText.t(context, 'Akun')}${hasQuery ? ' (${_accounts.length})' : ''}'),
+                _tabButton(
+                    2, '${UiText.t(context, 'Post')}${hasQuery ? ' (${_posts.length})' : ''}'),
+                _tabButton(
+                    3, '${UiText.t(context, 'Reels')}${hasQuery ? ' (${_reels.length})' : ''}'),
+              ],
+            ),
+          ),
+          const Divider(),
+          Expanded(
+            child: !hasQuery
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        UiText.t(
+                          context,
+                          'Ketik minimal 2 karakter untuk mencari pesan, akun, post, atau Reels.',
                         ),
-                      )
-                    : TabBarView(
-                        children: [
-                          _messageTab(),
-                          _accountsTab(),
-                          _postTab(_posts),
-                          _postTab(_reels, reels: true),
-                        ],
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: muted),
                       ),
+                    ),
+                  )
+                : _loading
+                    ? const Center(child: ProgressRing())
+                    : _error != null
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_error!, textAlign: TextAlign.center),
+                                const SizedBox(height: 8),
+                                Button(
+                                  onPressed: () => _search(_query),
+                                  child: Text(UiText.t(context, 'Coba lagi')),
+                                ),
+                              ],
+                            ),
+                          )
+                        : switch (_tab) {
+                            0 => _messageTab(),
+                            1 => _accountsTab(),
+                            2 => _postTab(_posts),
+                            _ => _postTab(_reels, reels: true),
+                          },
+          ),
+        ],
       ),
     );
   }

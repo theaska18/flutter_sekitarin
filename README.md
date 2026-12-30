@@ -6,6 +6,7 @@ AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
 
+- **UI Fluent 2 (`fluent_ui`)**: seluruh layar Flutter dimigrasikan ke bahasa desain Microsoft Fluent 2 — `FluentApp`/`FluentThemeData`, aksen dinamis OS (fallback biru ByDerr), `SekitarPaletteScope` + `context.sekitar`, `NavigationView`/bottom command bar, `ContentDialog`, `InfoBar`, `TextBox`, `ComboBox`, `ToggleButton`, `ProgressRing`, serta surface native (CallKit, notifikasi Android, splash/launcher, window desktop) bernuansa Fluent. Overlay gelap panggilan/live, struk monokrom, marker peta, dan logo tetap fixed.
 - **Fitur utama rilis 0.12.730**:
   - **Material You menyeluruh**: seluruh warna aksen dan semantik UI (success/verified, warning/promo, danger, info, accent, muted, container/border) dipusatkan di `SekitarColors` ThemeExtension, diharmonisasi dengan `colorScheme.primary` dinamis, dan seluruh 59 file UI tidak lagi memakai hex hardcode untuk warna non-layout. Overlay gelap panggilan/live, struk monokrom, marker peta, dan logo tetap fixed demi kontras.
 - **Fitur utama rilis 0.12.729**:

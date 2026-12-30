@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:flutter/services.dart';
 import 'package:native_device_orientation/native_device_orientation.dart';
@@ -15,6 +16,9 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_buttons.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
 
 class LiveAvatar extends StatelessWidget {
   const LiveAvatar({
@@ -28,7 +32,7 @@ class LiveAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final avatarId = host?['avatar_media_id'];
     final token = context.read<AuthStore>().api.accessToken;
     final name = '${host?['display_name'] ?? 'Live'}'.trim();
@@ -80,7 +84,7 @@ class LiveProfileRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final frame = SizedBox(
       width: size,
       height: size,
@@ -223,27 +227,29 @@ class _LiveLikeButtonState extends State<LiveLikeButton> {
             button: true,
             label: label,
             excludeSemantics: true,
-            child: Material(
-              color: Colors.black.withValues(alpha: 0.55),
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: _handleTap,
-                child: SizedBox(
-                  width: circle,
-                  height: circle,
-                  child: Center(
-                    child: AnimatedScale(
-                      scale: _pulsing ? 1.28 : 1.0,
-                      duration: const Duration(milliseconds: 110),
-                      child: Icon(
-                        Icons.favorite,
-                        color: context.sekitar.accent,
-                        size: circle * 0.52,
-                        shadows: const [
-                          Shadow(color: Colors.black54, blurRadius: 4),
-                        ],
-                      ),
+            child: Button(
+              onPressed: _handleTap,
+              style: ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  Colors.black.withValues(alpha: 0.55),
+                ),
+                shape: const WidgetStatePropertyAll(CircleBorder()),
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+              ),
+              child: SizedBox(
+                width: circle,
+                height: circle,
+                child: Center(
+                  child: AnimatedScale(
+                    scale: _pulsing ? 1.28 : 1.0,
+                    duration: const Duration(milliseconds: 110),
+                    child: Icon(
+                      FluentIcons.heart_fill,
+                      color: context.sekitar.accent,
+                      size: circle * 0.52,
+                      shadows: const [
+                        Shadow(color: Color(0x8A000000), blurRadius: 4),
+                      ],
                     ),
                   ),
                 ),
@@ -401,11 +407,11 @@ class _LiveLikeOverlayState extends State<LiveLikeOverlay> {
                     curve: Curves.easeOutCubic,
                     onEnd: () => _remove(heart.id),
                     child: Icon(
-                      Icons.favorite,
+                      FluentIcons.heart_fill,
                       color: heart.color,
                       size: heart.size,
                       shadows: const [
-                        Shadow(color: Colors.black38, blurRadius: 5),
+                        Shadow(color: Color(0x61000000), blurRadius: 5),
                       ],
                     ),
                     builder: (context, t, child) {
@@ -635,7 +641,7 @@ class LiveProductThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final imageId = product['image_media_id'];
     final token = context.read<AuthStore>().api.accessToken;
     Widget placeholder = Container(
@@ -644,7 +650,7 @@ class LiveProductThumb extends StatelessWidget {
       child: Icon(
         product['kind'] == 'service'
             ? Icons.handyman_outlined
-            : Icons.shopping_bag_outlined,
+            : FluentIcons.shopping_cart,
         size: size * 0.48,
         color: scheme.primary,
       ),
@@ -688,7 +694,7 @@ class LivePinnedProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final activeFlash = flashSale != null &&
         flashSale!['active'] == true &&
         flashSale!['discount_price'] is num &&
@@ -702,13 +708,26 @@ class LivePinnedProductCard extends StatelessWidget {
     final stock = product['track_stock'] == true
         ? '${UiText.t(context, 'Stok')} ${(product['stock_quantity'] as num?)?.toInt() ?? 0}'
         : '';
-    return Material(
-      color: Colors.white.withValues(alpha: 0.96),
-      borderRadius: BorderRadius.circular(14),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
       clipBehavior: Clip.antiAlias,
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
+      child: Button(
+        onPressed: onTap,
+        style: const ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+          shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
           child: Row(
@@ -735,7 +754,7 @@ class LivePinnedProductCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
-                        color: Colors.black87,
+                        color: Color(0xDE000000),
                       ),
                     ),
                     const SizedBox(height: 1),
@@ -767,7 +786,7 @@ class LivePinnedProductCard extends StatelessWidget {
                             ),
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Colors.black45,
+                              color: Color(0x73000000),
                               decoration: TextDecoration.lineThrough,
                             ),
                           ),
@@ -781,7 +800,7 @@ class LivePinnedProductCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 10,
-                                color: Colors.black54,
+                                color: Color(0x8A000000),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -889,7 +908,7 @@ class LiveCommentList extends StatelessWidget {
         child: Text(
           UiText.t(context, 'Belum ada komentar'),
           style: const TextStyle(
-            color: Colors.white70,
+            color: Color(0xB3FFFFFF),
             fontSize: 12.5,
             fontWeight: FontWeight.w500,
           ),
@@ -914,7 +933,7 @@ class LiveCommentList extends StatelessWidget {
             (order['total'] as num?) ?? 0,
           );
           return _LiveFeedRow(
-            icon: Icons.shopping_bag_outlined,
+            icon: FluentIcons.shopping_cart,
             iconColor: context.sekitar.success,
             child: Text(
               '${UiText.t(context, '{0} baru saja order', [name])} · $total',
@@ -928,7 +947,7 @@ class LiveCommentList extends StatelessWidget {
         }
         if (type == 'join') {
           return _LiveFeedRow(
-            icon: Icons.person_add_alt_1,
+            icon: FluentIcons.add_friend,
             iconColor: context.sekitar.info,
             child: Text(
               UiText.t(context, '{0} penonton bergabung', ['${entry['data']}']),
@@ -1071,7 +1090,7 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final query = _query.trim().toLowerCase();
     final filtered = widget.products.where((product) {
       if (query.isEmpty) return true;
@@ -1105,7 +1124,7 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
               child: Row(
                 children: [
-                  Icon(Icons.shopping_bag_outlined, color: scheme.primary),
+                  Icon(FluentIcons.shopping_cart, color: scheme.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1116,26 +1135,25 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: UiText.t(context, 'Tutup'),
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                  Tooltip(
+                    message: UiText.t(context, 'Tutup'),
+                    child: IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(FluentIcons.cancel),
+                    ),
                   ),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-              child: TextField(
+              child: TextBox(
                 controller: _search,
                 onChanged: (value) => setState(() => _query = value),
-                decoration: InputDecoration(
-                  hintText: UiText.t(context, 'Cari produk…'),
-                  prefixIcon: const Icon(Icons.search),
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                  ),
+                placeholder: UiText.t(context, 'Cari produk…'),
+                prefix: const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 8),
+                  child: Icon(Icons.search, size: 16),
                 ),
               ),
             ),
@@ -1150,7 +1168,7 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
                       itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, __) => const Divider(),
                       itemBuilder: (context, index) {
                         final p = filtered[index];
                         final id = p['service_id'];
@@ -1204,7 +1222,7 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
                                     ),
                                     style: const TextStyle(
                                       fontSize: 10.5,
-                                      color: Colors.black45,
+                                      color: Color(0x73000000),
                                       decoration: TextDecoration.lineThrough,
                                     ),
                                   ),
@@ -1244,21 +1262,14 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
                                     ),
                                   ),
                                 )
-                              : FilledButton.tonal(
-                                  style: FilledButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                    ),
-                                    minimumSize: const Size(0, 34),
-                                  ),
+                              : Button(
                                   onPressed: () => Navigator.of(context).pop(p),
                                   child: Text(
                                     UiText.t(context, 'Sematkan'),
                                     style: const TextStyle(fontSize: 11),
                                   ),
                                 ),
-                          onTap: () => Navigator.of(context).pop(p),
+                          onPressed: () => Navigator.of(context).pop(p),
                         );
                       },
                     ),
@@ -1288,14 +1299,14 @@ Future<void> showLiveSummaryDialog(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: Theme.of(context).colorScheme.primary),
+            Icon(icon, size: 19, color: LiveScheme(context).primary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 label,
                 style: TextStyle(
                   fontSize: 13,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: LiveScheme(context).onSurfaceVariant,
                 ),
               ),
             ),
@@ -1309,24 +1320,24 @@ Future<void> showLiveSummaryDialog(
           ],
         ),
       );
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (dialogContext) => AppAlertDialog(
       title: Text(UiText.t(dialogContext, 'Ringkasan live')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          row(Icons.timer_outlined, UiText.t(dialogContext, 'Durasi'),
+          row(FluentIcons.timer, UiText.t(dialogContext, 'Durasi'),
               formatLiveDuration(duration)),
-          row(Icons.remove_red_eye_outlined,
+          row(FluentIcons.view,
               UiText.t(dialogContext, 'Penonton puncak'), '$peak'),
           if (!isPersonal) ...[
-            row(Icons.shopping_bag_outlined,
+            row(FluentIcons.shopping_cart,
                 UiText.t(dialogContext, 'Order dari live'), '$orders'),
-            row(Icons.payments_outlined, UiText.t(dialogContext, 'Pendapatan'),
+            row(FluentIcons.payment_card, UiText.t(dialogContext, 'Pendapatan'),
                 formatMoney(currency, gmv)),
           ],
-          row(Icons.favorite_outline, UiText.t(dialogContext, 'Suka'),
+          row(FluentIcons.heart, UiText.t(dialogContext, 'Suka'),
               '$likes'),
         ],
       ),
@@ -1366,6 +1377,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
   late List<Map<String, dynamic>> _flashSales;
   late List<Map<String, dynamic>> _vouchers;
   bool _busy = false;
+  int _tab = 0;
 
   String get _currency {
     if (widget.products.isNotEmpty) {
@@ -1422,7 +1434,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
     );
     final stockCtrl = TextEditingController();
     var duration = 10;
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showAppDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -1435,47 +1447,33 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
-              TextField(
+              _LiveField(
                 controller: priceCtrl,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Harga flash sale'),
-                  prefixText: '$_currency ',
-                ),
+                label: UiText.t(dialogContext, 'Harga flash sale'),
+                prefix: '$_currency ',
               ),
               const SizedBox(height: 10),
-              DropdownButtonFormField<int>(
-                initialValue: duration,
-                decoration: InputDecoration(
-                  labelText:
-                      '${UiText.t(dialogContext, 'Durasi')} (${UiText.t(dialogContext, 'Menit')})',
-                ),
-                items: const [5, 10, 15, 30, 60]
-                    .map((minutes) => DropdownMenuItem<int>(
-                          value: minutes,
-                          child: Text('$minutes'),
-                        ))
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setDialogState(() => duration = value);
-                  }
-                },
+              _LiveDurationCombo(
+                label:
+                    '${UiText.t(dialogContext, 'Durasi')} (${UiText.t(dialogContext, 'Menit')})',
+                value: duration,
+                options: const [5, 10, 15, 30, 60],
+                onChanged: (value) => setDialogState(() => duration = value),
               ),
               const SizedBox(height: 10),
-              TextField(
+              _LiveField(
                 controller: stockCtrl,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Stok'),
-                ),
+                label: UiText.t(dialogContext, 'Stok'),
               ),
             ],
           ),
           actions: [
-            TextButton(
+            AppButton(
+              label: UiText.t(dialogContext, 'Batal'),
+              style: AppButtonStyle.subtle,
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(UiText.t(dialogContext, 'Batal')),
             ),
             FilledButton(
               onPressed: () {
@@ -1550,7 +1548,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
     final quotaCtrl = TextEditingController();
     var type = 'percent';
     var duration = 30;
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showAppDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -1560,91 +1558,72 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment<String>(
-                      value: 'percent',
-                      label: Text(UiText.t(dialogContext, 'Persen')),
+                Row(
+                  children: [
+                    ToggleButton(
+                      checked: type == 'percent',
+                      onChanged: (_) =>
+                          setDialogState(() => type = 'percent'),
+                      child: Text(UiText.t(dialogContext, 'Persen')),
                     ),
-                    ButtonSegment<String>(
-                      value: 'fixed',
-                      label: Text(UiText.t(dialogContext, 'Nominal')),
+                    const SizedBox(width: 6),
+                    ToggleButton(
+                      checked: type == 'fixed',
+                      onChanged: (_) => setDialogState(() => type = 'fixed'),
+                      child: Text(UiText.t(dialogContext, 'Nominal')),
                     ),
                   ],
-                  selected: {type},
-                  onSelectionChanged: (selection) =>
-                      setDialogState(() => type = selection.first),
                 ),
                 const SizedBox(height: 10),
-                TextField(
+                _LiveField(
                   controller: codeCtrl,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Kode voucher'),
-                  ),
+                  label: UiText.t(dialogContext, 'Kode voucher'),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _LiveField(
                   controller: valueCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Nilai diskon'),
-                  ),
+                  label: UiText.t(dialogContext, 'Nilai diskon'),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _LiveField(
                   controller: minCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Min. belanja'),
-                    prefixText: '$_currency ',
-                  ),
+                  label: UiText.t(dialogContext, 'Min. belanja'),
+                  prefix: '$_currency ',
                 ),
                 if (type == 'percent') ...[
                   const SizedBox(height: 8),
-                  TextField(
+                  _LiveField(
                     controller: maxCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: UiText.t(dialogContext, 'Maks. diskon'),
-                      prefixText: '$_currency ',
-                    ),
+                    label: UiText.t(dialogContext, 'Maks. diskon'),
+                    prefix: '$_currency ',
                   ),
                 ],
                 const SizedBox(height: 8),
-                TextField(
+                _LiveField(
                   controller: quotaCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Kuota'),
-                  ),
+                  label: UiText.t(dialogContext, 'Kuota'),
                 ),
                 const SizedBox(height: 8),
-                DropdownButtonFormField<int>(
-                  initialValue: duration,
-                  decoration: InputDecoration(
-                    labelText:
-                        '${UiText.t(dialogContext, 'Durasi')} (${UiText.t(dialogContext, 'Menit')})',
-                  ),
-                  items: const [15, 30, 60, 120, 240]
-                      .map((minutes) => DropdownMenuItem<int>(
-                            value: minutes,
-                            child: Text('$minutes'),
-                          ))
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setDialogState(() => duration = value);
-                    }
-                  },
+                _LiveDurationCombo(
+                  label:
+                      '${UiText.t(dialogContext, 'Durasi')} (${UiText.t(dialogContext, 'Menit')})',
+                  value: duration,
+                  options: const [15, 30, 60, 120, 240],
+                  onChanged: (value) => setDialogState(() => duration = value),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            AppButton(
+              label: UiText.t(dialogContext, 'Batal'),
+              style: AppButtonStyle.subtle,
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(UiText.t(dialogContext, 'Batal')),
             ),
             FilledButton(
               onPressed: () {
@@ -1721,7 +1700,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
   }
 
   Widget _flashTab(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     if (widget.products.isEmpty) {
       return Center(
         child: Text(UiText.t(context, 'Tidak ada produk')),
@@ -1730,7 +1709,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
       itemCount: widget.products.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, __) => const Divider(),
       itemBuilder: (context, index) {
         final product = widget.products[index];
         final serviceId = product['service_id'];
@@ -1814,7 +1793,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
                   child: Text(UiText.t(context, 'Hentikan')),
                 )
               else
-                FilledButton.tonal(
+                Button(
                   onPressed: _busy ? null : () => _createFlash(product),
                   child: Text(UiText.t(context, 'Buat flash sale')),
                 ),
@@ -1826,17 +1805,23 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
   }
 
   Widget _voucherTab(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: Align(
             alignment: Alignment.centerRight,
-            child: FilledButton.icon(
+            child: FilledButton(
               onPressed: _busy ? null : _createVoucher,
-              icon: const Icon(Icons.add_rounded),
-              label: Text(UiText.t(context, 'Buat voucher')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.add, size: 16),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Buat voucher')),
+                ],
+              ),
             ),
           ),
         ),
@@ -1951,7 +1936,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     return SafeArea(
       top: false,
       child: Container(
@@ -1960,9 +1945,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
           color: scheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         ),
-        child: DefaultTabController(
-          length: 2,
-          child: Column(
+        child: Column(
             children: [
               const SizedBox(height: 8),
               Container(
@@ -1977,7 +1960,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
                 child: Row(
                   children: [
-                    Icon(Icons.local_offer_outlined, color: scheme.primary),
+                    Icon(FluentIcons.tag, color: scheme.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -1988,31 +1971,39 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: UiText.t(context, 'Tutup'),
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
+                    Tooltip(
+                      message: UiText.t(context, 'Tutup'),
+                      child: IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(FluentIcons.cancel),
+                      ),
                     ),
                   ],
                 ),
               ),
-              TabBar(
-                tabs: [
-                  Tab(text: UiText.t(context, 'Flash sale')),
-                  Tab(text: UiText.t(context, 'Voucher')),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                child: Row(
                   children: [
-                    _flashTab(context),
-                    _voucherTab(context),
+                    ToggleButton(
+                      checked: _tab == 0,
+                      onChanged: (_) => setState(() => _tab = 0),
+                      child: Text(UiText.t(context, 'Flash sale')),
+                    ),
+                    const SizedBox(width: 6),
+                    ToggleButton(
+                      checked: _tab == 1,
+                      onChanged: (_) => setState(() => _tab = 1),
+                      child: Text(UiText.t(context, 'Voucher')),
+                    ),
                   ],
                 ),
               ),
+              Expanded(
+                child: _tab == 0 ? _flashTab(context) : _voucherTab(context),
+              ),
             ],
           ),
-        ),
       ),
     );
   }
@@ -2070,7 +2061,7 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     return SafeArea(
       top: false,
       child: Container(
@@ -2106,10 +2097,12 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: UiText.t(context, 'Tutup'),
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                  Tooltip(
+                    message: UiText.t(context, 'Tutup'),
+                    child: IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(FluentIcons.cancel),
+                    ),
                   ),
                 ],
               ),
@@ -2210,41 +2203,33 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
                               ),
                             ),
                           ),
-                          IconButton(
-                            tooltip: UiText.t(context, 'Salin'),
-                            onPressed: () async {
-                              await Clipboard.setData(
-                                ClipboardData(
-                                  text: '${voucher['code'] ?? ''}',
-                                ),
-                              );
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(UiText.t(
-                                      context, 'Kode voucher disalin.')),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.copy_rounded, size: 18),
+                          Tooltip(
+                            message: UiText.t(context, 'Salin'),
+                            child: IconButton(
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                  ClipboardData(
+                                    text: '${voucher['code'] ?? ''}',
+                                  ),
+                                );
+                                if (!context.mounted) return;
+                                showAppToast(
+                                  context,
+                                  UiText.t(context, 'Kode voucher disalin.'),
+                                );
+                              },
+                              icon: const Icon(Icons.copy_rounded, size: 18),
+                            ),
                           ),
                         ] else
                           FilledButton(
                             onPressed:
                                 active && !busy ? () => _claim(voucher) : null,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 36),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                            ),
                             child: busy
                                 ? const SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
+                                    child: ProgressRing(strokeWidth: 2),
                                   )
                                 : Text(UiText.t(context, 'Klaim')),
                           ),
@@ -2264,10 +2249,8 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
     final dt = DateTime.tryParse(raw)?.toLocal();
     if (dt == null) return '';
     final loc = MaterialLocalizations.of(context);
-    final time = loc.formatTimeOfDay(
-      TimeOfDay.fromDateTime(dt),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final time =
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     return '${loc.formatMediumDate(dt)} $time';
   }
 }
@@ -2382,6 +2365,165 @@ class _LiveCameraPreviewState extends State<LiveCameraPreview> {
           },
         );
       },
+    );
+  }
+}
+
+
+/// Compatibility palette used by live screens while migrating from Material
+/// color roles to Fluent 2 resources.
+class LiveScheme {
+  LiveScheme(BuildContext context)
+      : _theme = FluentTheme.of(context),
+        _palette = context.sekitar;
+  final FluentThemeData _theme;
+  final SekitarColors _palette;
+
+  Color get primary => _theme.accentColor.normal;
+  Color get onPrimary => _theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => _theme.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _theme.resources.textFillColorPrimary;
+  Color get secondaryContainer => _theme.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _theme.resources.textFillColorPrimary;
+  Color get surface => _theme.micaBackgroundColor;
+  Color get onSurface => _theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLow => _theme.cardColor;
+  Color get surfaceContainerHigh => _theme.cardColor;
+  Color get surfaceContainerHighest => _theme.resources.controlFillColorDefault;
+  Color get outline => _theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _theme.resources.dividerStrokeColorDefault;
+  Color get error => _palette.danger;
+  Color get onError => Colors.white;
+  Color get tertiary => _palette.accent;
+}
+
+class _LiveField extends StatelessWidget {
+  const _LiveField({
+    required this.controller,
+    required this.label,
+    this.prefix,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String? prefix;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12)),
+        const SizedBox(height: 4),
+        TextBox(
+          controller: controller,
+          keyboardType: keyboardType,
+          textCapitalization: textCapitalization,
+          prefix: prefix == null ? null : Text(prefix!),
+        ),
+      ],
+    );
+  }
+}
+
+class _LiveDurationCombo extends StatelessWidget {
+  const _LiveDurationCombo({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final List<int> options;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12)),
+        const SizedBox(height: 4),
+        ComboBox<int>(
+          value: value,
+          items: [
+            for (final minutes in options)
+              ComboBoxItem<int>(value: minutes, child: Text('$minutes')),
+          ],
+          onChanged: (next) {
+            if (next != null) onChanged(next);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Fluent menu button used by live screens to replace Material popup menus.
+class LiveMenuButton extends StatefulWidget {
+  const LiveMenuButton({
+    super.key,
+    required this.entries,
+    required this.onSelected,
+    this.icon = FluentIcons.more_vertical,
+    this.tooltip,
+    this.size = 20,
+  });
+
+  final List<(String value, String label)> entries;
+  final ValueChanged<String> onSelected;
+  final IconData icon;
+  final String? tooltip;
+  final double size;
+
+  @override
+  State<LiveMenuButton> createState() => _LiveMenuButtonState();
+}
+
+class _LiveMenuButtonState extends State<LiveMenuButton> {
+  final FlyoutController _controller = FlyoutController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final button = IconButton(
+      icon: Icon(widget.icon, size: widget.size),
+      onPressed: () {
+        _controller.showFlyout<void>(
+          builder: (flyoutContext) => MenuFlyout(
+            items: [
+              for (final entry in widget.entries)
+                MenuFlyoutItem(
+                  text: Text(entry.$2),
+                  onPressed: () {
+                    Flyout.of(flyoutContext).close();
+                    widget.onSelected(entry.$1);
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    return FlyoutTarget(
+      controller: _controller,
+      child: widget.tooltip == null
+          ? button
+          : Tooltip(message: widget.tooltip!, child: button),
     );
   }
 }

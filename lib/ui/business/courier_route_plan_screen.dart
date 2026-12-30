@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/last_location.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import 'offer_route_screen.dart';
-import '../theme.dart';
 
 /// Optimal stop sequence for a courier carrying several active jobs at once.
 class CourierRoutePlanScreen extends StatefulWidget {
@@ -75,7 +77,7 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
 
   void _openJob(Map<String, dynamic> stop) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => OfferRouteScreen(
           pickupLat: (stop['pickup_lat'] as num?)?.toDouble() ?? 0,
           pickupLng: (stop['pickup_lng'] as num?)?.toDouble() ?? 0,
@@ -90,20 +92,22 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(UiText.t(context, 'Rencana rute multi-order')),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Muat ulang'),
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh),
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh),
+            ),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : _error != null
               ? Center(
                   child: Column(
@@ -143,138 +147,174 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
                         ),
                       ),
                     )
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView(
-                        padding: const EdgeInsets.all(12),
-                        children: [
-                          Card(
-                            margin: EdgeInsets.zero,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '$_jobsCount ${UiText.t(context, 'order aktif')}',
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${UiText.t(context, 'Total jarak')} · ${formatDistance(_totalDistance)}',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.alt_route,
-                                    color: scheme.primary,
-                                    size: 24,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          for (final stop in _stops)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Card(
-                                margin: EdgeInsets.zero,
-                                child: ListTile(
-                                  dense: true,
-                                  onTap: () => _openJob(stop),
-                                  leading: CircleAvatar(
-                                    radius: 15,
-                                    backgroundColor:
-                                        stop['stop_type'] == 'pickup'
-                                            ? scheme.primaryContainer
-                                            : context.sekitar.success
-                                                .withValues(alpha: 0.18),
-                                    child: Text(
-                                      '${stop['order'] ?? ''}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: stop['stop_type'] == 'pickup'
-                                            ? scheme.onPrimaryContainer
-                                            : context.sekitar.success,
-                                      ),
-                                    ),
-                                  ),
-                                  title: Row(
+                  : ListView(
+                      padding: const EdgeInsets.all(12),
+                      children: [
+                        Card(
+                          margin: EdgeInsets.zero,
+                          padding: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: stop['stop_type'] == 'pickup'
-                                              ? scheme.primaryContainer
-                                              : context.sekitar.success
-                                                  .withValues(alpha: 0.18),
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          UiText.t(
-                                            context,
-                                            stop['stop_type'] == 'pickup'
-                                                ? 'Ambil'
-                                                : 'Antar',
-                                          ),
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
-                                            color:
-                                                stop['stop_type'] == 'pickup'
-                                                    ? scheme.onPrimaryContainer
-                                                    : context.sekitar.success,
-                                          ),
+                                      Text(
+                                        '$_jobsCount ${UiText.t(context, 'order aktif')}',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          '${stop['label'] ?? ''}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${UiText.t(context, 'Total jarak')} · ${formatDistance(_totalDistance)}',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: scheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  subtitle: Text(
-                                    '${stop['code'] ?? ''} · ${formatDistance(stop['leg_distance_m'] ?? 0)} · ${UiText.t(context, 'total')} ${formatDistance(stop['cumulative_distance_m'] ?? 0)}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11),
+                                ),
+                                Icon(
+                                  Icons.alt_route,
+                                  color: scheme.primary,
+                                  size: 24,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        for (final stop in _stops)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Card(
+                              margin: EdgeInsets.zero,
+                              padding: EdgeInsets.zero,
+                              child: ListTile(
+                                onPressed: () => _openJob(stop),
+                                leading: Container(
+                                  width: 30,
+                                  height: 30,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: stop['stop_type'] == 'pickup'
+                                        ? scheme.primaryContainer
+                                        : context.sekitar.success
+                                            .withValues(alpha: 0.18),
                                   ),
-                                  trailing: const Icon(
-                                    Icons.map_outlined,
-                                    size: 18,
+                                  child: Text(
+                                    '${stop['order'] ?? ''}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: stop['stop_type'] == 'pickup'
+                                          ? scheme.onPrimaryContainer
+                                          : context.sekitar.success,
+                                    ),
                                   ),
+                                ),
+                                title: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: stop['stop_type'] == 'pickup'
+                                            ? scheme.primaryContainer
+                                            : context.sekitar.success
+                                                .withValues(alpha: 0.18),
+                                        borderRadius:
+                                            BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        UiText.t(
+                                          context,
+                                          stop['stop_type'] == 'pickup'
+                                              ? 'Ambil'
+                                              : 'Antar',
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: stop['stop_type'] == 'pickup'
+                                              ? scheme.onPrimaryContainer
+                                              : context.sekitar.success,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        '${stop['label'] ?? ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                subtitle: Text(
+                                  '${stop['code'] ?? ''} · ${formatDistance(stop['leg_distance_m'] ?? 0)} · ${UiText.t(context, 'total')} ${formatDistance(stop['cumulative_distance_m'] ?? 0)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                trailing: const Icon(
+                                  Icons.map_outlined,
+                                  size: 18,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

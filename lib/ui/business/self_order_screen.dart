@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr/qr.dart';
@@ -9,7 +10,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// QR self-order menu + kitchen display (KDS) order queue.
 class SelfOrderScreen extends StatefulWidget {
@@ -130,9 +133,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
     await Clipboard.setData(ClipboardData(text: url));
     await Share.share(url, subject: widget.accountName);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Tautan self-order siap dibagikan.'))),
-      );
+      showAppToast(context, _t('Tautan self-order siap dibagikan.'));
     }
   }
 
@@ -145,8 +146,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
         _ => status,
       };
 
-  Color _statusColor(ColorScheme scheme, String status) {
-    final palette = SekitarColors.fromScheme(scheme);
+  Color _statusColor(_Scheme scheme, SekitarColors palette, String status) {
     return switch (status) {
       'new' => scheme.primary,
       'preparing' => palette.warningStrong,
@@ -174,26 +174,30 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    final palette = context.sekitar;
+    return AppScaffold(
       appBar: AppBar(
         title: Text(_t('Self-order QR & KDS')),
         actions: [
           if (_url != null)
-            IconButton(
-              tooltip: _t('Bagikan tautan'),
-              onPressed: _share,
-              icon: const Icon(Icons.share_outlined),
+            Tooltip(
+              message: _t('Bagikan tautan'),
+              child: IconButton(
+                onPressed: _share,
+                icon: const Icon(Icons.share_outlined),
+              ),
             ),
         ],
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                 children: [
                   Card(
+                    padding: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(
@@ -212,8 +216,8 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                                   ),
                                 ),
                               ),
-                              Switch(
-                                value: _enabled,
+                              ToggleSwitch(
+                                checked: _enabled,
                                 onChanged: _busy ? null : _toggle,
                               ),
                             ],
@@ -242,21 +246,33 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: OutlinedButton.icon(
+                                  child: OutlinedButton(
                                     onPressed: _share,
-                                    icon: const Icon(Icons.copy, size: 16),
-                                    label: Text(_t('Salin tautan'),
-                                        style: const TextStyle(fontSize: 12)),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.copy, size: 16),
+                                        const SizedBox(width: 6),
+                                        Text(_t('Salin tautan'),
+                                            style: const TextStyle(fontSize: 12)),
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: FilledButton.icon(
+                                  child: FilledButton(
                                     onPressed: _share,
-                                    icon: const Icon(Icons.share_outlined,
-                                        size: 16),
-                                    label: Text(_t('Bagikan tautan'),
-                                        style: const TextStyle(fontSize: 12)),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.share_outlined,
+                                            size: 16),
+                                        const SizedBox(width: 6),
+                                        Text(_t('Bagikan tautan'),
+                                            style: const TextStyle(fontSize: 12)),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
@@ -288,10 +304,12 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: _t('Muat ulang'),
-                        onPressed: () => _loadOrders(),
-                        icon: const Icon(Icons.refresh, size: 18),
+                      Tooltip(
+                        message: _t('Muat ulang'),
+                        child: IconButton(
+                          onPressed: () => _loadOrders(),
+                          icon: const Icon(Icons.refresh, size: 18),
+                        ),
                       ),
                     ],
                   ),
@@ -314,9 +332,10 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                       final items = (order['items'] as List? ?? [])
                           .whereType<Map>()
                           .toList();
-                      final color = _statusColor(scheme, status);
+                      final color = _statusColor(scheme, palette, status);
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
+                        padding: EdgeInsets.zero,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Column(
@@ -392,14 +411,14 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                                     ),
                                   ),
                                   if (status == 'new')
-                                    FilledButton.tonal(
+                                    Button(
                                       onPressed: () =>
                                           _setStatus(order, 'preparing'),
                                       child: Text(_t('Proses'),
                                           style: const TextStyle(fontSize: 11)),
                                     ),
                                   if (status == 'preparing')
-                                    FilledButton.tonal(
+                                    Button(
                                       onPressed: () =>
                                           _setStatus(order, 'ready'),
                                       child: Text(_t('Siap'),
@@ -415,12 +434,14 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                                   if (['new', 'preparing', 'ready']
                                       .contains(status)) ...[
                                     const SizedBox(width: 4),
-                                    IconButton(
-                                      tooltip: _t('Batalkan'),
-                                      onPressed: () =>
-                                          _setStatus(order, 'cancelled'),
-                                      icon: Icon(Icons.close,
-                                          size: 18, color: scheme.error),
+                                    Tooltip(
+                                      message: _t('Batalkan'),
+                                      child: IconButton(
+                                        onPressed: () =>
+                                            _setStatus(order, 'cancelled'),
+                                        icon: Icon(Icons.close,
+                                            size: 18, color: scheme.error),
+                                      ),
                                     ),
                                   ],
                                 ],
@@ -462,4 +483,39 @@ class _QrPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _QrPainter oldDelegate) =>
       oldDelegate.image != image;
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

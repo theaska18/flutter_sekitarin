@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -9,6 +8,10 @@ import '../common.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/account_type_avatar.dart';
 import 'chat_room_screen.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import '../widgets/fluent/app_scaffold.dart';
+import '../theme.dart';
 
 /// Global message search across all conversations of the signed-in user.
 class MessageSearchScreen extends StatefulWidget {
@@ -125,14 +128,14 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
     final item = _conversations[conversationId];
     if (item == null) return;
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => ChatRoomScreen(conversation: item),
       ),
     );
   }
 
   Widget _highlight(BuildContext context, String text) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final query = _query.toLowerCase();
     if (query.isEmpty) {
       return Text(text, maxLines: 2, overflow: TextOverflow.ellipsis);
@@ -165,10 +168,14 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: AppSearchField(
+    final scheme = _schemeOf(context);
+    return AppScaffold(appBar: AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ), title: AppSearchField(
           controller: _controller,
           hint: UiText.t(context, 'Cari pesan di semua chat…'),
           onChanged: _onChanged,
@@ -177,11 +184,8 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
             _controller.clear();
             _onChanged('');
           },
-        ),
-        titleSpacing: 0,
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
+        )), body: _loading
+          ? const Center(child: ProgressRing())
           : _error != null
               ? Center(
                   child: Padding(
@@ -191,7 +195,7 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
                       children: [
                         Text(_error!, textAlign: TextAlign.center),
                         const SizedBox(height: 8),
-                        TextButton(
+                        Button(
                           onPressed: () {
                             if (_query.length >= 2) _search(_query);
                           },
@@ -224,7 +228,7 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
                         )
                       : ListView.separated(
                           itemCount: _results.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          separatorBuilder: (_, __) => const Divider(size: 1),
                           itemBuilder: (context, index) {
                             final message = _results[index];
                             final conversationId = message['conversation_id'];
@@ -237,29 +241,21 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
                             final display = body.startsWith('sticker:')
                                 ? body.substring(8)
                                 : body;
-                            return ListTile(
-                              dense: true,
-                              contentPadding: const EdgeInsets.symmetric(
+                            return ListTile(contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 2,
-                              ),
-                              leading: conversation == null
-                                  ? CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor: scheme.surfaceContainerHigh,
-                                      child: const Icon(
+                              ), leading: conversation == null
+                                  ? _CircleAvatar(radius: 18, backgroundColor: scheme.surfaceContainerHigh, child: const Icon(
                                         Icons.chat_bubble_outline,
                                         size: 17,
-                                      ),
-                                    )
+                                      ))
                                   : AccountTypeAvatar(
                                       account: peer is Map
                                           ? Map<String, dynamic>.from(peer)
                                           : conversation,
                                       radius: 18,
                                       persist: false,
-                                    ),
-                              title: Row(
+                                    ), title: Row(
                                 children: [
                                   Expanded(
                                     child: Text(
@@ -280,8 +276,7 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
                                     ),
                                   ),
                                 ],
-                              ),
-                              subtitle: Column(
+                              ), subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   if ('${message['sender_name'] ?? ''}'
@@ -296,13 +291,68 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
                                     ),
                                   _highlight(context, display),
                                 ],
-                              ),
-                              onTap: conversation == null
+                              ), onPressed: conversation == null
                                   ? null
-                                  : () => _open(conversationId),
-                            );
+                                  : () => _open(conversationId));
                           },
-                        ),
+                        ));
+  }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+class _CircleAvatar extends StatelessWidget {
+  const _CircleAvatar({this.radius = 20, this.backgroundColor, this.child});
+  final double radius;
+  final Color? backgroundColor;
+  final Widget? child;
+  @override
+  Widget build(BuildContext context) {
+    final size = radius * 2;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: backgroundColor ?? context.sekitar.muted.withValues(alpha: 0.15),
+      ),
+      child: child,
     );
   }
 }

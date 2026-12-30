@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,6 +7,7 @@ import '../config.dart';
 import '../l10n/ui_text.dart';
 import '../state/locale_controller.dart';
 import 'widgets/language_sheet.dart';
+import 'widgets/fluent/app_scaffold.dart';
 
 /// Shows the first-run onboarding once, then the normal auth flow.
 class OnboardingGate extends StatefulWidget {
@@ -38,7 +40,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
   @override
   Widget build(BuildContext context) {
     if (_done == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const AppScaffold(body: Center(child: ProgressRing()));
     }
     if (_done == true) return widget.child;
     return OnboardingScreen(onDone: _finish);
@@ -95,23 +97,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _languageButton(BuildContext context) {
-    return IconButton(
-      tooltip: UiText.t(context, 'Bahasa'),
-      icon: const Icon(Icons.translate, size: 20),
-      onPressed: () async {
-        final selected = await showLanguageSheet(context);
-        if (selected != null) {
-          await LocaleController.instance.select(selected);
-        }
-      },
+    return Tooltip(
+      message: UiText.t(context, 'Bahasa'),
+      child: IconButton(
+        icon: const Icon(FluentIcons.translate, size: 20),
+        onPressed: () async {
+          final selected = await showLanguageSheet(context);
+          if (selected != null) {
+            await LocaleController.instance.select(selected);
+          }
+        },
+      ),
     );
   }
 
   Widget _privacyLinks(BuildContext context, bool wide) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final linkStyle = TextStyle(
       fontSize: 10.5,
-      color: scheme.primary,
+      color: accent,
       fontWeight: FontWeight.w600,
     );
     return Wrap(
@@ -120,9 +126,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       children: [
         Text(
           '${UiText.t(context, 'Dengan melanjutkan, Anda menyetujui')} ',
-          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 10.5, color: muted),
         ),
-        InkWell(
+        GestureDetector(
           onTap: () => _open(AppConfig.privacyUrl),
           child: Text(
             UiText.t(context, 'Kebijakan Privasi'),
@@ -131,9 +137,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         Text(
           ' · ',
-          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 10.5, color: muted),
         ),
-        InkWell(
+        GestureDetector(
           onTap: () => _open(AppConfig.termsUrl),
           child: Text(
             UiText.t(context, 'Syarat & Ketentuan'),
@@ -150,7 +156,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     int total,
     bool wide,
   ) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    final divider = theme.resources.dividerStrokeColorDefault;
     final last = _page == total - 1;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -173,7 +182,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           style: TextStyle(
             fontSize: wide ? 14.5 : 13.5,
             height: 1.5,
-            color: scheme.onSurfaceVariant,
+            color: muted,
           ),
         ),
         const SizedBox(height: 22),
@@ -186,7 +195,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: scheme.onSurfaceVariant,
+                color: muted,
               ),
             ),
             const SizedBox(width: 10),
@@ -196,9 +205,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 height: 7,
                 margin: const EdgeInsets.symmetric(horizontal: 2.5),
                 decoration: BoxDecoration(
-                  color: i == _page
-                      ? scheme.primary
-                      : scheme.outlineVariant,
+                  color: i == _page ? accent : divider,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -228,7 +235,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _preview(BuildContext context, int index, bool wide) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
     return Container(
       height: wide ? 360 : 240,
       width: double.infinity,
@@ -238,26 +246,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            scheme.primary.withValues(alpha: 0.18),
-            scheme.primary.withValues(alpha: 0.04),
+            accent.withValues(alpha: 0.18),
+            accent.withValues(alpha: 0.04),
           ],
         ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.16)),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: accent.withValues(alpha: 0.16)),
       ),
       child: switch (index) {
-        0 => _ChatPreview(scheme: scheme),
-        1 => _MapPreview(scheme: scheme),
-        _ => _OrderPreview(scheme: scheme),
+        0 => const _ChatPreview(),
+        1 => const _MapPreview(),
+        _ => const _OrderPreview(),
       },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
     final pages = _pages(context);
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -265,13 +274,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               padding: const EdgeInsets.fromLTRB(8, 2, 6, 0),
               child: Row(
                 children: [
-                  TextButton(
+                  Button(
                     onPressed: () => widget.onDone(),
                     child: Text(UiText.t(context, 'Masuk')),
                   ),
                   const Spacer(),
                   _languageButton(context),
-                  TextButton(
+                  Button(
                     onPressed: () {
                       if (_page == pages.length - 1) {
                         widget.onDone();
@@ -358,7 +367,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
-                  color: scheme.onSurfaceVariant,
+                  color: muted,
                 ),
               ),
             ),
@@ -369,31 +378,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-Widget _avatarIcon(IconData icon, ColorScheme scheme, double size) {
+Widget _avatarIcon(IconData icon, Color accent, double size) {
   return Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: scheme.primary.withValues(alpha: 0.16),
+      color: accent.withValues(alpha: 0.16),
       shape: BoxShape.circle,
     ),
-    child: Icon(icon, size: size * 0.55, color: scheme.primary),
+    child: Icon(icon, size: size * 0.55, color: accent),
   );
 }
 
 class _ChatPreview extends StatelessWidget {
-  const _ChatPreview({required this.scheme});
-
-  final ColorScheme scheme;
+  const _ChatPreview();
 
   @override
   Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final surface = theme.micaBackgroundColor;
+    final muted = theme.resources.textFillColorSecondary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            _avatarIcon(Icons.storefront, scheme, 30),
+            _avatarIcon(Icons.storefront, accent, 30),
             const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,12 +414,12 @@ class _ChatPreview extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: scheme.onSurface,
+                    color: theme.resources.textFillColorPrimary,
                   ),
                 ),
                 Text(
                   'Online',
-                  style: TextStyle(fontSize: 9, color: scheme.primary),
+                  style: TextStyle(fontSize: 9, color: accent),
                 ),
               ],
             ),
@@ -418,7 +429,7 @@ class _ChatPreview extends StatelessWidget {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: _bubble(
-            scheme,
+            context,
             'Halo, pesanan saya sudah siap?',
             incoming: true,
           ),
@@ -427,7 +438,7 @@ class _ChatPreview extends StatelessWidget {
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: _bubble(
-            scheme,
+            context,
             'Siap kak, 10 menit lagi',
             incoming: false,
             trailingIcon: Icons.delivery_dining,
@@ -439,12 +450,12 @@ class _ChatPreview extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: scheme.surface.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(12),
+              color: surface.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               'sedang mengetik…',
-              style: TextStyle(fontSize: 9, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 9, color: muted),
             ),
           ),
         ),
@@ -453,23 +464,26 @@ class _ChatPreview extends StatelessWidget {
   }
 
   Widget _bubble(
-    ColorScheme scheme,
+    BuildContext context,
     String text, {
     required bool incoming,
     IconData? trailingIcon,
   }) {
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final onAccent = accent.basedOnLuminance();
     return Container(
       constraints: const BoxConstraints(maxWidth: 220),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: incoming
-            ? scheme.surface.withValues(alpha: 0.9)
-            : scheme.primary,
+            ? theme.micaBackgroundColor.withValues(alpha: 0.9)
+            : accent,
         borderRadius: BorderRadiusDirectional.only(
-          topStart: const Radius.circular(12),
-          topEnd: const Radius.circular(12),
-          bottomStart: Radius.circular(incoming ? 3 : 12),
-          bottomEnd: Radius.circular(incoming ? 12 : 3),
+          topStart: const Radius.circular(8),
+          topEnd: const Radius.circular(8),
+          bottomStart: Radius.circular(incoming ? 3 : 8),
+          bottomEnd: Radius.circular(incoming ? 8 : 3),
         ),
       ),
       child: Row(
@@ -480,7 +494,9 @@ class _ChatPreview extends StatelessWidget {
               text,
               style: TextStyle(
                 fontSize: 10.5,
-                color: incoming ? scheme.onSurface : scheme.onPrimary,
+                color: incoming
+                    ? theme.resources.textFillColorPrimary
+                    : onAccent,
               ),
             ),
           ),
@@ -489,7 +505,9 @@ class _ChatPreview extends StatelessWidget {
             Icon(
               trailingIcon,
               size: 13,
-              color: incoming ? scheme.onSurface : scheme.onPrimary,
+              color: incoming
+                  ? theme.resources.textFillColorPrimary
+                  : onAccent,
             ),
           ],
         ],
@@ -499,20 +517,21 @@ class _ChatPreview extends StatelessWidget {
 }
 
 class _MapPreview extends StatelessWidget {
-  const _MapPreview({required this.scheme});
-
-  final ColorScheme scheme;
+  const _MapPreview();
 
   @override
   Widget build(BuildContext context) {
-    final road = scheme.outlineVariant.withValues(alpha: 0.55);
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final road = theme.resources.dividerStrokeColorDefault.withValues(alpha: 0.55);
+    final surface = theme.micaBackgroundColor;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(8),
       child: Stack(
         children: [
           Positioned.fill(
             child: ColoredBox(
-              color: scheme.surface.withValues(alpha: 0.55),
+              color: surface.withValues(alpha: 0.55),
             ),
           ),
           for (var i = 1; i < 5; i++)
@@ -538,7 +557,7 @@ class _MapPreview extends StatelessWidget {
                 width: 150,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: scheme.primary,
+                  color: accent,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -547,7 +566,7 @@ class _MapPreview extends StatelessWidget {
           Positioned(
             left: 145,
             top: 60,
-            child: Icon(Icons.location_on, color: scheme.primary, size: 26),
+            child: Icon(Icons.location_on, color: accent, size: 26),
           ),
           Positioned(
             right: 52,
@@ -556,9 +575,9 @@ class _MapPreview extends StatelessWidget {
               width: 18,
               height: 18,
               decoration: BoxDecoration(
-                color: scheme.primary,
+                color: accent,
                 shape: BoxShape.circle,
-                border: Border.all(color: scheme.surface, width: 2),
+                border: Border.all(color: surface, width: 2),
               ),
             ),
           ),
@@ -568,10 +587,13 @@ class _MapPreview extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black26, blurRadius: 4),
+                color: surface,
+                borderRadius: BorderRadius.circular(4),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.26),
+                    blurRadius: 4,
+                  ),
                 ],
               ),
               child: Text(
@@ -579,7 +601,7 @@ class _MapPreview extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
-                  color: scheme.primary,
+                  color: accent,
                 ),
               ),
             ),
@@ -591,19 +613,26 @@ class _MapPreview extends StatelessWidget {
 }
 
 class _OrderPreview extends StatelessWidget {
-  const _OrderPreview({required this.scheme});
-
-  final ColorScheme scheme;
+  const _OrderPreview();
 
   @override
   Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final onAccent = accent.basedOnLuminance();
+    final surface = theme.micaBackgroundColor;
+    final muted = theme.resources.textFillColorSecondary;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3)),
+        color: surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.26),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -611,7 +640,7 @@ class _OrderPreview extends StatelessWidget {
         children: [
           Row(
             children: [
-              _avatarIcon(Icons.storefront, scheme, 28),
+              _avatarIcon(Icons.storefront, accent, 28),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
@@ -623,24 +652,24 @@ class _OrderPreview extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(6),
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   'Mengantar',
                   style: TextStyle(
                     fontSize: 8.5,
                     fontWeight: FontWeight.w800,
-                    color: scheme.primary,
+                    color: accent,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          _row('Nasi goreng ×2', 'Rp 30.000', scheme),
-          _row('Es teh ×1', 'Rp 5.000', scheme),
-          Divider(height: 14, color: scheme.outlineVariant),
+          _row('Nasi goreng ×2', 'Rp 30.000', muted),
+          _row('Es teh ×1', 'Rp 5.000', muted),
+          const Divider(),
           Row(
             children: [
               const Text(
@@ -653,7 +682,7 @@ class _OrderPreview extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: scheme.primary,
+                  color: accent,
                 ),
               ),
             ],
@@ -666,15 +695,15 @@ class _OrderPreview extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(8),
+                    color: accent,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     'Lacak',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: scheme.onPrimary,
+                      color: onAccent,
                     ),
                   ),
                 ),
@@ -686,7 +715,7 @@ class _OrderPreview extends StatelessWidget {
     );
   }
 
-  Widget _row(String name, String price, ColorScheme scheme) {
+  Widget _row(String name, String price, Color muted) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -694,7 +723,7 @@ class _OrderPreview extends StatelessWidget {
           Expanded(
             child: Text(
               name,
-              style: TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 9.5, color: muted),
             ),
           ),
           Text(

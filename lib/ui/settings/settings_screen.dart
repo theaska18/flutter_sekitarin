@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../services/update_service.dart';
@@ -29,6 +30,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
 import '../theme.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -183,22 +186,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     switch (update.phase) {
       case UpdatePhase.queued:
       case UpdatePhase.downloading:
-        return TextButton(
+        return Button(
           onPressed: update.cancelDownload,
           child: Text(UiText.t(context, 'Batal')),
         );
       case UpdatePhase.ready:
-        return FilledButton.tonal(
+        return OutlinedButton(
           onPressed: _installUpdate,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            visualDensity: VisualDensity.compact,
-          ),
           child: Text(UiText.t(context, 'Pasang')),
         );
       case UpdatePhase.error:
-        return TextButton(
+        return Button(
           onPressed: _checkUpdate,
           child: Text(UiText.t(context, 'Coba lagi')),
         );
@@ -206,10 +204,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return const SizedBox(
           width: 18,
           height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
+          child: ProgressRing(strokeWidth: 2),
         );
       case UpdatePhase.idle:
-        return Icon(Icons.chevron_right, size: 18);
+        return const Icon(FluentIcons.chevron_right, size: 18);
     }
   }
 
@@ -219,26 +217,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final update = UpdateService.instance;
     final l10n = AppLocalizations.of(context);
     if (result == 'latest') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.upToDate)),
-      );
+      showAppToast(context, l10n.upToDate);
     } else if (result == 'ready') {
       await _installUpdate();
     } else if (result == 'error' && update.error != null) {
       showErrorSnack(context, update.error!);
     } else if (result == 'queued') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.updateBackground)),
-      );
+      showAppToast(context, l10n.updateBackground);
     }
   }
 
   Future<void> _installUpdate() async {
     final opened = await UpdateService.instance.install();
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).unknownApps)),
-      );
+      showAppToast(context, AppLocalizations.of(context).unknownApps);
     }
   }
 
@@ -248,13 +240,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _logout() async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppAlertDialog(
         title: Text(l10n.logoutTitle),
         content: Text(l10n.logoutBody),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.cancel),
           ),
@@ -295,9 +287,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       });
       await auth.refresh();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Aktifkan'))),
-        );
+        showAppToast(context, UiText.t(context, 'Aktifkan'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -306,32 +296,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _openBusinessVerification(Map<String, dynamic> account) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(
+      FluentPageRoute(
         builder: (_) => BusinessVerificationScreen(
           accountId: account['account_id'] as int,
         ),
       ),
     );
-    if (context.mounted) await context.read<AuthStore>().refresh();
+    if (!mounted) return;
+    await context.read<AuthStore>().refresh();
   }
 
   Future<void> _openBusinessSettings(Map<String, dynamic> account) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      FluentPageRoute(
         builder: (_) => BusinessLocationScreen(
           accountId: account['account_id'] as int,
         ),
       ),
     );
-    if (changed == true && context.mounted) {
+    if (changed == true && mounted) {
       await context.read<AuthStore>().refresh();
     }
   }
 
   void _showAbout() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -353,34 +344,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: const TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 10),
-              const Divider(height: 1),
+              const Divider(),
               ListTile(
-                dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: Text(UiText.t(sheetContext, 'Kebijakan privasi')),
-                onTap: () => launchUrl(
+                onPressed: () => launchUrl(
                   Uri.parse(AppConfig.privacyUrl),
                   mode: LaunchMode.externalApplication,
                 ),
               ),
               ListTile(
-                dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.description_outlined),
                 title: Text(UiText.t(sheetContext, 'Syarat & Ketentuan')),
-                onTap: () => launchUrl(
+                onPressed: () => launchUrl(
                   Uri.parse(AppConfig.termsUrl),
                   mode: LaunchMode.externalApplication,
                 ),
               ),
               ListTile(
-                dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.support_agent),
                 title: Text(UiText.t(sheetContext, 'Bantuan')),
                 subtitle: const Text('support@byderr.com'),
-                onTap: _contactSupport,
+                onPressed: _contactSupport,
               ),
             ],
           ),
@@ -391,7 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _contactSupport() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const SupportScreen()),
+      FluentPageRoute<void>(builder: (_) => const SupportScreen()),
     );
   }
 
@@ -399,7 +387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final auth = context.read<AuthStore>();
     final password = TextEditingController();
     final email = TextEditingController();
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus akun')),
@@ -419,20 +407,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: const TextStyle(fontSize: 11.5),
               ),
               const SizedBox(height: 12),
-              TextField(
+              Text(UiText.t(dialogContext, 'Password'),
+                  style: const TextStyle(fontSize: 12)),
+              const SizedBox(height: 4),
+              TextBox(
                 controller: password,
                 obscureText: true,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Password'),
-                ),
               ),
               const SizedBox(height: 8),
-              TextField(
+              Text(UiText.t(dialogContext, 'Email'),
+                  style: const TextStyle(fontSize: 12)),
+              const SizedBox(height: 4),
+              TextBox(
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Email'),
-                ),
               ),
             ],
           ),
@@ -441,11 +429,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
@@ -486,6 +470,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final identityVerified = auth.user?['identity_verified'] == true ||
         auth.user?['identity_status'] == 'verified';
     final l10n = AppLocalizations.of(context);
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final sidePadding =
         screenWidth > 944 ? (screenWidth - 920) / 2 : 12.0;
@@ -493,10 +481,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: EdgeInsets.fromLTRB(sidePadding, 12, sidePadding, 36),
       children: [
         Card(
+          padding: EdgeInsets.zero,
           child: ListTile(
             leading: Icon(
               identityVerified ? Icons.verified : Icons.verified_user_outlined,
-              color: identityVerified ? context.sekitar.success : null,
+              color: identityVerified ? palette.success : null,
             ),
             title: Text(UiText.t(context, 'Verifikasi identitas')),
             subtitle: Text(
@@ -505,13 +494,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : UiText.t(context, 'Belum terverifikasi'),
               style: TextStyle(
                 fontSize: 11,
-                color: identityVerified ? context.sekitar.success : null,
+                color: identityVerified ? palette.success : null,
               ),
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
+            trailing: const Icon(FluentIcons.chevron_right),
+            onPressed: () async {
               await Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                FluentPageRoute<void>(
                   builder: (_) => const IdentityVerificationScreen(),
                 ),
               );
@@ -521,6 +510,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 8),
         Card(
+          padding: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Row(
@@ -551,9 +541,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 11,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: muted,
                               ),
                             ),
                           ),
@@ -562,7 +550,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Icon(
                               Icons.verified,
                               size: 13,
-                              color: context.sekitar.success,
+                              color: palette.success,
                             ),
                           ],
                         ],
@@ -571,19 +559,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 if (auth.user?['email_verified'] != true)
-                  ActionChip(
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    label: Text(l10n.notVerified,
-                        style: const TextStyle(fontSize: 10)),
+                  Button(
+                    style: ButtonStyle(
+                      padding: const WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+                    ),
                     onPressed: () async {
                       await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        FluentPageRoute<void>(
                           builder: (_) => const VerifyEmailScreen(),
                         ),
                       );
                       if (context.mounted) await auth.refresh();
                     },
+                    child: Text(l10n.notVerified,
+                        style: const TextStyle(fontSize: 10)),
                   ),
               ],
             ),
@@ -594,23 +584,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           animation: Listenable.merge(
               [ThemeController.instance, LocaleController.instance]),
           builder: (context, _) {
-            final themeLabel = switch (ThemeController.instance.mode) {
-              ThemeMode.system => l10n.themeSystem,
-              ThemeMode.light => l10n.themeLight,
-              ThemeMode.dark => l10n.themeDark,
+            final themeLabel = switch (ThemeController.instance.mode.name) {
+              'light' => l10n.themeLight,
+              'dark' => l10n.themeDark,
+              _ => l10n.themeSystem,
             };
             final locale = LocaleController.instance;
             final languageLabel = locale.followsSystem
                 ? l10n.languageSystem
                 : LocaleController.nativeName(locale.code);
             return Card(
+              padding: EdgeInsets.zero,
               child: ListTile(
                 leading: const Icon(Icons.palette_outlined),
                 title: Text(l10n.sectionDisplay),
                 subtitle: Text('$themeLabel · $languageLabel'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                trailing: const Icon(FluentIcons.chevron_right),
+                onPressed: () => Navigator.of(context).push(
+                  FluentPageRoute<void>(
                     builder: (_) => const AppearanceSettingsScreen(),
                   ),
                 ),
@@ -621,6 +612,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 14),
         _SectionTitle(l10n.sectionAccount),
         Card(
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
               for (final account in auth.accounts)
@@ -653,7 +645,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icon(
                           Icons.verified,
                           size: 14,
-                          color: context.sekitar.success,
+                          color: palette.success,
                         ),
                       ],
                     ],
@@ -675,7 +667,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.primary,
+                            color: accent,
                           ),
                         ),
                     ],
@@ -692,65 +684,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             child: Icon(
                               Icons.gps_fixed,
                               size: 16,
-                              color: context.sekitar.successText,
+                              color: palette.successText,
                             ),
                           ),
                         ),
                       if (account['type_code'] != 'personal')
-                        PopupMenuButton<String>(
-                          padding: EdgeInsets.zero,
-                          iconSize: 19,
+                        _AccountMenuButton(
                           tooltip: l10n.businessSettings,
-                          onSelected: (value) async {
-                            switch (value) {
-                              case 'activate':
-                                await _activateAccount(account);
-                              case 'verify':
-                                await _openBusinessVerification(account);
-                              case 'settings':
-                                await _openBusinessSettings(account);
-                            }
-                          },
-                          itemBuilder: (_) => [
+                          items: [
                             if (account['is_active'] == false)
-                              PopupMenuItem(
-                                height: 40,
-                                value: 'activate',
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.play_circle_outline,
-                                        size: 18),
-                                    const SizedBox(width: 8),
-                                    Text(UiText.t(context, 'Aktifkan')),
-                                  ],
-                                ),
+                              _MenuEntry(
+                                icon: const Icon(Icons.play_circle_outline,
+                                    size: 18),
+                                label: UiText.t(context, 'Aktifkan'),
+                                onPressed: () => _activateAccount(account),
                               ),
                             if (_isDriverAccount(account))
-                              PopupMenuItem(
-                                height: 40,
-                                value: 'verify',
-                                child: Row(
-                                  children: [
-                                    _businessVerifyIcon(context, account),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      UiText.t(
-                                          context, 'Verifikasi bisnis'),
-                                    ),
-                                  ],
-                                ),
+                              _MenuEntry(
+                                icon: _businessVerifyIcon(context, account),
+                                label: UiText.t(context, 'Verifikasi bisnis'),
+                                onPressed: () =>
+                                    _openBusinessVerification(account),
                               ),
-                            PopupMenuItem(
-                              height: 40,
-                              value: 'settings',
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.settings_outlined,
-                                      size: 18),
-                                  const SizedBox(width: 8),
-                                  Text(l10n.businessSettings),
-                                ],
-                              ),
+                            _MenuEntry(
+                              icon: const Icon(FluentIcons.settings, size: 18),
+                              label: l10n.businessSettings,
+                              onPressed: () => _openBusinessSettings(account),
                             ),
                           ],
                         ),
@@ -758,11 +717,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icon(
                           Icons.check_circle,
                           size: 19,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: accent,
                         ),
                     ],
                   ),
-                  onTap: _busy
+                  onPressed: _busy
                       ? null
                       : () async {
                           setState(() => _busy = true);
@@ -778,16 +737,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           }
                         },
                 ),
-              const Divider(height: 1),
+              const Divider(),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.add_business_outlined, size: 20),
                 title: Text(l10n.addBusiness,
                     style: const TextStyle(fontSize: 13)),
-                onTap: () async {
+                onPressed: () async {
                   final created = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(
+                    FluentPageRoute(
                       builder: (_) => const CreateAccountScreen(),
                     ),
                   );
@@ -801,141 +759,121 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         _SectionTitle(l10n.sectionPrivacy),
         Card(
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
               AnimatedContainer(
                 key: _realtimeKey,
                 duration: const Duration(milliseconds: 300),
                 color: _realtimeHighlighted
-                    ? context.sekitar.warningContainer.withValues(alpha: 0.28)
+                    ? palette.warningContainer.withValues(alpha: 0.28)
                     : Colors.transparent,
-                child: SwitchListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                child: _SwitchRow(
                   value: (_consents['location'] ?? false) &&
                       auth.backgroundLocation,
                   onChanged: _setRealtimeLocation,
-                  secondary: const Icon(Icons.my_location_outlined, size: 20),
-                  title: Text(l10n.backgroundLocation,
-                      style: const TextStyle(fontSize: 13)),
-                  subtitle: Text(
-                    UiText.t(context,
-                        'Perbarui lokasi tiap 5 menit saat aplikasi di belakang.'),
-                    style: const TextStyle(fontSize: 10.5),
-                  ),
+                  icon: const Icon(Icons.my_location_outlined, size: 20),
+                  title: l10n.backgroundLocation,
+                  subtitle: UiText.t(context,
+                      'Perbarui lokasi tiap 5 menit saat aplikasi di belakang.'),
                 ),
               ),
-              SwitchListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              _SwitchRow(
                 value: _consents['notifications'] ?? false,
                 onChanged: (value) => _setConsent('notifications', value),
-                secondary: const Icon(Icons.notifications_outlined, size: 20),
-                title: Text(
-                  UiText.t(context, 'Notifikasi'),
-                  style: const TextStyle(fontSize: 13),
-                ),
-                subtitle: Text(
-                  UiText.t(context,
-                      'Terima notifikasi chat, order, dan promo.'),
-                  style: const TextStyle(fontSize: 10.5),
-                ),
+                icon: const Icon(Icons.notifications_outlined, size: 20),
+                title: UiText.t(context, 'Notifikasi'),
+                subtitle: UiText.t(context,
+                    'Terima notifikasi chat, order, dan promo.'),
               ),
               if (auth.pinSet)
                 ListTile(
-                  dense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12),
                   leading: const Icon(Icons.lock_outline, size: 20),
                   title: Text(l10n.changePin,
                       style: const TextStyle(fontSize: 13)),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                  trailing: const Icon(FluentIcons.chevron_right, size: 20),
+                  onPressed: () => Navigator.of(context).push(
+                    FluentPageRoute<void>(
                       builder: (_) => const ChangePinScreen(),
                     ),
                   ),
                 ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.password_outlined, size: 20),
                 title: Text(l10n.changePassword,
                     style: const TextStyle(fontSize: 13)),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                trailing: const Icon(FluentIcons.chevron_right, size: 20),
+                onPressed: () => Navigator.of(context).push(
+                  FluentPageRoute<void>(
                     builder: (_) => const ChangePasswordScreen(),
                   ),
                 ),
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.devices_outlined, size: 20),
                 title: Text(
                   UiText.t(context, 'Perangkat & sesi'),
                   style: const TextStyle(fontSize: 13),
                 ),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                trailing: const Icon(FluentIcons.chevron_right, size: 20),
+                onPressed: () => Navigator.of(context).push(
+                  FluentPageRoute<void>(
                     builder: (_) => const SessionDevicesScreen(),
                   ),
                 ),
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.verified_user_outlined, size: 20),
                 title: Text(
                   UiText.t(context, 'Autentikasi dua faktor (2FA)'),
                   style: const TextStyle(fontSize: 13),
                 ),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                trailing: const Icon(FluentIcons.chevron_right, size: 20),
+                onPressed: () => Navigator.of(context).push(
+                  FluentPageRoute<void>(
                     builder: (_) => const TwoFactorScreen(),
                   ),
                 ),
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.health_and_safety_outlined, size: 20),
                 title: Text(
                   UiText.t(context, 'Keselamatan & darurat'),
                   style: const TextStyle(fontSize: 13),
                 ),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                trailing: const Icon(FluentIcons.chevron_right, size: 20),
+                onPressed: () => Navigator.of(context).push(
+                  FluentPageRoute<void>(
                     builder: (_) => const SafetyScreen(),
                   ),
                 ),
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.privacy_tip_outlined, size: 20),
                 title: Text(
                   UiText.t(context, 'Kebijakan privasi'),
                   style: const TextStyle(fontSize: 13),
                 ),
-                onTap: () => launchUrl(
+                onPressed: () => launchUrl(
                   Uri.parse(AppConfig.privacyUrl),
                   mode: LaunchMode.externalApplication,
                 ),
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.description_outlined, size: 20),
                 title: Text(
                   UiText.t(context, 'Syarat & Ketentuan'),
                   style: const TextStyle(fontSize: 13),
                 ),
-                onTap: () => launchUrl(
+                onPressed: () => launchUrl(
                   Uri.parse(AppConfig.termsUrl),
                   mode: LaunchMode.externalApplication,
                 ),
@@ -946,32 +884,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 14),
         _SectionTitle(l10n.sectionOther),
         Card(
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.info_outline, size: 20),
                 title: Text(
                   UiText.t(context, 'Tentang aplikasi'),
                   style: const TextStyle(fontSize: 13),
                 ),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: _showAbout,
+                trailing: const Icon(FluentIcons.chevron_right, size: 20),
+                onPressed: _showAbout,
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.support_agent, size: 20),
                 title: Text(
                   UiText.t(context, 'Bantuan'),
                   style: const TextStyle(fontSize: 13),
                 ),
-                onTap: _contactSupport,
+                onPressed: _contactSupport,
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: const Icon(Icons.android, size: 20),
                 title:
                     Text(l10n.appVersion, style: const TextStyle(fontSize: 13)),
@@ -984,13 +920,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               // Custom row instead of ListTile: the "Pasang" button used to
               // squeeze the title and push "Cek update" downwards on narrow
               // screens.
-              InkWell(
-                onTap: UpdateService.instance.busy
+              HoverButton(
+                onPressed: UpdateService.instance.busy
                     ? null
                     : (UpdateService.instance.ready
                         ? _installUpdate
                         : _checkUpdate),
-                child: Padding(
+                builder: (context, states) => Container(
+                  color: states.isHovered
+                      ? theme.resources.subtleFillColorSecondary
+                      : Colors.transparent,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Row(
@@ -1001,11 +940,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
+                          child: ProgressRing(
                             strokeWidth: 2.4,
                             value: UpdateService.instance.phase ==
                                     UpdatePhase.downloading
-                                ? UpdateService.instance.progress
+                                ? (UpdateService.instance.progress ?? 0) * 100
                                 : null,
                           ),
                         )
@@ -1031,7 +970,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 fontSize: 11,
                                 color: UpdateService.instance.phase ==
                                         UpdatePhase.error
-                                    ? Theme.of(context).colorScheme.error
+                                    ? palette.danger
                                     : null,
                               ),
                             ),
@@ -1049,48 +988,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   UpdateService.instance.phase == UpdatePhase.downloading)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  child: LinearProgressIndicator(
-                    value:
-                        UpdateService.instance.phase == UpdatePhase.downloading
-                            ? UpdateService.instance.progress
-                            : null,
+                  child: ProgressBar(
+                    value: UpdateService.instance.phase ==
+                            UpdatePhase.downloading
+                        ? (UpdateService.instance.progress ?? 0) * 100
+                        : null,
                   ),
                 ),
-              const Divider(height: 1),
+              const Divider(),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: Icon(
                   Icons.delete_forever_outlined,
                   size: 20,
-                  color: Theme.of(context).colorScheme.error,
+                  color: palette.danger,
                 ),
                 title: Text(
                   UiText.t(context, 'Hapus akun'),
                   style: TextStyle(
                     fontSize: 13,
-                    color: Theme.of(context).colorScheme.error,
+                    color: palette.danger,
                   ),
                 ),
-                onTap: _busy ? null : _deleteAccount,
+                onPressed: _busy ? null : _deleteAccount,
               ),
-              const Divider(height: 1),
+              const Divider(),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                dense: true,
                 leading: Icon(
                   Icons.logout,
                   size: 20,
-                  color: Theme.of(context).colorScheme.error,
+                  color: palette.danger,
                 ),
                 title: Text(
                   l10n.signOut,
                   style: TextStyle(
                     fontSize: 13,
-                    color: Theme.of(context).colorScheme.error,
+                    color: palette.danger,
                   ),
                 ),
-                onTap: _logout,
+                onPressed: _logout,
               ),
             ],
           ),
@@ -1115,7 +1052,103 @@ class _SectionTitle extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.3,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          color: FluentTheme.of(context).resources.textFillColorSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.value,
+    required this.onChanged,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Widget icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: icon,
+      title: Text(title, style: const TextStyle(fontSize: 13)),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 10.5)),
+      trailing: ToggleSwitch(
+        checked: value,
+        onChanged: onChanged,
+      ),
+      onPressed: () => onChanged(!value),
+    );
+  }
+}
+
+class _MenuEntry {
+  const _MenuEntry({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback onPressed;
+}
+
+class _AccountMenuButton extends StatefulWidget {
+  const _AccountMenuButton({
+    required this.tooltip,
+    required this.items,
+  });
+
+  final String tooltip;
+  final List<_MenuEntry> items;
+
+  @override
+  State<_AccountMenuButton> createState() => _AccountMenuButtonState();
+}
+
+class _AccountMenuButtonState extends State<_AccountMenuButton> {
+  final FlyoutController _controller = FlyoutController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.tooltip,
+      child: FlyoutTarget(
+        controller: _controller,
+        child: IconButton(
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.more_vertical, size: 19),
+          onPressed: () => _controller.showFlyout<void>(
+            placementMode: FlyoutPlacementMode.bottomRight,
+            builder: (context) => MenuFlyout(
+              items: [
+                for (final entry in widget.items)
+                  MenuFlyoutItem(
+                    leading: entry.icon,
+                    text: Text(entry.label),
+                    onPressed: () {
+                      _controller.close();
+                      entry.onPressed();
+                    },
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -1128,17 +1161,18 @@ bool _isDriverAccount(Map<String, dynamic> account) {
 }
 
 Widget _businessVerifyIcon(BuildContext context, Map<String, dynamic> account) {
+  final palette = context.sekitar;
   if (account['verified'] == true) {
-    return Icon(Icons.verified, size: 20, color: context.sekitar.success);
+    return Icon(Icons.verified, size: 20, color: palette.success);
   }
   final status = '${account['business_verify_status'] ?? 'none'}';
   if (status == 'pending') {
-    return Icon(Icons.hourglass_top, size: 20, color: context.sekitar.warning);
+    return Icon(Icons.hourglass_top, size: 20, color: palette.warning);
   }
   if (status == 'rejected') {
-    return Icon(Icons.error_outline, size: 20, color: context.sekitar.danger);
+    return Icon(Icons.error_outline, size: 20, color: palette.danger);
   }
-  return Icon(Icons.shield_outlined, size: 20, color: context.sekitar.info);
+  return Icon(Icons.shield_outlined, size: 20, color: palette.info);
 }
 
 class _ActiveBadge extends StatelessWidget {
@@ -1149,12 +1183,13 @@ class _ActiveBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final color = active ? context.sekitar.successText : Colors.blueGrey;
+    final palette = context.sekitar;
+    final color = active ? palette.successText : palette.muted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         active ? l10n.active : l10n.inactive,

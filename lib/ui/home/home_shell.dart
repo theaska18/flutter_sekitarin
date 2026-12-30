@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +26,9 @@ import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_navigation.dart';
 import '../widgets/rate_order_dialog.dart';
 import '../theme.dart';
 
@@ -53,6 +56,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   StreamSubscription<Map<String, dynamic>>? _orderEventsSub;
   final List<Map<String, dynamic>> _pendingAlerts = [];
   bool _bannerVisible = false;
+  OverlayEntry? _alertEntry;
   final List<Map<String, dynamic>> _ratingQueue = [];
   final Set<int> _ratingQueued = {};
   bool _ratingShowing = false;
@@ -112,7 +116,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (orderId == null || !mounted) return;
     PushService.orderToOpen.value = null;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => OrderDetailScreen(orderId: orderId),
       ),
     );
@@ -139,7 +143,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         return;
       }
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(conversation: target),
         ),
       );
@@ -298,7 +302,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           : null;
       if (!mounted || conversation == null) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(conversation: conversation),
         ),
       );
@@ -309,16 +313,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _showRequesterOrders() async {
     await _loadRequesterOrders();
     if (!mounted) return;
-    showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
-      showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
+        top: false,
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
             for (final order in _requesterOrders)
               ListTile(
-                leading: const Icon(Icons.receipt_long_outlined),
+                leading: const Icon(FluentIcons.payment_card),
                 title: Text('${order['driver_name'] ?? ''}'),
                 subtitle: Text(
                   '${order['status']} · ${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
@@ -329,23 +335,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                             '${order['currency']}', currentOrderPrice(order)),
                       )
                     : null,
-                onTap: () {
+                onPressed: () {
                   Navigator.of(sheetContext).pop();
                   _openOrderChat(order);
                 },
               ),
             for (final order in _marketOrders)
               ListTile(
-                leading: const Icon(Icons.storefront_outlined),
+                leading: const Icon(FluentIcons.shop),
                 title: Text(
                     '${(order['provider'] as Map?)?['display_name'] ?? ''}'),
                 subtitle: Text(
                   '${orderStatusLabel('${order['status']}')} · ${formatMoney('${order['currency']}', order['total'] as num?)}',
                 ),
-                onTap: () async {
+                onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    FluentPageRoute<void>(
                       builder: (_) => OrderDetailScreen(
                         orderId: order['order_id'] as int,
                         initial: order,
@@ -357,7 +363,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ),
             for (final job in _broadcastJobs)
               ListTile(
-                leading: const Icon(Icons.local_taxi_outlined),
+                leading: const Icon(FluentIcons.taxi),
                 title: Text(
                   '${job['pickup_label'] ?? ''} → ${job['drop_label'] ?? ''}',
                 ),
@@ -366,7 +372,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km · '
                   '${formatMoney('${job['currency']}', job['price'] as num?)}',
                 ),
-                onTap: () async {
+                onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   final driverId = job['driver_account_id'];
                   if (driverId is int && driverId > 0) {
@@ -391,7 +397,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     }
                   } else {
                     await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
+                      FluentPageRoute<void>(
                         builder: (_) =>
                             BroadcastStatusScreen(jobId: job['job_id'] as int),
                       ),
@@ -424,7 +430,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           if (orderId != null && orderId > 0) {
             if (mounted) {
               Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                FluentPageRoute<void>(
                   builder: (_) => OrderDetailScreen(orderId: orderId),
                 ),
               );
@@ -467,7 +473,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     } else {
       setState(() => _index = 0);
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(conversation: target),
         ),
       );
@@ -499,7 +505,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || DirectionService.instance.directionsOpen) return;
           Navigator.of(context).push(
-            MaterialPageRoute<void>(
+            FluentPageRoute<void>(
               builder: (_) => DirectionsScreen(target: target),
             ),
           );
@@ -521,6 +527,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    final alertEntry = _alertEntry;
+    _alertEntry = null;
+    if (alertEntry != null && alertEntry.mounted) alertEntry.remove();
     searchFocusMode.removeListener(_onSearchFocus);
     chatOrdersRefreshTick.removeListener(_loadRequesterOrders);
     chatOrdersRefreshTick.removeListener(_loadBusinessOrders);
@@ -647,30 +656,54 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ? UiText.t(context, 'Penawaran baru dari driver')
         : '${UiText.t(context, 'Penawaran baru dari driver')} · '
             '${formatMoney(currency, price)} · $distance km';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.price_change_outlined,
-                color: context.sekitar.warning, size: 18),
-            const SizedBox(width: 8),
-            Expanded(child: Text(text)),
-          ],
-        ),
-        duration: const Duration(seconds: 8),
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(
-          label: UiText.t(context, 'Lihat'),
-          onPressed: () {
-            final conversationId = order['conversation_id'];
-            if (conversationId is int) {
-              PushService.conversationToOpen.value = conversationId;
-              _openPushedConversation();
-            }
-          },
+    _showOfferToast(
+      text,
+      onView: () {
+        final conversationId = order['conversation_id'];
+        if (conversationId is int) {
+          PushService.conversationToOpen.value = conversationId;
+          _openPushedConversation();
+        }
+      },
+    );
+  }
+
+  /// Fluent InfoBar toast with a quick action, used for incoming driver offers.
+  void _showOfferToast(String text, {required VoidCallback onView}) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+    late final OverlayEntry entry;
+    var removed = false;
+    void remove() {
+      if (removed) return;
+      removed = true;
+      if (entry.mounted) entry.remove();
+    }
+
+    entry = OverlayEntry(
+      builder: (toastContext) => Positioned(
+        left: 16,
+        right: 16,
+        bottom: 24,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: InfoBar.warning(
+              title: Text(text),
+              action: HyperlinkButton(
+                onPressed: () {
+                  remove();
+                  onView();
+                },
+                child: Text(UiText.t(toastContext, 'Lihat')),
+              ),
+            ),
+          ),
         ),
       ),
     );
+    overlay.insert(entry);
+    Future<void>.delayed(const Duration(seconds: 8), remove);
   }
 
   Future<void> _loadPersistedAlerts() async {
@@ -708,7 +741,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void _showNextAlert() {
     if (!mounted || _bannerVisible || _pendingAlerts.isEmpty) return;
     final alert = _pendingAlerts.first;
-    final scheme = Theme.of(context).colorScheme;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
     final by = '${alert['cancelled_by']}';
     final title = by == 'driver'
         ? UiText.t(context, 'Order ditolak driver')
@@ -723,66 +757,57 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (price != null) formatMoney('${alert['currency']}', price),
     ].join(' · ');
     _bannerVisible = true;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.clearMaterialBanners();
-    final controller = messenger.showMaterialBanner(
-      MaterialBanner(
-        backgroundColor: scheme.errorContainer,
-        leading: Icon(
-          by == 'driver' ? Icons.block : Icons.timer_off_outlined,
-          color: scheme.onErrorContainer,
-        ),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: scheme.onErrorContainer,
+    _alertEntry?.remove();
+    _alertEntry = OverlayEntry(
+      builder: (bannerContext) => Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        child: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                child: InfoBar.error(
+                  title: Text(title),
+                  content: Text(
+                    summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  isLong: true,
+                  action: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HyperlinkButton(
+                        onPressed: _dismissAlert,
+                        child: Text(UiText.t(bannerContext, 'OK')),
+                      ),
+                      const SizedBox(width: 8),
+                      HyperlinkButton(
+                        onPressed: () {
+                          final conversationId = alert['conversation_id'];
+                          _dismissAlert();
+                          if (conversationId is int) {
+                            PushService.conversationToOpen.value =
+                                conversationId;
+                            _openPushedConversation();
+                          }
+                        },
+                        child: Text(UiText.t(bannerContext, 'Lihat chat')),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            Text(
-              summary,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onErrorContainer.withValues(alpha: 0.9),
-              ),
-            ),
-          ],
+          ),
         ),
-        forceActionsBelow: true,
-        actions: [
-          TextButton(
-            onPressed: () {
-              _dismissAlert();
-            },
-            child: Text(UiText.t(context, 'OK'),
-                style: TextStyle(color: scheme.onErrorContainer)),
-          ),
-          TextButton(
-            onPressed: () {
-              final conversationId = alert['conversation_id'];
-              _dismissAlert();
-              if (conversationId is int) {
-                PushService.conversationToOpen.value = conversationId;
-                _openPushedConversation();
-              }
-            },
-            child: Text(UiText.t(context, 'Lihat chat'),
-                style: TextStyle(color: scheme.onErrorContainer)),
-          ),
-        ],
       ),
     );
-    controller.closed.then((_) {
-      _bannerVisible = false;
-      if (!mounted) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _showNextAlert());
-    });
+    overlay.insert(_alertEntry!);
   }
 
   void _dismissAlert() {
@@ -790,8 +815,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _pendingAlerts.removeAt(0);
       OrderAlertStore.saveAlerts(_pendingAlerts);
     }
-    ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+    final entry = _alertEntry;
+    _alertEntry = null;
+    if (entry != null && entry.mounted) entry.remove();
     _bannerVisible = false;
+    if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showNextAlert();
       _maybeShowRating();
@@ -960,12 +988,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         chatOrdersRefreshTick.value++;
         if (kind == 'broadcast') broadcastRefreshTick.value++;
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content:
-                  Text(UiText.t(context, 'Terima kasih atas penilaian Anda')),
-              behavior: SnackBarBehavior.floating,
-            ),
+          showAppToast(
+            context,
+            UiText.t(context, 'Terima kasih atas penilaian Anda'),
           );
         }
       } catch (_) {}
@@ -986,10 +1011,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// dot. Chat and order counts keep their numeric badges.
   Widget _badgeWrap(Widget child, int count) {
     if (count <= 0) return child;
-    return Badge(
-      smallSize: 8,
-      backgroundColor: Theme.of(context).colorScheme.error,
-      child: child,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        PositionedDirectional(
+          end: -2,
+          top: -2,
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: context.sekitar.danger,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1001,28 +1039,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       token: auth.api.accessToken,
       showStatusDot: false,
       showBadge: false,
-    );
-  }
-
-  Widget _badgedIcon(IconData icon, int count) {
-    if (count <= 0) return Icon(icon);
-    return Badge(
-      label: Text(count > 9 ? '9+' : '$count'),
-      child: Icon(icon),
-    );
-  }
-
-  /// Bisnis icon: pulses and shows the active order count while any order is
-  /// still unfinished.
-  Widget _businessIcon(IconData icon) {
-    final child =
-        _businessActiveOrders > 0 ? _PulsingIcon(icon: icon) : Icon(icon);
-    if (_businessActiveOrders <= 0) return child;
-    return Badge(
-      label: Text(
-        _businessActiveOrders > 99 ? '99+' : '$_businessActiveOrders',
-      ),
-      child: child,
     );
   }
 
@@ -1038,124 +1054,157 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (value == 0) _openChatTab();
   }
 
-  Widget _railScale(Widget child, bool selected) {
-    return _RailBounce(selected: selected, child: child);
-  }
-
   Future<void> _openActiveRoute() async {
     final target = DirectionService.instance.active;
     if (target == null) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => DirectionsScreen(target: target),
       ),
     );
   }
 
-  Widget _railTip(String label, Widget child) =>
-      Tooltip(message: label, child: child);
-
-  List<NavigationRailDestination> _railDestinations(
-    int chatBadge,
-    AppLocalizations l10n,
-  ) {
-    final businessLabel = UiText.t(context, 'Bisnis');
-    final profileLabel = UiText.t(context, 'Profil');
+  List<NavigationPaneItem> _paneItems(AuthStore auth, AppLocalizations l10n) {
+    final chatBadge = _index == 0 ? 0 : auth.unreadChatNotifications;
     return [
-      NavigationRailDestination(
-        icon: _railTip(
-            l10n.navChat,
-            _railScale(_badgedIcon(Icons.chat_bubble_outline, chatBadge),
-                _index == 0)),
-        selectedIcon: _railTip(l10n.navChat,
-            _railScale(_badgedIcon(Icons.chat_bubble, chatBadge), _index == 0)),
-        label: Text(l10n.navChat),
+      PaneItem(
+        icon: const Icon(FluentIcons.chat),
+        title: Text(l10n.navChat),
+        infoBadge: chatBadge > 0
+            ? InfoBadge.critical(
+                source: Text(chatBadge > 9 ? '9+' : '$chatBadge'),
+              )
+            : null,
+        body: const SizedBox.shrink(),
       ),
-      NavigationRailDestination(
-        icon: _railTip(l10n.navMap,
-            _railScale(const Icon(Icons.public_outlined), _index == 1)),
-        selectedIcon: _railTip(
-            l10n.navMap, _railScale(const Icon(Icons.public), _index == 1)),
-        label: Text(l10n.navMap),
+      PaneItem(
+        icon: const Icon(FluentIcons.map_pin),
+        title: Text(l10n.navMap),
+        body: const SizedBox.shrink(),
       ),
       if (_businessActive)
-        NavigationRailDestination(
-          icon: _railTip(
-              businessLabel,
-              _railScale(
-                  _businessIcon(Icons.storefront_outlined), _index == 2)),
-          selectedIcon: _railTip(businessLabel,
-              _railScale(_businessIcon(Icons.storefront), _index == 2)),
-          label: Text(businessLabel),
+        PaneItem(
+          icon: const Icon(FluentIcons.shop),
+          title: Text(UiText.t(context, 'Bisnis')),
+          infoBadge: _businessActiveOrders > 0
+              ? InfoBadge.critical(
+                  source: Text(
+                    _businessActiveOrders > 99
+                        ? '99+'
+                        : '$_businessActiveOrders',
+                  ),
+                )
+              : null,
+          body: const SizedBox.shrink(),
         ),
-      NavigationRailDestination(
-        icon: _railTip(
-            l10n.navPost,
-            _railScale(const Icon(Icons.photo_library_outlined),
-                _index == (_businessActive ? 3 : 2))),
-        selectedIcon: _railTip(
-            l10n.navPost,
-            _railScale(const Icon(Icons.photo_library),
-                _index == (_businessActive ? 3 : 2))),
-        label: Text(l10n.navPost),
+      PaneItem(
+        icon: const Icon(FluentIcons.photo),
+        title: Text(l10n.navPost),
+        body: const SizedBox.shrink(),
       ),
-      NavigationRailDestination(
-        icon: _railTip(
-          profileLabel,
-          _railScale(
-            _badgeWrap(
-              _navProfileAvatar(),
-              context.read<AuthStore>().unreadNotifications,
-            ),
-            _index == _profileIndex,
-          ),
+      PaneItem(
+        icon: _badgeWrap(
+          _navProfileAvatar(radius: 13),
+          auth.unreadNotifications,
         ),
-        selectedIcon: _railTip(
-          profileLabel,
-          _railScale(
-            _badgeWrap(
-              _navProfileAvatar(),
-              context.read<AuthStore>().unreadNotifications,
-            ),
-            _index == _profileIndex,
-          ),
-        ),
-        label: Text(profileLabel),
+        title: Text(UiText.t(context, 'Profil')),
+        body: const SizedBox.shrink(),
       ),
     ];
   }
 
-  Widget _emptyChatPane(ThemeData theme) {
-    final scheme = theme.colorScheme;
-    return ColoredBox(
-      color: Colors.transparent,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.forum_outlined, size: 48, color: scheme.outline),
-            const SizedBox(height: 12),
-            Text(
-              UiText.t(context, 'Pilih percakapan'),
-              style: theme.textTheme.titleMedium,
+  PaneItemAction _railToggleItem() {
+    final label = UiText.t(
+      context,
+      _railCompact ? 'Perluas menu' : 'Ciutkan menu',
+    );
+    return PaneItemAction(
+      icon: Icon(
+        _railCompact ? FluentIcons.chevron_right : FluentIcons.chevron_left,
+      ),
+      title: Text(label),
+      tooltip: label,
+      onTap: () => setState(() => _railCompact = !_railCompact),
+    );
+  }
+
+  List<AppNavDestination> _phoneDestinations(
+    AuthStore auth,
+    AppLocalizations l10n,
+  ) {
+    return [
+      AppNavDestination(
+        icon: FluentIcons.chat,
+        label: l10n.navChat,
+        badge: _index == 0 ? null : auth.unreadChatNotifications,
+      ),
+      AppNavDestination(icon: FluentIcons.map_pin, label: l10n.navMap),
+      if (_businessActive)
+        AppNavDestination(
+          icon: FluentIcons.shop,
+          label: UiText.t(context, 'Bisnis'),
+          badge:
+              _businessActiveOrders > 0 ? _businessActiveOrders : null,
+        ),
+      AppNavDestination(icon: FluentIcons.photo, label: l10n.navPost),
+      AppNavDestination(
+        icon: FluentIcons.contact,
+        label: UiText.t(context, 'Profil'),
+        badge: auth.unreadNotifications > 0 ? auth.unreadNotifications : null,
+      ),
+    ];
+  }
+
+  Widget _emptyChatPane() {
+    final theme = FluentTheme.of(context);
+    final resources = theme.resources;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            FluentIcons.chat,
+            size: 48,
+            color: resources.textFillColorDisabled,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            UiText.t(context, 'Pilih percakapan'),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: resources.textFillColorPrimary,
             ),
-            const SizedBox(height: 4),
-            Text(
-              UiText.t(context, 'Percakapan dibuka di kolom ini.'),
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            UiText.t(context, 'Percakapan dibuka di kolom ini.'),
+            style: TextStyle(
+              fontSize: 12,
+              color: resources.textFillColorSecondary,
             ),
-            const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 220),
-              child: FilledButton.tonalIcon(
-                onPressed: () => ChatListScreen.newChatRequests.value++,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(UiText.t(context, 'Chat baru')),
+          ),
+          const SizedBox(height: 16),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: FilledButton(
+              onPressed: () => ChatListScreen.newChatRequests.value++,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.add, size: 14),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      UiText.t(context, 'Chat baru'),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1164,6 +1213,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// right. The room is part of the shell instead of a pushed route.
   Widget _twoPaneChat(AuthStore auth, double listWidth) {
     final conversation = _selectedConversation;
+    final dividerColor = FluentTheme.of(context).resources.dividerStrokeColorDefault;
     return Row(
       children: [
         SizedBox(
@@ -1181,10 +1231,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             },
           ),
         ),
-        const VerticalDivider(width: 1),
+        SizedBox(
+          width: 1,
+          child: Center(
+            child: Container(width: 1, color: dividerColor),
+          ),
+        ),
         Expanded(
           child: conversation == null
-              ? _emptyChatPane(Theme.of(context))
+              ? _emptyChatPane()
               : ChatRoomScreen(
                   key: ValueKey(conversation['conversation_id']),
                   conversation: conversation,
@@ -1195,6 +1250,41 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     chatListRefreshTick.value++;
                   },
                 ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContent(AuthStore auth, double shellWidth) {
+    final twoPane = shellWidth >= 980;
+    final listWidth = (shellWidth * 0.3).clamp(320.0, 420.0).toDouble();
+    return Stack(
+      children: [
+        IndexedStack(
+          index: _index,
+          children: [
+            twoPane
+                ? _twoPaneChat(auth, listWidth)
+                : ChatListScreen(active: _index == 0),
+            MapScreen(active: _index == 1),
+            if (_businessActive) BusinessScreen(active: _index == 2),
+            FeedScreen(active: _index == _feedIndex),
+            ProfileScreen(active: _index == _feedIndex + 1),
+          ],
+        ),
+        Positioned.fill(
+          child: _GlobalFloatingActions(
+            orderCount: _requesterOrders.length +
+                _marketOrders.length +
+                _broadcastJobs.length,
+            orderOffer: _requesterOffer,
+            onOrder: () {
+              setState(() => _requesterOffer = false);
+              _loadRequesterOrders();
+              _showRequesterOrders();
+            },
+            onRoute: _openActiveRoute,
+          ),
         ),
       ],
     );
@@ -1215,478 +1305,75 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         chatListRefreshTick.value++;
       });
     }
-    return Scaffold(
-      // Let maps/lists continue behind the floating pill navigation.
-      extendBody: true,
-      // Map and Chat must not resize when a keyboard opens: the map would
-      // jump and the chat FABs (Log/Kontak/+) would be pulled up with it.
-      // Scrolling content in those tabs simply stays behind the keyboard.
-      resizeToAvoidBottomInset: _index != 0 && _index != 1,
-      body: SafeArea(
-        top: true,
-        bottom: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final twoPane = constraints.maxWidth >= 980;
-            final listWidth = (constraints.maxWidth * 0.3).clamp(320.0, 420.0);
-            final content = Stack(
-              children: [
-                IndexedStack(
-                  index: _index,
-                  children: [
-                    twoPane
-                        ? _twoPaneChat(auth, listWidth)
-                        : ChatListScreen(active: _index == 0),
-                    MapScreen(active: _index == 1),
-                    if (_businessActive) BusinessScreen(active: _index == 2),
-                    FeedScreen(active: _index == _feedIndex),
-                    ProfileScreen(active: _index == _feedIndex + 1),
-                  ],
-                ),
-                Positioned.fill(
-                  child: _GlobalFloatingActions(
-                    orderCount: _requesterOrders.length +
-                        _marketOrders.length +
-                        _broadcastJobs.length,
-                    orderOffer: _requesterOffer,
-                    onOrder: () {
-                      setState(() => _requesterOffer = false);
-                      _loadRequesterOrders();
-                      _showRequesterOrders();
-                    },
-                    onRoute: _openActiveRoute,
-                  ),
-                ),
-              ],
-            );
-            // Tablets and wide screens get a left navigation rail so the
-            // landscape layout uses the width instead of a bottom bar.
-            if (constraints.maxWidth < 700) return content;
-            final scheme = Theme.of(context).colorScheme;
-            return Row(
-              children: [
-                Material(
-                  color: scheme.surface,
-                  child: SafeArea(
-                    right: false,
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: IconButton(
-                            tooltip: UiText.t(
-                              context,
-                              _railCompact ? 'Perluas menu' : 'Ciutkan menu',
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            iconSize: 18,
-                            onPressed: () =>
-                                setState(() => _railCompact = !_railCompact),
-                            icon: Icon(
-                              _railCompact
-                                  ? Icons.chevron_right
-                                  : Icons.chevron_left,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: NavigationRail(
-                            selectedIndex: _index,
-                            onDestinationSelected: _selectTab,
-                            labelType: _railCompact
-                                ? NavigationRailLabelType.none
-                                : NavigationRailLabelType.all,
-                            groupAlignment: -0.92,
-                            minWidth: _railCompact ? 64 : 88,
-                            // Always pass an explicit colour: an
-                            // IconThemeData with only a size overrides the
-                            // Material defaults and leaves the glyphs black
-                            // (invisible on the dark rail).
-                            indicatorColor: scheme.primaryContainer,
-                            selectedIconTheme: IconThemeData(
-                              size: 24,
-                              color: scheme.onPrimaryContainer,
-                            ),
-                            unselectedIconTheme: IconThemeData(
-                              size: 22,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            selectedLabelTextStyle: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurface,
-                            ),
-                            unselectedLabelTextStyle: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            destinations: _railDestinations(
-                              _index == 0 ? 0 : auth.unreadChatNotifications,
-                              l10n,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                VerticalDivider(width: 1, color: scheme.outlineVariant),
-                Expanded(child: content),
-              ],
-            );
-          },
-        ),
-      ),
-      bottomNavigationBar: _searchFocus
-          ? null
-          : MediaQuery.sizeOf(context).width < 700
-              ? _BottomNavigation(
-                  selectedIndex: _index,
-                  onDestinationSelected: _selectTab,
-                  destinations: [
-                    NavigationDestination(
-                      icon: _badgedIcon(
-                        Icons.chat_bubble_outline,
-                        _index == 0 ? 0 : auth.unreadChatNotifications,
-                      ),
-                      selectedIcon: _badgedIcon(
-                        Icons.chat_bubble,
-                        _index == 0 ? 0 : auth.unreadChatNotifications,
-                      ),
-                      label: l10n.navChat,
-                    ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.public_outlined),
-                      selectedIcon: const Icon(Icons.public),
-                      label: l10n.navMap,
-                    ),
-                    if (_businessActive)
-                      NavigationDestination(
-                        icon: _businessIcon(Icons.storefront_outlined),
-                        selectedIcon: _businessIcon(Icons.storefront),
-                        label: UiText.t(context, 'Bisnis'),
-                      ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.photo_library_outlined),
-                      selectedIcon: const Icon(Icons.photo_library),
-                      label: l10n.navPost,
-                    ),
-                    NavigationDestination(
-                      icon: _badgeWrap(_navProfileAvatar(radius: 13),
-                          auth.unreadNotifications),
-                      selectedIcon: _badgeWrap(_navProfileAvatar(radius: 13),
-                          auth.unreadNotifications),
-                      label: UiText.t(context, 'Profil'),
-                    ),
-                  ],
-                )
-              : null,
-    );
-  }
-}
-
-/// Material [NavigationBar] with an iOS-friendly height.
-///
-/// The default height (80 pt) plus the home-indicator safe area made the bar
-/// visibly taller than a native iOS tab bar on iPhone. The safe area is kept
-/// (so labels never sit under the indicator) but the content height is
-/// reduced on iOS. Android keeps the Material default.
-class _BottomNavigation extends StatelessWidget {
-  const _BottomNavigation({
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    required this.destinations,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final List<NavigationDestination> destinations;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      child: Container(
-        height: 58,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
+    return LayoutBuilder(
+      builder: (context, outer) {
+        final shellWidth = outer.maxWidth;
+        final wide = shellWidth >= 700;
+        // Map and Chat must not resize when a keyboard opens: the map would
+        // jump and the chat FABs (Log/Kontak/+) would be pulled up with it.
+        // Scrolling content in those tabs simply stays behind the keyboard.
+        final resizeForKeyboard = _index != 0 && _index != 1;
+        if (!wide) {
+          final theme = FluentTheme.of(context);
+          return ScaffoldPage(
+            padding: EdgeInsets.zero,
+            backgroundColor: Colors.transparent,
+            resizeToAvoidBottomInset: resizeForKeyboard,
+            content: SafeArea(
+              top: true,
+              bottom: false,
+              child: _buildContent(auth, shellWidth),
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < destinations.length; i++)
-              Expanded(
-                child: _NavItem(
-                  destination: destinations[i],
-                  selected: i == selectedIndex,
-                  onTap: () => onDestinationSelected(i),
+            footer: _searchFocus
+                ? null
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: theme.resources.dividerStrokeColorDefault,
+                        ),
+                      ),
+                    ),
+                    child: AppBottomNav(
+                      currentIndex: _index,
+                      onSelected: _selectTab,
+                      destinations: _phoneDestinations(auth, l10n),
+                    ),
+                  ),
+          );
+        }
+        // Tablets and wide screens get a Fluent navigation pane on the left
+        // so the landscape layout uses the width instead of a bottom bar.
+        final theme = FluentTheme.of(context);
+        return SafeArea(
+          top: true,
+          bottom: false,
+          child: FluentTheme(
+            data: theme.copyWith(scaffoldBackgroundColor: Colors.transparent),
+            child: NavigationView(
+              pane: NavigationPane(
+                selected: _index,
+                onChanged: _selectTab,
+                displayMode: _railCompact
+                    ? PaneDisplayMode.compact
+                    : PaneDisplayMode.expanded,
+                size: const NavigationPaneSize(
+                  compactWidth: 64,
+                  openWidth: 112,
+                  headerHeight: 0,
                 ),
+                toggleable: false,
+                items: _paneItems(auth, l10n),
+                footerItems: [_railToggleItem()],
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Telegram-style tab: icon + label inside a pill highlight when selected.
-/// Tapping plays a springy squash-and-pop animation on the icon.
-class _NavItem extends StatefulWidget {
-  const _NavItem({
-    required this.destination,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final NavigationDestination destination;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_NavItem> createState() => _NavItemState();
-}
-
-class _NavItemState extends State<_NavItem>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-  );
-  late final Animation<double> _scale = _bounceScale(_controller);
-  late final Animation<double> _lift = _bounceLift(_controller);
-
-  @override
-  void didUpdateWidget(covariant _NavItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!oldWidget.selected && widget.selected) _play();
-  }
-
-  void _play() {
-    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
-    _controller.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final selected = widget.selected;
-    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-      child: SizedBox.expand(
-        child: Material(
-          color: Colors.transparent,
-          child: Tooltip(
-            message: widget.destination.label,
-            excludeFromSemantics: true,
-            waitDuration: const Duration(milliseconds: 500),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(24),
-              onTap: () {
-                _play();
-                widget.onTap();
+              paneBodyBuilder: (item, body) {
+                return _buildContent(auth, shellWidth);
               },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? scheme.primary.withValues(alpha: 0.14)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Semantics(
-                  container: true,
-                  label: widget.destination.label,
-                  button: true,
-                  selected: selected,
-                  excludeSemantics: true,
-                  onTap: widget.onTap,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedScale(
-                        scale: selected ? 1.08 : 1.0,
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOut,
-                        child: AnimatedBuilder(
-                          animation: _controller,
-                          child: IconTheme(
-                            data: IconThemeData(size: 21, color: color),
-                            child: selected
-                                ? (widget.destination.selectedIcon ??
-                                    widget.destination.icon)
-                                : widget.destination.icon,
-                          ),
-                          builder: (context, child) => Transform.translate(
-                            offset: Offset(0, _lift.value),
-                            child: Transform.scale(
-                              scale: _scale.value,
-                              child: child,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Text(
-                          widget.destination.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 9,
-                            height: 1.1,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
-                            color: color,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
-  }
-}
-
-/// Springy pop used when a navigation icon is tapped (Telegram-like):
-/// quick squash, overshoot, settle.
-Animation<double> _bounceScale(AnimationController controller) {
-  return TweenSequence<double>([
-    TweenSequenceItem(
-      tween: Tween(begin: 1.0, end: 0.84)
-          .chain(CurveTween(curve: Curves.easeOut)),
-      weight: 18,
-    ),
-    TweenSequenceItem(
-      tween: Tween(begin: 0.84, end: 1.22)
-          .chain(CurveTween(curve: Curves.easeOutCubic)),
-      weight: 30,
-    ),
-    TweenSequenceItem(
-      tween: Tween(begin: 1.22, end: 0.94)
-          .chain(CurveTween(curve: Curves.easeInOut)),
-      weight: 24,
-    ),
-    TweenSequenceItem(
-      tween: Tween(begin: 0.94, end: 1.0)
-          .chain(CurveTween(curve: Curves.easeOut)),
-      weight: 28,
-    ),
-  ]).animate(controller);
-}
-
-Animation<double> _bounceLift(AnimationController controller) {
-  return TweenSequence<double>([
-    TweenSequenceItem(
-      tween: Tween(begin: 0.0, end: -3.5)
-          .chain(CurveTween(curve: Curves.easeOut)),
-      weight: 42,
-    ),
-    TweenSequenceItem(
-      tween: Tween(begin: -3.5, end: 0.0)
-          .chain(CurveTween(curve: Curves.easeOutCubic)),
-      weight: 58,
-    ),
-  ]).animate(controller);
-}
-
-/// Tablet rail icon that bounces when it becomes selected.
-class _RailBounce extends StatefulWidget {
-  const _RailBounce({required this.child, required this.selected});
-
-  final Widget child;
-  final bool selected;
-
-  @override
-  State<_RailBounce> createState() => _RailBounceState();
-}
-
-class _RailBounceState extends State<_RailBounce>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-  );
-  late final Animation<double> _scale = _bounceScale(_controller);
-
-  @override
-  void didUpdateWidget(covariant _RailBounce oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!oldWidget.selected &&
-        widget.selected &&
-        !MediaQuery.disableAnimationsOf(context)) {
-      _controller.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedScale(
-      scale: widget.selected ? 1.22 : 1.0,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      child: AnimatedBuilder(
-        animation: _controller,
-        child: widget.child,
-        builder: (context, child) => Transform.scale(
-          scale: _scale.value,
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-/// Icon that gently pulses (used for the Bisnis tab while an order is active).
-class _PulsingIcon extends StatefulWidget {
-  const _PulsingIcon({required this.icon});
-
-  final IconData icon;
-
-  @override
-  State<_PulsingIcon> createState() => _PulsingIconState();
-}
-
-class _PulsingIconState extends State<_PulsingIcon> {
-  @override
-  Widget build(BuildContext context) {
-    // Static highlighted icon: a repeating pulse kept the app at 60 fps even
-    // on other tabs whenever an order was active.
-    return Icon(widget.icon);
   }
 }
 
@@ -1776,7 +1463,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
                         children: [
                           if (showOrder)
                             _floatButton(
-                              icon: Icons.receipt_long,
+                              icon: FluentIcons.receipt_check,
                               label: 'Order aktif',
                               badge: widget.orderCount,
                               highlight: widget.orderOffer,
@@ -1786,7 +1473,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
                             const SizedBox(height: 10),
                           if (showRoute)
                             _floatButton(
-                              icon: Icons.navigation,
+                              icon: FluentIcons.map_directions,
                               label: 'Rute aktif',
                               onTap: () => widget.onRoute(),
                             ),
@@ -1830,9 +1517,13 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
     bool highlight = false,
     required VoidCallback onTap,
   }) {
-    final scheme = Theme.of(context).colorScheme;
-    final background = highlight ? context.sekitar.warningBright : scheme.primary;
-    final foreground = highlight ? Colors.black : scheme.onPrimary;
+    final theme = FluentTheme.of(context);
+    final palette = context.sekitar;
+    final background =
+        highlight ? palette.warningBright : theme.accentColor.normal;
+    final foreground = highlight
+        ? Colors.black
+        : theme.resources.textOnAccentFillColorPrimary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1869,13 +1560,13 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: scheme.error,
+                          color: palette.danger,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           badge > 99 ? '99+' : '$badge',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: palette.danger.basedOnLuminance(),
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
@@ -1890,7 +1581,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
         const SizedBox(height: 2),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: scheme.surface.withValues(alpha: 0.85),
+            color: theme.cardColor.withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Padding(

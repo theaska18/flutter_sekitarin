@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: unused_element_parameter
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -7,6 +9,11 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/app_dialog.dart';
+import '../theme.dart';
+import 'package:flutter/services.dart';
 
 /// List of broadcast channels (business announcements).
 class ChannelsScreen extends StatefulWidget {
@@ -37,14 +44,14 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
   Future<void> _load() async {
     try {
       final data = await context.read<AuthStore>().api.get(
-            'channels',
-            query: _query.trim().isEmpty ? null : {'q': _query.trim()},
-          );
+        'channels',
+        query: _query.trim().isEmpty ? null : {'q': _query.trim()},
+      );
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList()
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
@@ -61,12 +68,13 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
   Future<void> _toggleFollow(Map<String, dynamic> channel) async {
     try {
       final data = await context.read<AuthStore>().api.post(
-            'channels/${channel['channel_id']}/follow',
-            const {},
-          );
+        'channels/${channel['channel_id']}/follow',
+        const {},
+      );
       setState(() {
         channel['is_following'] = data['following'] == true;
-        channel['followers_count'] = data['followers_count'] ?? channel['followers_count'];
+        channel['followers_count'] =
+            data['followers_count'] ?? channel['followers_count'];
       });
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -85,58 +93,60 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
     var accountId = businessAccounts.first['account_id'] as int;
     final name = TextEditingController();
     final desc = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Buat saluran')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<int>(
-                  initialValue: accountId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Akun bisnis'),
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final account in businessAccounts)
-                      DropdownMenuItem<int>(
-                        value: account['account_id'] as int,
-                        child: Text(
-                          '${account['display_name'] ?? ''}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      UiText.t(dialogContext, 'Akun bisnis'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 4),
+                    ComboBox<int>(
+                      value: accountId,
+                      isExpanded: true,
+                      items: [
+                        for (final account in businessAccounts)
+                          ComboBoxItem<int>(
+                            value: account['account_id'] as int,
+                            child: Text(
+                              '${account['display_name'] ?? ''}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setDialogState(() => accountId = value);
+                        }
+                      },
+                    ),
                   ],
-                  onChanged: (value) {
-                    if (value != null) setDialogState(() => accountId = value);
-                  },
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _TField(
                   controller: name,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Nama saluran'),
-                    isDense: true,
-                  ),
+                  label: UiText.t(dialogContext, 'Nama saluran'),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _TField(
                   controller: desc,
                   maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Deskripsi (opsional)'),
-                    isDense: true,
-                  ),
+                  label: UiText.t(dialogContext, 'Deskripsi (opsional)'),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -166,15 +176,19 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _schemeOf(context);
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
         title: Text(UiText.t(context, 'Saluran')),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Buat saluran'),
-            onPressed: _create,
-            icon: const Icon(Icons.add),
+          Tooltip(
+            message: UiText.t(context, 'Buat saluran'),
+            child: IconButton(onPressed: _create, icon: const Icon(Icons.add)),
           ),
         ],
       ),
@@ -182,107 +196,102 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-            child: TextField(
+            child: _TField(
               controller: _search,
               onSubmitted: (_) {
                 setState(() => _query = _search.text.trim());
                 _load();
               },
-              decoration: InputDecoration(
-                isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 18),
-                hintText: UiText.t(context, 'Cari saluran'),
-              ),
+              placeholder: UiText.t(context, 'Cari saluran'),
+              prefixIcon: const Icon(Icons.search, size: 18),
             ),
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: ProgressRing())
                 : _channels.isEmpty
-                    ? Center(
-                        child: Text(
-                          UiText.t(context, 'Belum ada saluran.'),
-                          style: TextStyle(color: scheme.onSurfaceVariant),
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView.separated(
-                          itemCount: _channels.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final channel = _channels[index];
-                            final account = channel['account'] is Map
-                                ? Map<String, dynamic>.from(
-                                    channel['account'] as Map)
-                                : <String, dynamic>{};
-                            final latest = channel['latest_post'] is Map
-                                ? Map<String, dynamic>.from(
-                                    channel['latest_post'] as Map)
-                                : null;
-                            return ListTile(
-                              leading: AccountTypeAvatar(
-                                account: account,
-                                radius: 20,
-                                persist: false,
+                ? Center(
+                    child: Text(
+                      UiText.t(context, 'Belum ada saluran.'),
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  )
+                : _Refreshable(
+                    onRefresh: _load,
+                    child: ListView.separated(
+                      itemCount: _channels.length,
+                      separatorBuilder: (_, __) => const Divider(),
+                      itemBuilder: (context, index) {
+                        final channel = _channels[index];
+                        final account = channel['account'] is Map
+                            ? Map<String, dynamic>.from(
+                                channel['account'] as Map,
+                              )
+                            : <String, dynamic>{};
+                        final latest = channel['latest_post'] is Map
+                            ? Map<String, dynamic>.from(
+                                channel['latest_post'] as Map,
+                              )
+                            : null;
+                        return ListTile(
+                          leading: AccountTypeAvatar(
+                            account: account,
+                            radius: 20,
+                            persist: false,
+                          ),
+                          title: Text(
+                            '${channel['name'] ?? ''}',
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${account['display_name'] ?? ''} · ${channel['followers_count'] ?? 0} ${UiText.t(context, 'pengikut')}',
+                                style: const TextStyle(fontSize: 11),
                               ),
-                              title: Text(
-                                '${channel['name'] ?? ''}',
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
+                              if (latest != null &&
+                                  '${latest['body'] ?? ''}'.trim().isNotEmpty)
+                                Text(
+                                  '${latest['body']}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
-                              subtitle: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${account['display_name'] ?? ''} · ${channel['followers_count'] ?? 0} ${UiText.t(context, 'pengikut')}',
-                                    style: const TextStyle(fontSize: 11),
+                            ],
+                          ),
+                          trailing: channel['is_admin'] == true
+                              ? const Icon(Icons.edit_outlined, size: 18)
+                              : Button(
+                                  onPressed: () => _toggleFollow(channel),
+                                  child: Text(
+                                    UiText.t(
+                                      context,
+                                      channel['is_following'] == true
+                                          ? 'Mengikuti'
+                                          : 'Ikuti',
+                                    ),
+                                    style: const TextStyle(fontSize: 12),
                                   ),
-                                  if (latest != null &&
-                                      '${latest['body'] ?? ''}'
-                                          .trim()
-                                          .isNotEmpty)
-                                    Text(
-                                      '${latest['body']}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                ],
+                                ),
+                          onPressed: () async {
+                            await Navigator.of(context).push(
+                              FluentPageRoute<void>(
+                                builder: (_) => ChannelScreen(channel: channel),
                               ),
-                              trailing: channel['is_admin'] == true
-                                  ? const Icon(Icons.edit_outlined, size: 18)
-                                  : TextButton(
-                                      onPressed: () => _toggleFollow(channel),
-                                      child: Text(
-                                        UiText.t(
-                                          context,
-                                          channel['is_following'] == true
-                                              ? 'Mengikuti'
-                                              : 'Ikuti',
-                                        ),
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                              onTap: () async {
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => ChannelScreen(
-                                      channel: channel,
-                                    ),
-                                  ),
-                                );
-                                _load();
-                              },
                             );
+                            _load();
                           },
-                        ),
-                      ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -305,8 +314,9 @@ class _ChannelScreenState extends State<ChannelScreen> {
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true;
   bool _busy = false;
-  late Map<String, dynamic> _channel =
-      Map<String, dynamic>.from(widget.channel);
+  late Map<String, dynamic> _channel = Map<String, dynamic>.from(
+    widget.channel,
+  );
 
   @override
   void initState() {
@@ -329,9 +339,9 @@ class _ChannelScreenState extends State<ChannelScreen> {
       ]);
       final rows = results[0] is Map && results[0]['data'] is List
           ? (results[0]['data'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList()
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
@@ -351,9 +361,9 @@ class _ChannelScreenState extends State<ChannelScreen> {
   Future<void> _toggleFollow() async {
     try {
       final data = await context.read<AuthStore>().api.post(
-            'channels/${_channel['channel_id']}/follow',
-            const {},
-          );
+        'channels/${_channel['channel_id']}/follow',
+        const {},
+      );
       setState(() {
         _channel['is_following'] = data['following'] == true;
         _channel['followers_count'] =
@@ -370,9 +380,9 @@ class _ChannelScreenState extends State<ChannelScreen> {
     setState(() => _busy = true);
     try {
       await context.read<AuthStore>().api.post(
-            'channels/${_channel['channel_id']}/posts',
-            {'body': text},
-          );
+        'channels/${_channel['channel_id']}/posts',
+        {'body': text},
+      );
       _post.clear();
       await _load();
     } catch (error) {
@@ -385,8 +395,8 @@ class _ChannelScreenState extends State<ChannelScreen> {
   Future<void> _delete(Map<String, dynamic> post) async {
     try {
       await context.read<AuthStore>().api.delete(
-            'channels/${_channel['channel_id']}/posts/${post['post_id']}',
-          );
+        'channels/${_channel['channel_id']}/posts/${post['post_id']}',
+      );
       await _load();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -395,13 +405,18 @@ class _ChannelScreenState extends State<ChannelScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final account = _channel['account'] is Map
         ? Map<String, dynamic>.from(_channel['account'] as Map)
         : <String, dynamic>{};
     final isAdmin = _channel['is_admin'] == true;
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -418,7 +433,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
         ),
         actions: [
           if (!isAdmin)
-            TextButton(
+            Button(
               onPressed: _toggleFollow,
               child: Text(
                 UiText.t(
@@ -443,90 +458,85 @@ class _ChannelScreenState extends State<ChannelScreen> {
             ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: ProgressRing())
                 : _posts.isEmpty
-                    ? Center(
-                        child: Text(
-                          UiText.t(context, 'Belum ada pengumuman.'),
-                          style: TextStyle(color: scheme.onSurfaceVariant),
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.all(10),
-                          itemCount: _posts.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final post = _posts[index];
-                            final mediaId = post['media_id'];
-                            return Card(
-                              margin: EdgeInsets.zero,
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                ? Center(
+                    child: Text(
+                      UiText.t(context, 'Belum ada pengumuman.'),
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  )
+                : _Refreshable(
+                    onRefresh: _load,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.all(10),
+                      itemCount: _posts.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final post = _posts[index];
+                        final mediaId = post['media_id'];
+                        return Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            '${post['sender_name'] ?? ''} · ${timeAgo('${post['created_at'] ?? ''}')}',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: scheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ),
-                                        if (isAdmin)
-                                          InkWell(
-                                            onTap: () => _delete(post),
-                                            child: Icon(
-                                              Icons.delete_outline,
-                                              size: 17,
-                                              color: scheme.error,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    if ('${post['body'] ?? ''}'
-                                        .trim()
-                                        .isNotEmpty)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 4),
-                                        child: Text(
-                                          '${post['body']}',
-                                          style: const TextStyle(
-                                            fontSize: 13.5,
-                                            height: 1.35,
-                                          ),
+                                    Expanded(
+                                      child: Text(
+                                        '${post['sender_name'] ?? ''} · ${timeAgo('${post['created_at'] ?? ''}')}',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: scheme.onSurfaceVariant,
                                         ),
                                       ),
-                                    if (mediaId is num)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 8),
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          child: AppNetworkImage(
-                                            url: AppConfig.absoluteUrl(
-                                              '/api/v1/media/${mediaId.toInt()}',
-                                            ),
-                                            height: 180,
-                                            width: double.infinity,
-                                            fit: BoxFit.cover,
-                                          ),
+                                    ),
+                                    if (isAdmin)
+                                      GestureDetector(
+                                        onTap: () => _delete(post),
+                                        child: Icon(
+                                          Icons.delete_outline,
+                                          size: 17,
+                                          color: scheme.error,
                                         ),
                                       ),
                                   ],
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
+                                if ('${post['body'] ?? ''}'.trim().isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      '${post['body']}',
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                if (mediaId is num)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: AppNetworkImage(
+                                        url: AppConfig.absoluteUrl(
+                                          '/api/v1/media/${mediaId.toInt()}',
+                                        ),
+                                        height: 180,
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
           if (isAdmin)
             SafeArea(
@@ -536,20 +546,24 @@ class _ChannelScreenState extends State<ChannelScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: _TField(
                         controller: _post,
-                        minLines: 1,
                         maxLines: 3,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: UiText.t(context, 'Tulis pengumuman…'),
-                        ),
+                        minLines: 1,
+                        placeholder: UiText.t(context, 'Tulis pengumuman…'),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    IconButton.filled(
+                    IconButton(
                       onPressed: _busy ? null : _send,
                       icon: const Icon(Icons.send, size: 19),
+                      style: ButtonStyle(
+                        backgroundColor: WidgetStatePropertyAll(
+                          FluentTheme.of(
+                            context,
+                          ).accentColor.normal.withValues(alpha: 0.14),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -557,6 +571,211 @@ class _ChannelScreenState extends State<ChannelScreen> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _Refreshable extends StatefulWidget {
+  const _Refreshable({required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  @override
+  State<_Refreshable> createState() => _RefreshableState();
+}
+
+class _RefreshableState extends State<_Refreshable> {
+  bool _busy = false;
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.pixels < -40 && !_busy) _run();
+        return false;
+      },
+      child: Stack(
+        children: [
+          widget.child,
+          if (_busy)
+            const Positioned(
+              top: 6,
+              left: 0,
+              right: 0,
+              child: Center(child: ProgressRing(strokeWidth: 2)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

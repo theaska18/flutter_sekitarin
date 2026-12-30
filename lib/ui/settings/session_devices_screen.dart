@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/fluent/app_buttons.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 class SessionDevicesScreen extends StatefulWidget {
   const SessionDevicesScreen({super.key});
@@ -57,9 +61,7 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
           (item) => item['device_id'] == device['device_id'],
         );
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Perangkat dikeluarkan.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Perangkat dikeluarkan.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -89,12 +91,20 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final others = _devices.where((item) => item['current'] != true).length;
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Perangkat & sesi'))),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(UiText.t(context, 'Perangkat & sesi')),
+      ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
@@ -112,14 +122,15 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
                     for (final device in _devices)
                       Card(
                         margin: const EdgeInsets.only(bottom: 8),
+                        padding: EdgeInsets.zero,
                         child: ListTile(
                           leading: Icon(
                             '${device['platform']}' == 'ios'
                                 ? Icons.phone_iphone
                                 : Icons.phone_android,
                             color: device['current'] == true
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
+                                ? accent
+                                : muted,
                           ),
                           title: Row(
                             children: [
@@ -137,16 +148,15 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 1),
                                   decoration: BoxDecoration(
-                                    color: scheme.primary
-                                        .withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: accent.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     UiText.t(context, 'Perangkat ini'),
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
-                                      color: scheme.primary,
+                                      color: accent,
                                     ),
                                   ),
                                 ),
@@ -157,14 +167,15 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
                             [
                               if ('${device['app_version'] ?? ''}'.isNotEmpty)
                                 'v${device['app_version']}',
-                              if ('${device['last_seen_at'] ?? ''}'.isNotEmpty)
+                              if ('${device['last_seen_at'] ?? ''}'
+                                  .isNotEmpty)
                                 timeAgo(device['last_seen_at']),
                             ].join(' · '),
                             style: const TextStyle(fontSize: 11),
                           ),
                           trailing: device['current'] == true
                               ? null
-                              : TextButton(
+                              : Button(
                                   onPressed: _busy
                                       ? null
                                       : () => _revoke(device),
@@ -175,13 +186,12 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
                       ),
                     if (others > 0) ...[
                       const SizedBox(height: 8),
-                      FilledButton.tonalIcon(
+                      AppButton(
+                        style: AppButtonStyle.outlined,
                         onPressed: _busy ? null : _revokeOthers,
                         icon: const Icon(Icons.logout, size: 18),
-                        label: Text(
-                          UiText.t(
-                              context, 'Keluarkan semua perangkat lain'),
-                        ),
+                        label: UiText.t(
+                            context, 'Keluarkan semua perangkat lain'),
                       ),
                     ],
                   ],

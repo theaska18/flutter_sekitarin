@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../services/ads_service_io.dart';
@@ -95,8 +95,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
         if (!_loaded || _banner == null) {
           return const SizedBox.shrink();
         }
-        final bannerWidth =
-            _banner!.size.width.toDouble().clamp(0.0, maxWidth);
+        final bannerWidth = _banner!.size.width.toDouble().clamp(0.0, maxWidth);
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Center(

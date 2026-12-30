@@ -1,14 +1,19 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Monthly business finance: P&L summary, expenses, tax estimate, CSV export.
 class FinanceScreen extends StatefulWidget {
@@ -61,20 +66,17 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   Future<void> _editTax(double current) async {
     final controller = TextEditingController(text: '${current.round()}');
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Persentase pajak (%)')),
-        content: TextField(
+        content: TextBox(
           controller: controller,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            hintText: '0–50',
-            isDense: true,
-          ),
+          placeholder: '0–50',
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -119,32 +121,26 @@ class _FinanceScreenState extends State<FinanceScreen> {
       text: '${settings['invoice_prefix'] ?? 'INV'}',
     );
     final taxId = TextEditingController(text: '${settings['tax_id'] ?? ''}');
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Pengaturan faktur pajak')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                controller: prefix,
+              _labeledField(
+                UiText.t(dialogContext, 'Awalan nomor faktur'),
+                prefix,
+                hint: 'INV',
                 textCapitalization: TextCapitalization.characters,
                 maxLength: 20,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Awalan nomor faktur'),
-                  hintText: 'INV',
-                  isDense: true,
-                ),
               ),
               const SizedBox(height: 4),
-              TextField(
-                controller: taxId,
+              _labeledField(
+                UiText.t(dialogContext, 'NPWP / nomor pajak'),
+                taxId,
                 maxLength: 40,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'NPWP / nomor pajak'),
-                  isDense: true,
-                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -154,14 +150,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 ),
                 style: TextStyle(
                   fontSize: 11,
-                  color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                  color: _Scheme(dialogContext).onSurfaceVariant,
                 ),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -187,11 +183,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             '${widget.accountId}',
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(UiText.t(context, 'Pengaturan faktur disimpan.')),
-          ),
-        );
+        showAppToast(context, UiText.t(context, 'Pengaturan faktur disimpan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -204,45 +196,36 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final note = TextEditingController();
     final now = DateTime.now();
     var date = DateTime(now.year, now.month, now.day);
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Tambah pengeluaran')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: category,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Kategori'),
-                    hintText: UiText.t(dialogContext, 'Bahan baku, listrik, sewa…'),
-                    isDense: true,
-                  ),
+                _labeledField(
+                  UiText.t(dialogContext, 'Kategori'),
+                  category,
+                  hint: UiText.t(dialogContext, 'Bahan baku, listrik, sewa…'),
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: amount,
+                _labeledField(
+                  UiText.t(dialogContext, 'Nominal'),
+                  amount,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Nominal'),
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: note,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Catatan (opsional)'),
-                    isDense: true,
-                  ),
+                _labeledField(
+                  UiText.t(dialogContext, 'Catatan (opsional)'),
+                  note,
                 ),
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
+                OutlinedButton(
                   onPressed: () async {
-                    final picked = await showDatePicker(
+                    final picked = await _pickDate(
                       context: context,
                       initialDate: date,
                       firstDate: momentMinYear,
@@ -252,17 +235,23 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       setDialogState(() => date = picked);
                     }
                   },
-                  icon: const Icon(Icons.event_outlined, size: 17),
-                  label: Text(
-                    '${UiText.t(dialogContext, 'Tanggal')}: '
-                    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.event_outlined, size: 17),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${UiText.t(dialogContext, 'Tanggal')}: '
+                        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -377,9 +366,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
         subject: 'Keuangan $_monthKey',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Keuangan diekspor.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Keuangan diekspor.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -392,7 +379,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     String value, {
     Color? color,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -426,7 +413,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final data = _data;
     final currency = '${data?['currency'] ?? 'IDR'}';
     final summary = data?['summary'] is Map
@@ -438,7 +425,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final taxPercent = (data?['tax_percent'] as num?)?.toDouble() ?? 0;
     final monthLabel = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
     final net = summary['net_profit'] as num? ?? 0;
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -447,25 +434,32 @@ class _FinanceScreenState extends State<FinanceScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Ekspor CSV'),
-            onPressed: data == null ? null : _exportCsv,
-            icon: const Icon(Icons.download_outlined),
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+            ),
+          ),
+          Tooltip(
+            message: UiText.t(context, 'Ekspor CSV'),
+            child: IconButton(
+              onPressed: data == null ? null : _exportCsv,
+              icon: const Icon(Icons.download_outlined),
+            ),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : data == null
               ? Center(
-                  child: TextButton(
+                  child: Button(
                     onPressed: _load,
                     child: Text(UiText.t(context, 'Coba lagi')),
                   ),
                 )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
+              : ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
                       Row(
@@ -542,7 +536,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                           ),
                           _metricCard(
                             context,
-                            '${UiText.t(context, 'Refund')}',
+                            UiText.t(context, 'Refund'),
                             formatMoney(
                               currency,
                               summary['refund_total'] as num? ?? 0,
@@ -571,16 +565,28 @@ class _FinanceScreenState extends State<FinanceScreen> {
                         alignment: WrapAlignment.end,
                         spacing: 4,
                         children: [
-                          TextButton.icon(
+                          Button(
                             onPressed: () => _editTax(taxPercent),
-                            icon: const Icon(Icons.percent, size: 16),
-                            label: Text(UiText.t(context, 'Atur pajak (%)')),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.percent, size: 16),
+                                const SizedBox(width: 6),
+                                Text(UiText.t(context, 'Atur pajak (%)')),
+                              ],
+                            ),
                           ),
-                          TextButton.icon(
+                          Button(
                             onPressed: _editInvoiceSettings,
-                            icon: const Icon(Icons.receipt_long_outlined, size: 16),
-                            label: Text(
-                              UiText.t(context, 'Pengaturan faktur pajak'),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.receipt_long_outlined, size: 16),
+                                const SizedBox(width: 6),
+                                Text(
+                                  UiText.t(context, 'Pengaturan faktur pajak'),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -597,10 +603,16 @@ class _FinanceScreenState extends State<FinanceScreen> {
                               ),
                             ),
                           ),
-                          TextButton.icon(
+                          Button(
                             onPressed: _addExpense,
-                            icon: const Icon(Icons.add, size: 17),
-                            label: Text(UiText.t(context, 'Tambah pengeluaran')),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.add, size: 17),
+                                const SizedBox(width: 6),
+                                Text(UiText.t(context, 'Tambah pengeluaran')),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -620,12 +632,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       else
                         Card(
                           margin: EdgeInsets.zero,
+                          padding: EdgeInsets.zero,
                           child: Column(
                             children: [
                               for (final raw in expenses)
                                 if (raw is Map)
                                   ListTile(
-                                    dense: true,
                                     title: Text(
                                       '${raw['category'] ?? ''}${'${raw['note'] ?? ''}'.trim().isEmpty ? '' : ' · ${raw['note']}'}',
                                       maxLines: 1,
@@ -650,7 +662,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
                                           ),
                                         ),
                                         IconButton(
-                                          visualDensity: VisualDensity.compact,
                                           icon: Icon(
                                             Icons.delete_outline,
                                             size: 18,
@@ -668,9 +679,104 @@ class _FinanceScreenState extends State<FinanceScreen> {
                         ),
                     ],
                   ),
-                ),
     );
   }
 }
 
 final DateTime momentMinYear = DateTime(2000, 1, 1);
+
+Widget _labeledField(
+  String label,
+  TextEditingController controller, {
+  String? hint,
+  TextInputType? keyboardType,
+  int? maxLength,
+  TextCapitalization textCapitalization = TextCapitalization.none,
+}) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      TextBox(
+        controller: controller,
+        placeholder: hint,
+        keyboardType: keyboardType,
+        maxLength: maxLength,
+        textCapitalization: textCapitalization,
+      ),
+    ],
+  );
+}
+
+Future<DateTime?> _pickDate({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) {
+  var selected = initialDate.isBefore(firstDate)
+      ? firstDate
+      : (initialDate.isAfter(lastDate) ? lastDate : initialDate);
+  return showAppDialog<DateTime>(
+    context: context,
+    builder: (dialogContext) => AppAlertDialog(
+      title: Text(UiText.t(dialogContext, 'Tanggal')),
+      content: SizedBox(
+        width: 320,
+        child: DatePicker(
+          selected: selected,
+          startDate: firstDate,
+          endDate: lastDate,
+          onChanged: (d) => selected = d,
+        ),
+      ),
+      actions: [
+        Button(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(UiText.t(dialogContext, 'Batal')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(selected),
+          child: Text(UiText.t(dialogContext, 'Simpan')),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
+}

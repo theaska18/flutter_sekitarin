@@ -1,6 +1,8 @@
+// ignore_for_file: unused_element_parameter
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +18,10 @@ import 'location_picker_screen.dart';
 import 'order_detail_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import 'package:flutter/services.dart';
 
 class CreateOrderScreen extends StatefulWidget {
   const CreateOrderScreen({
@@ -90,7 +96,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   bool get _pickupAllowed => widget.account['fulfill_pickup'] != false;
   bool get _deliveryAllowed => widget.account['fulfill_delivery'] != false;
   bool get _internalAllowed => widget.account['fulfill_internal'] == true;
-  bool get _isDelivery => _fulfillment == 'delivery' || _fulfillment == 'internal';
+  bool get _isDelivery =>
+      _fulfillment == 'delivery' || _fulfillment == 'internal';
 
   String _fulfillmentLabel(BuildContext context) {
     switch (_fulfillment) {
@@ -106,14 +113,17 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   List<Map<String, dynamic>> get _available {
     final expected = _type == 'food' ? 'product' : _type;
     final rows = widget.services
-        .where((service) =>
-            service['kind'] == expected &&
-            !_removed.contains(service['service_id']))
+        .where(
+          (service) =>
+              service['kind'] == expected &&
+              !_removed.contains(service['service_id']),
+        )
         .toList();
     if (widget.showOnlySelected && widget.initialItems.isNotEmpty) {
       return rows
-          .where((service) =>
-              widget.initialItems.containsKey(service['service_id']))
+          .where(
+            (service) => widget.initialItems.containsKey(service['service_id']),
+          )
           .toList();
     }
     return rows;
@@ -160,34 +170,38 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (!mounted) return;
       setState(() {
         _loyaltyEnabled = data is Map && data['enabled'] == true;
-        _loyaltyBalance = data is Map ? (data['balance'] as num?)?.toInt() ?? 0 : 0;
+        _loyaltyBalance = data is Map
+            ? (data['balance'] as num?)?.toInt() ?? 0
+            : 0;
         _loyaltyTier = data is Map ? '${data['tier'] ?? ''}' : '';
         _loyaltyNextTier = data is Map ? '${data['next_tier'] ?? ''}' : '';
-        _loyaltyPointsToNext =
-            data is Map ? (data['points_to_next'] as num?)?.toInt() ?? 0 : 0;
+        _loyaltyPointsToNext = data is Map
+            ? (data['points_to_next'] as num?)?.toInt() ?? 0
+            : 0;
       });
     } catch (_) {
       // Loyalty is optional.
     }
   }
 
-
   Future<void> _loadVouchers() async {
     final liveId = widget.liveId;
     if (liveId == null) return;
     try {
       final data = await context.read<AuthStore>().api.get(
-            'live/$liveId/vouchers',
-          );
+        'live/$liveId/vouchers',
+      );
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .where((item) =>
-                  item['claimed'] == true &&
-                  item['active'] == true &&
-                  item['used'] != true)
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .where(
+                  (item) =>
+                      item['claimed'] == true &&
+                      item['active'] == true &&
+                      item['used'] != true,
+                )
+                .toList()
           : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
@@ -265,10 +279,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     try {
       final data = await context.read<AuthStore>().api.get(
         'geocode/reverse',
-        query: {
-          'lat': '${point.latitude}',
-          'lng': '${point.longitude}',
-        },
+        query: {'lat': '${point.latitude}', 'lng': '${point.longitude}'},
       );
       final first = data is Map && data['data'] is Map
           ? Map<String, dynamic>.from(data['data'] as Map)
@@ -296,8 +307,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (saved is Map && mounted) {
         final map = Map<String, dynamic>.from(saved);
         setState(() {
-          _addressHistory
-              .removeWhere((item) => item['address_id'] == map['address_id']);
+          _addressHistory.removeWhere(
+            (item) => item['address_id'] == map['address_id'],
+          );
           _addressHistory.insert(0, map);
         });
       }
@@ -327,12 +339,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         'orders/delivery-estimate',
         {
           'provider_account_id': widget.account['account_id'],
-          'delivery_mode':
-              _fulfillment == 'internal' ? 'internal' : 'external',
-          'delivery': {
-            'lat': point.latitude,
-            'lng': point.longitude,
-          },
+          'delivery_mode': _fulfillment == 'internal' ? 'internal' : 'external',
+          'delivery': {'lat': point.latitude, 'lng': point.longitude},
         },
       );
       if (!mounted || seq != _deliveryQuoteSeq) return;
@@ -360,13 +368,14 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Future<void> _loadAddressHistory() async {
     try {
-      final data =
-          await context.read<AuthStore>().api.get('me/delivery-addresses');
+      final data = await context.read<AuthStore>().api.get(
+        'me/delivery-addresses',
+      );
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : const <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
@@ -403,19 +412,19 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     setState(() {
       _delivery = LatLng(lat.toDouble(), lng.toDouble());
       _deliveryGps = false;
-      _selectedAddressId =
-          item['address_id'] is int ? item['address_id'] as int : null;
+      _selectedAddressId = item['address_id'] is int
+          ? item['address_id'] as int
+          : null;
       final address = '${item['address'] ?? ''}'.trim();
       final label = '${item['label'] ?? ''}'.trim();
       _address.text = address.isNotEmpty ? address : label;
     });
     _refreshDeliveryQuote();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          duration: const Duration(milliseconds: 1300),
-          content: Text(UiText.t(context, 'Alamat tersimpan dipakai.')),
-        ),
+      showAppToast(
+        context,
+        UiText.t(context, 'Alamat tersimpan dipakai.'),
+        duration: const Duration(milliseconds: 1300),
       );
     }
   }
@@ -435,14 +444,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Future<void> _openAddressManager() async {
     if (_addressHistory.isEmpty) return;
-    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+    final picked = await showAppSheet<Map<String, dynamic>>(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 560),
       builder: (sheetContext) => StatefulBuilder(
         builder: (ctx, setSheetState) {
-          final scheme = Theme.of(ctx).colorScheme;
+          final scheme = _schemeOf(ctx);
           return SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -460,10 +467,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: UiText.t(ctx, 'Tutup'),
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        icon: const Icon(Icons.close),
+                      Tooltip(
+                        message: UiText.t(ctx, 'Tutup'),
+                        child: IconButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.close),
+                        ),
                       ),
                     ],
                   ),
@@ -472,15 +481,16 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: _addressHistory.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => const Divider(),
                     itemBuilder: (_, index) {
                       final item = _addressHistory[index];
                       final id = item['address_id'];
                       final selected = id != null && _selectedAddressId == id;
                       return ListTile(
-                        dense: true,
-                        contentPadding:
-                            const EdgeInsets.only(left: 16, right: 6),
+                        contentPadding: const EdgeInsets.only(
+                          left: 16,
+                          right: 6,
+                        ),
                         leading: Icon(
                           selected
                               ? Icons.check_circle
@@ -495,42 +505,49 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12.5),
                         ),
-                        onTap: () => Navigator.of(ctx).pop(item),
+                        onPressed: () => Navigator.of(ctx).pop(item),
                         trailing: SizedBox(
                           width: 44,
                           height: 44,
-                          child: IconButton(
-                            tooltip: UiText.t(ctx, 'Hapus'),
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: id is int
-                                ? () async {
-                                    final confirmed = await showDialog<bool>(
-                                      context: ctx,
-                                      builder: (dctx) => AppAlertDialog(
-                                        title: Text(UiText.t(
-                                          dctx,
-                                          'Hapus alamat tersimpan ini?',
-                                        )),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(dctx).pop(false),
-                                            child: Text(UiText.t(dctx, 'Batal')),
+                          child: Tooltip(
+                            message: UiText.t(ctx, 'Hapus'),
+                            child: IconButton(
+                              icon: const Icon(Icons.delete_outline, size: 20),
+                              onPressed: id is int
+                                  ? () async {
+                                      final confirmed = await showAppDialog(
+                                        context: ctx,
+                                        builder: (dctx) => AppAlertDialog(
+                                          title: Text(
+                                            UiText.t(
+                                              dctx,
+                                              'Hapus alamat tersimpan ini?',
+                                            ),
                                           ),
-                                          AppDangerButton(
-                                            onPressed: () =>
-                                                Navigator.of(dctx).pop(true),
-                                            child: Text(UiText.t(dctx, 'Hapus')),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                    if (confirmed != true) return;
-                                    await _deleteSavedAddress(id);
-                                    if (mounted) setSheetState(() {});
-                                  }
-                                : null,
+                                          actions: [
+                                            Button(
+                                              onPressed: () =>
+                                                  Navigator.of(dctx).pop(false),
+                                              child: Text(
+                                                UiText.t(dctx, 'Batal'),
+                                              ),
+                                            ),
+                                            AppDangerButton(
+                                              onPressed: () =>
+                                                  Navigator.of(dctx).pop(true),
+                                              child: Text(
+                                                UiText.t(dctx, 'Hapus'),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirmed != true) return;
+                                      await _deleteSavedAddress(id);
+                                      if (mounted) setSheetState(() {});
+                                    }
+                                  : null,
+                            ),
                           ),
                         ),
                       );
@@ -699,7 +716,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final lat2 = b.latitude * math.pi / 180;
     final dLat = (b.latitude - a.latitude) * math.pi / 180;
     final dLng = (b.longitude - a.longitude) * math.pi / 180;
-    final h = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final h =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(lat1) *
             math.cos(lat2) *
             math.sin(dLng / 2) *
@@ -767,9 +785,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }
 
   num get _grandTotal {
-    final delivery = _type == 'food' && _isDelivery
-        ? _deliveryFeeEstimate
-        : 0;
+    final delivery = _type == 'food' && _isDelivery ? _deliveryFeeEstimate : 0;
     final total = _itemsTotal - _voucherDiscount - _pointsDiscount + delivery;
     return total < 0 ? 0 : total;
   }
@@ -792,11 +808,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (service['track_stock'] == true) {
         final stock = (service['stock_quantity'] as num?)?.toInt();
         if (stock != null && qty > stock) {
-          return UiText.t(
-            context,
-            'Stok {0} tidak mencukupi.',
-            ['${service['name'] ?? ''}'],
-          );
+          return UiText.t(context, 'Stok {0} tidak mencukupi.', [
+            '${service['name'] ?? ''}',
+          ]);
         }
       }
     }
@@ -838,7 +852,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Future<void> _pickDelivery() async {
     final point = await Navigator.of(context).push<LatLng>(
-      MaterialPageRoute(
+      FluentPageRoute(
         builder: (_) => LocationPickerScreen(initial: _delivery ?? _pickup),
       ),
     );
@@ -854,27 +868,83 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Future<void> _pickDropoff() async {
     final point = await Navigator.of(context).push<LatLng>(
-      MaterialPageRoute(
-        builder: (_) => LocationPickerScreen(initial: _pickup),
-      ),
+      FluentPageRoute(builder: (_) => LocationPickerScreen(initial: _pickup)),
     );
     if (point != null && mounted) setState(() => _dropoff = point);
+  }
+
+  Future<DateTime?> _pickDateDialog({
+    required DateTime initial,
+    required DateTime first,
+    required DateTime last,
+  }) {
+    return showAppDialog<DateTime>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          var value = initial;
+          return AppAlertDialog(
+            title: Text(UiText.t(ctx, 'Pilih jadwal')),
+            content: DatePicker(
+              selected: value,
+              startDate: first,
+              endDate: last,
+              onChanged: (date) => setDialogState(() => value = date),
+            ),
+            actions: [
+              Button(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(UiText.t(ctx, 'Batal')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(value),
+                child: Text(UiText.t(ctx, 'Simpan')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<DateTime?> _pickTimeDialog(DateTime initial) {
+    return showAppDialog<DateTime>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          var value = initial;
+          return AppAlertDialog(
+            title: Text(UiText.t(ctx, 'Pilih jadwal')),
+            content: TimePicker(
+              selected: value,
+              onChanged: (date) => setDialogState(() => value = date),
+            ),
+            actions: [
+              Button(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(UiText.t(ctx, 'Batal')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(value),
+                child: Text(UiText.t(ctx, 'Simpan')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _pickSchedule() async {
     final now = DateTime.now();
     final base = _scheduledAt ?? now.add(const Duration(minutes: 30));
-    final date = await showDatePicker(
-      context: context,
-      initialDate: base,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 30)),
+    final date = await _pickDateDialog(
+      initial: base,
+      first: DateTime(now.year, now.month, now.day),
+      last: now.add(const Duration(days: 30)),
     );
     if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(base),
-    );
+    final time = await _pickTimeDialog(base);
     if (time == null || !mounted) return;
     final chosen = DateTime(
       date.year,
@@ -898,25 +968,23 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     if (value == null) return UiText.t(context, 'Pilih jadwal');
     final l10n = MaterialLocalizations.of(context);
     final date = l10n.formatMediumDate(value);
-    final time = l10n.formatTimeOfDay(
-      TimeOfDay.fromDateTime(value),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final time =
+        '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
     return UiText.t(context, 'Dijadwalkan {0}', ['$date · $time']);
   }
 
   Future<bool> _confirmOrder(BuildContext context) async {
-    final result = await showDialog<bool>(
+    final result = await showAppDialog(
       context: context,
       builder: (dialogContext) {
-        final scheme = Theme.of(dialogContext).colorScheme;
+        final scheme = _schemeOf(dialogContext);
         final currency = '${widget.account['currency_code'] ?? 'IDR'}';
         final fulfillment = _type == 'food'
             ? (_fulfillment == 'internal'
-                ? UiText.t(dialogContext, 'Kirim internal')
-                : _fulfillment == 'delivery'
-                    ? UiText.t(dialogContext, 'Diantar')
-                    : UiText.t(dialogContext, 'Ambil di tempat'))
+                  ? UiText.t(dialogContext, 'Kirim internal')
+                  : _fulfillment == 'delivery'
+                  ? UiText.t(dialogContext, 'Diantar')
+                  : UiText.t(dialogContext, 'Ambil di tempat'))
             : null;
         final payment = _payment == 'cash'
             ? UiText.t(dialogContext, 'Bayar di tempat')
@@ -938,7 +1006,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   _fulfillment == 'internal'
                       ? Icons.local_shipping_outlined
                       : _fulfillment == 'delivery'
-                          ? Icons.delivery_dining_outlined
+                      ? Icons.delivery_dining_outlined
                       : Icons.storefront_outlined,
                   fulfillment,
                 ),
@@ -948,12 +1016,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   Icons.event_outlined,
                   _scheduleLabel(dialogContext),
                 ),
-              _detailRow(
-                dialogContext,
-                Icons.payments_outlined,
-                payment,
-              ),
-              const Divider(height: 18),
+              _detailRow(dialogContext, Icons.payments_outlined, payment),
+              const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
@@ -979,20 +1043,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextButton(
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
+                Button(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
                   child: Text(UiText.t(dialogContext, 'Batal')),
                 ),
                 const SizedBox(width: 6),
                 FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                   child: Text(UiText.t(dialogContext, 'Ya, buat order')),
                 ),
@@ -1010,7 +1066,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
+          Icon(icon, size: 16, color: _schemeOf(context).primary),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
         ],
@@ -1041,8 +1097,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     }
     setState(() => _busy = true);
     final api = context.read<AuthStore>().api;
-    final pickupError =
-        UiText.t(context, 'Lokasi pickup tidak tersedia. Aktifkan GPS.');
+    final pickupError = UiText.t(
+      context,
+      'Lokasi pickup tidak tersedia. Aktifkan GPS.',
+    );
     try {
       LatLng? pickup = _pickup;
       LatLng? delivery;
@@ -1056,9 +1114,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (_type == 'food' &&
           _fulfillment == 'pickup' &&
           _pickupInfo.text.trim().isNotEmpty) {
-        noteParts.add(UiText.t(context, 'Ambil di tempat: {0}', [
-          _pickupInfo.text.trim(),
-        ]));
+        noteParts.add(
+          UiText.t(context, 'Ambil di tempat: {0}', [_pickupInfo.text.trim()]),
+        );
       }
       if (_notes.text.trim().isNotEmpty) noteParts.add(_notes.text.trim());
       final body = <String, dynamic>{
@@ -1088,8 +1146,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           if (_address.text.trim().isNotEmpty) {
             body['delivery_address'] = _address.text.trim();
           }
-          body['delivery_mode'] =
-              _fulfillment == 'internal' ? 'internal' : 'external';
+          body['delivery_mode'] = _fulfillment == 'internal'
+              ? 'internal'
+              : 'external';
           body['delivery'] = {
             'lat': delivery.latitude,
             'lng': delivery.longitude,
@@ -1115,10 +1174,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       chatOrdersRefreshTick.value++;
       final order = data['order'];
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
       if (order is Map) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
+          FluentPageRoute(
             builder: (_) => OrderDetailScreen(
               orderId: order['order_id'] as int,
               initial: Map<String, dynamic>.from(order),
@@ -1128,9 +1186,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       } else {
         Navigator.of(context).pop(true);
       }
-      messenger.showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Order berhasil dibuat.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Order berhasil dibuat.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -1139,10 +1195,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }
 
   Future<void> _pickScheduleWithChoice() async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showAppSheet(
       context: context,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 480),
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1151,19 +1205,17 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               leading: const Icon(Icons.flash_on_outlined),
               title: Text(UiText.t(sheetContext, 'Sekarang')),
               trailing: _scheduledAt == null
-                  ? Icon(Icons.check,
-                      color: Theme.of(sheetContext).colorScheme.primary)
+                  ? Icon(Icons.check, color: _schemeOf(sheetContext).primary)
                   : null,
-              onTap: () => Navigator.of(sheetContext).pop('now'),
+              onPressed: () => Navigator.of(sheetContext).pop('now'),
             ),
             ListTile(
               leading: const Icon(Icons.event_outlined),
               title: Text(UiText.t(sheetContext, 'Pilih jadwal')),
               trailing: _scheduledAt != null
-                  ? Icon(Icons.check,
-                      color: Theme.of(sheetContext).colorScheme.primary)
+                  ? Icon(Icons.check, color: _schemeOf(sheetContext).primary)
                   : null,
-              onTap: () => Navigator.of(sheetContext).pop('pick'),
+              onPressed: () => Navigator.of(sheetContext).pop('pick'),
             ),
           ],
         ),
@@ -1182,10 +1234,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final parts = current.isEmpty
         ? <String>[]
         : current
-            .split(',')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList();
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
     if (parts.contains(chip)) {
       parts.remove(chip);
     } else {
@@ -1212,7 +1264,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
-  Widget _itemsSection(BuildContext context, ColorScheme scheme) {
+  Widget _itemsSection(BuildContext context, _LocalScheme scheme) {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     final typeLabel = orderTypeLabel(_type);
     return Column(
@@ -1239,13 +1291,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         ),
         Card(
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: Column(
             children: [
               for (var i = 0; i < _available.length; i++) ...[
-                if (i > 0) const Divider(height: 1, indent: 12, endIndent: 12),
+                if (i > 0) const Divider(),
                 _ServiceRow(
                   service: _available[i],
                   currency: currency,
@@ -1268,10 +1317,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   ),
                   onRemove: widget.showOnlySelected
                       ? () => setState(() {
-                            _removed.add(_available[i]['service_id'] as int);
-                            _quantity
-                                .remove(_available[i]['service_id'] as int);
-                          })
+                          _removed.add(_available[i]['service_id'] as int);
+                          _quantity.remove(_available[i]['service_id'] as int);
+                        })
                       : null,
                 ),
               ],
@@ -1284,12 +1332,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Widget _fulfillmentTile(
     BuildContext context,
-    ColorScheme scheme,
+    _LocalScheme scheme,
     Map<String, dynamic> option,
   ) {
     final selected = _fulfillment == option['value'];
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
+    return GestureDetector(
       onTap: () {
         final value = option['value'] as String;
         setState(() {
@@ -1347,23 +1394,23 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Widget _addressChip(
     BuildContext context,
-    ColorScheme scheme,
+    _LocalScheme scheme,
     Map<String, dynamic> item,
   ) {
     final id = item['address_id'];
     final selected = id != null && _selectedAddressId == id;
     final text = '${item['address'] ?? item['label'] ?? ''}'.trim();
-    return Material(
-      color: selected
-          ? scheme.primaryContainer.withValues(alpha: 0.45)
-          : scheme.surface,
-      shape: StadiumBorder(
-        side: BorderSide(
+    return Container(
+      decoration: BoxDecoration(
+        color: selected
+            ? scheme.primaryContainer.withValues(alpha: 0.45)
+            : scheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
           color: selected ? scheme.primary : scheme.outlineVariant,
         ),
       ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
+      child: GestureDetector(
         onTap: () => _applySavedAddress(item),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44, maxWidth: 250),
@@ -1398,14 +1445,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
-  Widget _deliveryLocationCard(BuildContext context, ColorScheme scheme) {
+  Widget _deliveryLocationCard(BuildContext context, _LocalScheme scheme) {
     final distance = _deliveryDistanceMeters;
     final eta = _deliveryEtaMinutes;
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         child: Column(
@@ -1413,8 +1457,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.location_on_outlined,
-                    size: 18, color: scheme.primary),
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 18,
+                  color: scheme.primary,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -1427,8 +1474,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 ),
                 if (_delivery != null)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: scheme.primaryContainer.withValues(alpha: 0.45),
                       borderRadius: BorderRadius.circular(20),
@@ -1448,37 +1497,41 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(44),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
+                  child: OutlinedButton(
                     onPressed: _locating ? null : _useGpsDelivery,
-                    icon: _locating
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.my_location, size: 17),
-                    label: Text(
-                      UiText.t(context, 'Lokasi GPS'),
-                      style: const TextStyle(fontSize: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _locating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: ProgressRing(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.my_location, size: 17),
+                        const SizedBox(width: 6),
+                        Text(
+                          UiText.t(context, 'Lokasi GPS'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(44),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
+                  child: OutlinedButton(
                     onPressed: _pickDelivery,
-                    icon: const Icon(Icons.place_outlined, size: 17),
-                    label: Text(
-                      UiText.t(context, 'Pilih di peta'),
-                      style: const TextStyle(fontSize: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.place_outlined, size: 17),
+                        const SizedBox(width: 6),
+                        Text(
+                          UiText.t(context, 'Pilih di peta'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1487,18 +1540,14 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             const SizedBox(height: 8),
             Text(
               _delivery == null
-                  ? UiText.t(
-                      context, 'Ketuk Lokasi GPS atau Pilih di peta.')
+                  ? UiText.t(context, 'Ketuk Lokasi GPS atau Pilih di peta.')
                   : [
                       '${_delivery!.latitude.toStringAsFixed(5)}, ${_delivery!.longitude.toStringAsFixed(5)}',
                       if (distance != null) formatDistance(distance),
                       if (eta != null)
                         UiText.t(context, '±{0} mnt berkendara', ['$eta']),
                     ].join(' · '),
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
             if (_addressHistory.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -1516,12 +1565,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   ),
                   SizedBox(
                     height: 44,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        tapTargetSize: MaterialTapTargetSize.padded,
-                      ),
+                    child: Button(
                       onPressed: _openAddressManager,
                       child: Text(
                         UiText.t(context, 'Kelola'),
@@ -1544,17 +1588,17 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               ),
             ],
             const SizedBox(height: 8),
-            TextField(
+            _TField(
               key: _addressKey,
               controller: _address,
               focusNode: _addressFocus,
               scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Alamat lengkap pengantaran'),
-                hintText: UiText.t(
-                    context, 'Contoh: Jl. Mawar No. 12, dekat masjid'),
-                prefixIcon: const Icon(Icons.place_outlined),
+              label: UiText.t(context, 'Alamat lengkap pengantaran'),
+              placeholder: UiText.t(
+                context,
+                'Contoh: Jl. Mawar No. 12, dekat masjid',
               ),
+              prefixIcon: const Icon(Icons.place_outlined),
             ),
             const SizedBox(height: 6),
             Text(
@@ -1579,15 +1623,14 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
-  Widget _fulfillmentSection(BuildContext context, ColorScheme scheme) {
+  Widget _fulfillmentSection(BuildContext context, _LocalScheme scheme) {
     if (_type != 'food' && _type != 'ride') return const SizedBox.shrink();
     final children = <Widget>[];
     if (_type == 'food') {
       children.add(const SizedBox(height: 14));
-      children.add(_sectionTitle(
-        context,
-        UiText.t(context, 'Cara pengiriman'),
-      ));
+      children.add(
+        _sectionTitle(context, UiText.t(context, 'Cara pengiriman')),
+      );
       final options = <Map<String, dynamic>>[
         if (_pickupAllowed)
           {
@@ -1625,41 +1668,43 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           (option) => option['value'] == _fulfillment,
           orElse: () => options.first,
         );
-        children.add(Row(
-          children: [
-            for (var i = 0; i < options.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: _fulfillmentTile(context, scheme, options[i]),
-              ),
+        children.add(
+          Row(
+            children: [
+              for (var i = 0; i < options.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(child: _fulfillmentTile(context, scheme, options[i])),
+              ],
             ],
-          ],
-        ));
+          ),
+        );
         children.add(const SizedBox(height: 6));
-        children.add(Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Text(
-            selectedOption['subtitle'] as String,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.3,
-              color: scheme.onSurfaceVariant,
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Text(
+              selectedOption['subtitle'] as String,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.3,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ));
+        );
       }
       if (_isDelivery) {
         children.add(const SizedBox(height: 10));
         children.add(_deliveryLocationCard(context, scheme));
       } else {
         children.add(const SizedBox(height: 8));
-        children.add(TextField(
-          controller: _pickupInfo,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Nama pemesan / No. meja (opsional)'),
+        children.add(
+          _TField(
+            controller: _pickupInfo,
+            label: UiText.t(context, 'Nama pemesan / No. meja (opsional)'),
             prefixIcon: const Icon(Icons.person_outline),
           ),
-        ));
+        );
       }
     }
     if (_type == 'ride') {
@@ -1667,40 +1712,36 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         const SizedBox(height: 16),
         Card(
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: ListTile(
             leading: const Icon(Icons.my_location),
             title: Text(UiText.t(context, 'Titik jemput')),
-            subtitle: Text(_pickup == null
-                ? UiText.t(context, 'Menggunakan GPS saat ini')
-                : '${_pickup!.latitude.toStringAsFixed(5)}, ${_pickup!.longitude.toStringAsFixed(5)}'),
+            subtitle: Text(
+              _pickup == null
+                  ? UiText.t(context, 'Menggunakan GPS saat ini')
+                  : '${_pickup!.latitude.toStringAsFixed(5)}, ${_pickup!.longitude.toStringAsFixed(5)}',
+            ),
           ),
         ),
         const SizedBox(height: 8),
         Card(
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: ListTile(
-            onTap: _pickDropoff,
+            onPressed: _pickDropoff,
             leading: const Icon(Icons.place),
             title: Text(UiText.t(context, 'Titik tujuan')),
-            subtitle: Text(_dropoff == null
-                ? UiText.t(context, 'Ketuk untuk memilih di peta')
-                : '${_dropoff!.latitude.toStringAsFixed(5)}, ${_dropoff!.longitude.toStringAsFixed(5)}'),
+            subtitle: Text(
+              _dropoff == null
+                  ? UiText.t(context, 'Ketuk untuk memilih di peta')
+                  : '${_dropoff!.latitude.toStringAsFixed(5)}, ${_dropoff!.longitude.toStringAsFixed(5)}',
+            ),
             trailing: const Icon(Icons.chevron_right),
           ),
         ),
         const SizedBox(height: 8),
-        TextField(
+        _TField(
           controller: _address,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Alamat tujuan (opsional)'),
-            prefixIcon: const Icon(Icons.place_outlined),
-          ),
+          label: UiText.t(context, 'Alamat tujuan (opsional)'),
+          prefixIcon: const Icon(Icons.place_outlined),
         ),
       ]);
     }
@@ -1710,7 +1751,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
-  Widget _notesSection(BuildContext context, ColorScheme scheme) {
+  Widget _notesSection(BuildContext context, _LocalScheme scheme) {
     final chips = const [
       'Tanpa es',
       'Pedas',
@@ -1722,21 +1763,21 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        TextField(
+        _TField(
           controller: _notes,
           maxLines: _notesExpanded ? 3 : 1,
           minLines: 1,
           onTap: () {
             if (!_notesExpanded) setState(() => _notesExpanded = true);
           },
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Catatan untuk penyedia'),
-            prefixIcon: const Icon(Icons.sticky_note_2_outlined),
-            suffixIcon: IconButton(
-              tooltip: UiText.t(
-                context,
-                _notesExpanded ? 'Tutup' : 'Tambah catatan',
-              ),
+          label: UiText.t(context, 'Catatan untuk penyedia'),
+          prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+          suffixIcon: Tooltip(
+            message: UiText.t(
+              context,
+              _notesExpanded ? 'Tutup' : 'Tambah catatan',
+            ),
+            child: IconButton(
               onPressed: () => setState(() => _notesExpanded = !_notesExpanded),
               icon: Icon(
                 _notesExpanded ? Icons.expand_less : Icons.expand_more,
@@ -1752,13 +1793,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             runSpacing: 4,
             children: [
               for (final chip in chips)
-                ActionChip(
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  label: Text(
+                Button(
+                  onPressed: () => _applyNoteChip(UiText.t(context, chip)),
+                  child: Text(
                     UiText.t(context, chip),
                     style: const TextStyle(fontSize: 12),
                   ),
-                  onPressed: () => _applyNoteChip(UiText.t(context, chip)),
                 ),
             ],
           ),
@@ -1774,7 +1814,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     Color? color,
     bool bold = false,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -1810,13 +1850,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     required String subtitle,
     required bool enabled,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final selected = _payment == value && enabled;
     final disabled = !enabled;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+      child: GestureDetector(
         onTap: enabled ? () => setState(() => _payment = value) : null,
         child: Container(
           constraints: const BoxConstraints(minHeight: 52),
@@ -1824,9 +1863,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           decoration: BoxDecoration(
             color: selected
                 ? scheme.primaryContainer.withValues(alpha: 0.45)
-                : (disabled
-                    ? scheme.surfaceContainerLow
-                    : scheme.surface),
+                : (disabled ? scheme.surfaceContainerLow : scheme.surface),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected ? scheme.primary : scheme.outlineVariant,
@@ -1838,9 +1875,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               Icon(
                 icon,
                 size: 20,
-                color: selected
-                    ? scheme.primary
-                    : scheme.onSurfaceVariant,
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -1855,8 +1890,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         color: selected
                             ? scheme.primary
                             : (disabled
-                                ? scheme.onSurfaceVariant
-                                : scheme.onSurface),
+                                  ? scheme.onSurfaceVariant
+                                  : scheme.onSurface),
                       ),
                     ),
                     const SizedBox(height: 1),
@@ -1888,7 +1923,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Widget _summarySection(
     BuildContext context,
-    ColorScheme scheme, {
+    _LocalScheme scheme, {
     required bool showButton,
   }) {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
@@ -1902,9 +1937,6 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       children: [
         Card(
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Column(
@@ -1957,8 +1989,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     _deliveryQuoteLoading
                         ? UiText.t(context, 'Menghitung ongkir…')
                         : distance == null
-                            ? '—'
-                            : formatMoney(currency, _deliveryFeeEstimate),
+                        ? '—'
+                        : formatMoney(currency, _deliveryFeeEstimate),
                   ),
                 if (isDelivery &&
                     !_deliveryQuoteLoading &&
@@ -1967,33 +1999,33 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   Row(
                     children: [
                       if (_deliveryQuote != null) ...[
-                        Builder(builder: (context) {
-                          final internalQuote =
-                              '${_deliveryQuote?['source'] ?? ''}' ==
-                                  'internal';
-                          final zoneName = _deliveryZoneName;
-                          return Icon(
-                            internalQuote
-                                ? Icons.home_work_outlined
-                                : zoneName != null
-                                    ? Icons.location_on_outlined
-                                    : Icons.receipt_long_outlined,
-                            size: 12,
-                            color: scheme.primary,
-                          );
-                        }),
+                        Builder(
+                          builder: (context) {
+                            final internalQuote =
+                                '${_deliveryQuote?['source'] ?? ''}' ==
+                                'internal';
+                            final zoneName = _deliveryZoneName;
+                            return Icon(
+                              internalQuote
+                                  ? Icons.home_work_outlined
+                                  : zoneName != null
+                                  ? Icons.location_on_outlined
+                                  : Icons.receipt_long_outlined,
+                              size: 12,
+                              color: scheme.primary,
+                            );
+                          },
+                        ),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(
                             '${_deliveryQuote?['source'] ?? ''}' == 'internal'
                                 ? UiText.t(context, 'Tarif internal')
                                 : _deliveryZoneName != null
-                                    ? UiText.t(
-                                        context,
-                                        'Zona: {0}',
-                                        [_deliveryZoneName!],
-                                      )
-                                    : UiText.t(context, 'Tarif umum'),
+                                ? UiText.t(context, 'Zona: {0}', [
+                                    _deliveryZoneName!,
+                                  ])
+                                : UiText.t(context, 'Tarif umum'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -2009,11 +2041,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         child: Text(
                           [
                             formatDistance(distance),
-                            UiText.t(
-                              context,
-                              '±{0} mnt berkendara',
-                              ['$eta'],
-                            ),
+                            UiText.t(context, '±{0} mnt berkendara', ['$eta']),
                           ].join(' · '),
                           style: TextStyle(
                             fontSize: 11.5,
@@ -2023,7 +2051,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       ),
                     ],
                   ),
-                const Divider(height: 16),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
@@ -2050,8 +2078,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     child: Text(
                       UiText.t(context, 'Anda hemat {0}', [
                         formatMoney(
-                            currency,
-                            _discountTotal + _voucherDiscount + _pointsDiscount),
+                          currency,
+                          _discountTotal + _voucherDiscount + _pointsDiscount,
+                        ),
                       ]),
                       style: TextStyle(
                         fontSize: 11,
@@ -2065,10 +2094,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        _sectionTitle(
-          context,
-          UiText.t(context, 'Metode pembayaran'),
-        ),
+        _sectionTitle(context, UiText.t(context, 'Metode pembayaran')),
         _paymentCard(
           context,
           value: 'cash',
@@ -2097,39 +2123,43 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         _sectionTitle(
           context,
           UiText.t(context, 'Waktu pesan'),
-          trailing: TextButton.icon(
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              tapTargetSize: MaterialTapTargetSize.padded,
-            ),
+          trailing: Button(
             onPressed: _pickScheduleWithChoice,
-            icon: Icon(
-              _scheduledAt == null
-                  ? Icons.schedule_outlined
-                  : Icons.event_available,
-              size: 18,
-            ),
-            label: Text(
-              _scheduledAt == null
-                  ? UiText.t(context, 'Sekarang')
-                  : UiText.t(context, 'Jadwalkan'),
-              style: const TextStyle(fontSize: 12.5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _scheduledAt == null
+                      ? Icons.schedule_outlined
+                      : Icons.event_available,
+                  size: 18,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _scheduledAt == null
+                      ? UiText.t(context, 'Sekarang')
+                      : UiText.t(context, 'Jadwalkan'),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ],
             ),
           ),
         ),
         if (_scheduledAt != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
-              ),
+            child: OutlinedButton(
               onPressed: _pickSchedule,
-              icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-              label: Text(
-                _scheduleLabel(context),
-                style: const TextStyle(fontSize: 12.5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.edit_calendar_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    _scheduleLabel(context),
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ],
               ),
             ),
           ),
@@ -2150,15 +2180,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
               onPressed: _busy || error != null ? null : _submit,
               child: _busy
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     )
                   : Text(UiText.t(context, 'Buat order')),
             ),
@@ -2166,9 +2193,14 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           const SizedBox(height: 8),
         ],
         Text(
-          UiText.t(context,
-              'Pembayaran tunai/transfer dikonfirmasi manual oleh penyedia.'),
-          style: Theme.of(context).textTheme.bodySmall,
+          UiText.t(
+            context,
+            'Pembayaran tunai/transfer dikonfirmasi manual oleh penyedia.',
+          ),
+          style: TextStyle(
+            fontSize: 12,
+            color: FluentTheme.of(context).resources.textFillColorSecondary,
+          ),
         ),
       ],
     );
@@ -2179,14 +2211,14 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     if (code.isEmpty || _promoBusy) return;
     setState(() => _promoBusy = true);
     try {
-      final data = await context.read<AuthStore>().api.post(
-        'orders/promo-preview',
-        {
-          'provider_account_id': widget.account['account_id'],
-          'code': code,
-          'subtotal': _itemsTotal,
-        },
-      );
+      final data = await context
+          .read<AuthStore>()
+          .api
+          .post('orders/promo-preview', {
+            'provider_account_id': widget.account['account_id'],
+            'code': code,
+            'subtotal': _itemsTotal,
+          });
       final discount = (data['discount'] as num?) ?? 0;
       if (!mounted) return;
       setState(() {
@@ -2195,9 +2227,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         _voucherCode = code;
         _promoController.text = code;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Promo diterapkan.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Promo diterapkan.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -2208,9 +2238,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   Future<void> _openLoyaltyRewards() async {
     final api = context.read<AuthStore>().api;
     final accountId = widget.account['account_id'];
-    await showModalBottomSheet<void>(
+    await showAppSheet(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
@@ -2228,9 +2257,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 balance = (data['balance'] as num?)?.toInt() ?? 0;
                 rewards = data['rewards'] is List
                     ? (data['rewards'] as List)
-                        .whereType<Map>()
-                        .map((e) => Map<String, dynamic>.from(e))
-                        .toList()
+                          .whereType<Map>()
+                          .map((e) => Map<String, dynamic>.from(e))
+                          .toList()
                     : [];
               }
             } catch (error) {
@@ -2274,159 +2303,146 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1),
+                  const Divider(),
                   Expanded(
                     child: loading
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const Center(child: ProgressRing())
                         : rewards.isEmpty
-                            ? Center(
-                                child: Text(
-                                  UiText.t(sheetContext, 'Belum ada hadiah.'),
+                        ? Center(
+                            child: Text(
+                              UiText.t(sheetContext, 'Belum ada hadiah.'),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: rewards.length,
+                            separatorBuilder: (_, __) => const Divider(),
+                            itemBuilder: (context, index) {
+                              final reward = rewards[index];
+                              final cost =
+                                  (reward['points_cost'] as num?)?.toInt() ?? 0;
+                              final stock = reward['stock'];
+                              final soldOut =
+                                  stock != null && (stock as num).toInt() <= 0;
+                              final canRedeem = !soldOut && balance >= cost;
+                              return ListTile(
+                                title: Text(
+                                  '${reward['name'] ?? ''}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              )
-                            : ListView.separated(
-                                itemCount: rewards.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (context, index) {
-                                  final reward = rewards[index];
-                                  final cost =
-                                      (reward['points_cost'] as num?)?.toInt() ??
-                                          0;
-                                  final stock = reward['stock'];
-                                  final soldOut = stock != null &&
-                                      (stock as num).toInt() <= 0;
-                                  final canRedeem =
-                                      !soldOut && balance >= cost;
-                                  return ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      '${reward['name'] ?? ''}',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      [
-                                        '$cost poin',
-                                        if (stock != null) 'stok $stock',
-                                        if ('${reward['description'] ?? ''}'
-                                            .trim()
-                                            .isNotEmpty)
-                                          '${reward['description']}',
-                                      ].join(' · '),
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
-                                    trailing: FilledButton.tonal(
-                                      onPressed: canRedeem
-                                          ? () async {
-                                              try {
-                                                final data = await api.post(
-                                                  'me/loyalty/redeem',
-                                                  {
-                                                    'account_id': accountId,
-                                                    'reward_id':
-                                                        reward['reward_id'],
-                                                  },
-                                                );
-                                                final redemption =
-                                                    data['redemption'];
-                                                final code = redemption is Map
-                                                    ? '${redemption['code'] ?? ''}'
-                                                    : '';
-                                                balance =
-                                                    (data['balance'] as num?)
-                                                            ?.toInt() ??
-                                                        balance;
-                                                if (mounted) {
-                                                  await _loadLoyalty();
-                                                }
-                                                if (sheetContext.mounted) {
-                                                  setSheetState(() {});
-                                                  await showDialog<void>(
-                                                    context: context,
-                                                    builder: (
-                                                      dialogContext,
-                                                    ) =>
-                                                        AlertDialog(
-                                                      title: Text(UiText.t(
-                                                        dialogContext,
-                                                        'Hadiah berhasil ditukar',
-                                                      )),
-                                                      content: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Text(
-                                                            '${reward['name'] ?? ''}',
-                                                            textAlign:
-                                                                TextAlign.center,
-                                                          ),
-                                                          const SizedBox(
-                                                            height: 8,
-                                                          ),
-                                                          SelectableText(
-                                                            code,
-                                                            style: const TextStyle(
-                                                              fontSize: 22,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800,
-                                                              letterSpacing: 2,
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                            height: 6,
-                                                          ),
-                                                          Text(
-                                                            UiText.t(
-                                                              dialogContext,
-                                                              'Tunjukkan kode ini ke penjual saat mengambil hadiah.',
-                                                            ),
-                                                            textAlign:
-                                                                TextAlign.center,
-                                                            style:
-                                                                const TextStyle(
-                                                              fontSize: 11.5,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                      actions: [
-                                                        FilledButton(
-                                                          onPressed: () =>
-                                                              Navigator.of(
-                                                                dialogContext,
-                                                              ).pop(),
-                                                          child: Text(
-                                                            UiText.t(
-                                                              dialogContext,
-                                                              'Tutup',
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  );
-                                                }
-                                              } catch (error) {
-                                                if (mounted) {
-                                                  showErrorSnack(context, error);
-                                                }
-                                              }
+                                subtitle: Text(
+                                  [
+                                    '$cost poin',
+                                    if (stock != null) 'stok $stock',
+                                    if ('${reward['description'] ?? ''}'
+                                        .trim()
+                                        .isNotEmpty)
+                                      '${reward['description']}',
+                                  ].join(' · '),
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                trailing: Button(
+                                  onPressed: canRedeem
+                                      ? () async {
+                                          try {
+                                            final data = await api
+                                                .post('me/loyalty/redeem', {
+                                                  'account_id': accountId,
+                                                  'reward_id':
+                                                      reward['reward_id'],
+                                                });
+                                            final redemption =
+                                                data['redemption'];
+                                            final code = redemption is Map
+                                                ? '${redemption['code'] ?? ''}'
+                                                : '';
+                                            balance =
+                                                (data['balance'] as num?)
+                                                    ?.toInt() ??
+                                                balance;
+                                            if (mounted) {
+                                              await _loadLoyalty();
                                             }
-                                          : null,
-                                      child: Text(
-                                        soldOut
-                                            ? UiText.t(context, 'Habis')
-                                            : UiText.t(context, 'Tukar'),
-                                        style: const TextStyle(fontSize: 11.5),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
+                                            if (sheetContext.mounted) {
+                                              setSheetState(() {});
+                                              await showAppDialog(
+                                                context: context,
+                                                builder: (dialogContext) => AppAlertDialog(
+                                                  title: Text(
+                                                    UiText.t(
+                                                      dialogContext,
+                                                      'Hadiah berhasil ditukar',
+                                                    ),
+                                                  ),
+                                                  content: Column(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        '${reward['name'] ?? ''}',
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                      ),
+                                                      const SizedBox(height: 8),
+                                                      SelectableText(
+                                                        code,
+                                                        style: const TextStyle(
+                                                          fontSize: 22,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          letterSpacing: 2,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 6),
+                                                      Text(
+                                                        UiText.t(
+                                                          dialogContext,
+                                                          'Tunjukkan kode ini ke penjual saat mengambil hadiah.',
+                                                        ),
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        style: const TextStyle(
+                                                          fontSize: 11.5,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  actions: [
+                                                    FilledButton(
+                                                      onPressed: () =>
+                                                          Navigator.of(
+                                                            dialogContext,
+                                                          ).pop(),
+                                                      child: Text(
+                                                        UiText.t(
+                                                          dialogContext,
+                                                          'Tutup',
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            }
+                                          } catch (error) {
+                                            if (mounted) {
+                                              showErrorSnack(context, error);
+                                            }
+                                          }
+                                        }
+                                      : null,
+                                  child: Text(
+                                    soldOut
+                                        ? UiText.t(context, 'Habis')
+                                        : UiText.t(context, 'Tukar'),
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),
@@ -2437,21 +2453,24 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
-  Widget _loyaltySection(BuildContext context, ColorScheme scheme) {
-    if (!_loyaltyEnabled || _loyaltyBalance <= 0) return const SizedBox.shrink();
+  Widget _loyaltySection(BuildContext context, _LocalScheme scheme) {
+    if (!_loyaltyEnabled || _loyaltyBalance <= 0)
+      return const SizedBox.shrink();
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SwitchListTile(
-            dense: true,
-            secondary: Icon(Icons.loyalty_outlined, color: scheme.primary),
+          _SwitchRow(
+            value: _usePoints,
+            onChanged: (value) => setState(() => _usePoints = value),
             title: Text(
               UiText.t(context, 'Pakai poin loyalty'),
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             subtitle: Text(
               [
@@ -2465,17 +2484,22 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               ].join(' '),
               style: const TextStyle(fontSize: 11.5),
             ),
-            value: _usePoints,
-            onChanged: (value) => setState(() => _usePoints = value),
+            secondary: Icon(Icons.loyalty_outlined, color: scheme.primary),
           ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-              child: TextButton.icon(
+              child: Button(
                 onPressed: _openLoyaltyRewards,
-                icon: const Icon(Icons.card_giftcard_outlined, size: 16),
-                label: Text(UiText.t(context, 'Tukar poin')),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.card_giftcard_outlined, size: 16),
+                    const SizedBox(width: 6),
+                    Text(UiText.t(context, 'Tukar poin')),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2484,15 +2508,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
-  Widget _voucherSection(BuildContext context, ColorScheme scheme) {
+  Widget _voucherSection(BuildContext context, _LocalScheme scheme) {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     final showPromo = widget.liveId == null;
     if (_vouchers.isEmpty && !showPromo) return const SizedBox.shrink();
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(
@@ -2500,8 +2521,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.confirmation_number_outlined,
-                    size: 18, color: scheme.primary),
+                Icon(
+                  Icons.confirmation_number_outlined,
+                  size: 18,
+                  color: scheme.primary,
+                ),
                 const SizedBox(width: 7),
                 Text(
                   UiText.t(context, 'Voucher'),
@@ -2519,10 +2543,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 runSpacing: 7,
                 children: [
                   for (final voucher in _vouchers)
-                    ChoiceChip(
-                      selected: _voucherCode == voucher['code'],
-                      showCheckmark: false,
-                      onSelected: (_) {
+                    ToggleButton(
+                      checked: _voucherCode == voucher['code'],
+                      onChanged: (_) {
                         final code = '${voucher['code'] ?? ''}';
                         setState(() {
                           _voucherCode = _voucherCode == code ? null : code;
@@ -2532,7 +2555,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           }
                         });
                       },
-                      label: Text(
+                      child: Text(
                         _voucherLabel(context, voucher, currency),
                         style: const TextStyle(
                           fontSize: 11.5,
@@ -2548,28 +2571,25 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: _TField(
                       controller: _promoController,
                       textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        prefixIcon: const Icon(
-                          Icons.local_offer_outlined,
-                          size: 17,
-                        ),
-                        hintText: UiText.t(context, 'Kode promo'),
-                      ),
                       onSubmitted: (_) => _applyPromo(),
+                      placeholder: UiText.t(context, 'Kode promo'),
+                      prefixIcon: const Icon(
+                        Icons.local_offer_outlined,
+                        size: 17,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton.tonal(
+                  Button(
                     onPressed: _promoBusy ? null : _applyPromo,
                     child: _promoBusy
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: ProgressRing(strokeWidth: 2),
                           )
                         : Text(UiText.t(context, 'Pakai')),
                   ),
@@ -2580,8 +2600,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Row(
                     children: [
-                      Icon(Icons.check_circle,
-                          size: 15, color: scheme.primary),
+                      Icon(Icons.check_circle, size: 15, color: scheme.primary),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
@@ -2593,7 +2612,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           ),
                         ),
                       ),
-                      InkWell(
+                      GestureDetector(
                         onTap: () => setState(() {
                           _promoAppliedCode = null;
                           _promoDiscount = 0;
@@ -2625,15 +2644,16 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   ) {
     final type = '${voucher['discount_type']}';
     final value = voucher['discount_value'] as num? ?? 0;
-    final discount =
-        type == 'percent' ? '$value%' : formatMoney(currency, value);
+    final discount = type == 'percent'
+        ? '$value%'
+        : formatMoney(currency, value);
     final minSpend = voucher['min_spend'] as num? ?? 0;
     final base = '${voucher['code'] ?? ''} · $discount';
     if (minSpend <= 0) return base;
     return '$base · ${UiText.t(context, 'Min. belanja')} ${formatMoney(currency, minSpend)}';
   }
 
-  Widget _bottomBar(BuildContext context, ColorScheme scheme) {
+  Widget _bottomBar(BuildContext context, _LocalScheme scheme) {
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
     final error = _validationError(context);
     return Container(
@@ -2695,16 +2715,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   ),
                   const SizedBox(width: 10),
                   FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(150, 46),
-                      shape: const StadiumBorder(),
-                    ),
                     onPressed: _busy || error != null ? null : _submit,
                     child: _busy
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: ProgressRing(strokeWidth: 2),
                           )
                         : Text(UiText.t(context, 'Buat order')),
                   ),
@@ -2720,9 +2736,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   Widget build(BuildContext context) {
     final account = widget.account;
-    final scheme = Theme.of(context).colorScheme;
-    final title =
-        UiText.t(context, 'Pesan • {0}', ['${account['display_name']}']);
+    final scheme = _schemeOf(context);
+    final title = UiText.t(context, 'Pesan • {0}', [
+      '${account['display_name']}',
+    ]);
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final leftSections = <Widget>[
       _itemsSection(context, scheme),
@@ -2731,8 +2748,15 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       _loyaltySection(context, scheme),
       _notesSection(context, scheme),
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
+        title: Text(title),
+      ),
       body: _available.isEmpty
           ? Center(
               child: Padding(
@@ -2740,15 +2764,18 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.remove_shopping_cart_outlined,
-                        size: 42, color: scheme.onSurfaceVariant),
+                    Icon(
+                      Icons.remove_shopping_cart_outlined,
+                      size: 42,
+                      color: scheme.onSurfaceVariant,
+                    ),
                     const SizedBox(height: 10),
                     Text(
                       UiText.t(context, 'Belum ada layanan yang bisa dipesan.'),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 14),
-                    FilledButton.tonal(
+                    Button(
                       onPressed: () => Navigator.of(context).maybePop(),
                       child: Text(UiText.t(context, 'Kembali')),
                     ),
@@ -2757,54 +2784,47 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               ),
             )
           : wide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 820),
-                          child: ListView(
-                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                            children: leftSections,
-                          ),
-                        ),
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                        children: leftSections,
                       ),
                     ),
-                    VerticalDivider(
-                      width: 1,
-                      thickness: 1,
-                      color: scheme.outlineVariant,
-                    ),
-                    Container(
-                      width: 380,
-                      color: scheme.surfaceContainerLow,
-                      child: SafeArea(
-                        top: false,
-                        child: ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-                          children: [
-                            _summarySection(
-                              context,
-                              scheme,
-                              showButton: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  children: [
-                    ...leftSections,
-                    const SizedBox(height: 16),
-                    _summarySection(context, scheme, showButton: false),
-                  ],
+                  ),
                 ),
-      bottomNavigationBar:
-          _available.isEmpty || wide ? null : _bottomBar(context, scheme),
+                Container(width: 1, color: scheme.outlineVariant),
+                Container(
+                  width: 380,
+                  color: scheme.surfaceContainerLow,
+                  child: SafeArea(
+                    top: false,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                      children: [
+                        _summarySection(context, scheme, showButton: true),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                ...leftSections,
+                const SizedBox(height: 16),
+                _summarySection(context, scheme, showButton: false),
+              ],
+            ),
+      bottomNavigationBar: _available.isEmpty || wide
+          ? null
+          : _bottomBar(context, scheme),
     );
   }
 }
@@ -2853,7 +2873,7 @@ class _ServiceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final price = (service['price'] as num?) ?? 0;
     final discount = service['discount_price'] as num?;
     final hasDiscount = discount != null && discount > 0 && discount < price;
@@ -2928,8 +2948,9 @@ class _ServiceRow extends StatelessWidget {
                       formatMoney(currency, unitPrice),
                       style: TextStyle(
                         fontSize: 12.5,
-                        fontWeight:
-                            hasDiscount ? FontWeight.w800 : FontWeight.w600,
+                        fontWeight: hasDiscount
+                            ? FontWeight.w800
+                            : FontWeight.w600,
                         color: hasDiscount ? context.sekitar.accent : null,
                       ),
                     ),
@@ -2938,8 +2959,9 @@ class _ServiceRow extends StatelessWidget {
                         '· ${UiText.t(context, 'stok')} $stock',
                         style: TextStyle(
                           fontSize: 11.5,
-                          color:
-                              soldOut ? scheme.error : scheme.onSurfaceVariant,
+                          color: soldOut
+                              ? scheme.error
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
                   ],
@@ -2987,33 +3009,32 @@ class _ServiceRow extends StatelessWidget {
                           const SizedBox(width: 2),
                         ],
                         Flexible(
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<int>(
-                              value: selectedOptions[entry.key] ??
-                                  entry.value.first['option_id'] as int,
-                              isDense: true,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              items: [
-                                for (final option in entry.value)
-                                  DropdownMenuItem<int>(
-                                    value: option['option_id'] as int,
-                                    child: Text(
-                                      ((option['price_delta'] as num?) ?? 0) > 0
-                                          ? '${option['name']} +${formatMoney(currency, (option['price_delta'] as num?) ?? 0)}'
-                                          : '${option['name']}',
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (value) {
-                                if (value != null) {
-                                  onOptionChanged?.call(entry.key, value);
-                                }
-                              },
+                          child: ComboBox<int>(
+                            value:
+                                selectedOptions[entry.key] ??
+                                entry.value.first['option_id'] as int,
+                            isExpanded: true,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant,
                             ),
+                            items: [
+                              for (final option in entry.value)
+                                ComboBoxItem<int>(
+                                  value: option['option_id'] as int,
+                                  child: Text(
+                                    ((option['price_delta'] as num?) ?? 0) > 0
+                                        ? '${option['name']} +${formatMoney(currency, (option['price_delta'] as num?) ?? 0)}'
+                                        : '${option['name']}',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                onOptionChanged?.call(entry.key, value);
+                              }
+                            },
                           ),
                         ),
                       ],
@@ -3026,13 +3047,19 @@ class _ServiceRow extends StatelessWidget {
             SizedBox(
               width: 30,
               height: 30,
-              child: IconButton.filledTonal(
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(),
-                tooltip: UiText.t(context, 'Tambah'),
-                onPressed: canAdd ? () => onChanged(1) : null,
-                icon: const Icon(Icons.add, size: 18),
+              child: Tooltip(
+                message: UiText.t(context, 'Tambah'),
+                child: IconButton(
+                  onPressed: canAdd ? () => onChanged(1) : null,
+                  icon: const Icon(Icons.add, size: 18),
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStatePropertyAll(
+                      FluentTheme.of(
+                        context,
+                      ).accentColor.normal.withValues(alpha: 0.14),
+                    ),
+                  ),
+                ),
               ),
             )
           else
@@ -3058,16 +3085,15 @@ class _ServiceRow extends StatelessWidget {
                   onTap: canAdd ? () => onChanged(quantity + 1) : null,
                 ),
                 if (onRemove != null)
-                  IconButton(
-                    tooltip: UiText.t(context, 'Hapus item'),
-                    constraints:
-                        const BoxConstraints(minWidth: 44, minHeight: 44),
-                    padding: EdgeInsets.zero,
-                    onPressed: onRemove,
-                    icon: Icon(
-                      Icons.delete_outline,
-                      size: 19,
-                      color: scheme.error,
+                  Tooltip(
+                    message: UiText.t(context, 'Hapus item'),
+                    child: IconButton(
+                      onPressed: onRemove,
+                      icon: Icon(
+                        Icons.delete_outline,
+                        size: 19,
+                        color: scheme.error,
+                      ),
                     ),
                   ),
               ],
@@ -3086,12 +3112,213 @@ class _QtyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton.outlined(
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-      padding: EdgeInsets.zero,
+    return IconButton(
       onPressed: onTap,
-      iconSize: 16,
       icon: Icon(icon),
+      style: ButtonStyle(iconSize: WidgetStatePropertyAll(16)),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.value,
+    required this.onChanged,
+    required this.title,
+    this.subtitle,
+    this.secondary,
+    this.contentPadding,
+  });
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? secondary;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: contentPadding ?? EdgeInsets.zero,
+      child: Row(
+        children: [
+          if (secondary != null) ...[secondary!, const SizedBox(width: 10)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                title,
+                if (subtitle != null) ...[const SizedBox(height: 2), subtitle!],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ToggleSwitch(checked: value, onChanged: onChanged),
+        ],
+      ),
     );
   }
 }

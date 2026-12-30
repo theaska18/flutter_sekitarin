@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +8,11 @@ import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/highlight_text.dart';
 import '../widgets/inline_message.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../theme.dart';
 
 class AddContactScreen extends StatefulWidget {
   const AddContactScreen({super.key});
@@ -168,13 +172,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
         setState(() => _contactIds.add(accountId));
       }
       final name = '${account['display_name']}';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            UiText.t(context, '{0} ditambahkan ke kontak.', [name]),
-          ),
-        ),
-      );
+      showAppToast(context, UiText.t(context, '{0} ditambahkan ke kontak.', [name]),);
       Navigator.of(context).pop(account['account_id'] is int
           ? account['account_id'] as int
           : null);
@@ -186,7 +184,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
   }
 
   Widget _notFoundCard(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
@@ -270,19 +268,20 @@ class _AddContactScreenState extends State<AddContactScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Row(
+    return AppScaffold(appBar: AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ), title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.person_add_alt_1, size: 20),
             const SizedBox(width: 8),
             Text(UiText.t(context, 'Tambah kontak')),
           ],
-        ),
-      ),
-      body: ReadableWidth(
+        )), body: ReadableWidth(
         maxWidth: 640,
         child: ListView(
           controller: _scroll,
@@ -297,48 +296,33 @@ class _AddContactScreenState extends State<AddContactScreen> {
                   'Masukkan username lengkap, misalnya aska.development. '
                   'Pencarian harus sama persis.',
                 ),
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: FluentTheme.of(context).typography.body,
               ),
             ),
             const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-              controller: _username,
-              autocorrect: false,
-              textInputAction: TextInputAction.search,
-              inputFormatters: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(context, 'Username'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: _username, textInputAction: TextInputAction.search, inputFormatters: [
                 FilteringTextInputFormatter.deny(RegExp('@')),
-              ],
-              onChanged: (_) {
+              ], onChanged: (_) {
                 if (_notFound || _error != null) {
                   setState(() {
                     _notFound = false;
                     _error = null;
                   });
                 }
-              },
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Username'),
-                prefixText: '@',
-              ),
-              onSubmitted: (_) => _search(),
-            ),
+              }, onSubmitted: (_) => _search(), prefix: Text('@'))]),
             ),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: FilledButton.icon(
-              onPressed: _searching ? null : _search,
-              icon: _searching
+              child: FilledButton(onPressed: _searching ? null : _search, child: _btnChild(_searching
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     )
-                  : const Icon(Icons.search),
-              label: Text(UiText.t(context, 'Cari akun')),
-            ),
+                  : const Icon(Icons.search), Text(UiText.t(context, 'Cari akun')))),
             ),
             if (_error != null) ...[
               const SizedBox(height: 14),
@@ -363,22 +347,20 @@ class _AddContactScreenState extends State<AddContactScreen> {
                 children: [
                   Text(
                     UiText.t(context, 'Hasil pencarian'),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
+                    style: FluentTheme.of(context).typography.subtitle
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '(${_results.length})',
-                    style: Theme.of(context).textTheme.labelSmall,
+                    style: FluentTheme.of(context).typography.caption,
                   ),
                 ],
               ),
               ),
             ],
             for (var i = 0; i < _results.length; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 0.5),
+              if (i > 0) const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
               Builder(builder: (context) {
                 final account = _results[i];
                 return ColoredBox(
@@ -409,7 +391,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface,
+                                color: _schemeOf(context).onSurface,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13.5,
                               ),
@@ -419,13 +401,10 @@ class _AddContactScreenState extends State<AddContactScreen> {
                               query: _lastHandle ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
+                              style: FluentTheme.of(context).typography.caption
                                   ?.copyWith(
                                     fontSize: 11,
-                                    color: Theme.of(context)
-                                        .colorScheme
+                                    color: _schemeOf(context)
                                         .onSurfaceVariant,
                                   ),
                             ),
@@ -436,11 +415,9 @@ class _AddContactScreenState extends State<AddContactScreen> {
                       Builder(builder: (context) {
                         final already =
                             _contactIds.contains(account['account_id']);
-                        return FilledButton.icon(
-                          onPressed: already || _adding
+                        return FilledButton(onPressed: already || _adding
                               ? null
-                              : () => _add(account),
-                          style: FilledButton.styleFrom(
+                              : () => _add(account), style: _buttonStyle(
                             // The app theme uses Size.fromHeight (infinite
                             // width); override it inside this Row so the
                             // button does not swallow the name text.
@@ -449,33 +426,27 @@ class _AddContactScreenState extends State<AddContactScreen> {
                                 const EdgeInsets.symmetric(horizontal: 12),
                             textStyle: const TextStyle(fontSize: 11.5),
                             backgroundColor: already
-                                ? Theme.of(context)
-                                    .colorScheme
+                                ? _schemeOf(context)
                                     .surfaceContainerHighest
-                                : Theme.of(context).colorScheme.primary,
+                                : _schemeOf(context).primary,
                             foregroundColor: already
-                                ? Theme.of(context).colorScheme.onSurfaceVariant
-                                : Theme.of(context).colorScheme.onPrimary,
-                            disabledBackgroundColor: Theme.of(context)
-                                .colorScheme
+                                ? _schemeOf(context).onSurfaceVariant
+                                : _schemeOf(context).onPrimary,
+                            disabledBackgroundColor: _schemeOf(context)
                                 .surfaceContainerHighest,
-                            disabledForegroundColor: Theme.of(context)
-                                .colorScheme
+                            disabledForegroundColor: _schemeOf(context)
                                 .onSurfaceVariant,
-                          ),
-                          icon: Icon(
+                          ), child: _btnChild(Icon(
                             already
                                 ? Icons.check_circle_outline
                                 : Icons.person_add_alt_1,
                             size: 16,
-                          ),
-                          label: Text(
+                          ), Text(
                             UiText.t(
                               context,
                               already ? 'Sudah di kontak' : 'Tambah',
                             ),
-                          ),
-                        );
+                          )));
                       }),
                     ],
                   ),
@@ -485,7 +456,65 @@ class _AddContactScreenState extends State<AddContactScreen> {
             ],
           ],
         ),
-      ),
-    );
+      ));
   }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+ButtonStyle _buttonStyle({
+  Color? backgroundColor, Color? disabledBackgroundColor, Color? disabledForegroundColor, Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, TextStyle? textStyle,
+}) {
+  return ButtonStyle(
+    foregroundColor: WidgetStateProperty.resolveWith((states) => states.isDisabled ? disabledForegroundColor : foregroundColor),
+    backgroundColor: WidgetStateProperty.resolveWith((states) => states.isDisabled ? disabledBackgroundColor : backgroundColor),
+    padding: padding != null ? WidgetStatePropertyAll(padding) : null,
+    textStyle: textStyle != null ? WidgetStatePropertyAll(textStyle) : null,
+  );
+}
+
+Widget _btnChild(Widget? icon, Widget? label) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (icon != null) icon,
+      if (icon != null && label != null) const SizedBox(width: 6),
+      if (label != null) Flexible(child: label),
+    ],
+  );
 }

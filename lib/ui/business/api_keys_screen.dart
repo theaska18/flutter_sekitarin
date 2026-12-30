@@ -1,11 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Scoped partner API keys for server-to-server integrations.
 class ApiKeysScreen extends StatefulWidget {
@@ -57,7 +62,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
   Future<void> _create() async {
     final name = TextEditingController();
     var writable = false;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -66,31 +71,31 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(
+              Text(_t('Nama integrasi'),
+                  style: const TextStyle(fontSize: 12)),
+              const SizedBox(height: 4),
+              TextBox(
                 controller: name,
                 autofocus: true,
                 maxLength: 80,
-                decoration: InputDecoration(
-                  labelText: _t('Nama integrasi'),
-                  isDense: true,
-                  counterText: '',
-                ),
               ),
               const SizedBox(height: 4),
-              CheckboxListTile(
-                dense: true,
+              ListTile(
                 contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: writable,
+                leading: Checkbox(
+                  checked: writable,
+                  onChanged: (v) =>
+                      setDialogState(() => writable = v == true),
+                ),
                 title: Text(_t('Baca & check-in tiket'),
                     style: const TextStyle(fontSize: 12)),
-                onChanged: (v) =>
-                    setDialogState(() => writable = v == true),
+                onPressed: () =>
+                    setDialogState(() => writable = !writable),
               ),
             ],
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -123,7 +128,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
       final plain = '${key['key'] ?? ''}';
       await _load();
       if (!mounted) return;
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
         builder: (dialogContext) => AppAlertDialog(
           title: Text(_t('API key dibuat')),
@@ -147,18 +152,22 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
             ],
           ),
           actions: [
-            TextButton.icon(
+            Button(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: plain));
                 if (dialogContext.mounted) {
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    SnackBar(
-                        content: Text(UiText.t(dialogContext, 'Kode disalin.'))),
-                  );
+                  showAppToast(
+                      dialogContext, UiText.t(dialogContext, 'Kode disalin.'));
                 }
               },
-              icon: const Icon(Icons.copy, size: 16),
-              label: Text(_t('Salin API key')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.copy, size: 16),
+                  const SizedBox(width: 6),
+                  Text(_t('Salin API key')),
+                ],
+              ),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
@@ -173,14 +182,14 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
   }
 
   Future<void> _revoke(Map<String, dynamic> key) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Cabut API key?')),
         content: Text('${key['name'] ?? ''} · ${key['key_prefix'] ?? ''}…',
             style: const TextStyle(fontSize: 12)),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -199,9 +208,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('API key dicabut.'))),
-        );
+        showAppToast(context, _t('API key dicabut.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -210,8 +217,10 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final theme = FluentTheme.of(context);
+    final palette = context.sekitar;
+    final muted = theme.resources.textFillColorSecondary;
+    return AppScaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,27 +230,32 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
               widget.accountName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 11, color: muted),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FilledButton(
         onPressed: _loading ? null : _create,
-        icon: const Icon(Icons.add, size: 18),
-        label: Text(_t('Tambah API key')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.add, size: 18),
+            const SizedBox(width: 6),
+            Text(_t('Tambah API key')),
+          ],
+        ),
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 90),
                 children: [
                   Text(
                     _t(
                         'API key partner untuk integrasi server ke server (order, event, check-in tiket).'),
-                    style:
-                        TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                    style: TextStyle(fontSize: 12, color: muted),
                   ),
                   const SizedBox(height: 8),
                   if (_keys.isEmpty)
@@ -250,8 +264,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
                       child: Center(
                         child: Text(
                           _t('Belum ada API key.'),
-                          style: TextStyle(
-                              fontSize: 12, color: scheme.onSurfaceVariant),
+                          style: TextStyle(fontSize: 12, color: muted),
                         ),
                       ),
                     )
@@ -262,12 +275,13 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
                       final writable = scopes.contains('write');
                       return Card(
                         margin: const EdgeInsets.only(bottom: 6),
+                        padding: EdgeInsets.zero,
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
                           child: Row(
                             children: [
                               Icon(Icons.vpn_key_outlined,
-                                  size: 18, color: scheme.primary),
+                                  size: 18, color: theme.accentColor.normal),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
@@ -287,17 +301,18 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                          fontSize: 10.5,
-                                          color: scheme.onSurfaceVariant),
+                                          fontSize: 10.5, color: muted),
                                     ),
                                   ],
                                 ),
                               ),
-                              IconButton(
-                                tooltip: _t('Cabut'),
-                                icon: Icon(Icons.block,
-                                    size: 17, color: scheme.error),
-                                onPressed: () => _revoke(k),
+                              Tooltip(
+                                message: _t('Cabut'),
+                                child: IconButton(
+                                  icon: Icon(Icons.block,
+                                      size: 17, color: palette.danger),
+                                  onPressed: () => _revoke(k),
+                                ),
                               ),
                             ],
                           ),

@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 /// Video view that never crops the picture: the full frame is fitted, and any
@@ -45,7 +45,10 @@ class FitVideoView extends StatelessWidget {
           child: Opacity(
             opacity: 0.4,
             child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+              imageFilter: ImageFilter.blur(
+                sigmaX: blurSigma,
+                sigmaY: blurSigma,
+              ),
               child: RTCVideoView(
                 renderer,
                 objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,

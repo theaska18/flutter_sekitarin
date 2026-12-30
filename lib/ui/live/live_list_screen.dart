@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -13,6 +14,10 @@ import 'live_viewer_screen.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_buttons.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 class LiveListScreen extends StatefulWidget {
   const LiveListScreen({super.key});
@@ -98,7 +103,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
     if (account == null) return;
     if (LiveHostService.instance.isActive) {
       await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
+        FluentPageRoute<bool>(
           settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
           builder: (_) => LiveHostScreen(
             account: LiveHostService.instance.account ?? account,
@@ -110,7 +115,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
       return;
     }
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      FluentPageRoute<bool>(
         settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
         builder: (_) => LiveHostScreen(account: account),
       ),
@@ -122,7 +127,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
     final id = live['live_id'];
     if (id is! int) return;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => LiveViewerScreen(
           liveId: id,
           initialLive: live,
@@ -138,10 +143,8 @@ class _LiveListScreenState extends State<LiveListScreen> {
     if (dt == null) return '';
     final loc = MaterialLocalizations.of(context);
     final date = loc.formatMediumDate(dt);
-    final time = loc.formatTimeOfDay(
-      TimeOfDay.fromDateTime(dt),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final time =
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     return '$date · $time';
   }
 
@@ -205,7 +208,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
           : null;
       if (fresh == null) return;
       await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
+        FluentPageRoute<bool>(
           settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
           builder: (_) => LiveHostScreen(
             account: account!,
@@ -240,7 +243,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
         : Map<String, dynamic>.from(auth.activeAccount!);
     if (account == null) return;
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      FluentPageRoute<bool>(
         settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
         builder: (_) => LiveHostScreen(
           account: account!,
@@ -254,14 +257,15 @@ class _LiveListScreenState extends State<LiveListScreen> {
   Future<void> _cancelScheduled(Map<String, dynamic> live) async {
     final id = live['live_id'];
     if (id is! int || _busyUpcomingId != null) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Batalkan jadwal live?')),
         actions: [
-          TextButton(
+          AppButton(
+            label: UiText.t(dialogContext, 'Batal'),
+            style: AppButtonStyle.subtle,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -278,11 +282,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
       setState(() {
         _upcoming.removeWhere((item) => item['live_id'] == id);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(UiText.t(context, 'Jadwal live dibatalkan.')),
-        ),
-      );
+      showAppToast(context, UiText.t(context, 'Jadwal live dibatalkan.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -291,7 +291,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
   }
 
   Widget _upcomingCard(BuildContext context, Map<String, dynamic> live) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final id = live['live_id'];
     final title = '${live['title'] ?? ''}';
     final host = live['host'] is Map
@@ -322,7 +322,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  Icons.event_available_rounded,
+                  FluentIcons.calendar,
                   size: 18,
                   color: scheme.primary,
                 ),
@@ -359,7 +359,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
           const Spacer(),
           Row(
             children: [
-              Icon(Icons.schedule_rounded, size: 13, color: scheme.primary),
+              Icon(FluentIcons.clock, size: 13, color: scheme.primary),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -396,19 +396,16 @@ class _LiveListScreenState extends State<LiveListScreen> {
                 FilledButton(
                   onPressed:
                       busy || id is! int ? null : () => _startScheduled(live),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    visualDensity: VisualDensity.compact,
-                  ),
                   child: Text(
                     UiText.t(context, 'Mulai sekarang'),
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  iconSize: 20,
+                LiveMenuButton(
+                  entries: [
+                    ('edit', UiText.t(context, 'Ubah jadwal')),
+                    ('cancel', UiText.t(context, 'Batalkan jadwal')),
+                  ],
                   onSelected: (value) {
                     if (value == 'edit') {
                       _editScheduled(live);
@@ -416,36 +413,27 @@ class _LiveListScreenState extends State<LiveListScreen> {
                       _cancelScheduled(live);
                     }
                   },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: Text(UiText.t(context, 'Ubah jadwal')),
-                    ),
-                    PopupMenuItem(
-                      value: 'cancel',
-                      child: Text(UiText.t(context, 'Batalkan jadwal')),
-                    ),
-                  ],
                 ),
               ] else
-                OutlinedButton.icon(
+                OutlinedButton(
                   onPressed:
                       busy || id is! int ? null : () => _toggleRemind(live),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  icon: Icon(
-                    reminded
-                        ? Icons.notifications_active
-                        : Icons.notifications_none,
-                    size: 14,
-                  ),
-                  label: Text(
-                    UiText.t(
-                        context, reminded ? 'Diingatkan' : 'Ingatkan saya'),
-                    style: const TextStyle(fontSize: 11),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        reminded
+                            ? Icons.notifications_active
+                            : Icons.notifications_none,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        UiText.t(context,
+                            reminded ? 'Diingatkan' : 'Ingatkan saya'),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -459,7 +447,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
     BuildContext context,
     List<Map<String, dynamic>> upcoming,
   ) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -467,7 +455,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Row(
             children: [
-              Icon(Icons.event_note_rounded, size: 17, color: scheme.primary),
+              Icon(FluentIcons.calendar, size: 17, color: scheme.primary),
               const SizedBox(width: 6),
               Text(
                 UiText.t(context, 'Segera hadir'),
@@ -577,7 +565,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
   }
 
   Widget _skeletonGrid(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final width = MediaQuery.sizeOf(context).width;
     final cols = width >= 1000
         ? 4
@@ -628,12 +616,10 @@ class _LiveListScreenState extends State<LiveListScreen> {
   }
 
   Widget _emptyState(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final canHost = context.watch<AuthStore>().activeAccount != null;
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -690,19 +676,31 @@ class _LiveListScreenState extends State<LiveListScreen> {
                       const SizedBox(height: 22),
                       SizedBox(
                         width: 220,
-                        child: FilledButton.icon(
+                        child: FilledButton(
                           onPressed: _startLive,
-                          icon: const Icon(Icons.videocam_outlined),
-                          label: Text(UiText.t(context, 'Mulai Live')),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(FluentIcons.video, size: 18),
+                              const SizedBox(width: 6),
+                              Text(UiText.t(context, 'Mulai Live')),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
                       SizedBox(
                         width: 220,
-                        child: OutlinedButton.icon(
+                        child: OutlinedButton(
                           onPressed: _load,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: Text(UiText.t(context, 'Muat ulang')),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(FluentIcons.refresh, size: 18),
+                              const SizedBox(width: 6),
+                              Text(UiText.t(context, 'Muat ulang')),
+                            ],
+                          ),
                         ),
                       ),
                       if (!canHost) ...[
@@ -726,12 +724,11 @@ class _LiveListScreenState extends State<LiveListScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 
   Widget _errorState(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
@@ -741,7 +738,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.cloud_off_rounded,
+                FluentIcons.cloud,
                 size: 58,
                 color: scheme.onSurfaceVariant,
               ),
@@ -756,10 +753,16 @@ class _LiveListScreenState extends State<LiveListScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              FilledButton.tonalIcon(
+              Button(
                 onPressed: _load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(UiText.t(context, 'Muat ulang')),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(FluentIcons.refresh, size: 18),
+                    const SizedBox(width: 6),
+                    Text(UiText.t(context, 'Muat ulang')),
+                  ],
+                ),
               ),
             ],
           ),
@@ -769,7 +772,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
   }
 
   Widget _noResultsState(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -777,7 +780,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.search_off_rounded,
+              FluentIcons.search,
               size: 54,
               color: scheme.onSurfaceVariant,
             ),
@@ -792,7 +795,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            TextButton.icon(
+            Button(
               onPressed: () {
                 _search.clear();
                 setState(() {
@@ -800,8 +803,14 @@ class _LiveListScreenState extends State<LiveListScreen> {
                   _filter = 'all';
                 });
               },
-              icon: const Icon(Icons.filter_alt_off_outlined),
-              label: Text(UiText.t(context, 'Hapus filter')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.clear_filter, size: 18),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Hapus filter')),
+                ],
+              ),
             ),
           ],
         ),
@@ -810,7 +819,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
   }
 
   Widget _cover(BuildContext context, Map<String, dynamic> live) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final token = context.read<AuthStore>().api.accessToken;
     final host = live['host'] is Map
         ? Map<String, dynamic>.from(live['host'] as Map)
@@ -848,7 +857,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
           end: Alignment.bottomRight,
           colors: [
             scheme.primary.withValues(alpha: 0.86),
-            const Color(0xFF0F172A),
+            Color(0xFF0F172A),
           ],
         ),
       ),
@@ -895,7 +904,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
   }
 
   Widget _liveCard(BuildContext context, Map<String, dynamic> live) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final host = live['host'] is Map
         ? Map<String, dynamic>.from(live['host'] as Map)
         : <String, dynamic>{};
@@ -914,13 +923,19 @@ class _LiveListScreenState extends State<LiveListScreen> {
     final percent = hasDiscount && original > 0
         ? (((original - price) / original) * 100).round()
         : 0;
-    return Material(
-      color: scheme.surfaceContainerLow.withValues(alpha: 0.78),
-      borderRadius: BorderRadius.circular(16),
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(16),
+      ),
       clipBehavior: Clip.antiAlias,
-      elevation: 0,
-      child: InkWell(
-        onTap: () => _openLive(live),
+      child: Button(
+        onPressed: () => _openLive(live),
+        style: const ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+          shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+        ),
         child: LayoutBuilder(
           builder: (context, constraints) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -953,7 +968,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                               child: Text(
                                 '-$percent%',
                                 style: const TextStyle(
-                                  color: Colors.black87,
+                                  color: Color(0xDE000000),
                                   fontSize: 8.5,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -1014,7 +1029,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
-                                  Icons.remove_red_eye_outlined,
+                                  FluentIcons.view,
                                   size: 11,
                                   color: Colors.white,
                                 ),
@@ -1052,7 +1067,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                                 fontWeight: FontWeight.w800,
                                 shadows: [
                                   Shadow(
-                                    color: Colors.black54,
+                                    color: Color(0x8A000000),
                                     blurRadius: 3,
                                   ),
                                 ],
@@ -1086,7 +1101,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                         children: [
                           if (pinned != null) ...[
                             Icon(
-                              Icons.local_offer_rounded,
+                              FluentIcons.tag,
                               size: 12,
                               color: scheme.primary,
                             ),
@@ -1119,7 +1134,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                               ),
                             ),
                           Icon(
-                            Icons.chevron_right_rounded,
+                            FluentIcons.chevron_right,
                             size: 16,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -1151,9 +1166,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
         final extent = cardWidth + 82;
         final upcomingRows = _visibleUpcoming();
         final showUpcoming = upcomingRows.isNotEmpty;
-        return RefreshIndicator(
-          onRefresh: _load,
-          child: CustomScrollView(
+        return CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               if (showUpcoming)
@@ -1173,9 +1186,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                                 Icon(
                                   Icons.live_tv_outlined,
                                   size: 44,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                                  color: LiveScheme(context).onSurfaceVariant,
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
@@ -1183,9 +1194,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
+                                    color: LiveScheme(context).onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -1216,14 +1225,12 @@ class _LiveListScreenState extends State<LiveListScreen> {
                   ),
                 ),
             ],
-          ),
-        );
+          );
       },
     );
   }
 
   Widget _searchAndFilters(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final chips = <(String, String)>[
       ('all', 'Semua'),
       ('following', 'Diikuti'),
@@ -1235,30 +1242,37 @@ class _LiveListScreenState extends State<LiveListScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: TextField(
-            controller: _search,
-            onChanged: (value) => setState(() => _query = value),
-            decoration: InputDecoration(
-              hintText: UiText.t(context, 'Cari live atau produk…'),
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () {
-                        _search.clear();
-                        setState(() => _query = '');
-                      },
-                      icon: const Icon(Icons.close_rounded, size: 19),
-                    ),
-              isDense: true,
-              filled: true,
-              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              contentPadding: const EdgeInsets.symmetric(vertical: 11),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(24),
-                borderSide: BorderSide.none,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextBox(
+                  controller: _search,
+                  onChanged: (value) => setState(() => _query = value),
+                  placeholder: UiText.t(context, 'Cari live atau produk…'),
+                  prefix: const Padding(
+                    padding: EdgeInsetsDirectional.only(start: 8),
+                    child: Icon(FluentIcons.search, size: 18),
+                  ),
+                  suffix: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: () {
+                            _search.clear();
+                            setState(() => _query = '');
+                          },
+                          icon: const Icon(FluentIcons.cancel, size: 19),
+                        ),
+                ),
               ),
-            ),
+              const SizedBox(width: 4),
+              Tooltip(
+                message: UiText.t(context, 'Muat ulang'),
+                child: IconButton(
+                  icon: const Icon(FluentIcons.refresh),
+                  onPressed: _load,
+                ),
+              ),
+            ],
           ),
         ),
         SizedBox(
@@ -1278,26 +1292,16 @@ class _LiveListScreenState extends State<LiveListScreen> {
                       : item.$1 == 'promo'
                           ? _lives.where(_isPromo).length
                           : _lives.length;
-              return ChoiceChip(
-                selected: selected,
-                onSelected: (_) => setState(() => _filter = item.$1),
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                label: Text(
+              return ToggleButton(
+                checked: selected,
+                onChanged: (_) => setState(() => _filter = item.$1),
+                child: Text(
                   '${UiText.t(context, item.$2)} ($count)',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color:
-                        selected ? scheme.onPrimary : scheme.onSurfaceVariant,
                   ),
                 ),
-                selectedColor: scheme.primary,
-                backgroundColor:
-                    scheme.surfaceContainerHighest.withValues(alpha: 0.65),
-                side: BorderSide.none,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               );
             },
           ),
@@ -1309,24 +1313,38 @@ class _LiveListScreenState extends State<LiveListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     final hasAny = _lives.isNotEmpty || _upcoming.isNotEmpty;
     final hasData = !_loading && _error == null && hasAny;
     final rows = _visibleLives();
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text(UiText.t(context, 'Live sekarang')),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: scheme.outlineVariant),
+          child: Divider(
+            style: DividerThemeData(
+              thickness: 1,
+              decoration: BoxDecoration(color: scheme.outlineVariant),
+            ),
+          ),
         ),
       ),
       floatingActionButton: hasData
-          ? FloatingActionButton.extended(
-              heroTag: 'live-start-fab',
+          ? FilledButton(
               onPressed: _startLive,
-              icon: const Icon(Icons.videocam_outlined),
-              label: Text(UiText.t(context, 'Mulai Live')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.video, size: 18),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Mulai Live')),
+                ],
+              ),
             )
           : null,
       body: _loading

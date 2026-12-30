@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +15,9 @@ import '../../services/proximity_service.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/fit_video_view.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Custom in-call screen backed by flutter_webrtc + Jitsi XMPP signaling.
 ///
@@ -536,7 +539,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _minimizeCall();
       },
-      child: Scaffold(
+      child: AppScaffold(
         backgroundColor: Colors.black,
         body: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -647,8 +650,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             const SizedBox(
               width: 34,
               height: 34,
-              child: CircularProgressIndicator(
-                color: Colors.white70,
+              child: ProgressRing(
+                activeColor: Color(0xB3FFFFFF),
                 strokeWidth: 2.6,
               ),
             ),
@@ -665,20 +668,20 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             const SizedBox(height: 6),
             Text(
               UiText.t(context, 'Menghubungkan panggilan…'),
-              style: const TextStyle(color: Colors.white70, fontSize: 14),
+              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14),
             ),
             if (_client.stage.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
                 _client.stage,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white38, fontSize: 12),
+                style: const TextStyle(color: Color(0x61FFFFFF), fontSize: 12),
               ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 14),
               _pill(
-                icon: Icons.error_outline,
+                icon: FluentIcons.error_badge,
                 color: _danger,
                 text: _error!,
               ),
@@ -701,8 +704,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             top: _safeTop + 86,
             child: Center(
               child: _pill(
-                icon: Icons.groups_2_outlined,
-                color: Colors.white70,
+                icon: FluentIcons.people,
+                color: Color(0xB3FFFFFF),
                 text: UiText.t(context, 'Menunggu peserta lain bergabung'),
               ),
             ),
@@ -736,9 +739,9 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         children: [
           if (!compact) ...[
             const Icon(
-              Icons.groups_2_outlined,
+              FluentIcons.people,
               size: 64,
-              color: Colors.white70,
+              color: Color(0xB3FFFFFF),
             ),
             const SizedBox(height: 16),
           ],
@@ -756,7 +759,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             UiText.t(
                 context, 'Tunggu peserta lain bergabung ke panggilan ini.'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+            style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13),
           ),
         ],
       ),
@@ -785,7 +788,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               const SizedBox(height: 6),
               Text(
                 UiText.t(context, 'Kamera peserta tidak aktif'),
-                style: const TextStyle(color: Colors.white54, fontSize: 13),
+                style: const TextStyle(color: Color(0x8AFFFFFF), fontSize: 13),
               ),
             ],
           ),
@@ -1084,7 +1087,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         decoration: BoxDecoration(
           color: _surfaceHigh,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: Colors.white10),
+          border: Border.all(color: Color(0x1AFFFFFF)),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius - 1),
@@ -1152,7 +1155,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 top: 10,
                 right: 10,
                 child: _pipActionButton(
-                  icon: Icons.cameraswitch,
+                  icon: FluentIcons.camera,
                   size: 36,
                   onTap: _cameraOff ? null : _flipCamera,
                 ),
@@ -1183,7 +1186,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       decoration: BoxDecoration(
         color: _surfaceHigh,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: Color(0x3DFFFFFF)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.4),
@@ -1220,7 +1223,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 right: 6,
                 bottom: 6,
                 child: _pipActionButton(
-                  icon: Icons.cameraswitch,
+                  icon: FluentIcons.camera,
                   size: 32,
                   onTap: _cameraOff ? null : _flipCamera,
                 ),
@@ -1236,20 +1239,21 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     required VoidCallback? onTap,
     double size = 30,
   }) {
-    return Material(
-      color: onTap == null ? Colors.black26 : Colors.black54,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(
-            icon,
-            color: onTap == null ? Colors.white38 : Colors.white,
-            size: size * 0.55,
-          ),
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        backgroundColor: WidgetStatePropertyAll(
+            onTap == null ? Color(0x42000000) : Color(0x8A000000)),
+        shape: const WidgetStatePropertyAll(CircleBorder()),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      ),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Icon(
+          icon,
+          color: onTap == null ? Color(0x61FFFFFF) : Colors.white,
+          size: size * 0.55,
         ),
       ),
     );
@@ -1271,9 +1275,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   }
 
   Widget _initialsAvatar(String initials, double radius) {
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: _accent.withValues(alpha: 0.25),
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _accent.withValues(alpha: 0.25),
+        shape: BoxShape.circle,
+      ),
       child: Text(
         initials,
         style: TextStyle(
@@ -1304,8 +1313,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            muted ? Icons.mic_off : Icons.mic,
-            color: muted ? _danger : Colors.white70,
+            muted ? FluentIcons.mic_off : FluentIcons.microphone,
+            color: muted ? _danger : Color(0xB3FFFFFF),
             size: compact ? 10 : 13,
           ),
           const SizedBox(width: 4),
@@ -1351,7 +1360,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             child: Row(
               children: [
                 _topIconButton(
-                  icon: Icons.keyboard_arrow_down,
+                  icon: FluentIcons.chevron_down,
                   tooltip: UiText.t(context, 'Perkecil'),
                   onTap: _minimizeCall,
                 ),
@@ -1376,14 +1385,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                           Text(
                             _connected ? _client.callDuration : '--:--',
                             style: const TextStyle(
-                              color: Colors.white70,
+                              color: Color(0xB3FFFFFF),
                               fontSize: 12,
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                           const SizedBox(width: 8),
                           Icon(
-                            _connected ? Icons.circle : Icons.wifi_off,
+                            _connected ? FluentIcons.circle_fill : Icons.wifi_off,
                             size: _connected ? 7 : 12,
                             color: _connected ? _success : _danger,
                           ),
@@ -1393,7 +1402,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                                 ? UiText.t(context, 'Terhubung')
                                 : UiText.t(context, 'Menghubungkan'),
                             style: TextStyle(
-                              color: _connected ? Colors.white60 : _danger,
+                              color: _connected ? Color(0x99FFFFFF) : _danger,
                               fontSize: 11,
                             ),
                           ),
@@ -1403,7 +1412,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   ),
                 ),
                 _topIconButton(
-                  icon: Icons.people_alt_outlined,
+                  icon: FluentIcons.people,
                   tooltip: UiText.t(context, 'Peserta'),
                   badge: '${_peerNames.length + 1}',
                   onTap: _showParticipants,
@@ -1427,9 +1436,13 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       child: Semantics(
         button: true,
         label: tooltip,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 26,
+        child: Button(
+          onPressed: onTap,
+          style: ButtonStyle(
+            backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+            shape: const WidgetStatePropertyAll(CircleBorder()),
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          ),
           child: SizedBox(
             width: 44,
             height: 44,
@@ -1504,7 +1517,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             right: 16,
             child: Center(
               child: _pill(
-                icon: Icons.error_outline,
+                icon: FluentIcons.error_badge,
                 color: _danger,
                 text: _error!,
               ),
@@ -1517,8 +1530,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             right: 16,
             child: Center(
               child: _pill(
-                icon: Icons.info_outline,
-                color: Colors.white70,
+                icon: FluentIcons.info,
+                color: Color(0xB3FFFFFF),
                 text: _tooltip!,
               ),
             ),
@@ -1537,7 +1550,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: Color(0x1FFFFFFF)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1601,7 +1614,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _dockButton(
-                          icon: _muted ? Icons.mic_off : Icons.mic,
+                          icon: _muted ? FluentIcons.mic_off : FluentIcons.microphone,
                           label: _muted
                               ? UiText.t(context, 'Bisukan')
                               : UiText.t(context, 'Mikrofon'),
@@ -1614,8 +1627,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                           link: _speakerLink,
                           child: _dockButton(
                             icon: _speaker
-                                ? Icons.volume_up
-                                : Icons.phone_in_talk,
+                                ? FluentIcons.speakers
+                                : FluentIcons.phone,
                             label: _speaker
                                 ? UiText.t(context, 'Speaker')
                                 : UiText.t(context, 'Telepon'),
@@ -1638,8 +1651,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                               Center(
                                 child: _dockButton(
                                   icon: _cameraOff
-                                      ? Icons.videocam_off
-                                      : Icons.videocam,
+                                      ? FluentIcons.video_off
+                                      : FluentIcons.video,
                                   label: UiText.t(context, 'Kamera'),
                                   active: _cameraOff,
                                   size: size,
@@ -1650,7 +1663,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                                 top: 0,
                                 right: 0,
                                 child: _pipActionButton(
-                                  icon: Icons.cameraswitch,
+                                  icon: FluentIcons.camera,
                                   size: (size * 0.62).clamp(30.0, 38.0),
                                   onTap: _cameraOff ? null : _flipCamera,
                                 ),
@@ -1660,7 +1673,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                         ),
                         SizedBox(width: gap),
                         _dockButton(
-                          icon: Icons.more_horiz,
+                          icon: FluentIcons.more_vertical,
                           label: UiText.t(context, 'Lainnya'),
                           size: size,
                           onTap: _showMoreMenu,
@@ -1669,7 +1682,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                         CompositedTransformTarget(
                           link: _endLink,
                           child: _dockButton(
-                            icon: Icons.call_end,
+                            icon: FluentIcons.decline_call,
                             label: UiText.t(context, 'Akhiri'),
                             danger: true,
                             size: size,
@@ -1723,23 +1736,23 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Material(
-              color: onTap == null
-                  ? background.withValues(alpha: 0.4)
-                  : background,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onTap,
-                onLongPress: onLongPress,
-                child: SizedBox(
-                  width: size,
-                  height: size,
-                  child: Icon(
-                    icon,
-                    color: iconColor,
-                    size: size * 0.46,
-                  ),
+            Button(
+              onPressed: onTap,
+              onLongPress: onLongPress,
+              style: ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  onTap == null ? background.withValues(alpha: 0.4) : background,
+                ),
+                shape: const WidgetStatePropertyAll(CircleBorder()),
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+              ),
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Icon(
+                  icon,
+                  color: iconColor,
+                  size: size * 0.46,
                 ),
               ),
             ),
@@ -1747,7 +1760,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             Text(
               label,
               style: TextStyle(
-                color: onTap == null ? Colors.white38 : Colors.white70,
+                color: onTap == null ? Color(0x61FFFFFF) : Color(0xB3FFFFFF),
                 fontSize: 9,
               ),
             ),
@@ -1824,7 +1837,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       decoration: BoxDecoration(
         color: _surfaceHigh,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: Color(0x1FFFFFFF)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.45),
@@ -1837,7 +1850,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _speakerSwitchItem(
-            icon: Icons.volume_up,
+            icon: FluentIcons.speakers,
             active: _speaker,
             onTap: _speaker
                 ? null
@@ -1848,7 +1861,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           ),
           const SizedBox(width: 4),
           _speakerSwitchItem(
-            icon: Icons.phone_in_talk,
+            icon: FluentIcons.phone,
             active: !_speaker,
             onTap: !_speaker
                 ? null
@@ -1867,20 +1880,21 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     required bool active,
     required VoidCallback? onTap,
   }) {
-    return Material(
-      color: active ? _accent : Colors.transparent,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(
-            icon,
-            color: active ? Colors.white : Colors.white54,
-            size: 22,
-          ),
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        backgroundColor: WidgetStatePropertyAll(
+            active ? _accent : Colors.transparent),
+        shape: const WidgetStatePropertyAll(CircleBorder()),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      ),
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Icon(
+          icon,
+          color: active ? Colors.white : Color(0x8AFFFFFF),
+          size: 22,
         ),
       ),
     );
@@ -1954,7 +1968,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       decoration: BoxDecoration(
         color: _surfaceHigh,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: Color(0x1FFFFFFF)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.45),
@@ -1967,7 +1981,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _endMenuItem(
-            icon: Icons.call_end,
+            icon: FluentIcons.decline_call,
             title: UiText.t(context, 'Akhiri panggilan'),
             subtitle: UiText.t(context, 'Tutup panggilan untuk Anda'),
             onTap: () {
@@ -1977,7 +1991,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
           ),
           const SizedBox(height: 2),
           _endMenuItem(
-            icon: Icons.keyboard_arrow_down,
+            icon: FluentIcons.chevron_down,
             title: UiText.t(context, 'Perkecil'),
             subtitle:
                 UiText.t(context, 'Panggilan tetap berjalan di jendela kecil'),
@@ -1999,44 +2013,43 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     required VoidCallback onTap,
     bool danger = true,
   }) {
-    final color = danger ? _danger : Colors.white70;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
+    final color = danger ? _danger : Color(0xB3FFFFFF);
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: Color(0x8AFFFFFF),
+                      fontSize: 11,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -2054,29 +2067,22 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         await api.post('calls/$callId/recording/stop', const {});
         if (!mounted) return;
         setState(() => _recording = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              UiText.t(context, 'Perekaman dihentikan, file sedang diproses.'),
-            ),
-          ),
+        showAppToast(
+          context,
+          UiText.t(context, 'Perekaman dihentikan, file sedang diproses.'),
         );
       } else {
         await api.post('calls/$callId/recording/start', const {});
         if (!mounted) return;
         setState(() => _recording = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Perekaman dimulai.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Perekaman dimulai.'));
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              UiText.t(context, 'Perekam panggilan belum tersedia di server.'),
-            ),
-          ),
+        showAppToast(
+          context,
+          UiText.t(context, 'Perekam panggilan belum tersedia di server.'),
+          error: true,
         );
       }
     } finally {
@@ -2086,15 +2092,13 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
 
   void _showMoreMenu() {
     _showControls();
-    showModalBottomSheet(
+    showAppSheet<void>(
       context: context,
-      backgroundColor: _surface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
       builder: (sheetContext) {
-        return SafeArea(
+        return Container(
+          color: _surface,
+          child: SafeArea(
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -2104,7 +2108,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: Color(0x3DFFFFFF),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -2116,7 +2120,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     child: Text(
                       UiText.t(sheetContext, 'Reaksi'),
                       style: const TextStyle(
-                        color: Colors.white54,
+                        color: Color(0x8AFFFFFF),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -2129,35 +2133,44 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       for (final item in _reactionItems)
-                        InkResponse(
-                          onTap: () {
+                        Button(
+                          onPressed: () {
                             Navigator.pop(sheetContext);
                             _sendReaction(item.$1);
                           },
-                          radius: 24,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 3,
-                              vertical: 4,
+                          style: ButtonStyle(
+                            backgroundColor:
+                                const WidgetStatePropertyAll(Colors.transparent),
+                            padding: const WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: 3, vertical: 4),
                             ),
-                            child: Text(
-                              item.$2,
-                              style: const TextStyle(fontSize: 26),
-                            ),
+                          ),
+                          child: Text(
+                            item.$2,
+                            style: const TextStyle(fontSize: 26),
                           ),
                         ),
                     ],
                   ),
                 ),
-                const Divider(
-                    color: Colors.white12, height: 16, thickness: 0.5),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Divider(
+                    style: DividerThemeData(
+                      thickness: 0.5,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                      ),
+                    ),
+                  ),
+                ),
                 ListTile(
                   leading: Icon(
                     _layout == _CallLayout.grid
-                        ? Icons.check_circle
+                        ? FluentIcons.completed
                         : Icons.grid_view,
                     color:
-                        _layout == _CallLayout.grid ? _accent : Colors.white70,
+                        _layout == _CallLayout.grid ? _accent : Color(0xB3FFFFFF),
                   ),
                   title: Text(
                     UiText.t(sheetContext, 'Mode grid'),
@@ -2165,9 +2178,9 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   ),
                   subtitle: Text(
                     UiText.t(sheetContext, 'Semua kamera berukuran sama'),
-                    style: const TextStyle(color: Colors.white54, fontSize: 11),
+                    style: const TextStyle(color: Color(0x8AFFFFFF), fontSize: 11),
                   ),
-                  onTap: () {
+                  onPressed: () {
                     setState(() {
                       _layout = _layout == _CallLayout.grid
                           ? _CallLayout.auto
@@ -2180,11 +2193,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 ListTile(
                   leading: Icon(
                     _layout == _CallLayout.spotlight
-                        ? Icons.check_circle
+                        ? FluentIcons.completed
                         : Icons.highlight_alt,
                     color: _layout == _CallLayout.spotlight
                         ? _accent
-                        : Colors.white70,
+                        : Color(0xB3FFFFFF),
                   ),
                   title: Text(
                     UiText.t(sheetContext, 'Spotlight pembicara'),
@@ -2193,9 +2206,9 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   subtitle: Text(
                     UiText.t(sheetContext,
                         'Sorot pembicara aktif, peserta lain di bawah'),
-                    style: const TextStyle(color: Colors.white54, fontSize: 11),
+                    style: const TextStyle(color: Color(0x8AFFFFFF), fontSize: 11),
                   ),
-                  onTap: () {
+                  onPressed: () {
                     setState(() {
                       _layout = _layout == _CallLayout.spotlight
                           ? _CallLayout.auto
@@ -2210,7 +2223,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     _screenSharing
                         ? Icons.stop_screen_share
                         : Icons.screen_share,
-                    color: _screenSharing ? _accent : Colors.white70,
+                    color: _screenSharing ? _accent : Color(0xB3FFFFFF),
                   ),
                   title: Text(
                     UiText.t(
@@ -2221,19 +2234,19 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     ),
                     style: const TextStyle(color: Colors.white),
                   ),
-                  onTap: () {
+                  onPressed: () {
                     Navigator.pop(sheetContext);
                     _toggleScreenShare();
                   },
                 ),
                 ListTile(
                   leading:
-                      const Icon(Icons.cameraswitch, color: Colors.white70),
+                      const Icon(FluentIcons.camera, color: Color(0xB3FFFFFF)),
                   title: Text(
                     UiText.t(sheetContext, 'Ganti kamera'),
                     style: const TextStyle(color: Colors.white),
                   ),
-                  onTap: () {
+                  onPressed: () {
                     Navigator.pop(sheetContext);
                     _flipCamera();
                   },
@@ -2242,9 +2255,9 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   ListTile(
                     leading: Icon(
                       _recording
-                          ? Icons.stop_circle_outlined
-                          : Icons.fiber_manual_record,
-                      color: _recording ? _danger : Colors.white70,
+                          ? FluentIcons.stop_solid
+                          : FluentIcons.record2,
+                      color: _recording ? _danger : Color(0xB3FFFFFF),
                     ),
                     title: Text(
                       UiText.t(
@@ -2261,9 +2274,9 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                             : 'Rekam audio panggilan di server',
                       ),
                       style: const TextStyle(
-                          color: Colors.white54, fontSize: 11),
+                          color: Color(0x8AFFFFFF), fontSize: 11),
                     ),
-                    onTap: _recordingBusy
+                    onPressed: _recordingBusy
                         ? null
                         : () {
                             Navigator.pop(sheetContext);
@@ -2272,14 +2285,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   ),
                 ListTile(
                   leading: const Icon(
-                    Icons.people_alt_outlined,
-                    color: Colors.white70,
+                    FluentIcons.people,
+                    color: Color(0xB3FFFFFF),
                   ),
                   title: Text(
                     UiText.t(sheetContext, 'Peserta'),
                     style: const TextStyle(color: Colors.white),
                   ),
-                  onTap: () {
+                  onPressed: () {
                     Navigator.pop(sheetContext);
                     _showParticipants();
                   },
@@ -2288,6 +2301,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               ],
             ),
           ),
+        ),
         );
       },
     );
@@ -2297,17 +2311,15 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
 
   void _showParticipants() {
     _showControls();
-    showModalBottomSheet(
+    showAppSheet<void>(
       context: context,
-      backgroundColor: _surface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
       builder: (sheetContext) {
         final peers = _remoteViews;
         final names = _peerNames;
-        return SafeArea(
+        return Container(
+          color: _surface,
+          child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             child: Column(
@@ -2317,7 +2329,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: Color(0x3DFFFFFF),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -2339,7 +2351,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     const Spacer(),
                     IconButton(
                       onPressed: () => Navigator.pop(sheetContext),
-                      icon: const Icon(Icons.close, color: Colors.white70),
+                      icon: const Icon(FluentIcons.cancel, color: Color(0xB3FFFFFF)),
                     ),
                   ],
                 ),
@@ -2364,6 +2376,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               ],
             ),
           ),
+        ),
         );
       },
     );
@@ -2388,14 +2401,14 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            audioMuted ? Icons.mic_off : Icons.mic,
-            color: audioMuted ? _danger : Colors.white54,
+            audioMuted ? FluentIcons.mic_off : FluentIcons.microphone,
+            color: audioMuted ? _danger : Color(0x8AFFFFFF),
             size: 18,
           ),
           const SizedBox(width: 12),
           Icon(
-            videoMuted ? Icons.videocam_off : Icons.videocam,
-            color: videoMuted ? _danger : Colors.white54,
+            videoMuted ? FluentIcons.video_off : FluentIcons.video,
+            color: videoMuted ? _danger : Color(0x8AFFFFFF),
             size: 18,
           ),
         ],
@@ -2453,7 +2466,7 @@ class _ReactionBubbleState extends State<_ReactionBubble>
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white12),
+          border: Border.all(color: Color(0x1FFFFFFF)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

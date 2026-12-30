@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
@@ -26,17 +26,17 @@ Future<void> openAccountProfile(
       }
     }
     if (!context.mounted) return;
-    Navigator.of(context, rootNavigator: true)
-        .popUntil((route) => route.isFirst);
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route.isFirst);
     profileTabRequest.value++;
     return;
   }
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => AccountProfileScreen(
-        accountId: accountId,
-        initialName: initialName,
-      ),
+    FluentPageRoute<void>(
+      builder: (_) =>
+          AccountProfileScreen(accountId: accountId, initialName: initialName),
     ),
   );
 }

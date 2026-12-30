@@ -1,10 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Business booking settings + incoming booking list.
 class BookingManageScreen extends StatefulWidget {
@@ -97,16 +101,36 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
 
   Future<void> _pickTime(String current, bool isOpen) async {
     final parts = current.split(':');
-    final chosen = await showTimePicker(
+    final hour = int.tryParse(parts.isNotEmpty ? parts[0] : '9') ?? 9;
+    final minute = int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0;
+    var selected = DateTime(2000, 1, 1, hour, minute);
+    final ok = await showAppDialog<bool>(
       context: context,
-      initialTime: TimeOfDay(
-        hour: int.tryParse(parts.isNotEmpty ? parts[0] : '9') ?? 9,
-        minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
+      builder: (dialogContext) => AppAlertDialog(
+        title: Text(UiText.t(
+            dialogContext, isOpen ? 'Jam buka' : 'Jam tutup')),
+        content: SizedBox(
+          width: 300,
+          child: TimePicker(
+            selected: selected,
+            onChanged: (value) {
+              selected = value;
+              Navigator.of(dialogContext).pop(true);
+            },
+            onCancel: () => Navigator.of(dialogContext).pop(false),
+          ),
+        ),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+        ],
       ),
     );
-    if (chosen == null || !mounted) return;
+    if (ok != true || !mounted) return;
     final text =
-        '${chosen.hour.toString().padLeft(2, '0')}:${chosen.minute.toString().padLeft(2, '0')}';
+        '${selected.hour.toString().padLeft(2, '0')}:${selected.minute.toString().padLeft(2, '0')}';
     await _saveSettings({
       if (isOpen) 'booking_open_time': text else 'booking_close_time': text,
     });
@@ -139,7 +163,7 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
     };
   }
 
-  Color _statusColor(String status, ColorScheme scheme) {
+  Color _statusColor(String status, _Scheme scheme) {
     return switch (status) {
       'confirmed' => context.sekitar.success,
       'declined' || 'cancelled' => scheme.error,
@@ -150,14 +174,14 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     if (_loading) {
-      return Scaffold(
+      return AppScaffold(
         appBar: AppBar(title: Text(UiText.t(context, 'Booking'))),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: ProgressRing()),
       );
     }
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -165,21 +189,28 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
               : '${UiText.t(context, 'Booking')} · ${widget.accountName}',
           overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: _load,
+            ),
+          ),
+        ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
+      body: ListView(
           padding: const EdgeInsets.all(12),
           children: [
             Card(
               margin: EdgeInsets.zero,
+              padding: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
                 child: Column(
                   children: [
-                    SwitchListTile(
+                    ListTile(
                       contentPadding: EdgeInsets.zero,
-                      dense: true,
                       title: Text(
                         UiText.t(context, 'Aktifkan booking'),
                         style: const TextStyle(
@@ -194,12 +225,19 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                         ),
                         style: const TextStyle(fontSize: 11.5),
                       ),
-                      value: _enabled,
-                      onChanged: _busy
+                      trailing: ToggleSwitch(
+                        checked: _enabled,
+                        onChanged: _busy
+                            ? null
+                            : (value) =>
+                                _saveSettings({'booking_enabled': value}),
+                      ),
+                      onPressed: _busy
                           ? null
-                          : (value) => _saveSettings({'booking_enabled': value}),
+                          : () => _saveSettings(
+                              {'booking_enabled': !_enabled}),
                     ),
-                    const Divider(height: 12),
+                    const Divider(),
                     Row(
                       children: [
                         Expanded(
@@ -208,14 +246,13 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                             style: const TextStyle(fontSize: 12.5),
                           ),
                         ),
-                        DropdownButton<int>(
+                        ComboBox<int>(
                           value: [15, 30, 45, 60, 90, 120].contains(_slot)
                               ? _slot
                               : 30,
-                          underline: const SizedBox.shrink(),
                           items: [
                             for (final value in const [15, 30, 45, 60, 90, 120])
-                              DropdownMenuItem(
+                              ComboBoxItem<int>(
                                 value: value,
                                 child: Text('$value ${UiText.t(context, 'menit')}'),
                               ),
@@ -234,7 +271,6 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                       children: [
                         Expanded(
                           child: ListTile(
-                            dense: true,
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               UiText.t(context, 'Jam buka'),
@@ -242,12 +278,11 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                             ),
                             trailing: Text(_open,
                                 style: const TextStyle(fontWeight: FontWeight.w700)),
-                            onTap: _busy ? null : () => _pickTime(_open, true),
+                            onPressed: _busy ? null : () => _pickTime(_open, true),
                           ),
                         ),
                         Expanded(
                           child: ListTile(
-                            dense: true,
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               UiText.t(context, 'Jam tutup'),
@@ -255,7 +290,7 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                             ),
                             trailing: Text(_close,
                                 style: const TextStyle(fontWeight: FontWeight.w700)),
-                            onTap: _busy ? null : () => _pickTime(_close, false),
+                            onPressed: _busy ? null : () => _pickTime(_close, false),
                           ),
                         ),
                       ],
@@ -283,11 +318,11 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
             else
               Card(
                 margin: EdgeInsets.zero,
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     for (final booking in _bookings)
                       ListTile(
-                        dense: true,
                         title: Text(
                           '${booking['customer_name'] ?? ''} · ${booking['booking_date'] ?? ''} ${booking['start_time'] ?? ''}',
                           style: const TextStyle(
@@ -321,21 +356,25 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                           'pending' => Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                IconButton(
-                                  tooltip: UiText.t(context, 'Tolak'),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _action(booking, 'declined'),
-                                  icon: Icon(Icons.close, color: scheme.error),
+                                Tooltip(
+                                  message: UiText.t(context, 'Tolak'),
+                                  child: IconButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _action(booking, 'declined'),
+                                    icon: Icon(Icons.close, color: scheme.error),
+                                  ),
                                 ),
-                                IconButton(
-                                  tooltip: UiText.t(context, 'Terima'),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _action(booking, 'confirmed'),
-                                  icon: Icon(
-                                    Icons.check,
-                                    color: context.sekitar.success,
+                                Tooltip(
+                                  message: UiText.t(context, 'Terima'),
+                                  child: IconButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _action(booking, 'confirmed'),
+                                    icon: Icon(
+                                      Icons.check,
+                                      color: context.sekitar.success,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -343,22 +382,26 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                           'confirmed' => Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                IconButton(
-                                  tooltip: UiText.t(context, 'Batalkan'),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _action(booking, 'cancelled'),
-                                  icon: Icon(Icons.cancel_outlined,
-                                      color: scheme.error),
+                                Tooltip(
+                                  message: UiText.t(context, 'Batalkan'),
+                                  child: IconButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _action(booking, 'cancelled'),
+                                    icon: Icon(Icons.cancel_outlined,
+                                        color: scheme.error),
+                                  ),
                                 ),
-                                IconButton(
-                                  tooltip: UiText.t(context, 'Selesai'),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _action(booking, 'completed'),
-                                  icon: Icon(
-                                    Icons.done_all,
-                                    color: context.sekitar.success,
+                                Tooltip(
+                                  message: UiText.t(context, 'Selesai'),
+                                  child: IconButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _action(booking, 'completed'),
+                                    icon: Icon(
+                                      Icons.done_all,
+                                      color: context.sekitar.success,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -371,7 +414,17 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
               ),
           ],
         ),
-      ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get error => palette.danger;
 }

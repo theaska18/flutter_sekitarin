@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
@@ -8,6 +7,8 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 
 /// Picks a conversation to forward a message to: recent chats, saved contacts,
 /// or any account found by username. Returns the target conversation.
@@ -163,25 +164,20 @@ class _ForwardSheetState extends State<ForwardSheet> {
 
   Widget _accountTile(Map<String, dynamic> account, {String? label}) {
     final token = context.read<AuthStore>().api.accessToken;
-    return ListTile(
-      onTap: _busy ? null : () => _pickAccount(account),
-      leading: AccountTypeAvatar(
+    return ListTile(onPressed: _busy ? null : () => _pickAccount(account), leading: AccountTypeAvatar(
         account: account,
         radius: 21,
         token: token,
         showStatusDot: true,
-      ),
-      title: Text(
+      ), title: Text(
         '${account['display_name'] ?? account['handle'] ?? ''}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(
+      ), subtitle: Text(
         label ?? '@${account['handle'] ?? ''}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-      ),
-    );
+      ));
   }
 
   Widget _conversationTile(Map<String, dynamic> item) {
@@ -190,9 +186,7 @@ class _ForwardSheetState extends State<ForwardSheet> {
     final peer = item['peer'] is Map
         ? Map<String, dynamic>.from(item['peer'] as Map)
         : null;
-    return ListTile(
-      onTap: _busy ? null : () => _pickConversation(item),
-      leading: isGroup
+    return ListTile(onPressed: _busy ? null : () => _pickConversation(item), leading: isGroup
           ? GroupAvatar(
               mediaId: item['avatar_media_id'] as int?,
               radius: 21,
@@ -206,17 +200,14 @@ class _ForwardSheetState extends State<ForwardSheet> {
               radius: 21,
               token: token,
               showStatusDot: true,
-            ),
-      title: Text(
+            ), title: Text(
         peerName(item),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(
+      ), subtitle: Text(
         isGroup ? UiText.t(context, 'Grup') : UiText.t(context, 'Chat'),
         maxLines: 1,
-      ),
-    );
+      ));
   }
 
   @override
@@ -285,22 +276,15 @@ class _ForwardSheetState extends State<ForwardSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _search,
-              onChanged: _onQueryChanged,
-              decoration: InputDecoration(
-                hintText: UiText.t(
+            TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(
                   context,
                   'Cari chat, kontak, atau username…',
-                ),
-                prefixIcon: const Icon(Icons.search),
-              ),
-            ),
+                ), prefix: const Icon(Icons.search)),
             const SizedBox(height: 8),
             if (_loading || _searching)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: ProgressRing()),
               )
             else if (children.isEmpty)
               Padding(
@@ -329,3 +313,4 @@ class _ForwardSheetState extends State<ForwardSheet> {
     );
   }
 }
+

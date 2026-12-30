@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,6 +29,10 @@ import '../feed/discover_search_screen.dart';
 import 'new_chat_sheet.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
 
 /// Bumped by the shell whenever the Chat tab is opened so the list reloads
 /// unread counts after messages arrive in the background.
@@ -704,13 +707,11 @@ class _ChatListScreenState extends State<ChatListScreen>
         : isGroup
             ? 'Anda akan keluar dari grup ini.'
             : 'Percakapan akan dihapus dari daftar Anda. Pesan baru dari kontak akan memunculkannya lagi.';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AppAlertDialog(
+    final confirmed = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, title)),
         content: Text(UiText.t(dialogContext, message)),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -719,8 +720,7 @@ class _ChatListScreenState extends State<ChatListScreen>
             child: Text(UiText.t(dialogContext, 'Lanjutkan')),
           ),
         ],
-      ),
-    );
+      ));
     if (confirmed != true || !mounted) return;
     final api = context.read<AuthStore>().api;
     try {
@@ -744,30 +744,19 @@ class _ChatListScreenState extends State<ChatListScreen>
       return;
     }
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => ChatRoomScreen(conversation: conversation),
       ),
     );
     if (mounted) await _load();
   }
 
-  PopupMenuItem<String> _menuItem(
+  ({String value, IconData icon, String label}) _menuItem(
     String value,
     IconData icon,
     String label,
   ) {
-    return PopupMenuItem<String>(
-      value: value,
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: [
-          Icon(icon, size: 18),
-          const SizedBox(width: 10),
-          Flexible(child: Text(label)),
-        ],
-      ),
-    );
+    return (value: value, icon: icon, label: label);
   }
 
   Future<void> _openCallLog() async {
@@ -781,32 +770,24 @@ class _ChatListScreenState extends State<ChatListScreen>
     } catch (_) {}
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (routeContext) => Scaffold(
-          appBar: AppBar(
-            title: Text(UiText.t(routeContext, 'Log Telepon')),
-            actions: [
-              IconButton(
-                tooltip: UiText.t(routeContext, 'Cari'),
-                icon: const Icon(Icons.search),
-                onPressed: () => CallLogScreen.searchRequests.value++,
-              ),
-              IconButton(
-                tooltip: UiText.t(routeContext, 'Hapus semua'),
-                icon: const Icon(Icons.delete_sweep_outlined),
-                onPressed: () => CallLogScreen.clearRequests.value++,
-              ),
-            ],
+      FluentPageRoute<void>(
+        builder: (routeContext) => AppScaffold(appBar: AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(routeContext).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(routeContext).maybePop(),
           ),
-          body: const CallLogScreen(active: true),
-        ),
+        ), title: Text(UiText.t(routeContext, 'Log Telepon')), actions: [
+              _iconBtn(tooltip: UiText.t(routeContext, 'Cari'), icon: const Icon(Icons.search), onPressed: () => CallLogScreen.searchRequests.value++),
+              _iconBtn(tooltip: UiText.t(routeContext, 'Hapus semua'), icon: const Icon(Icons.delete_sweep_outlined), onPressed: () => CallLogScreen.clearRequests.value++),
+            ]), body: const CallLogScreen(active: true)),
       ),
     );
   }
 
   Future<void> _openContacts() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ContactsScreen()),
+      FluentPageRoute<void>(builder: (_) => const ContactsScreen()),
     );
   }
 
@@ -815,12 +796,7 @@ class _ChatListScreenState extends State<ChatListScreen>
   }
 
   Future<void> _newChat() async {
-    final created = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: false,
-      builder: (_) => const NewChatSheet(),
-    );
+    final created = await showAppSheet(context: context, isScrollControlled: true, builder: (_) => const NewChatSheet());
     if (created != null && mounted) {
       await _openConversation(created);
     }
@@ -867,17 +843,15 @@ class _ChatListScreenState extends State<ChatListScreen>
     }).toList();
   }
 
-  PopupMenuButton<String> _chatMenu(
+  Widget _chatMenu(
     Map<String, dynamic> item,
     bool isGroup,
     Map<String, dynamic>? peer,
   ) {
-    return PopupMenuButton<String>(
-      padding: EdgeInsets.zero,
-      iconSize: 18,
+    return _ChatMenuButton(
       tooltip: UiText.t(context, 'Aksi chat'),
       onSelected: (action) => _chatAction(item, action),
-      itemBuilder: (_) => [
+      items: [
         _menuItem(
           'pin',
           item['pinned'] == true ? Icons.push_pin_outlined : Icons.push_pin,
@@ -966,35 +940,23 @@ class _ChatListScreenState extends State<ChatListScreen>
     required VoidCallback onPressed,
     Widget? badgeChild,
   }) {
-    final scheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: scheme.surfaceContainerHigh,
-        shape: CircleBorder(
+    final scheme = _schemeOf(context);
+    return Tooltip(message: tooltip, child: _Surface(color: scheme.surfaceContainerHigh, shape: CircleBorder(
           side: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.65),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
+        ), clipBehavior: Clip.antiAlias, child: GestureDetector(onTap: onPressed, child: SizedBox(
             width: 44,
             height: 44,
             child: Center(
               child: badgeChild ?? Icon(icon, size: 20),
             ),
-          ),
-        ),
-      ),
-    );
+          ))));
   }
 
   Widget _filterBar({bool showChips = true, bool showActions = true}) {
     _measureFilter();
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final scopes = [
       ('all', 'Semua', Icons.chat_bubble_outline),
       ('personal', 'Personal', Icons.person_outline),
@@ -1037,7 +999,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                     icon: Icons.manage_search_outlined,
                     tooltip: UiText.t(context, 'Cari'),
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
+                      FluentPageRoute<void>(
                         builder: (_) => const DiscoverSearchScreen(),
                       ),
                     ),
@@ -1049,8 +1011,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                       icon: Icons.phone_in_talk_outlined,
                       tooltip: UiText.t(context, 'Log Telepon'),
                       onPressed: _openCallLog,
-                      badgeChild: Badge(
-                        isLabelVisible: missed > 0,
+                      badgeChild: _AppBadge(
+                        visible: missed > 0,
                         label: Text(missed > 9 ? '9+' : '$missed'),
                         child: const Icon(
                           Icons.phone_in_talk_outlined,
@@ -1086,8 +1048,38 @@ class _ChatListScreenState extends State<ChatListScreen>
                 for (final scope in scopes)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 0),
-                    child: ChoiceChip(
-                      label: Row(
+                    child: ToggleButton(
+        checked: _scope == scope.$1,
+        onChanged: (_) => setState(() {
+                        _scope = scope.$1;
+                      }),
+        style: ToggleButtonThemeData(
+          checkedButtonStyle: _buttonStyle(
+            backgroundColor: scheme.primary,
+            foregroundColor: _schemeOf(context).onPrimary,
+            padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 2),
+            shape: StadiumBorder(side: BorderSide(
+                        color: _scope == scope.$1
+                            ? scheme.primary
+                            : scheme.outlineVariant,
+                      )),
+          ),
+          uncheckedButtonStyle: _buttonStyle(
+            backgroundColor: Colors.transparent,
+            foregroundColor: _scope == scope.$1
+                            ? scheme.onPrimary
+                            : scheme.onSurfaceVariant,
+            padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 2),
+            shape: StadiumBorder(side: BorderSide(
+                        color: _scope == scope.$1
+                            ? scheme.primary
+                            : scheme.outlineVariant,
+                      )),
+          ),
+        ),
+        child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
@@ -1101,34 +1093,39 @@ class _ChatListScreenState extends State<ChatListScreen>
                           Text(UiText.t(context, scope.$2)),
                         ],
                       ),
-                      selected: _scope == scope.$1,
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 2),
-                      labelPadding: EdgeInsets.zero,
-                      shape: const StadiumBorder(),
-                      side: BorderSide(
-                        color: _scope == scope.$1
-                            ? scheme.primary
-                            : scheme.outlineVariant,
-                      ),
-                      labelStyle: TextStyle(
-                        fontSize: 11.5,
-                        color: _scope == scope.$1
-                            ? scheme.onPrimary
-                            : scheme.onSurfaceVariant,
-                      ),
-                      selectedColor: scheme.primary,
-                      onSelected: (_) => setState(() {
-                        _scope = scope.$1;
-                      }),
-                    ),
+      ),
                   ),
                 if (_archived.isNotEmpty)
-                  ChoiceChip(
-                    label: Row(
+                  ToggleButton(
+        checked: _showArchived,
+        onChanged: (_) => setState(() {
+                      _showArchived = !_showArchived;
+                    }),
+        style: ToggleButtonThemeData(
+          checkedButtonStyle: _buttonStyle(
+            backgroundColor: scheme.primary,
+            foregroundColor: _schemeOf(context).onPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            shape: StadiumBorder(side: BorderSide(
+                      color: _showArchived
+                          ? scheme.primary
+                          : scheme.outlineVariant,
+                    )),
+          ),
+          uncheckedButtonStyle: _buttonStyle(
+            backgroundColor: Colors.transparent,
+            foregroundColor: _showArchived
+                          ? scheme.onPrimary
+                          : scheme.onSurfaceVariant,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            shape: StadiumBorder(side: BorderSide(
+                      color: _showArchived
+                          ? scheme.primary
+                          : scheme.outlineVariant,
+                    )),
+          ),
+        ),
+        child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
@@ -1144,29 +1141,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                         Text('${UiText.t(context, 'Arsip')} (${_archived.length})'),
                       ],
                     ),
-                    selected: _showArchived,
-                    showCheckmark: false,
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-                    labelPadding: EdgeInsets.zero,
-                    shape: const StadiumBorder(),
-                    side: BorderSide(
-                      color: _showArchived
-                          ? scheme.primary
-                          : scheme.outlineVariant,
-                    ),
-                    labelStyle: TextStyle(
-                      fontSize: 11.5,
-                      color: _showArchived
-                          ? scheme.onPrimary
-                          : scheme.onSurfaceVariant,
-                    ),
-                    selectedColor: scheme.primary,
-                    onSelected: (_) => setState(() {
-                      _showArchived = !_showArchived;
-                    }),
-                  ),
+      ),
               ],
             ),
           ),
@@ -1179,29 +1154,23 @@ class _ChatListScreenState extends State<ChatListScreen>
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: ProgressRing());
     }
     final visible = _visibleItems;
     return ValueListenableBuilder<bool>(
       valueListenable: searchFocusMode,
       builder: (context, searchFocused, _) {
     final listTop = _filterHeight + 14;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      resizeToAvoidBottomInset: false,
-      body: LayoutBuilder(
+    return AppScaffold(backgroundColor: Colors.transparent, resizeToAvoidBottomInset: false, body: LayoutBuilder(
         builder: (context, constraints) {
           return ReadableWidth(
         maxWidth: 680,
         child: Stack(
           children: [
             Positioned.fill(
-              child: RefreshIndicator(
-                onRefresh: _load,
-                // Keep the pull-to-refresh spinner below the floating filter
+              child: _FluentRefresh(onRefresh: _load, // Keep the pull-to-refresh spinner below the floating filter
                 // bar instead of drawing it behind the chips.
-                edgeOffset: _filterHeight,
-                child: _error != null
+                edgeOffset: _filterHeight, child: _error != null
                     ? ListView(
                         padding: EdgeInsets.only(top: listTop + 12),
                         children: [
@@ -1245,16 +1214,12 @@ class _ChatListScreenState extends State<ChatListScreen>
                             padding: EdgeInsets.only(
                                 top: listTop, bottom: 130),
                             itemCount: visible.length,
-                            separatorBuilder: (_, __) => const Divider(
-                              height: 1,
-                              thickness: 0.5,
-                              indent: 64,
-                            ),
+                            separatorBuilder: (_, __) => const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
                             itemBuilder: (context, index) {
                               final item = visible[index];
                               final unread = item['unread_count'] ?? 0;
                               final hasUnread = unread is int && unread > 0;
-                              final scheme = Theme.of(context).colorScheme;
+                              final scheme = _schemeOf(context);
                               final peer = item['peer'] is Map
                                   ? Map<String, dynamic>.from(
                                       item['peer'] as Map)
@@ -1396,8 +1361,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                   style: titleStyle,
                                 );
                               }
-                              return Material(
-                                // Explicit transparent keeps the global
+                              return _Surface(// Explicit transparent keeps the global
                                 // ChatWallpaper visible behind rows; a null
                                 // color would paint Material's opaque canvas.
                                 color: hasUnread
@@ -1407,10 +1371,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                             item['conversation_id'] ==
                                                 widget.selectedConversationId
                                         ? scheme.primary.withValues(alpha: 0.08)
-                                        : Colors.transparent),
-                                child: InkWell(
-                                  onTap: () => _openConversation(item),
-                                  child: Padding(
+                                        : Colors.transparent), child: GestureDetector(onTap: () => _openConversation(item), child: Padding(
                                     padding: EdgeInsets.fromLTRB(12, 8, 4, 8),
                                     child: Row(
                                       crossAxisAlignment:
@@ -1464,10 +1425,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                   if (_activeOrderConversations
                                                       .contains(item[
                                                           'conversation_id']))
-                                                    Tooltip(
-                                                      message: UiText.t(
-                                                          context, 'Order aktif'),
-                                                      child: Padding(
+                                                    Tooltip(message: UiText.t(
+                                                          context, 'Order aktif'), child: Padding(
                                                         padding:
                                                             const EdgeInsets
                                                                 .only(right: 4),
@@ -1476,8 +1435,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                   .active &&
                                                               !_paused,
                                                         ),
-                                                      ),
-                                                    ),
+                                                      )),
                                                   if (isGroup &&
                                                       CallService.instance
                                                               .groupCall(
@@ -1497,16 +1455,14 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                       ),
                                                     ),
                                                   if (liveLocationCount > 0)
-                                                    Tooltip(
-                                                      message: liveLocationMine !=
+                                                    Tooltip(message: liveLocationMine !=
                                                               null
                                                           ? AppLocalizations.of(
                                                                   context)
                                                               .liveYouSharing
                                                           : AppLocalizations.of(
                                                                   context)
-                                                              .liveLocation,
-                                                      child: Padding(
+                                                              .liveLocation, child: Padding(
                                                         padding:
                                                             const EdgeInsets.only(
                                                                 right: 4),
@@ -1535,8 +1491,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                 .success,
                                                           ),
                                                         ),
-                                                      ),
-                                                    ),
+                                                      )),
                                                   Expanded(child: titleWidget),
                                                 ],
                                               ),
@@ -1681,9 +1636,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         '${previewAt}'.isNotEmpty)
                                                       Text(
                                                         ' · ${timeAgo(previewAt)}',
-                                                        style: Theme.of(context)
-                                                            .textTheme
-                                                            .labelSmall,
+                                                        style: FluentTheme.of(context).typography.caption,
                                                       ),
                                                   ],
                                                 ],
@@ -1717,12 +1670,9 @@ class _ChatListScreenState extends State<ChatListScreen>
                                         ),
                                       ],
                                     ),
-                                  ),
-                                ),
-                              );
+                                  )));
                             },
-                          ),
-              ),
+                          )),
             ),
             Positioned(
               left: 0,
@@ -1737,8 +1687,7 @@ class _ChatListScreenState extends State<ChatListScreen>
         ),
       );
         },
-      ),
-    );
+      ));
       },
     );
   }
@@ -1807,6 +1756,240 @@ class _ActiveOrderIconState extends State<_ActiveOrderIcon>
         Icons.receipt_long,
         size: 13,
         color: context.sekitar.warning,
+      ),
+    );
+  }
+}
+
+
+class _AppBadge extends StatelessWidget {
+  const _AppBadge({
+    required this.visible,
+    required this.label,
+    required this.child,
+  });
+  final bool visible;
+  final Widget label;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (!visible) return child;
+    final palette = context.sekitar;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        PositionedDirectional(
+          top: -6,
+          end: -8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(
+              color: palette.danger,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                color: palette.danger.basedOnLuminance(),
+              ),
+              child: label,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChatMenuButton extends StatefulWidget {
+  const _ChatMenuButton({
+    required this.tooltip,
+    required this.onSelected,
+    required this.items,
+  });
+  final String tooltip;
+  final ValueChanged<String> onSelected;
+  final List<({String value, IconData icon, String label})> items;
+  @override
+  State<_ChatMenuButton> createState() => _ChatMenuButtonState();
+}
+
+class _ChatMenuButtonState extends State<_ChatMenuButton> {
+  final FlyoutController _controller = FlyoutController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FlyoutTarget(
+      controller: _controller,
+      child: Tooltip(
+        message: widget.tooltip,
+        child: IconButton(
+          icon: const Icon(Icons.more_vert, size: 18),
+          onPressed: () {
+            _controller.showFlyout<void>(
+              builder: (flyoutContext) => MenuFlyout(
+                items: [
+                  for (final item in widget.items)
+                    MenuFlyoutItem(
+                      leading: Icon(item.icon, size: 16),
+                      text: Text(item.label),
+                      onPressed: () {
+                        Flyout.of(flyoutContext).close();
+                        widget.onSelected(item.value);
+                      },
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+ButtonStyle _buttonStyle({
+  Color? backgroundColor, Color? foregroundColor, EdgeInsetsGeometry? padding, OutlinedBorder? shape,
+}) {
+  return ButtonStyle(
+    foregroundColor: WidgetStatePropertyAll(foregroundColor),
+    backgroundColor: WidgetStatePropertyAll(backgroundColor),
+    padding: padding != null ? WidgetStatePropertyAll(padding) : null,
+    shape: WidgetStatePropertyAll(shape),
+  );
+}
+
+Widget _iconBtn({
+  required Widget icon, VoidCallback? onPressed, String? tooltip,
+}) {
+  Widget themed = icon;
+  final button = IconButton(
+    icon: themed,
+    onPressed: onPressed,
+  );
+  return tooltip != null && tooltip.isNotEmpty
+      ? Tooltip(message: tooltip, child: button)
+      : button;
+}
+
+class _Surface extends StatelessWidget {
+  const _Surface({this.child, this.clipBehavior = Clip.none, this.color, this.shape});
+  final Widget? child;
+  final Clip clipBehavior;
+  final Color? color;
+  final ShapeBorder? shape;
+  @override
+  Widget build(BuildContext context) {
+    final bg = color ?? Colors.transparent;
+    BoxDecoration dec;
+    if (shape is CircleBorder) {
+      dec = BoxDecoration(color: bg, shape: BoxShape.circle);
+    } else if (shape is RoundedRectangleBorder) {
+      final rr = shape as RoundedRectangleBorder;
+      dec = BoxDecoration(
+        color: bg,
+        borderRadius: rr.borderRadius,
+        border: rr.side.width > 0 ? Border.fromBorderSide(rr.side) : null,
+      );
+    } else {
+      dec = BoxDecoration(color: bg);
+    }
+    return Container(
+      clipBehavior: clipBehavior,
+      child: child,
+      decoration: dec,
+    );
+  }
+}
+
+class _FluentRefresh extends StatefulWidget {
+  const _FluentRefresh({required this.onRefresh, required this.child, this.edgeOffset});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  final double? edgeOffset;
+  @override
+  State<_FluentRefresh> createState() => _FluentRefreshState();
+}
+
+class _FluentRefreshState extends State<_FluentRefresh> {
+  bool _busy = false;
+  Future<void> _trigger() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (!_busy &&
+            n is OverscrollNotification &&
+            n.overscroll < -30 &&
+            n.metrics.pixels <= n.metrics.minScrollExtent + 1) {
+          _trigger();
+        }
+        return false;
+      },
+      child: Stack(
+        children: [
+          widget.child,
+          if (_busy)
+            Positioned(
+              top: (widget.edgeOffset ?? 0) + 8,
+              left: 0,
+              right: 0,
+              child: const Center(child: ProgressRing(strokeWidth: 2)),
+            ),
+        ],
       ),
     );
   }

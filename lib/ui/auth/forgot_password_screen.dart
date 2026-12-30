@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Sends a password reset link to the account email. Opened from the login
 /// screen ("Lupa password?").
@@ -57,9 +59,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.forgotPasswordTitle)),
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(l10n.forgotPasswordTitle),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -74,20 +83,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           width: 78,
                           height: 78,
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
+                            color: theme.accentColor.normal
+                                .withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(24),
                           ),
-                          child: Icon(Icons.mark_email_read_outlined,
-                              size: 38,
-                              color: theme.colorScheme.onPrimaryContainer),
+                          child: Icon(FluentIcons.mail_check,
+                              size: 38, color: theme.accentColor.normal),
                         ),
                         const SizedBox(height: 22),
                         Text(
                           l10n.resetLinkSent,
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyLarge?.copyWith(
+                          style: TextStyle(
+                            fontSize: 15,
                             height: 1.55,
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: theme.resources.textFillColorSecondary,
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -105,20 +115,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         children: [
                           Text(
                             l10n.forgotPasswordBody,
-                            style: theme.textTheme.bodyMedium?.copyWith(
+                            style: TextStyle(
+                              fontSize: 13,
                               height: 1.5,
-                              color: theme.colorScheme.onSurfaceVariant,
+                              color: theme.resources.textFillColorSecondary,
                             ),
                           ),
                           const SizedBox(height: 20),
-                          TextFormField(
+                          Text(l10n.email,
+                              style: const TextStyle(fontSize: 12)),
+                          const SizedBox(height: 4),
+                          TextFormBox(
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
-                            decoration: InputDecoration(
-                              labelText: l10n.email,
-                              prefixIcon: const Icon(Icons.mail_outline),
-                            ),
+                            prefix: const Icon(FluentIcons.mail),
                             validator: (value) {
                               final text = value?.trim() ?? '';
                               if (text.isEmpty || !text.contains('@')) {
@@ -130,8 +141,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           if (_error != null) ...[
                             const SizedBox(height: 14),
                             Text(_error!,
-                                style:
-                                    TextStyle(color: theme.colorScheme.error)),
+                                style: TextStyle(color: palette.danger)),
                           ],
                           const SizedBox(height: 20),
                           FilledButton(
@@ -140,13 +150,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 ? const SizedBox(
                                     width: 20,
                                     height: 20,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
+                                    child: ProgressRing(strokeWidth: 2),
                                   )
                                 : Text(l10n.sendResetLink),
                           ),
                           const SizedBox(height: 8),
-                          TextButton(
+                          Button(
                             onPressed: _busy
                                 ? null
                                 : () => Navigator.of(context).maybePop(),

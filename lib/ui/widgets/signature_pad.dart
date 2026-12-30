@@ -1,17 +1,15 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../l10n/ui_text.dart';
+import 'fluent/app_dialogs.dart';
 
 /// Shows a simple finger/mouse signature pad and returns PNG bytes.
-Future<Uint8List?> showSignaturePad(
-  BuildContext context, {
-  String? title,
-}) {
-  return showDialog<Uint8List>(
+Future<Uint8List?> showSignaturePad(BuildContext context, {String? title}) {
+  return showAppDialog<Uint8List>(
     context: context,
     builder: (dialogContext) => _SignatureDialog(
       title: title ?? UiText.t(dialogContext, 'Tanda tangan'),
@@ -49,8 +47,9 @@ class _SignatureDialogState extends State<_SignatureDialog> {
     }
     setState(() => _saving = true);
     try {
-      final boundary = _boundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary =
+          _boundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) {
         if (mounted) Navigator.of(context).pop(null);
         return;
@@ -68,89 +67,83 @@ class _SignatureDialogState extends State<_SignatureDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Dialog(
-      insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
+    final theme = FluentTheme.of(context);
+    final resources = theme.resources;
+    return AppDialog(
+      title: Row(
+        children: [
+          Icon(FluentIcons.edit, size: 20, color: theme.accentColor),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              widget.title,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 430,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              UiText.t(context, 'Tanda tangan di sini'),
+              style: TextStyle(
+                fontSize: 11.5,
+                color: resources.textFillColorSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            RepaintBoundary(
+              key: _boundaryKey,
+              child: Container(
+                height: 180,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: resources.controlStrokeColorDefault,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanStart: (d) => _start(d.localPosition),
+                  onPanUpdate: (d) => _move(d.localPosition),
+                  onPanEnd: (_) {},
+                  child: CustomPaint(
+                    painter: _SignaturePainter(_strokes),
+                    size: Size.infinite,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        Button(
+          onPressed: _strokes.isEmpty ? null : () => setState(_strokes.clear),
+          child: Row(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Icon(Icons.draw_outlined, size: 20, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                UiText.t(context, 'Tanda tangan di sini'),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              RepaintBoundary(
-                key: _boundaryKey,
-                child: Container(
-                  height: 180,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onPanStart: (d) => _start(d.localPosition),
-                    onPanUpdate: (d) => _move(d.localPosition),
-                    onPanEnd: (_) {},
-                    child: CustomPaint(
-                      painter: _SignaturePainter(_strokes),
-                      size: Size.infinite,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: _strokes.isEmpty
-                        ? null
-                        : () => setState(_strokes.clear),
-                    icon: const Icon(Icons.clear, size: 17),
-                    label: Text(UiText.t(context, 'Hapus')),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(null),
-                    child: Text(UiText.t(context, 'Batal')),
-                  ),
-                  const SizedBox(width: 6),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(UiText.t(context, 'Simpan tanda tangan')),
-                  ),
-                ],
-              ),
+              const Icon(FluentIcons.clear, size: 17),
+              const SizedBox(width: 6),
+              Text(UiText.t(context, 'Hapus')),
             ],
           ),
         ),
-      ),
+        Button(
+          onPressed: () => Navigator.of(context).pop(null),
+          child: Text(UiText.t(context, 'Batal')),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(UiText.t(context, 'Simpan tanda tangan')),
+        ),
+      ],
     );
   }
 }

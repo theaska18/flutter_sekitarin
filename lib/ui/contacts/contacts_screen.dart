@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -22,6 +21,10 @@ import 'add_contact_screen.dart';
 import 'blocked_accounts_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
 
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
@@ -88,14 +91,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   Future<void> _openBlocked() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const BlockedAccountsScreen()),
+      FluentPageRoute<void>(builder: (_) => const BlockedAccountsScreen()),
     );
     if (mounted) await _load();
   }
 
   Future<void> _addContact() async {
     final addedId = await Navigator.of(context).push<int>(
-      MaterialPageRoute<int>(builder: (_) => const AddContactScreen()),
+      FluentPageRoute<int>(builder: (_) => const AddContactScreen()),
     );
     if (!mounted) return;
     if (addedId is int) {
@@ -142,7 +145,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       );
     } else {
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ProviderScreen(
             accountId: accountId,
             initialName: '${account['display_name'] ?? ''}',
@@ -167,7 +170,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       final conversation = data['conversation'];
       if (!mounted || conversation is! Map) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(
             conversation: Map<String, dynamic>.from(conversation),
           ),
@@ -202,7 +205,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       }
       if (!mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => CallStatusScreen(
             call: result['call'] as Map<String, dynamic>,
             jitsi: result['jitsi'] as Map<String, dynamic>,
@@ -238,9 +241,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
     final fallbackName = UiText.t(context, 'kontak ini');
     final name =
         '${account['alias'] ?? account['display_name'] ?? fallbackName}';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AppAlertDialog(
+    final confirmed = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus kontak?')),
         content: Text(
           UiText.t(
@@ -250,7 +251,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -259,8 +260,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
             child: Text(UiText.t(dialogContext, 'Hapus')),
           ),
         ],
-      ),
-    );
+      ));
     if (confirmed != true || !mounted) return;
     try {
       await context.read<AuthStore>().api.delete('contacts/$contactId');
@@ -275,14 +275,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
     required String tooltip,
     required VoidCallback? onPressed,
   }) {
-    return IconButton(
-      icon: Icon(icon, size: 20),
-      tooltip: tooltip,
-      onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-    );
+    return _iconBtn(icon: Icon(icon, size: 20), tooltip: tooltip, onPressed: onPressed, padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, constraints: const BoxConstraints(minWidth: 34, minHeight: 34));
   }
 
   @override
@@ -292,42 +285,27 @@ class _ContactsScreenState extends State<ContactsScreen> {
     return ValueListenableBuilder<bool>(
       valueListenable: searchFocusMode,
       builder: (context, focused, _) {
-        return Scaffold(
-          appBar: focused
+        return AppScaffold(appBar: focused
               ? null
-              : AppBar(
-                  titleSpacing: 0,
-                  title: Row(
+              : AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ), title: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.contacts_outlined, size: 20),
                       const SizedBox(width: 8),
                       Text('${UiText.t(context, 'Kontak')} (${_contacts.length})'),
                     ],
-                  ),
-                  actionsPadding: const EdgeInsets.only(right: 4),
-                  actions: [
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      constraints:
-                          const BoxConstraints(minWidth: 34, minHeight: 40),
-                      tooltip: UiText.t(context, 'Kontak diblokir'),
-                      icon: const Icon(Icons.block),
-                      onPressed: _openBlocked,
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      constraints:
-                          const BoxConstraints(minWidth: 34, minHeight: 40),
-                      tooltip: UiText.t(context, 'Tambah'),
-                      icon: const Icon(Icons.person_add_alt_1),
-                      onPressed: _addContact,
-                    ),
-                  ],
-                ),
-          body: SafeArea(
+                  ), actions: [
+                    _iconBtn(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4), constraints:
+                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Kontak diblokir'), icon: const Icon(Icons.block), onPressed: _openBlocked),
+                    _iconBtn(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4), constraints:
+                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Tambah'), icon: const Icon(Icons.person_add_alt_1), onPressed: _addContact),
+                  ]), body: SafeArea(
             top: true,
             child: ReadableWidth(
               maxWidth: 680,
@@ -353,10 +331,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                   ),
             const SizedBox(height: 8),
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: _load,
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
+              child: _FluentRefresh(onRefresh: _load, child: _loading
+                    ? const Center(child: ProgressRing())
                     : _error != null
                         ? ListView(
                             padding: const EdgeInsets.all(16),
@@ -400,29 +376,21 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                 padding: const EdgeInsets.only(bottom: 96),
                                 itemCount: contacts.length,
                                 separatorBuilder: (_, __) =>
-                                    const Divider(height: 1, thickness: 0.5),
+                                    const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
                                 itemBuilder: (context, index) {
                                   final account = contacts[index];
                                   final type = account['type_code'] as String?;
                                   final alias = '${account['alias'] ?? ''}';
                                   final isNew =
                                       _newIds.contains(account['account_id']);
-                                  return Material(
-                                    color: isNew
-                                        ? Theme.of(context)
-                                            .colorScheme
+                                  return _Surface(color: isNew
+                                        ? _schemeOf(context)
                                             .primaryContainer
                                             .withValues(alpha: 0.28)
-                                        : Colors.transparent,
-                                    child: ListTile(
-                                      contentPadding: const EdgeInsets.only(
+                                        : Colors.transparent, child: ListTile(contentPadding: const EdgeInsets.only(
                                         left: 12,
                                         right: 0,
-                                      ),
-                                      minVerticalPadding: 4,
-                                      visualDensity: VisualDensity.compact,
-                                      onTap: () => _open(account),
-                                      leading: AccountTypeAvatar(
+                                      ), onPressed: () => _open(account), leading: AccountTypeAvatar(
                                         account: account,
                                         radius: 20,
                                         token: token,
@@ -430,8 +398,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         backgroundColor: typeColor(context, type)
                                             .withValues(alpha: 0.15),
                                         foregroundColor: typeColor(context, type),
-                                      ),
-                                      title: Row(
+                                      ), title: Row(
                                         children: [
                                           Flexible(
                                             child: HighlightText(
@@ -456,8 +423,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                             ),
                                           ],
                                         ],
-                                      ),
-                                      subtitle: Row(
+                                      ), subtitle: Row(
                                         children: [
                                           Flexible(
                                             child: HighlightText(
@@ -481,8 +447,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                                 vertical: 1,
                                               ),
                                               decoration: BoxDecoration(
-                                                color: Theme.of(context)
-                                                    .colorScheme
+                                                color: _schemeOf(context)
                                                     .primary,
                                                 borderRadius:
                                                     BorderRadius.circular(20),
@@ -492,16 +457,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                                 style: TextStyle(
                                                   fontSize: 9,
                                                   fontWeight: FontWeight.w700,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
+                                                  color: _schemeOf(context)
                                                       .onPrimary,
                                                 ),
                                               ),
                                             ),
                                           ],
                                         ],
-                                      ),
-                                      trailing: Row(
+                                      ), trailing: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           _compactAction(
@@ -534,9 +497,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                                 ? null
                                                 : () => _call(account, 'video'),
                                           ),
-                                          PopupMenuButton<String>(
-                                            padding: EdgeInsets.zero,
-                                            iconSize: 20,
+                                          _ContactMenuButton(
                                             tooltip: UiText.t(
                                               context,
                                               'Menu kontak',
@@ -548,63 +509,186 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                                 _blockContact(account);
                                               }
                                             },
-                                            itemBuilder: (_) => [
-                                              PopupMenuItem<String>(
-                                                height: 40,
-                                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                                value: 'block',
-                                                child: Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.block,
-                                                      size: 18,
-                                                    ),
-                                                    const SizedBox(width: 10),
-                                                    Text(
-                                                      UiText.t(
-                                                        context,
-                                                        'Blokir pengguna',
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                              PopupMenuItem<String>(
-                                                height: 40,
-                                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                                value: 'delete',
-                                                child: Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.person_remove_alt_1,
-                                                      size: 18,
-                                                    ),
-                                                    const SizedBox(width: 10),
-                                                    Text(
-                                                      UiText.t(
-                                                        context,
-                                                        'Hapus kontak',
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
                                           ),
                                         ],
-                                      ),
-                                    ),
-                                  );
+                                      )));
                                 },
-                              ),
-              ),
+                              )),
             ),
                 ],
               ),
             ),
-          ),
-        );
+          ));
       },
+    );
+  }
+}
+
+
+class _ContactMenuButton extends StatefulWidget {
+  const _ContactMenuButton({required this.tooltip, required this.onSelected});
+  final String tooltip;
+  final ValueChanged<String> onSelected;
+  @override
+  State<_ContactMenuButton> createState() => _ContactMenuButtonState();
+}
+
+class _ContactMenuButtonState extends State<_ContactMenuButton> {
+  final FlyoutController _controller = FlyoutController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FlyoutTarget(
+      controller: _controller,
+      child: Tooltip(
+        message: widget.tooltip,
+        child: IconButton(
+          icon: const Icon(Icons.more_vert, size: 20),
+          onPressed: () {
+            _controller.showFlyout<void>(
+              builder: (flyoutContext) => MenuFlyout(
+                items: [
+                  MenuFlyoutItem(
+                    leading: const Icon(Icons.block, size: 16),
+                    text: Text(UiText.t(context, 'Blokir pengguna')),
+                    onPressed: () {
+                      Flyout.of(flyoutContext).close();
+                      widget.onSelected('block');
+                    },
+                  ),
+                  MenuFlyoutItem(
+                    leading: const Icon(Icons.person_remove_alt_1, size: 16),
+                    text: Text(UiText.t(context, 'Hapus kontak')),
+                    onPressed: () {
+                      Flyout.of(flyoutContext).close();
+                      widget.onSelected('delete');
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+Widget _iconBtn({
+  BoxConstraints? constraints, required Widget icon, VoidCallback? onPressed, EdgeInsetsGeometry? padding, String? tooltip, VisualDensity? visualDensity,
+}) {
+  Widget themed = icon;
+  final button = IconButton(
+    icon: themed,
+    onPressed: onPressed,
+  );
+  return tooltip != null && tooltip.isNotEmpty
+      ? Tooltip(message: tooltip, child: button)
+      : button;
+}
+
+class _Surface extends StatelessWidget {
+  const _Surface({this.child, this.color});
+  final Widget? child;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final bg = color ?? Colors.transparent;
+    BoxDecoration dec;
+    dec = BoxDecoration(color: bg);
+    return Container(
+      decoration: dec,
+      child: child,
+    );
+  }
+}
+
+class _FluentRefresh extends StatefulWidget {
+  const _FluentRefresh({required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  @override
+  State<_FluentRefresh> createState() => _FluentRefreshState();
+}
+
+class _FluentRefreshState extends State<_FluentRefresh> {
+  bool _busy = false;
+  Future<void> _trigger() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (!_busy &&
+            n is OverscrollNotification &&
+            n.overscroll < -30 &&
+            n.metrics.pixels <= n.metrics.minScrollExtent + 1) {
+          _trigger();
+        }
+        return false;
+      },
+      child: Stack(
+        children: [
+          widget.child,
+          if (_busy)
+            Positioned(
+              top: 8,
+              left: 0,
+              right: 0,
+              child: const Center(child: ProgressRing(strokeWidth: 2)),
+            ),
+        ],
+      ),
     );
   }
 }

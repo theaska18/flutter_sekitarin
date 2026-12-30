@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Advanced business analytics: period comparison, customers retention,
 /// top products, outlet split, and peak hours.
@@ -65,19 +67,20 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     String? sub,
     Color? color,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 11, color: muted),
           ),
           const SizedBox(height: 3),
           Text(
@@ -93,7 +96,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           if (sub != null)
             Text(
               sub,
-              style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 10.5, color: muted),
             ),
         ],
       ),
@@ -117,7 +120,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final data = _data;
     final currency = '${data?['currency'] ?? 'IDR'}';
     final summary = data?['summary'] is Map
@@ -133,7 +138,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       final value = row is Map ? (row['revenue'] as num? ?? 0) : 0;
       return value > max ? value : max;
     });
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -145,25 +150,23 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           for (final days in const [7, 30, 90])
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: ChoiceChip(
-                label: Text('${days}h', style: const TextStyle(fontSize: 11)),
-                selected: _days == days,
-                visualDensity: VisualDensity.compact,
-                showCheckmark: false,
-                onSelected: (_) {
+              child: ToggleButton(
+                checked: _days == days,
+                onChanged: (selected) {
                   if (_days == days) return;
                   setState(() => _days = days);
                   _load();
                 },
+                child: Text('${days}h', style: const TextStyle(fontSize: 11)),
               ),
             ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : data == null
               ? Center(
-                  child: TextButton(
+                  child: Button(
                     onPressed: _load,
                     child: Text(UiText.t(context, 'Coba lagi')),
                   ),
@@ -214,7 +217,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               child: Center(
                                 child: Text(
                                   UiText.t(context, 'Belum ada pendapatan pada periode ini.'),
-                                  style: TextStyle(color: scheme.onSurfaceVariant),
+                                  style: TextStyle(color: muted),
                                 ),
                               ),
                             )
@@ -238,7 +241,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                               alignment: Alignment.bottomCenter,
                                               child: Container(
                                                 decoration: BoxDecoration(
-                                                  color: scheme.primary,
+                                                  color: accent,
                                                   borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                                                 ),
                                               ),
@@ -256,12 +259,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         UiText.t(context, 'Produk terlaris'),
                         Card(
                           margin: EdgeInsets.zero,
+                          padding: EdgeInsets.zero,
                           child: Column(
                             children: [
                               for (final raw in products)
                                 if (raw is Map)
                                   ListTile(
-                                    dense: true,
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(horizontal: 12),
                                     title: Text(
                                       '${raw['name'] ?? ''}',
                                       maxLines: 1,
@@ -286,12 +291,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         UiText.t(context, 'Pendapatan per outlet'),
                         Card(
                           margin: EdgeInsets.zero,
+                          padding: EdgeInsets.zero,
                           child: Column(
                             children: [
                               for (final raw in outlets)
                                 if (raw is Map)
                                   ListTile(
-                                    dense: true,
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(horizontal: 12),
                                     leading: const Icon(Icons.storefront_outlined, size: 18),
                                     title: Text(
                                       '${raw['name'] ?? ''}',
@@ -319,12 +326,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           children: [
                             for (final raw in peak)
                               if (raw is Map)
-                                Chip(
-                                  label: Text(
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: theme.cardColor,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: theme
+                                          .resources.controlStrokeColorDefault,
+                                    ),
+                                  ),
+                                  child: Text(
                                     '${'${raw['hour'] ?? 0}'.padLeft(2, '0')}:00 · ${raw['orders'] ?? 0}',
                                     style: const TextStyle(fontSize: 11.5),
                                   ),
-                                  visualDensity: VisualDensity.compact,
                                 ),
                           ],
                         ),
@@ -332,7 +348,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     Text(
                       '${UiText.t(context, 'Perbandingan periode')}: ${_days} ${UiText.t(context, 'hari')} '
                       '(${months[(DateTime.now().month - 1) % 12]})',
-                      style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+                      style: TextStyle(fontSize: 10.5, color: muted),
                     ),
                   ],
                 ),

@@ -149,9 +149,9 @@ data class Data(val args: Map<String, Any?>) {
         logoUrl = android["logoUrl"] as? String ?: ""
         isShowCallID = android["isShowCallID"] as? Boolean ?: false
         ringtonePath = android["ringtonePath"] as? String ?: ""
-        backgroundColor = android["backgroundColor"] as? String ?: "#0955fa"
+        backgroundColor = android["backgroundColor"] as? String ?: "#1D4ED8"
         backgroundUrl = android["backgroundUrl"] as? String ?: ""
-        actionColor = android["actionColor"] as? String ?: "#4CAF50"
+        actionColor = android["actionColor"] as? String ?: "#107C10"
         textColor = android["textColor"] as? String ?: "#ffffff"
         incomingCallNotificationChannelName =
             android["incomingCallNotificationChannelName"] as? String
@@ -417,13 +417,13 @@ data class Data(val args: Map<String, Any?>) {
             )
             data.backgroundColor = bundle.getString(
                 CallkitConstants.EXTRA_CALLKIT_BACKGROUND_COLOR,
-                "#0955fa"
+                "#1D4ED8"
             )
             data.backgroundUrl =
                 bundle.getString(CallkitConstants.EXTRA_CALLKIT_BACKGROUND_URL, "")
             data.actionColor = bundle.getString(
                 CallkitConstants.EXTRA_CALLKIT_ACTION_COLOR,
-                "#4CAF50"
+                "#107C10"
             )
             data.textColor = bundle.getString(
                 CallkitConstants.EXTRA_CALLKIT_TEXT_COLOR,

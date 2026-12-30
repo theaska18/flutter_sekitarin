@@ -1,10 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Keyword auto-replies and quick message templates for a business account.
 class AutoReplyScreen extends StatefulWidget {
@@ -57,7 +61,7 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
     final keyword = TextEditingController();
     final reply = TextEditingController();
     var exact = false;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -66,40 +70,44 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(_t('Kata kunci'),
+                      style: const TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: keyword,
                   autofocus: true,
                   maxLength: 100,
-                  decoration: InputDecoration(
-                    labelText: _t('Kata kunci'),
-                    isDense: true,
-                    counterText: '',
-                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(_t('Balasan otomatis'),
+                      style: const TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: reply,
                   maxLines: 3,
                   maxLength: 1000,
-                  decoration: InputDecoration(
-                    labelText: _t('Balasan otomatis'),
-                    isDense: true,
-                    counterText: '',
-                  ),
                 ),
-                SwitchListTile(
-                  dense: true,
+                ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(_t('Harus sama persis'),
                       style: const TextStyle(fontSize: 12)),
-                  value: exact,
-                  onChanged: (v) => setDialogState(() => exact = v),
+                  trailing: ToggleSwitch(
+                    checked: exact,
+                    onChanged: (v) => setDialogState(() => exact = v),
+                  ),
+                  onPressed: () => setDialogState(() => exact = !exact),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -161,17 +169,23 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(title: Text(_t('Balasan otomatis'))),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FilledButton(
         onPressed: _loading ? null : _add,
-        icon: const Icon(Icons.quickreply_outlined, size: 18),
-        label: Text(_t('Tambah balasan otomatis')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.quickreply_outlined, size: 18),
+            const SizedBox(width: 6),
+            Text(_t('Tambah balasan otomatis')),
+          ],
+        ),
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
                 children: [
@@ -195,6 +209,7 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
                       final active = item['active'] == true;
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
+                        padding: EdgeInsets.zero,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Column(
@@ -212,14 +227,17 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
                                       ),
                                     ),
                                   ),
-                                  Switch(
-                                    value: active,
+                                  ToggleSwitch(
+                                    checked: active,
                                     onChanged: (v) => _toggle(item, v),
                                   ),
-                                  IconButton(
-                                    tooltip: UiText.t(context, 'Hapus'),
-                                    icon: const Icon(Icons.delete_outline, size: 18),
-                                    onPressed: () => _delete(item),
+                                  Tooltip(
+                                    message: UiText.t(context, 'Hapus'),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.delete_outline,
+                                          size: 18),
+                                      onPressed: () => _delete(item),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -240,4 +258,13 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
       ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
 }

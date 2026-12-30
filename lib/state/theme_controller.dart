@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:fluent_ui/fluent_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Persists the app-wide theme choice (system / light / dark).

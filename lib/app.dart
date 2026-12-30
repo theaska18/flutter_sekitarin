@@ -1,7 +1,5 @@
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:fluent_ui/fluent_ui.dart' as f;
-import 'package:flutter/widgets.dart';
-import 'package:flutter/material.dart' as m;
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'l10n/generated/app_localizations.dart';
@@ -15,10 +13,9 @@ import 'state/theme_controller.dart';
 import 'ui/auth/auth_gate.dart';
 import 'ui/auth/pin_setup_screen.dart';
 import 'ui/chat/chat_wallpaper.dart';
-import 'ui/fluent/theme.dart' as ft;
+import 'ui/fluent/theme.dart';
 import 'ui/live/mini_live_window.dart';
 import 'ui/onboarding_gate.dart';
-import 'ui/theme.dart';
 import 'ui/widgets/network_gate.dart';
 
 class SekitarApp extends StatefulWidget {
@@ -49,12 +46,6 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
       ..clearLiveImages();
   }
 
-  f.ThemeMode _fluentThemeMode(m.ThemeMode mode) => switch (mode) {
-        m.ThemeMode.light => f.ThemeMode.light,
-        m.ThemeMode.dark => f.ThemeMode.dark,
-        m.ThemeMode.system => f.ThemeMode.system,
-      };
-
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -64,9 +55,9 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
       ]),
       builder: (context, _) => DynamicColorBuilder(
         builder: (lightDynamic, darkDynamic) {
-          final lightAccent = lightDynamic?.primary ?? ft.brandSeedColor;
-          final darkAccent = darkDynamic?.primary ?? ft.brandSeedColor;
-          return f.FluentApp(
+          final lightAccent = lightDynamic?.primary ?? brandSeedColor;
+          final darkAccent = darkDynamic?.primary ?? brandSeedColor;
+          return FluentApp(
             navigatorKey: CallService.navigatorKey,
             navigatorObservers: [liveHostRouteTracker],
             debugShowCheckedModeBanner: false,
@@ -74,7 +65,7 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: [
               ...AppLocalizations.localizationsDelegates,
-              f.FluentLocalizations.delegate,
+              FluentLocalizations.delegate,
             ],
             // A device language outside the shipped list uses English.
             localeListResolutionCallback: (locales, supported) {
@@ -89,56 +80,43 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
             },
             onGenerateTitle: (context) =>
                 AppLocalizations.of(context).appName,
-            theme: ft.buildSekitarFluentTheme(
-              m.Brightness.light,
+            theme: buildSekitarFluentTheme(
+              Brightness.light,
               accentColor: lightAccent,
             ),
-            darkTheme: ft.buildSekitarFluentTheme(
-              m.Brightness.dark,
+            darkTheme: buildSekitarFluentTheme(
+              Brightness.dark,
               accentColor: darkAccent,
             ),
-            themeMode: _fluentThemeMode(ThemeController.instance.mode),
+            themeMode: ThemeController.instance.mode,
             builder: (context, child) {
-              final fluentTheme = f.FluentTheme.of(context);
-              final accent = fluentTheme.accentColor.normal;
-              final palette = ft.buildSekitarColors(
-                accent,
+              final fluentTheme = FluentTheme.of(context);
+              final palette = buildSekitarColors(
+                fluentTheme.accentColor.normal,
                 fluentTheme.brightness,
               );
-              // Compatibility bridge: unmigrated Material screens still work
-              // inside FluentApp and follow Fluent colors, radius and density.
-              final materialTheme = buildFluentBridgeTheme(fluentTheme);
-              return ft.SekitarPaletteScope(
+              return SekitarPaletteScope(
                 colors: palette,
-                child: m.Theme(
-                  data: materialTheme,
-                  child: m.ScaffoldMessenger(
-                    key: CallService.messengerKey,
-                    child: m.Directionality(
-                      textDirection:
-                          Directionality.maybeOf(context) ??
-                          m.TextDirection.ltr,
-                      child: NetworkGate(
-                        child: Listener(
-                          behavior: HitTestBehavior.translucent,
-                          onPointerDown: (_) {
-                            try {
-                              NotificationSound.stopOrderLoop();
-                              if (context.read<AuthStore>().signedIn) {
-                                PushService.requestWebPermission();
-                              }
-                            } catch (_) {}
-                          },
-                          child: ChatWallpaper(
-                            child: Stack(
-                              children: [
-                                PinGate(
-                                  child: child ?? const SizedBox.shrink(),
-                                ),
-                                const Positioned.fill(child: MiniLiveWindow()),
-                              ],
-                            ),
-                          ),
+                child: Directionality(
+                  textDirection:
+                      Directionality.maybeOf(context) ?? TextDirection.ltr,
+                  child: NetworkGate(
+                    child: Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerDown: (_) {
+                        try {
+                          NotificationSound.stopOrderLoop();
+                          if (context.read<AuthStore>().signedIn) {
+                            PushService.requestWebPermission();
+                          }
+                        } catch (_) {}
+                      },
+                      child: ChatWallpaper(
+                        child: Stack(
+                          children: [
+                            PinGate(child: child ?? const SizedBox.shrink()),
+                            const Positioned.fill(child: MiniLiveWindow()),
+                          ],
                         ),
                       ),
                     ),

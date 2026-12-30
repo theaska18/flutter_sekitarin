@@ -1,10 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Stock mutation ledger for a business account.
 class StockMovementsScreen extends StatefulWidget {
@@ -95,7 +100,7 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
       text: '${_tracked.first['stock_quantity'] ?? 0}',
     );
     final note = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
@@ -103,66 +108,63 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
             (item) => item['service_id'] == serviceId,
             orElse: () => _tracked.first,
           );
-          return AlertDialog(
+          return AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Stok opname')),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DropdownButtonFormField<int>(
-                    initialValue: serviceId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: UiText.t(dialogContext, 'Produk'),
-                      isDense: true,
-                    ),
-                    items: [
-                      for (final item in _tracked)
-                        DropdownMenuItem<int>(
-                          value: item['service_id'] as int,
-                          child: Text(
-                            '${item['name'] ?? ''} (${item['stock_quantity'] ?? 0})',
-                            overflow: TextOverflow.ellipsis,
+                  _field(
+                    dialogContext,
+                    UiText.t(dialogContext, 'Produk'),
+                    ComboBox<int>(
+                      value: serviceId,
+                      isExpanded: true,
+                      items: [
+                        for (final item in _tracked)
+                          ComboBoxItem<int>(
+                            value: item['service_id'] as int,
+                            child: Text(
+                              '${item['name'] ?? ''} (${item['stock_quantity'] ?? 0})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setDialogState(() {
-                        serviceId = value;
-                        final item = _tracked.firstWhere(
-                          (e) => e['service_id'] == value,
-                          orElse: () => _tracked.first,
-                        );
-                        counted.text = '${item['stock_quantity'] ?? 0}';
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: counted,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: UiText.t(dialogContext, 'Stok fisik'),
-                      helperText:
-                          '${UiText.t(dialogContext, 'Stok sistem')}: ${selected['stock_quantity'] ?? 0}',
-                      isDense: true,
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setDialogState(() {
+                          serviceId = value;
+                          final item = _tracked.firstWhere(
+                            (e) => e['service_id'] == value,
+                            orElse: () => _tracked.first,
+                          );
+                          counted.text = '${item['stock_quantity'] ?? 0}';
+                        });
+                      },
                     ),
                   ),
                   const SizedBox(height: 8),
-                  TextField(
-                    controller: note,
-                    maxLength: 200,
-                    decoration: InputDecoration(
-                      labelText: UiText.t(dialogContext, 'Catatan (opsional)'),
-                      isDense: true,
+                  _field(
+                    dialogContext,
+                    UiText.t(dialogContext, 'Stok fisik'),
+                    TextBox(
+                      controller: counted,
+                      keyboardType: TextInputType.number,
                     ),
+                    helper:
+                        '${UiText.t(dialogContext, 'Stok sistem')}: ${selected['stock_quantity'] ?? 0}',
+                  ),
+                  const SizedBox(height: 8),
+                  _field(
+                    dialogContext,
+                    UiText.t(dialogContext, 'Catatan (opsional)'),
+                    TextBox(controller: note, maxLength: 200),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
@@ -197,16 +199,13 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
       await _load();
       if (mounted) {
         final delta = (data['delta'] as num?)?.toInt() ?? 0;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              delta == 0
-                  ? UiText.t(context, 'Stok sudah sesuai.')
-                  : UiText.t(context, 'Stok disesuaikan: {0}', [
-                      '${delta > 0 ? '+' : ''}$delta',
-                    ]),
-            ),
-          ),
+        showAppToast(
+          context,
+          delta == 0
+              ? UiText.t(context, 'Stok sudah sesuai.')
+              : UiText.t(context, 'Stok disesuaikan: {0}', [
+                  '${delta > 0 ? '+' : ''}$delta',
+                ]),
         );
       }
     } catch (error) {
@@ -216,8 +215,8 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -226,39 +225,52 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          PopupMenuButton<int?>(
-            tooltip: UiText.t(context, 'Filter produk'),
-            icon: const Icon(Icons.filter_list),
-            onSelected: (value) {
-              setState(() => _serviceFilter = value);
-              _load();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem<int?>(
-                value: null,
-                height: 40,
-                child: Text(UiText.t(context, 'Semua produk')),
-              ),
-              for (final item in _tracked)
-                PopupMenuItem<int?>(
-                  value: item['service_id'] as int,
-                  height: 40,
-                  child: Text(
-                    '${item['name'] ?? ''}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+            ),
           ),
-          IconButton(
-            tooltip: UiText.t(context, 'Stok opname'),
-            onPressed: _opname,
-            icon: const Icon(Icons.fact_check_outlined),
+          Tooltip(
+            message: UiText.t(context, 'Filter produk'),
+            child: IconButton(
+              icon: const Icon(Icons.filter_list),
+              onPressed: () async {
+                final value = await _showActionMenu<int>(
+                  context,
+                  [
+                    (
+                      value: -1,
+                      child: Text(UiText.t(context, 'Semua produk')),
+                    ),
+                    for (final item in _tracked)
+                      (
+                        value: item['service_id'] as int,
+                        child: Text(
+                          '${item['name'] ?? ''}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                );
+                if (value == null || !mounted) return;
+                setState(() => _serviceFilter = value == -1 ? null : value);
+                _load();
+              },
+            ),
+          ),
+          Tooltip(
+            message: UiText.t(context, 'Stok opname'),
+            child: IconButton(
+              onPressed: _opname,
+              icon: const Icon(Icons.fact_check_outlined),
+            ),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : _items.isEmpty
               ? Center(
                   child: Text(
@@ -266,17 +278,14 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.separated(
+              : ListView.separated(
                     itemCount: _items.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => const Divider(),
                     itemBuilder: (context, index) {
                       final item = _items[index];
                       final delta = (item['delta'] as num?)?.toInt() ?? 0;
                       final positive = delta >= 0;
                       return ListTile(
-                        dense: true,
                         leading: Icon(
                           positive
                               ? Icons.add_circle_outline
@@ -321,7 +330,67 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
                       );
                     },
                   ),
-                ),
     );
   }
+}
+
+Widget _field(
+  BuildContext context,
+  String label,
+  Widget field, {
+  String? helper,
+}) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      field,
+      if (helper != null) ...[
+        const SizedBox(height: 3),
+        Text(
+          helper,
+          style: TextStyle(
+            fontSize: 11,
+            color: FluentTheme.of(context).resources.textFillColorSecondary,
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+Future<T?> _showActionMenu<T>(
+  BuildContext context,
+  List<({T value, Widget child})> items,
+) {
+  return showAppSheet<T>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final item in items)
+              ListTile(
+                title: item.child,
+                onPressed: () => Navigator.of(sheetContext).pop(item.value),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get error => palette.danger;
 }

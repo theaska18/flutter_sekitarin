@@ -1,13 +1,15 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../l10n/ui_text.dart';
+import '../fluent/theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/theme_map_tile_layer.dart';
-import '../theme.dart';
 
 /// Read-only route preview for a broadcast offer: only the pickup -> drop path
 /// on a map, with no navigation instructions or Start button.
@@ -118,8 +120,8 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(title: Text(UiText.t(context, 'Jalur'))),
       body: Stack(
         children: [
@@ -162,7 +164,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                         size: 28,
                         shadows: [
                           Shadow(color: Colors.white, blurRadius: 3),
-                          Shadow(color: Colors.black38, blurRadius: 4),
+                          Shadow(color: const Color(0x62000000), blurRadius: 4),
                         ],
                       ),
                     ),
@@ -181,7 +183,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                         size: 40,
                         shadows: [
                           Shadow(color: Colors.white, blurRadius: 3),
-                          Shadow(color: Colors.black38, blurRadius: 4),
+                          Shadow(color: const Color(0x62000000), blurRadius: 4),
                         ],
                       ),
                     ),
@@ -195,7 +197,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
               top: 12,
               left: 0,
               right: 0,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: ProgressRing()),
             ),
           if (_error && !_loading)
             Positioned(
@@ -205,10 +207,18 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Material(
-                    elevation: 3,
-                    borderRadius: BorderRadius.circular(14),
-                    color: scheme.surface,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: scheme.surface,
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                       child: Row(
@@ -222,13 +232,8 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                               style: const TextStyle(fontSize: 12.5),
                             ),
                           ),
-                          TextButton(
+                          Button(
                             onPressed: _loadRoute,
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 44),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
-                            ),
                             child: Text(UiText.t(context, 'Coba lagi')),
                           ),
                         ],
@@ -266,4 +271,39 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
       ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -11,10 +12,12 @@ import '../orders/order_payment_screen.dart';
 import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/account_type_avatar.dart';
 import 'order_track_screen.dart';
 import '../widgets/app_dialog.dart';
-import '../theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Personal-account chat order history (orders this user placed).
 class OrderHistoryScreen extends StatefulWidget {
@@ -73,6 +76,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     } catch (_) {
       if (mounted) setState(() => _marketOrders = []);
     }
+    if (!mounted) return;
     try {
       final data = await context.read<AuthStore>().api.get(
         'broadcast/requester',
@@ -105,8 +109,27 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return list;
   }
 
+  Widget _actionButton(IconData icon, String label, VoidCallback onPressed) {
+    return Button(
+      onPressed: onPressed,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 17),
+          const SizedBox(width: 4),
+          Text(label),
+        ],
+      ),
+    );
+  }
+
+  TextStyle _bodySmall(BuildContext context) => TextStyle(
+        fontSize: 12,
+        color: FluentTheme.of(context).resources.textFillColorSecondary,
+      );
+
   Widget _broadcastCard(Map<String, dynamic> job) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final status = '${job['status'] ?? ''}';
     final statusLabel = broadcastStatusLabel(context, job);
     final statusColor = switch (status) {
@@ -143,13 +166,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final price = (job['price'] as num?)?.toInt() ?? 0;
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
-      color: scheme.surfaceContainerLow.withValues(alpha: 0.62),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      child: InkWell(
+      padding: EdgeInsets.zero,
+      borderRadius: BorderRadius.zero,
+      backgroundColor: scheme.surfaceContainerLow.withValues(alpha: 0.62),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () async {
           await Navigator.of(context).push(
-            MaterialPageRoute<void>(
+            FluentPageRoute<void>(
               builder: (_) =>
                   BroadcastStatusScreen(jobId: job['job_id'] as int),
             ),
@@ -192,7 +216,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                               : timeAgo(job['created_at']),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: _bodySmall(context),
                         ),
                         const SizedBox(height: 2),
                         Row(
@@ -202,7 +226,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                             const SizedBox(width: 4),
                             Text(
                               '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-                              style: Theme.of(context).textTheme.bodySmall,
+                              style: _bodySmall(context),
                             ),
                           ],
                         ),
@@ -230,55 +254,29 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               const SizedBox(height: 2),
               Row(
                 children: [
-                  TextButton.icon(
-                    onPressed: () => _openBroadcastChat(job),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      minimumSize: const Size(0, 32),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    icon: const Icon(Icons.chat_bubble_outline, size: 17),
-                    label: Text(UiText.t(context, 'Chat')),
+                  _actionButton(
+                    Icons.chat_bubble_outline,
+                    UiText.t(context, 'Chat'),
+                    () => _openBroadcastChat(job),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _openBroadcastMap(job),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      minimumSize: const Size(0, 32),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    icon: const Icon(Icons.map_outlined, size: 17),
-                    label: Text(UiText.t(context, 'Jalur')),
+                  _actionButton(
+                    Icons.map_outlined,
+                    UiText.t(context, 'Jalur'),
+                    () => _openBroadcastMap(job),
                   ),
                   if (cashPayable)
-                    TextButton.icon(
-                      onPressed: () => _openBroadcastPay(job),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: const Size(0, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.payments_outlined, size: 17),
-                      label: Text(UiText.t(context, 'Bayar')),
+                    _actionButton(
+                      Icons.payments_outlined,
+                      UiText.t(context, 'Bayar'),
+                      () => _openBroadcastPay(job),
                     ),
                   const Spacer(),
                   if (status == 'selesai')
                     rating == null
-                        ? TextButton.icon(
-                            onPressed: () => _rateBroadcast(job),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              minimumSize: const Size(0, 32),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
-                              tapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            icon: const Icon(Icons.star_outline, size: 17),
-                            label: Text(UiText.t(context, 'Beri penilaian')),
+                        ? _actionButton(
+                            Icons.star_outline,
+                            UiText.t(context, 'Beri penilaian'),
+                            () => _rateBroadcast(job),
                           )
                         : Row(
                             mainAxisSize: MainAxisSize.min,
@@ -315,7 +313,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final driverId = job['driver_account_id'];
     if (driverId is! int || driverId <= 0) {
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => BroadcastStatusScreen(jobId: job['job_id'] as int),
         ),
       );
@@ -333,7 +331,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           : null;
       if (conversation != null && mounted) {
         await Navigator.of(context).push(
-          MaterialPageRoute<void>(
+          FluentPageRoute<void>(
             builder: (_) => ChatRoomScreen(conversation: conversation),
           ),
         );
@@ -346,7 +344,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Future<void> _openPay(Map<String, dynamic> order) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => OrderPaymentScreen(order: order),
       ),
     );
@@ -382,7 +380,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       final next = delivering ? null : dropOff;
       DirectionService.instance.start(target);
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => DirectionsScreen(target: target, nextTarget: next),
         ),
       );
@@ -391,7 +389,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
     if (driverId is int && pickupLat != null && pickupLng != null) {
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => OrderTrackScreen(
             order: {
               'vehicle': job['vehicle'],
@@ -416,7 +414,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       return;
     }
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => BroadcastStatusScreen(jobId: job['job_id'] as int),
       ),
     );
@@ -425,7 +423,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Future<void> _openBroadcastPay(Map<String, dynamic> job) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => OrderPaymentScreen(order: job, kind: 'broadcast'),
       ),
     );
@@ -435,7 +433,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Future<void> _rateBroadcast(Map<String, dynamic> job) async {
     var stars = 5;
     final controller = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -456,17 +454,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ),
                 ],
               ),
-              TextField(
+              TextBox(
                 controller: controller,
                 maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: UiText.t(dialogContext, 'Tulis ulasan…'),
-                ),
+                placeholder: UiText.t(dialogContext, 'Tulis ulasan…'),
               ),
             ],
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -518,7 +514,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return UiText.t(context, labels[status] ?? 'Order');
   }
 
-  Color _statusColor(ColorScheme scheme, String status) {
+  Color _statusColor(_Scheme scheme, String status) {
     return switch (status) {
       'selesai' => context.sekitar.success,
       'dibatalkan' => scheme.error,
@@ -538,7 +534,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           : null;
       if (conversation != null && mounted) {
         await Navigator.of(context).push(
-          MaterialPageRoute<void>(
+          FluentPageRoute<void>(
             builder: (_) => ChatRoomScreen(conversation: conversation),
           ),
         );
@@ -550,7 +546,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final driverId = order['driver_account_id'];
     if (driverId is int) {
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => OrderTrackScreen(
             order: order,
             driverAccountId: driverId,
@@ -564,7 +560,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Future<void> _rate(Map<String, dynamic> order) async {
     var stars = 5;
     final controller = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -585,19 +581,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ),
                 ],
               ),
-              TextField(
+              TextBox(
                 controller: controller,
                 maxLength: 500,
                 minLines: 2,
                 maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: UiText.t(dialogContext, 'Tulis ulasan…'),
-                ),
+                placeholder: UiText.t(dialogContext, 'Tulis ulasan…'),
               ),
             ],
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -626,7 +620,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   void _showRating(Map<String, dynamic> order) {
     final rating = order['rating'] as int? ?? 0;
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Rating')),
@@ -635,7 +629,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           '${order['rating_body'] ?? ''}',
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Tutup')),
           ),
@@ -646,21 +640,34 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final entries = _entries;
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Riwayat order'))),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(UiText.t(context, 'Riwayat order')),
+        actions: [
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              icon: const Icon(FluentIcons.refresh),
+              onPressed: _load,
+            ),
+          ),
+        ],
+      ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView.separated(
+          ? const Center(child: ProgressRing())
+          : ListView.separated(
                 padding: const EdgeInsets.only(top: 4, bottom: 24),
                 itemCount: (entries.isEmpty && _marketOrders.isEmpty)
                     ? 1
                     : entries.length +
                         (_marketOrders.isEmpty ? 0 : _marketOrders.length + 1),
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, __) => const Divider(),
                 itemBuilder: (context, index) {
                   if (entries.isEmpty && _marketOrders.isEmpty) {
                     return Padding(
@@ -704,9 +711,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         formatMoney('${market['currency'] ?? 'IDR'}', (market['total'] as num?) ?? 0),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      onTap: () async {
+                      onPressed: () async {
                         await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
+                          FluentPageRoute<void>(
                             builder: (_) => OrderDetailScreen(
                               orderId: market['order_id'] as int,
                               initial: market,
@@ -739,11 +746,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   final color = _statusColor(scheme, status);
                   return Card(
                     margin: EdgeInsets.zero,
-                    elevation: 0,
-                    color: scheme.surfaceContainerLow.withValues(alpha: 0.62),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.zero,
-                    ),
+                    padding: EdgeInsets.zero,
+                    borderRadius: BorderRadius.zero,
+                    backgroundColor:
+                        scheme.surfaceContainerLow.withValues(alpha: 0.62),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                       child: Column(
@@ -793,8 +799,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                       '${timeAgo(order['created_at'])}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style:
-                                          Theme.of(context).textTheme.bodySmall,
+                                      style: _bodySmall(context),
                                     ),
                                     const SizedBox(height: 2),
                                     Row(
@@ -805,9 +810,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                         const SizedBox(width: 4),
                                         Text(
                                           '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall,
+                                          style: _bodySmall(context),
                                         ),
                                       ],
                                     ),
@@ -838,81 +841,36 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           const SizedBox(height: 2),
                           Row(
                             children: [
-                              TextButton.icon(
-                                onPressed: () => _openChat(order),
-                                style: TextButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  minimumSize: const Size(0, 32),
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                icon: const Icon(Icons.chat_bubble_outline,
-                                    size: 17),
-                                label: Text(UiText.t(context, 'Chat')),
+                              _actionButton(
+                                Icons.chat_bubble_outline,
+                                UiText.t(context, 'Chat'),
+                                () => _openChat(order),
                               ),
-                              TextButton.icon(
-                                onPressed: () => _openMap(order),
-                                style: TextButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  minimumSize: const Size(0, 32),
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                icon: const Icon(Icons.map_outlined, size: 17),
-                                label: Text(UiText.t(context, 'Jalur')),
+                              _actionButton(
+                                Icons.map_outlined,
+                                UiText.t(context, 'Jalur'),
+                                () => _openMap(order),
                               ),
                               if ('${order['payment_status'] ?? 'unpaid'}' !=
                                       'paid' &&
                                   '${order['payment_record_status'] ?? ''}' !=
                                       'pending' &&
                                   ['disetujui', 'selesai'].contains(status))
-                                TextButton.icon(
-                                  onPressed: () => _openPay(order),
-                                  style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    minimumSize: const Size(0, 32),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  icon: const Icon(Icons.payments_outlined,
-                                      size: 17),
-                                  label: Text(UiText.t(context, 'Bayar')),
+                                _actionButton(
+                                  Icons.payments_outlined,
+                                  UiText.t(context, 'Bayar'),
+                                  () => _openPay(order),
                                 ),
                               const Spacer(),
                               if (status == 'selesai')
                                 rating == null
-                                    ? TextButton.icon(
-                                        onPressed: () => _rate(order),
-                                        style: TextButton.styleFrom(
-                                          visualDensity: VisualDensity.compact,
-                                          minimumSize: const Size(0, 32),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 6),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                        icon: const Icon(Icons.star_outline,
-                                            size: 17),
-                                        label: Text(
-                                          UiText.t(context, 'Beri penilaian'),
-                                        ),
+                                    ? _actionButton(
+                                        Icons.star_outline,
+                                        UiText.t(context, 'Beri penilaian'),
+                                        () => _rate(order),
                                       )
-                                    : TextButton(
+                                    : Button(
                                         onPressed: () => _showRating(order),
-                                        style: TextButton.styleFrom(
-                                          visualDensity: VisualDensity.compact,
-                                          minimumSize: const Size(0, 32),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 6),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
@@ -946,7 +904,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   );
                 },
               ),
-            ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get error => palette.danger;
+  Brightness get brightness => theme.brightness;
 }

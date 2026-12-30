@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <color name="accept">#4CAF50</color>
-    <color name="accept_ripple">#A6FFA9</color>
-    <color name="decline">#F44336</color>
-    <color name="decline_ripple">#FB8D85</color>
-
+    <color name="accept">#107C10</color>
+    <color name="accept_ripple">#A6E9A6</color>
+    <color name="decline">#C42B1C</color>
+    <color name="decline_ripple">#F2A8A0</color>
+    <color name="callkit_surface">#1D4ED8</color>
     <color name="action_text">#FFFFFF</color>
-    <color name="ripple_main_color">#80ffffff</color>
+    <color name="ripple_main_color">#80FFFFFF</color>
 </resources>

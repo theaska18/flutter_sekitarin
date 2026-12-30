@@ -1,11 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/client_platform.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
+import '../theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Six dots that fill as the PIN is typed, like banking apps.
 class PinDots extends StatelessWidget {
@@ -22,8 +26,10 @@ class PinDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final active = error ? scheme.error : scheme.primary;
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final active = error ? palette.danger : theme.accentColor.normal;
+    final outline = theme.resources.dividerStrokeColorDefault;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -38,7 +44,7 @@ class PinDots extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: i < filled ? active : Colors.transparent,
                 border: Border.all(
-                  color: i < filled ? active : scheme.outlineVariant,
+                  color: i < filled ? active : outline,
                   width: 1.6,
                 ),
               ),
@@ -63,26 +69,35 @@ class PinKeypad extends StatelessWidget {
   final bool enabled;
 
   Widget _key(BuildContext context, String digit) {
+    final theme = FluentTheme.of(context);
+    final color = enabled
+        ? theme.resources.textFillColorPrimary
+        : theme.resources.textFillColorDisabled;
     return SizedBox(
       width: 82,
       height: 62,
-      child: InkResponse(
-        radius: 38,
-        onTap: enabled
+      child: Button(
+        onPressed: enabled
             ? () {
                 HapticFeedback.lightImpact();
                 onDigit(digit);
               }
             : null,
+        style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+          foregroundColor: WidgetStatePropertyAll(color),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(38)),
+          ),
+        ),
         child: Center(
           child: Text(
             digit,
             style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w500,
-              color: enabled
-                  ? Theme.of(context).colorScheme.onSurface
-                  : Theme.of(context).colorScheme.outline,
+              color: color,
             ),
           ),
         ),
@@ -91,24 +106,33 @@ class PinKeypad extends StatelessWidget {
   }
 
   Widget _backspace(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final color = enabled
+        ? theme.resources.textFillColorPrimary
+        : theme.resources.textFillColorDisabled;
     return SizedBox(
       width: 82,
       height: 62,
-      child: InkResponse(
-        radius: 38,
-        onTap: enabled
+      child: Button(
+        onPressed: enabled
             ? () {
                 HapticFeedback.lightImpact();
                 onBackspace();
               }
             : null,
+        style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+          foregroundColor: WidgetStatePropertyAll(color),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(38)),
+          ),
+        ),
         child: Center(
           child: Icon(
             Icons.backspace_outlined,
             size: 24,
-            color: enabled
-                ? Theme.of(context).colorScheme.onSurface
-                : Theme.of(context).colorScheme.outline,
+            color: color,
           ),
         ),
       ),
@@ -141,7 +165,6 @@ class PinKeypad extends StatelessWidget {
     );
   }
 }
-
 
 /// Six PIN boxes typed from the keyboard (used on web instead of the mobile
 /// numeric keypad). Input is captured by an invisible text field so paste,
@@ -198,10 +221,12 @@ class _PinBoxFieldState extends State<PinBoxField> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
     final value = _controller.text;
     final borderColor =
-        widget.hasError ? scheme.error : scheme.outlineVariant;
+        widget.hasError ? palette.danger : theme.resources.dividerStrokeColorDefault;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.enabled ? () => _focusNode.requestFocus() : null,
@@ -217,11 +242,11 @@ class _PinBoxFieldState extends State<PinBoxField> {
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12),
+                    color: theme.cardColor,
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: i == value.length && widget.enabled
-                          ? scheme.primary
+                          ? accent
                           : borderColor,
                       width: i == value.length && widget.enabled ? 1.8 : 1.2,
                     ),
@@ -231,8 +256,8 @@ class _PinBoxFieldState extends State<PinBoxField> {
                     style: TextStyle(
                       fontSize: 18,
                       color: widget.hasError
-                          ? scheme.error
-                          : scheme.onSurface,
+                          ? palette.danger
+                          : theme.resources.textFillColorPrimary,
                     ),
                   ),
                 ),
@@ -241,7 +266,7 @@ class _PinBoxFieldState extends State<PinBoxField> {
           Positioned.fill(
             child: Opacity(
               opacity: 0,
-              child: TextField(
+              child: TextBox(
                 controller: _controller,
                 focusNode: _focusNode,
                 enabled: widget.enabled,
@@ -250,10 +275,6 @@ class _PinBoxFieldState extends State<PinBoxField> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 showCursor: false,
                 enableInteractiveSelection: false,
-                decoration: const InputDecoration(
-                  counterText: '',
-                  border: InputBorder.none,
-                ),
               ),
             ),
           ),
@@ -309,7 +330,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
     HapticFeedback.heavyImpact();
     _attempts++;
     if (_attempts >= 3) {
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
         builder: (dialogContext) => AppAlertDialog(
           title: Text(l10n.pinEnterTitle),
@@ -333,12 +354,12 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
     });
   }
 
-  Widget _buildWeb(
-    BuildContext context,
-    AppLocalizations l10n,
-    ColorScheme scheme,
-  ) {
-    return Scaffold(
+  Widget _buildWeb(BuildContext context, AppLocalizations l10n) {
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close),
@@ -355,7 +376,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+                  Icon(FluentIcons.lock, size: 40, color: accent),
                   const SizedBox(height: 14),
                   Text(
                     l10n.pinEnterTitle,
@@ -371,7 +392,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
-                      color: scheme.onSurfaceVariant,
+                      color: muted,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -381,7 +402,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.35,
-                      color: scheme.onSurfaceVariant,
+                      color: muted,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -403,7 +424,8 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                     child: _error
                         ? Text(
                             l10n.pinWrong,
-                            style: TextStyle(fontSize: 13, color: scheme.error),
+                            style: TextStyle(
+                                fontSize: 13, color: palette.danger),
                           )
                         : null,
                   ),
@@ -414,12 +436,12 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                         child: SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: ProgressRing(strokeWidth: 2),
                         ),
                       ),
                     ),
                   const SizedBox(height: 8),
-                  TextButton(
+                  Button(
                     onPressed:
                         _checking ? null : () => Navigator.of(context).pop(false),
                     child: Text(l10n.pinForgot),
@@ -436,9 +458,12 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    if (isDesktopClient) return _buildWeb(context, l10n, scheme);
-    return Scaffold(
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    if (isDesktopClient) return _buildWeb(context, l10n);
+    return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.close),
@@ -449,7 +474,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
         child: Column(
           children: [
             const Spacer(),
-            Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+            Icon(FluentIcons.lock, size: 40, color: accent),
             const SizedBox(height: 16),
             Text(
               l10n.pinEnterTitle,
@@ -461,7 +486,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
               child: Text(
                 l10n.pinEnterBody,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 13, color: muted),
               ),
             ),
             const SizedBox(height: 14),
@@ -473,7 +498,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.35,
-                  color: scheme.onSurfaceVariant,
+                  color: muted,
                 ),
               ),
             ),
@@ -485,7 +510,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
               child: _error
                   ? Text(
                       l10n.pinWrong,
-                      style: TextStyle(fontSize: 13, color: scheme.error),
+                      style: TextStyle(fontSize: 13, color: palette.danger),
                     )
                   : null,
             ),
@@ -495,7 +520,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
               onDigit: _onDigit,
               onBackspace: _onBackspace,
             ),
-            TextButton(
+            Button(
               onPressed:
                   _checking ? null : () => Navigator.of(context).pop(false),
               child: Text(l10n.pinForgot),

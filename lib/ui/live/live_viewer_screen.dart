@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -21,6 +22,9 @@ import 'live_guest_screen.dart';
 import 'live_guest_tiles.dart';
 import 'live_widgets.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 bool _nativeGuestPermission() =>
     !kIsWeb &&
@@ -145,7 +149,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     if (mounted) setState(_pauseHostVideo);
     try {
       await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => LiveGuestScreen(
             liveId: widget.liveId,
             live: _live,
@@ -205,12 +209,10 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         if (gid is int && _joinDismissedId != gid) {
           _joinDismissedId = gid;
           if (myStatus == 'rejected' && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  UiText.t(context, 'Permintaan bergabung ditolak host.'),
-                ),
-              ),
+            showAppToast(
+              context,
+              UiText.t(context, 'Permintaan bergabung ditolak host.'),
+              error: true,
             );
           }
         }
@@ -323,17 +325,19 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   }) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: background ?? Colors.black.withValues(alpha: 0.58),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(icon, color: color ?? Colors.white, size: 20),
+      child: Button(
+        onPressed: onTap,
+        style: ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            background ?? Colors.black.withValues(alpha: 0.58),
           ),
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        ),
+        child: SizedBox(
+          width: 38,
+          height: 38,
+          child: Icon(icon, color: color ?? Colors.white, size: 20),
         ),
       ),
     );
@@ -347,7 +351,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     if (live['allow_join'] != true) return const SizedBox.shrink();
     final my = _myJoin;
     final status = '${my?['status'] ?? ''}';
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LiveScheme(context);
     if (status == 'pending') {
       return Container(
         padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
@@ -361,9 +365,9 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             const SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(
+              child: ProgressRing(
                 strokeWidth: 2,
-                color: Colors.white,
+                activeColor: Colors.white,
               ),
             ),
             const SizedBox(width: 7),
@@ -375,13 +379,15 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            TextButton(
+            Button(
               onPressed: _leaveJoin,
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                minimumSize: const Size(0, 32),
+              style: ButtonStyle(
+                foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                backgroundColor:
+                    const WidgetStatePropertyAll(Colors.transparent),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 6),
+                ),
               ),
               child: Text(UiText.t(context, 'Batalkan')),
             ),
@@ -398,14 +404,14 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         children: [
           _joinControl(
             context,
-            icon: micOn ? Icons.mic : Icons.mic_off,
+            icon: micOn ? FluentIcons.microphone : FluentIcons.mic_off,
             tooltip: UiText.t(context, micOn ? 'Bisu mic' : 'Aktifkan mic'),
             onTap: () => room?.toggleMic(),
           ),
           const SizedBox(width: 5),
           _joinControl(
             context,
-            icon: camOn ? Icons.videocam : Icons.videocam_off,
+            icon: camOn ? FluentIcons.video : FluentIcons.video_off,
             tooltip: UiText.t(
               context,
               camOn ? 'Matikan kamera' : 'Nyalakan kamera',
@@ -415,14 +421,14 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           const SizedBox(width: 5),
           _joinControl(
             context,
-            icon: Icons.open_in_full,
+            icon: FluentIcons.full_screen,
             tooltip: UiText.t(context, 'Layar peserta'),
             onTap: _openGuestScreen,
           ),
           const SizedBox(width: 5),
           _joinControl(
             context,
-            icon: Icons.call_end,
+            icon: FluentIcons.decline_call,
             tooltip: UiText.t(context, 'Keluar'),
             background: context.sekitar.dangerOverlay.withValues(alpha: 0.88),
             onTap: _leaveJoin,
@@ -430,28 +436,35 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         ],
       );
     }
-    return FilledButton.icon(
+    return FilledButton(
       onPressed: _joinBusy ? null : _requestJoin,
-      style: FilledButton.styleFrom(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        minimumSize: const Size(0, 38),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        visualDensity: VisualDensity.compact,
+      style: ButtonStyle(
+        backgroundColor: WidgetStatePropertyAll(scheme.primary),
+        foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        ),
       ),
-      icon: _joinBusy
-          ? SizedBox(
-              width: 15,
-              height: 15,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: scheme.onPrimary,
-              ),
-            )
-          : const Icon(Icons.person_add_alt_1, size: 17),
-      label: Text(
-        UiText.t(context, 'Gabung'),
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _joinBusy
+              ? SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: ProgressRing(
+                    strokeWidth: 2,
+                    activeColor: scheme.onPrimary,
+                  ),
+                )
+              : const Icon(FluentIcons.add_friend, size: 17),
+          const SizedBox(width: 6),
+          Text(
+            UiText.t(context, 'Gabung'),
+            style:
+                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
@@ -823,36 +836,31 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final text = '${UiText.t(context, 'Tonton live {0} di ByDerr sekarang!', [
           title
         ])}\n$liveUrl';
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.share_outlined),
+              leading: const Icon(FluentIcons.share),
               title: Text(UiText.t(sheetContext, 'Bagikan')),
               subtitle:
                   Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              onTap: () async {
+              onPressed: () async {
                 Navigator.of(sheetContext).pop();
                 await Share.share(text, subject: title);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.link_outlined),
+              leading: const Icon(FluentIcons.link),
               title: Text(UiText.t(sheetContext, 'Salin tautan')),
-              onTap: () async {
+              onPressed: () async {
                 Navigator.of(sheetContext).pop();
                 await Clipboard.setData(ClipboardData(text: liveUrl));
                 if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(UiText.t(context, 'Tautan disalin.')),
-                  ),
-                );
+                showAppToast(context, UiText.t(context, 'Tautan disalin.'));
               },
             ),
           ],
@@ -915,9 +923,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           _live = {...?_live, 'vouchers': list};
         });
       }
-      final messenger = ScaffoldMessenger.of(context);
-      final message = UiText.t(context, 'Voucher berhasil diklaim.');
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      showAppToast(context, UiText.t(context, 'Voucher berhasil diklaim.'));
       return fresh;
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -930,10 +936,9 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         .where((item) => item['active'] == true || item['claimed'] == true)
         .toList();
     if (vouchers.isEmpty) return;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => LiveVoucherClaimSheet(
         vouchers: vouchers,
         currency: '${_live?['currency'] ?? 'IDR'}',
@@ -950,41 +955,45 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     if (vouchers.isEmpty) return const SizedBox.shrink();
     return Align(
       alignment: Alignment.centerLeft,
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: _showVoucherSheet,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.confirmation_number_outlined,
-                    size: 16,
-                    color: context.sekitar.warning,
+      child: Button(
+        onPressed: _showVoucherSheet,
+        style: ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            Colors.black.withValues(alpha: 0.55),
+          ),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.confirmation_number_outlined,
+                  size: 16,
+                  color: context.sekitar.warning,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '${UiText.t(context, 'Voucher')} (${vouchers.length})',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${UiText.t(context, 'Voucher')} (${vouchers.length})',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 17,
-                    color: Colors.white70,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(
+                  FluentIcons.chevron_right,
+                  size: 17,
+                  color: Color(0xB3FFFFFF),
+                ),
+              ],
             ),
           ),
         ),
@@ -1000,7 +1009,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final accountId = host['account_id'];
     if (accountId is! int) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => BusinessCatalogScreen(
           accountId: accountId,
           initialName: host['display_name'] as String?,
@@ -1064,13 +1073,13 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           children: [
             if (failed)
               const Icon(Icons.wifi_off_rounded,
-                  color: Colors.white70, size: 32)
+                  color: Color(0xB3FFFFFF), size: 32)
             else
               const SizedBox(
                 width: 28,
                 height: 28,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
+                child: ProgressRing(
+                  activeColor: Colors.white,
                   strokeWidth: 2.5,
                 ),
               ),
@@ -1086,11 +1095,21 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             ),
             if (failed) ...[
               const SizedBox(height: 6),
-              TextButton.icon(
+              Button(
                 onPressed: _retryVideo,
-                icon: const Icon(Icons.refresh_rounded, size: 17),
-                label: Text(UiText.t(context, 'Coba lagi')),
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                style: ButtonStyle(
+                  foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                  backgroundColor:
+                      const WidgetStatePropertyAll(Colors.transparent),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(FluentIcons.refresh, size: 17),
+                    const SizedBox(width: 6),
+                    Text(UiText.t(context, 'Coba lagi')),
+                  ],
+                ),
               ),
             ],
           ],
@@ -1145,12 +1164,19 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       }
       return Align(
         alignment: Alignment.centerLeft,
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.94),
-          borderRadius: BorderRadius.circular(14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(14),
+          ),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _openHostCatalog,
+          child: Button(
+            onPressed: _openHostCatalog,
+            style: const ButtonStyle(
+              backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+              shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Padding(
@@ -1160,18 +1186,18 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.storefront_outlined,
-                        size: 19, color: Theme.of(context).colorScheme.primary),
+                        size: 19, color: LiveScheme(context).primary),
                     const SizedBox(width: 7),
                     Text(
                       UiText.t(context, 'Lihat katalog'),
                       style: const TextStyle(
-                        color: Colors.black87,
+                        color: Color(0xDE000000),
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(Icons.chevron_right, color: Colors.black54),
+                    const Icon(FluentIcons.chevron_right, color: Color(0x8A000000)),
                   ],
                 ),
               ),
@@ -1185,7 +1211,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       label: UiText.t(context, 'Produk disematkan'),
       flashSale: _flashFor(pinned),
       onTap: () => _openProduct(pinned),
-      trailing: const Icon(Icons.chevron_right, color: Colors.black54),
+      trailing: const Icon(FluentIcons.chevron_right, color: Color(0x8A000000)),
     );
   }
 
@@ -1198,7 +1224,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 UiText.t(context, 'Komentar dimatikan.'),
-                style: const TextStyle(color: Colors.white60, fontSize: 12),
+                style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 12),
               ),
             ),
           ),
@@ -1214,38 +1240,33 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     return Row(
       children: [
         Expanded(
-          child: TextField(
+          child: TextBox(
             controller: _comment,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: Colors.white, fontSize: 13.5),
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _sendComment(),
-            decoration: InputDecoration(
-              hintText: UiText.t(context, 'Tulis komentar…'),
-              hintStyle: const TextStyle(
-                color: Colors.white70,
-                fontSize: 13.5,
-              ),
-              filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.16),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 13,
-                vertical: 11,
-              ),
-              border: OutlineInputBorder(
+            placeholder: UiText.t(context, 'Tulis komentar…'),
+            placeholderStyle: const TextStyle(
+              color: Color(0xB3FFFFFF),
+              fontSize: 13.5,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            decoration: WidgetStatePropertyAll(
+              BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide.none,
+                border: Border.all(color: Colors.transparent),
               ),
             ),
           ),
         ),
         const SizedBox(width: 2),
-        IconButton(
-          tooltip: UiText.t(context, 'Kirim komentar'),
-          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-          padding: EdgeInsets.zero,
-          onPressed: _sendComment,
-          icon: const Icon(Icons.send, color: Colors.white),
+        Tooltip(
+          message: UiText.t(context, 'Kirim komentar'),
+          child: IconButton(
+            onPressed: _sendComment,
+            icon: const Icon(FluentIcons.send, color: Colors.white),
+          ),
         ),
         const SizedBox(width: 4),
         _likeButton(),
@@ -1268,17 +1289,15 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         ? Map<String, dynamic>.from(live!['host'] as Map)
         : <String, dynamic>{};
     final title = '${live?['title'] ?? ''}';
-    const iconButtonConstraints =
-        BoxConstraints.tightFor(width: 44, height: 44);
     return Row(
       children: [
         if (showBack)
-          IconButton(
-            tooltip: UiText.t(context, 'Kembali'),
-            constraints: iconButtonConstraints,
-            padding: EdgeInsets.zero,
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
+          Tooltip(
+            message: UiText.t(context, 'Kembali'),
+            child: IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(FluentIcons.back, color: Colors.white),
+            ),
           ),
         LiveAvatar(host: host, radius: 18),
         const SizedBox(width: 8),
@@ -1295,7 +1314,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
                   fontSize: 13.5,
-                  shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                  shadows: [Shadow(color: Color(0x8A000000), blurRadius: 4)],
                 ),
               ),
               Text(
@@ -1306,7 +1325,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                   color: Colors.white.withValues(alpha: 0.86),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  shadows: const [Shadow(color: Colors.black54, blurRadius: 4)],
+                  shadows: const [Shadow(color: Color(0x8A000000), blurRadius: 4)],
                 ),
               ),
             ],
@@ -1328,7 +1347,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.remove_red_eye_outlined,
+                  const Icon(FluentIcons.view,
                       size: 13, color: Colors.white),
                   const SizedBox(width: 3),
                   Text(
@@ -1363,12 +1382,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           const SizedBox(width: 2),
         ],
         const SizedBox(width: 2),
-        IconButton(
-          tooltip: UiText.t(context, 'Bagikan'),
-          constraints: iconButtonConstraints,
-          padding: EdgeInsets.zero,
-          onPressed: _shareLive,
-          icon: const Icon(Icons.share_outlined, color: Colors.white, size: 21),
+        Tooltip(
+          message: UiText.t(context, 'Bagikan'),
+          child: IconButton(
+            onPressed: _shareLive,
+            icon: const Icon(FluentIcons.share, color: Colors.white, size: 21),
+          ),
         ),
       ],
     );
@@ -1385,7 +1404,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showIcon) ...[
-            const Icon(Icons.live_tv_outlined, color: Colors.white54, size: 46),
+            const Icon(Icons.live_tv_outlined, color: Color(0x8AFFFFFF), size: 46),
             const SizedBox(height: 10),
           ],
           Text(
@@ -1398,15 +1417,21 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           ),
           if (canCatalog) ...[
             const SizedBox(height: 14),
-            OutlinedButton.icon(
+            OutlinedButton(
               onPressed: _openHostCatalog,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-                minimumSize: const Size(0, 44),
+              style: ButtonStyle(
+                foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                backgroundColor:
+                    const WidgetStatePropertyAll(Colors.transparent),
               ),
-              icon: const Icon(Icons.storefront_outlined, size: 18),
-              label: Text(UiText.t(context, 'Lihat katalog')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.storefront_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Lihat katalog')),
+                ],
+              ),
             ),
           ],
         ],
@@ -1560,8 +1585,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.timer_outlined,
-                                  size: 13, color: Colors.white70),
+                              const Icon(FluentIcons.timer,
+                                  size: 13, color: Color(0xB3FFFFFF)),
                               const SizedBox(width: 3),
                               LiveDurationText(
                                 startedAt: _liveStartedAt(),
@@ -1589,7 +1614,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             Container(
               width: sideWidth,
               decoration: BoxDecoration(
-                color: const Color(0xFF0B0D12),
+                color: Color(0xFF0B0D12),
                 border: Border(
                   left: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
                 ),
@@ -1609,7 +1634,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                           Text(
                             liveViewerLabel(context, _viewerCount),
                             style: const TextStyle(
-                              color: Colors.white70,
+                              color: Color(0xB3FFFFFF),
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1619,7 +1644,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                             Text(
                               '${UiText.t(context, 'Order')} $_orderCount',
                               style: const TextStyle(
-                                color: Colors.white70,
+                                color: Color(0xB3FFFFFF),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1639,7 +1664,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                           ],
                         ),
                       ),
-                    const Divider(color: Colors.white12, height: 10),
+                    const Divider(style: DividerThemeData(thickness: 1, verticalMargin: EdgeInsets.symmetric(vertical: 5), decoration: BoxDecoration(color: Color(0x1FFFFFFF)))),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
@@ -1688,10 +1713,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           Positioned(
             left: 4,
             top: topPad + 4,
-            child: IconButton(
-              tooltip: UiText.t(context, 'Kembali'),
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
+            child: Tooltip(
+              message: UiText.t(context, 'Kembali'),
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(FluentIcons.back, color: Colors.white),
+              ),
             ),
           ),
           Center(
@@ -1701,7 +1728,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(Icons.wifi_off_rounded,
-                      color: Colors.white60, size: 42),
+                      color: Color(0x99FFFFFF), size: 42),
                   const SizedBox(height: 12),
                   Text(
                     UiText.t(context, 'Gagal memuat live'),
@@ -1713,17 +1740,22 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  OutlinedButton.icon(
+                  OutlinedButton(
                     onPressed: _retryLoad,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.35),
-                      ),
-                      minimumSize: const Size(0, 44),
+                    style: ButtonStyle(
+                      foregroundColor:
+                          const WidgetStatePropertyAll(Colors.white),
+                      backgroundColor:
+                          const WidgetStatePropertyAll(Colors.transparent),
                     ),
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(UiText.t(context, 'Coba lagi')),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.refresh, size: 18),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Coba lagi')),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -1737,14 +1769,14 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   Widget build(BuildContext context) {
     if (_live == null && _liveLoadFailed) {
-      return Scaffold(
+      return AppScaffold(
         backgroundColor: Colors.black,
         body: _liveErrorView(context),
       );
     }
     final size = MediaQuery.sizeOf(context);
     final tabletLandscape = size.width >= 840 && size.width > size.height;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: Colors.black,
       body: tabletLandscape ? _buildTablet(context) : _buildPhone(context),
     );

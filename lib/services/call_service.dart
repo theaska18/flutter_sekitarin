@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -53,8 +53,6 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   /// Navigation handle so calls can be opened from background events.
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
-  static final GlobalKey<ScaffoldMessengerState> messengerKey =
-      GlobalKey<ScaffoldMessengerState>();
 
   /// Signals the open call screen that the remote side ended the call.
   final ValueNotifier<int?> endSignal = ValueNotifier(null);
@@ -578,8 +576,8 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         isCustomNotification: true,
         isShowLogo: false,
         ringtonePath: 'system_ringtone_default',
-        backgroundColor: '#0F6B57',
-        actionColor: '#0F6B57',
+        backgroundColor: '#1D4ED8',
+        actionColor: '#1D4ED8',
         textAccept: UiText.global('Terima'),
         textDecline: UiText.global('Tolak'),
         incomingCallNotificationChannelName: UiText.global('Panggilan masuk'),
@@ -656,7 +654,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _incomingRouteOpen = true;
     try {
       await nav.push<void>(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           fullscreenDialog: true,
           builder: (_) => IncomingCallScreen(call: call),
         ),
@@ -1243,7 +1241,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {}
     }());
     final result = await nav.push<CallScreenClose>(
-      MaterialPageRoute<CallScreenClose>(
+      FluentPageRoute<CallScreenClose>(
         builder: (_) => WebrtcCallScreen(
           serverUrl: serverUrl,
           host: host,

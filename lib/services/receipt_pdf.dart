@@ -1,12 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../l10n/ui_text.dart';
 import '../ui/common.dart' show formatMoney;
+import '../ui/widgets/fluent/app_messenger.dart';
 
 /// Builds a printable A5-ish text receipt PDF for web/desktop fallback and
 /// opens the platform share/save sheet.
@@ -144,14 +145,17 @@ Future<void> shareOrderReceiptPdf(
       subject: '${UiText.global('Struk')} $code',
     );
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Struk PDF siap disimpan/dicetak.'))),
+      showAppToast(
+        context,
+        UiText.t(context, 'Struk PDF siap disimpan/dicetak.'),
       );
     }
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Cetak struk gagal.'))),
+      showAppToast(
+        context,
+        UiText.t(context, 'Cetak struk gagal.'),
+        error: true,
       );
     }
   }
@@ -226,8 +230,10 @@ Future<void> sharePayrollSlipPdf(
     );
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Gagal membuat PDF.'))),
+      showAppToast(
+        context,
+        UiText.t(context, 'Gagal membuat PDF.'),
+        error: true,
       );
     }
   }

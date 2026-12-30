@@ -1,15 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/social_events.dart';
 import '../common.dart';
-import './app_dialog.dart';
+import 'app_dialog.dart';
+import 'fluent/app_dialogs.dart';
+import 'fluent/app_messenger.dart';
 
 /// Asks for confirmation before blocking [name].
 Future<bool> confirmBlockAccount(BuildContext context, String name) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => AppAlertDialog(
       title: Text(UiText.t(dialogContext, 'Blokir akun ini?')),
@@ -17,24 +19,26 @@ Future<bool> confirmBlockAccount(BuildContext context, String name) async {
         '$name\n${UiText.t(dialogContext, 'Akun ini tidak akan bisa mengirim pesan atau menelepon Anda. Akun personal dan bisnis miliknya ikut diblokir.')}',
       ),
       actions: [
-        TextButton(
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+        SizedBox(
+          height: 44,
+          child: Button(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
         ),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            backgroundColor: Theme.of(dialogContext).colorScheme.error,
-            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+        SizedBox(
+          height: 44,
+          child: AppDangerButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(FluentIcons.blocked, size: 18),
+                const SizedBox(width: 6),
+                Text(UiText.t(dialogContext, 'Blokir')),
+              ],
+            ),
           ),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          icon: const Icon(Icons.block, size: 18),
-          label: Text(UiText.t(dialogContext, 'Blokir')),
         ),
       ],
     ),
@@ -57,9 +61,7 @@ Future<bool> blockAccountWithConfirmation(
     });
     if (!context.mounted) return false;
     notifyBlockedAccountsChanged();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(UiText.t(context, 'Akun diblokir'))),
-    );
+    showAppToast(context, UiText.t(context, 'Akun diblokir'));
     return true;
   } catch (error) {
     if (context.mounted) showErrorSnack(context, error);

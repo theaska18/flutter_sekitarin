@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 import '../common.dart';
 import '../theme.dart';
@@ -107,7 +107,7 @@ class _CountdownTextState extends State<CountdownText>
   Widget _buildChip(BuildContext context) {
     final label = negotiationCountdown(widget.expiresAt);
     if (label.isEmpty) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.sekitar;
     final remaining = _remainingSeconds;
     _syncPulse(remaining);
     if (!_finished && remaining <= 0) {
@@ -123,11 +123,11 @@ class _CountdownTextState extends State<CountdownText>
     final Color color;
     final Color background;
     if (remaining <= 0) {
-      color = scheme.error;
-      background = scheme.error.withValues(alpha: 0.16);
+      color = palette.danger;
+      background = palette.danger.withValues(alpha: 0.16);
     } else if (remaining <= 60) {
-      color = scheme.error;
-      background = scheme.error.withValues(alpha: 0.14);
+      color = palette.danger;
+      background = palette.danger.withValues(alpha: 0.14);
     } else if (remaining <= 120) {
       color = context.sekitar.warningStrong;
       background = context.sekitar.warningStrong.withValues(alpha: 0.14);
@@ -146,7 +146,7 @@ class _CountdownTextState extends State<CountdownText>
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            remaining <= 0 ? Icons.timer_off_outlined : Icons.hourglass_bottom,
+            remaining <= 0 ? FluentIcons.timer : FluentIcons.stopwatch,
             size: 14,
             color: color,
           ),
@@ -231,15 +231,15 @@ class _LiveTimeRemainingState extends State<LiveTimeRemaining> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.sekitar;
     return ValueListenableBuilder<int>(
       valueListenable: _CountdownClock.tick,
       builder: (context, _, __) {
         final label = !widget.compact
             ? timeRemaining(widget.expiresAt)
             : widget.prefix
-                ? timeRemainingShort(widget.expiresAt)
-                : timeRemainingValue(widget.expiresAt);
+            ? timeRemainingShort(widget.expiresAt)
+            : timeRemainingValue(widget.expiresAt);
         if (label.isEmpty) return const SizedBox.shrink();
         if (_expired && !_notified) {
           _notified = true;
@@ -253,7 +253,7 @@ class _LiveTimeRemainingState extends State<LiveTimeRemaining> {
         return Text(
           label,
           style: (widget.style ?? const TextStyle()).copyWith(
-            color: _expired ? scheme.error : widget.style?.color,
+            color: _expired ? palette.danger : widget.style?.color,
           ),
         );
       },

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: unused_element_parameter
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +12,9 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../orders/location_picker_screen.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../theme.dart';
+import 'package:flutter/services.dart';
 
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
@@ -19,7 +24,8 @@ class CreateAccountScreen extends StatefulWidget {
 }
 
 class _CreateAccountScreenState extends State<CreateAccountScreen> {
-  final _formKey = GlobalKey<FormState>();
+  String? _nameError;
+  String? _handleError;
   final _name = TextEditingController();
   final _handle = TextEditingController();
   final _address = TextEditingController();
@@ -50,9 +56,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   Future<void> _pickLocation() async {
     final picked = await Navigator.of(context).push<LatLng>(
-      MaterialPageRoute(
-        builder: (_) => LocationPickerScreen(initial: _location),
-      ),
+      FluentPageRoute(builder: (_) => LocationPickerScreen(initial: _location)),
     );
     if (picked != null && mounted) setState(() => _location = picked);
   }
@@ -68,11 +72,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     setState(() => _avatarBusy = true);
     try {
       final media = await context.read<AuthStore>().api.uploadBytes(
-            'media',
-            bytes: await picked.readAsBytes(),
-            filename: picked.name,
-            purpose: 'avatar',
-          );
+        'media',
+        bytes: await picked.readAsBytes(),
+        filename: picked.name,
+        purpose: 'avatar',
+      );
       final payload = media['media'];
       if (payload is Map && payload['media_id'] is int) {
         setState(() => _avatarMediaId = payload['media_id'] as int);
@@ -98,24 +102,26 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           .read<AuthStore>()
           .accounts
           .map((account) => '${account['type_code'] ?? ''}')
-          .where((type) =>
-              type.startsWith('driver_') ||
-              type == 'kurir_makanan' ||
-              type == 'kurir' ||
-              type == 'courier')
+          .where(
+            (type) =>
+                type.startsWith('driver_') ||
+                type == 'kurir_makanan' ||
+                type == 'kurir' ||
+                type == 'courier',
+          )
           .toSet();
       setState(() {
         _types = data is Map && data['data'] is List
             ? (data['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .where((item) {
-                  final code = '${item['type_code']}';
-                  if (code == 'personal') return false;
-                  if (ownedDriverTypes.contains(code)) return false;
-                  return true;
-                })
-                .toList()
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .where((item) {
+                    final code = '${item['type_code']}';
+                    if (code == 'personal') return false;
+                    if (ownedDriverTypes.contains(code)) return false;
+                    return true;
+                  })
+                  .toList()
             : [];
         _type = _types.isEmpty ? null : _types.first['type_code'] as String?;
       });
@@ -127,7 +133,21 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate() || _type == null) return;
+    final nameError = _name.text.trim().isEmpty
+        ? UiText.t(context, 'Nama wajib diisi')
+        : null;
+    final handleText = normalizeUsername(_handle.text);
+    final handleError = handleText.isNotEmpty && !validUsername(handleText)
+        ? UiText.t(
+            context,
+            'Hanya huruf kecil, angka, titik, atau garis bawah.',
+          )
+        : null;
+    setState(() {
+      _nameError = nameError;
+      _handleError = handleError;
+    });
+    if (nameError != null || handleError != null || _type == null) return;
     setState(() => _busy = true);
     final auth = context.read<AuthStore>();
     try {
@@ -176,13 +196,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     }
   }
 
-  List<DropdownMenuItem<String>> _typeItems(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+  List<ComboBoxItem<String>> _typeItems(BuildContext context) {
+    final scheme = _schemeOf(context);
     final byCode = <String, Map<String, dynamic>>{
       for (final type in _types) '${type['type_code']}': type,
     };
-    DropdownMenuItem<String> header(String label, String key) {
-      return DropdownMenuItem<String>(
+    ComboBoxItem<String> header(String label, String key) {
+      return ComboBoxItem<String>(
         enabled: false,
         value: '__group_$key',
         child: Padding(
@@ -200,9 +220,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       );
     }
 
-    DropdownMenuItem<String> entry(Map<String, dynamic> type) {
+    ComboBoxItem<String> entry(Map<String, dynamic> type) {
       final code = '${type['type_code']}';
-      return DropdownMenuItem<String>(
+      return ComboBoxItem<String>(
         value: code,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -224,11 +244,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         'food',
         ['restoran', 'katering'],
       ),
-      (
-        UiText.t(context, 'Toko'),
-        'shop',
-        ['warung', 'apotek', 'petshop'],
-      ),
+      (UiText.t(context, 'Toko'), 'shop', ['warung', 'apotek', 'petshop']),
       (
         UiText.t(context, 'Jasa'),
         'service',
@@ -251,7 +267,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ['driver_motor', 'driver_mobil', 'kurir_makanan', 'kurir_barang'],
       ),
     ];
-    final items = <DropdownMenuItem<String>>[];
+    final items = <ComboBoxItem<String>>[];
     final used = <String>{};
     for (final group in groups) {
       final codes = group.$3.where(byCode.containsKey).toList();
@@ -270,7 +286,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 
   Widget _sectionTitle(BuildContext context, String text) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
@@ -286,7 +302,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final info = <Widget>[
       Row(
         children: [
@@ -312,13 +328,16 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                       ? SizedBox(
                           width: 10,
                           height: 10,
-                          child: CircularProgressIndicator(
+                          child: ProgressRing(
                             strokeWidth: 2,
-                            color: scheme.onPrimary,
+                            activeColor: scheme.onPrimary,
                           ),
                         )
-                      : Icon(Icons.photo_camera,
-                          size: 11, color: scheme.onPrimary),
+                      : Icon(
+                          Icons.photo_camera,
+                          size: 11,
+                          color: scheme.onPrimary,
+                        ),
                 ),
               ],
             ),
@@ -337,7 +356,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w800),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 AnimatedBuilder(
@@ -350,134 +371,160 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant),
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     );
                   },
                 ),
               ],
             ),
           ),
-          IconButton.filledTonal(
-            tooltip: UiText.t(context, 'Ganti foto usaha'),
-            visualDensity: VisualDensity.compact,
-            onPressed: _avatarBusy ? null : _pickAvatar,
-            icon: const Icon(Icons.photo_camera_outlined, size: 18),
+          Tooltip(
+            message: UiText.t(context, 'Ganti foto usaha'),
+            child: IconButton(
+              onPressed: _avatarBusy ? null : _pickAvatar,
+              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              style: ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  FluentTheme.of(
+                    context,
+                  ).accentColor.normal.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
           ),
         ],
       ),
       const SizedBox(height: 14),
       _sectionTitle(context, UiText.t(context, 'Informasi usaha')),
-      DropdownButtonFormField<String>(
-        initialValue: _type,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Tipe akun'),
-        ),
-        isExpanded: true,
-        items: _typeItems(context),
-        onChanged: (value) => setState(() => _type = value),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            UiText.t(context, 'Tipe akun'),
+            style: const TextStyle(fontSize: 12),
+          ),
+          const SizedBox(height: 4),
+          ComboBox<String>(
+            value: _type,
+            isExpanded: true,
+            items: _typeItems(context),
+            onChanged: (value) {
+              if (value != null && !value.startsWith('__group_')) {
+                setState(() => _type = value);
+              }
+            },
+          ),
+        ],
       ),
       const SizedBox(height: 10),
-      TextFormField(
+      _TField(
         controller: _name,
         textCapitalization: TextCapitalization.words,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Nama usaha/layanan'),
-          prefixIcon: const Icon(Icons.storefront_outlined),
-        ),
-        validator: (value) => (value == null || value.trim().isEmpty)
-            ? UiText.t(context, 'Nama wajib diisi')
-            : null,
-      ),
-      const SizedBox(height: 10),
-      TextFormField(
-        controller: _handle,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Handle (opsional)'),
-          prefixText: '@',
-          helperText: UiText.t(context,
-              'Hanya huruf kecil, angka, titik, atau garis bawah.'),
-          helperMaxLines: 1,
-        ),
-        validator: (value) {
-          final text = normalizeUsername(value ?? '');
-          if (text.isEmpty) return null;
-          if (!validUsername(text)) {
-            return UiText.t(context,
-                'Hanya huruf kecil, angka, titik, atau garis bawah.');
-          }
-          return null;
+        label: UiText.t(context, 'Nama usaha/layanan'),
+        prefixIcon: const Icon(Icons.storefront_outlined),
+        errorText: _nameError,
+        onChanged: (_) {
+          if (_nameError != null) setState(() => _nameError = null);
         },
       ),
       const SizedBox(height: 10),
-      TextFormField(
+      _TField(
+        controller: _handle,
+        label: UiText.t(context, 'Handle (opsional)'),
+        prefixText: '@',
+        helperText: UiText.t(
+          context,
+          'Hanya huruf kecil, angka, titik, atau garis bawah.',
+        ),
+        errorText: _handleError,
+        onChanged: (_) {
+          if (_handleError != null) setState(() => _handleError = null);
+        },
+      ),
+      const SizedBox(height: 10),
+      _TField(
         controller: _description,
         maxLines: 3,
         maxLength: 500,
         textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Deskripsi (opsional)'),
-          helperText:
-              UiText.t(context, 'Kata kunci agar mudah ditemukan di peta.'),
-          helperMaxLines: 1,
-          alignLabelWithHint: true,
-          prefixIcon: const Icon(Icons.description_outlined),
+        label: UiText.t(context, 'Deskripsi (opsional)'),
+        helperText: UiText.t(
+          context,
+          'Kata kunci agar mudah ditemukan di peta.',
         ),
+        prefixIcon: const Icon(Icons.description_outlined),
       ),
     ];
     final status = <Widget>[
       _sectionTitle(context, UiText.t(context, 'Lokasi & status')),
-      TextFormField(
+      _TField(
         controller: _address,
-        decoration: InputDecoration(
-          labelText: UiText.t(context, 'Alamat (opsional)'),
-          prefixIcon: const Icon(Icons.home_outlined),
-        ),
+        label: UiText.t(context, 'Alamat (opsional)'),
+        prefixIcon: const Icon(Icons.home_outlined),
       ),
       const SizedBox(height: 8),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        value: _realtime,
-        onChanged: (value) => setState(() => _realtime = value),
-        title: Text(
-          UiText.t(context, 'Realtime GPS'),
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          _realtime
-              ? UiText.t(
-                  context, 'Posisi mengikuti GPS selama aplikasi aktif.')
-              : UiText.t(context, 'Titik lokasi dibekukan di peta.'),
-          style: const TextStyle(fontSize: 10.5),
-        ),
-        secondary: const Icon(Icons.gps_fixed),
+      Row(
+        children: [
+          const Icon(Icons.gps_fixed),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  UiText.t(context, 'Realtime GPS'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  _realtime
+                      ? UiText.t(
+                          context,
+                          'Posisi mengikuti GPS selama aplikasi aktif.',
+                        )
+                      : UiText.t(context, 'Titik lokasi dibekukan di peta.'),
+                  style: const TextStyle(fontSize: 10.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ToggleSwitch(
+            checked: _realtime,
+            onChanged: (value) => setState(() => _realtime = value),
+          ),
+        ],
       ),
       if (_realtime)
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
             UiText.t(context, 'Izin lokasi akan diaktifkan untuk akun ini.'),
-            style:
-                TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
           ),
         )
       else
         Card(
           margin: EdgeInsets.zero,
           child: ListTile(
-            dense: true,
-            onTap: _pickLocation,
+            onPressed: _pickLocation,
             leading: const Icon(Icons.place_outlined),
             title: Text(
               UiText.t(context, 'Titik lokasi tetap'),
               style: const TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w600),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             subtitle: Text(
               _location == null
                   ? UiText.t(context, 'Ketuk untuk memilih di peta')
                   : '${_location!.latitude.toStringAsFixed(5)}, '
-                      '${_location!.longitude.toStringAsFixed(5)}',
+                        '${_location!.longitude.toStringAsFixed(5)}',
               style: const TextStyle(fontSize: 10.5),
             ),
             trailing: const Icon(Icons.chevron_right),
@@ -491,10 +538,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              UiText.t(context,
-                  'Akun aktif otomatis 24 jam; bisa diubah di Pengaturan usaha.'),
-              style:
-                  TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+              UiText.t(
+                context,
+                'Akun aktif otomatis 24 jam; bisa diubah di Pengaturan usaha.',
+              ),
+              style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -512,7 +560,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     )
                   : Text(UiText.t(context, 'Buat akun usaha')),
             ),
@@ -520,58 +568,223 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         },
       ),
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Akun usaha baru'))),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
+        title: Text(UiText.t(context, 'Akun usaha baru')),
+      ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth >= 900) {
-                        return Center(
-                          child: ConstrainedBox(
-                            constraints:
-                                const BoxConstraints(maxWidth: 1100),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: info,
-                                  ),
+          ? const Center(child: ProgressRing())
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= 900) {
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1100),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: info,
                                 ),
-                                const SizedBox(width: 24),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: status,
-                                  ),
+                              ),
+                              const SizedBox(width: 24),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: status,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ...info,
-                          const SizedBox(height: 16),
-                          ...status,
-                        ],
+                        ),
                       );
-                    },
-                  ),
-                ],
-              ),
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ...info,
+                        const SizedBox(height: 16),
+                        ...status,
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

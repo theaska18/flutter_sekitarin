@@ -1,11 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
 import '../../l10n/ui_text.dart';
 import '../home/home_shell.dart';
+import '../theme.dart';
+import '../widgets/fluent/app_buttons.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import 'login_screen.dart';
 import 'verify_email_screen.dart';
 
@@ -63,8 +67,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
     if (auth.loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return const AppScaffold(
+        body: Center(child: ProgressRing()),
       );
     }
     if (auth.signedIn) {
@@ -99,7 +103,7 @@ class _ConnectionRetry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -110,7 +114,7 @@ class _ConnectionRetry extends StatelessWidget {
                 Icon(
                   Icons.cloud_off,
                   size: 56,
-                  color: Theme.of(context).colorScheme.error,
+                  color: context.sekitar.danger,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -130,15 +134,21 @@ class _ConnectionRetry extends StatelessWidget {
                 Text(
                   UiText.t(context, 'Mencoba menyambung ulang otomatis…'),
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: FluentTheme.of(context)
+                        .resources
+                        .textFillColorSecondary,
+                  ),
                 ),
                 const SizedBox(height: 20),
-                FilledButton.icon(
+                AppButton(
+                  label: UiText.t(context, 'Coba lagi'),
+                  icon: const Icon(FluentIcons.refresh, size: 16),
                   onPressed: auth.loading ? null : auth.retryBootstrap,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(UiText.t(context, 'Coba lagi')),
                 ),
-                TextButton(
+                const SizedBox(height: 4),
+                Button(
                   onPressed: auth.logout,
                   child: Text(UiText.t(context, 'Keluar')),
                 ),

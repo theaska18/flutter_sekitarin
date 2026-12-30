@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,6 +7,9 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 class SupportScreen extends StatefulWidget {
   const SupportScreen({super.key});
@@ -51,7 +55,7 @@ class _SupportScreenState extends State<SupportScreen> {
     final subject = TextEditingController();
     final message = TextEditingController();
     String category = 'order';
-    final created = await showDialog<bool>(
+    final created = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -59,14 +63,13 @@ class _SupportScreenState extends State<SupportScreen> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DropdownButtonFormField<String>(
+                Text(_t('Kategori'), style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                ComboBox<String>(
                   value: category,
                   isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: _t('Kategori'),
-                    isDense: true,
-                  ),
                   items: [
                     'order',
                     'payment',
@@ -75,7 +78,7 @@ class _SupportScreenState extends State<SupportScreen> {
                     'safety',
                     'other',
                   ]
-                      .map((code) => DropdownMenuItem(
+                      .map((code) => ComboBoxItem(
                             value: code,
                             child: Text(_categoryLabel(code)),
                           ))
@@ -87,31 +90,25 @@ class _SupportScreenState extends State<SupportScreen> {
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                Text(_t('Subjek'), style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: subject,
                   maxLength: 150,
-                  decoration: InputDecoration(
-                    labelText: _t('Subjek'),
-                    isDense: true,
-                    counterText: '',
-                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                Text(_t('Pesan'), style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: message,
                   maxLines: 4,
                   maxLength: 4000,
-                  decoration: InputDecoration(
-                    labelText: _t('Pesan'),
-                    isDense: true,
-                    counterText: '',
-                  ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -164,29 +161,43 @@ class _SupportScreenState extends State<SupportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text(UiText.t(context, 'Bantuan & dukungan')),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Hubungi lewat email'),
-            icon: const Icon(Icons.email_outlined),
-            onPressed: () => launchUrl(
-              Uri.parse('mailto:support@ckamal.com'),
-              mode: LaunchMode.externalApplication,
+          Tooltip(
+            message: UiText.t(context, 'Hubungi lewat email'),
+            child: IconButton(
+              icon: const Icon(FluentIcons.mail),
+              onPressed: () => launchUrl(
+                Uri.parse('mailto:support@ckamal.com'),
+                mode: LaunchMode.externalApplication,
+              ),
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FilledButton(
         onPressed: _createTicket,
-        icon: const Icon(Icons.add_comment_outlined, size: 20),
-        label: Text(_t('Buat tiket')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.add_comment_outlined, size: 18),
+            const SizedBox(width: 6),
+            Text(_t('Buat tiket')),
+          ],
+        ),
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : _error != null
                 ? Center(
                     child: Column(
@@ -207,27 +218,27 @@ class _SupportScreenState extends State<SupportScreen> {
                           padding: const EdgeInsets.all(24),
                           child: Text(
                             UiText.t(context, 'Belum ada tiket bantuan.'),
-                            style: TextStyle(color: scheme.onSurfaceVariant),
+                            style: TextStyle(color: muted),
                           ),
                         ),
                       )
-                    : RefreshIndicator(
+                    : _PullRefresh(
                         onRefresh: _load,
                         child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(0, 0, 0, 90),
                           itemCount: _tickets.length,
-                          separatorBuilder: (_, __) =>
-                              const Divider(height: 1),
+                          separatorBuilder: (_, __) => const Divider(),
                           itemBuilder: (context, index) {
                             final ticket = _tickets[index];
                             final status = '${ticket['status'] ?? 'open'}';
                             final open = status == 'open' || status == 'pending';
                             return ListTile(
-                              dense: true,
                               title: Text(
                                 '${ticket['subject'] ?? ''}',
                                 style: const TextStyle(
-                                    fontSize: 13.5, fontWeight: FontWeight.w600),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600),
                               ),
                               subtitle: Text(
                                 '#${ticket['ticket_id']} · ${_categoryLabel('${ticket['category'] ?? 'other'}')} · ${_statusLabel(status)}',
@@ -238,11 +249,11 @@ class _SupportScreenState extends State<SupportScreen> {
                                     ? Icons.mark_chat_unread_outlined
                                     : Icons.check_circle_outline,
                                 size: 18,
-                                color: open ? scheme.primary : scheme.outline,
+                                color: open ? accent : muted,
                               ),
-                              onTap: () async {
+                              onPressed: () async {
                                 await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
+                                  FluentPageRoute<void>(
                                     builder: (_) => SupportTicketScreen(
                                       ticketId: ticket['ticket_id'] as int,
                                       initial: ticket,
@@ -331,9 +342,7 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
       _reply.clear();
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Balasan terkirim.'))),
-        );
+        showAppToast(context, _t('Balasan terkirim.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -356,18 +365,27 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    final onAccent = accent.basedOnLuminance();
     final status = '${_ticket['status'] ?? 'open'}';
     final closed = status == 'closed';
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text('${_ticket['subject'] ?? UiText.t(context, 'Tiket bantuan')}'),
         actions: [
           if (!closed)
-            IconButton(
-              tooltip: UiText.t(context, 'Tutup tiket'),
-              icon: const Icon(Icons.done_all),
-              onPressed: _closeTicket,
+            Tooltip(
+              message: UiText.t(context, 'Tutup tiket'),
+              child: IconButton(
+                icon: const Icon(Icons.done_all),
+                onPressed: _closeTicket,
+              ),
             ),
         ],
       ),
@@ -377,15 +395,16 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              color: theme.resources.controlFillColorDefault
+                  .withValues(alpha: 0.5),
               child: Text(
                 '#${widget.ticketId} · ${_statusLabel(status)}',
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 11, color: muted),
               ),
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: ProgressRing())
                   : ListView.builder(
                       padding: const EdgeInsets.all(10),
                       itemCount: _messages.length,
@@ -403,9 +422,9 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
                                 horizontal: 11, vertical: 8),
                             decoration: BoxDecoration(
                               color: admin
-                                  ? scheme.surfaceContainerHigh
-                                  : scheme.primary,
-                              borderRadius: BorderRadius.circular(14),
+                                  ? theme.resources.controlFillColorDefault
+                                  : accent,
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,7 +437,7 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
-                                        color: scheme.primary,
+                                        color: accent,
                                       ),
                                     ),
                                   ),
@@ -427,8 +446,8 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: admin
-                                        ? scheme.onSurface
-                                        : scheme.onPrimary,
+                                        ? theme.resources.textFillColorPrimary
+                                        : onAccent,
                                   ),
                                 ),
                               ],
@@ -444,20 +463,19 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: TextBox(
                         controller: _reply,
                         minLines: 1,
                         maxLines: 4,
-                        decoration: InputDecoration(
-                          hintText: _t('Tulis balasan…'),
-                          isDense: true,
-                        ),
+                        placeholder: _t('Tulis balasan…'),
                       ),
                     ),
-                    IconButton(
-                      onPressed: _sending ? null : _send,
-                      icon: const Icon(Icons.send),
-                      tooltip: UiText.t(context, 'Kirim'),
+                    Tooltip(
+                      message: UiText.t(context, 'Kirim'),
+                      child: IconButton(
+                        onPressed: _sending ? null : _send,
+                        icon: const Icon(FluentIcons.send),
+                      ),
                     ),
                   ],
                 ),
@@ -474,4 +492,68 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
         'closed' => _t('Ditutup'),
         _ => _t('Terbuka'),
       };
+}
+
+/// Minimal Fluent pull-to-refresh wrapper for scrollable lists.
+class _PullRefresh extends StatefulWidget {
+  const _PullRefresh({required this.onRefresh, required this.child});
+
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  State<_PullRefresh> createState() => _PullRefreshState();
+}
+
+class _PullRefreshState extends State<_PullRefresh> {
+  double _drag = 0;
+  bool _refreshing = false;
+
+  bool _onNotification(ScrollNotification notification) {
+    if (_refreshing) return false;
+    if (notification is OverscrollNotification &&
+        notification.overscroll < 0) {
+      _drag += -notification.overscroll;
+    } else if (notification is ScrollEndNotification) {
+      final trigger = _drag > 60;
+      _drag = 0;
+      if (trigger) _refresh();
+    }
+    return false;
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: _onNotification,
+          child: widget.child,
+        ),
+        if (_refreshing)
+          const Positioned(
+            top: 10,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: ProgressRing(strokeWidth: 2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Size;
+import 'dart:ui' show Color, Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -34,6 +34,7 @@ class DesktopShell with WindowListener, TrayListener {
         minimumSize: Size(960, 600),
         center: true,
         title: 'ByDerr',
+        backgroundColor: const Color(0xFF202020),
       );
       unawaited(windowManager.waitUntilReadyToShow(options, () async {
         await windowManager.show();

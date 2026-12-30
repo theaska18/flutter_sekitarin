@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:livekit_client/livekit_client.dart';
 
 import '../../l10n/ui_text.dart';
@@ -34,7 +34,7 @@ class LiveGuestVideoLayout extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: Colors.black54),
+          const ColoredBox(color: Color(0x8A000000)),
           MirrorVideoFill(
             background: VideoTrackRenderer(
               track,
@@ -221,9 +221,9 @@ class LiveMeetingLayout extends StatelessWidget {
               const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(
+                child: ProgressRing(
                   strokeWidth: 2,
-                  color: Colors.white54,
+                  activeColor: Color(0x8AFFFFFF),
                 ),
               ),
             ],
@@ -435,7 +435,7 @@ class LiveGuestTiles extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const ColoredBox(color: Colors.black54),
+            const ColoredBox(color: Color(0x8A000000)),
             MirrorVideoFill(
               background: VideoTrackRenderer(
                 track,

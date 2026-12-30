@@ -1,9 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Customer booking form: pick date, available slot, optional service.
 class BookingFormScreen extends StatefulWidget {
@@ -83,14 +88,37 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final first = DateTime(now.year, now.month, now.day);
+    final last = first.add(const Duration(days: 60));
+    var selected =
+        _date.isBefore(first) ? first : (_date.isAfter(last) ? last : _date);
+    final ok = await showAppDialog<bool>(
       context: context,
-      initialDate: _date,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 60)),
+      builder: (dialogContext) => AppAlertDialog(
+        title: Text(UiText.t(dialogContext, 'Pilih tanggal')),
+        content: SizedBox(
+          width: 340,
+          child: CalendarView(
+            initialStart: selected,
+            minDate: first,
+            maxDate: last,
+            onSelectionChanged: (data) {
+              if (data.selectedDates.isEmpty) return;
+              selected = data.selectedDates.first;
+              Navigator.of(dialogContext).pop(true);
+            },
+          ),
+        ),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+        ],
+      ),
     );
-    if (picked == null || !mounted) return;
-    setState(() => _date = picked);
+    if (ok != true || !mounted) return;
+    setState(() => _date = selected);
     await _loadSlots();
   }
 
@@ -119,9 +147,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       );
       if (!mounted) return;
       final booking = data['booking'];
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Booking dikirim')),
           content: Text(
             booking is Map
@@ -147,9 +175,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final l10n = MaterialLocalizations.of(context);
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           '${UiText.t(context, 'Buat janji')} · ${widget.accountName}',
@@ -161,6 +189,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         children: [
           Card(
             margin: EdgeInsets.zero,
+            padding: EdgeInsets.zero,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -176,28 +205,30 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    trailing: TextButton(
+                    trailing: Button(
                       onPressed: _busy ? null : _pickDate,
                       child: Text(UiText.t(context, 'Pilih tanggal')),
                     ),
                   ),
-                  const Divider(height: 8),
+                  const Divider(),
                   if (widget.services.isNotEmpty) ...[
-                    DropdownButtonFormField<int?>(
-                      initialValue: _serviceId,
+                    Text(
+                      UiText.t(context, 'Layanan (opsional)'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 4),
+                    ComboBox<int?>(
+                      value: _serviceId,
                       isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: UiText.t(context, 'Layanan (opsional)'),
-                        isDense: true,
-                      ),
+                      placeholder: Text(UiText.t(context, 'Tanpa layanan')),
                       items: [
-                        DropdownMenuItem<int?>(
+                        ComboBoxItem<int?>(
                           value: null,
                           child: Text(UiText.t(context, 'Tanpa layanan')),
                         ),
                         for (final service in widget.services)
                           if (service['service_id'] is int)
-                            DropdownMenuItem<int?>(
+                            ComboBoxItem<int?>(
                               value: service['service_id'] as int,
                               child: Text(
                                 '${service['name'] ?? ''}',
@@ -225,7 +256,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         child: SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: ProgressRing(strokeWidth: 2),
                         ),
                       ),
                     )
@@ -248,16 +279,15 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                               final time = '${slot['time'] ?? ''}';
                               final available = slot['available'] == true;
                               final selected = _time == time;
-                              return ChoiceChip(
-                                label: Text(
+                              return ToggleButton(
+                                checked: selected,
+                                onChanged: available
+                                    ? (_) => setState(() => _time = time)
+                                    : null,
+                                child: Text(
                                   time,
                                   style: const TextStyle(fontSize: 12),
                                 ),
-                                selected: selected,
-                                showCheckmark: false,
-                                onSelected: available
-                                    ? (_) => setState(() => _time = time)
-                                    : null,
                               );
                             },
                           ),
@@ -268,30 +298,18 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _name,
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Nama'),
-              isDense: true,
-            ),
+          _field(context, UiText.t(context, 'Nama'), TextBox(controller: _name)),
+          const SizedBox(height: 8),
+          _field(
+            context,
+            UiText.t(context, 'Nomor telepon'),
+            TextBox(controller: _phone, keyboardType: TextInputType.phone),
           ),
           const SizedBox(height: 8),
-          TextField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Nomor telepon'),
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _notes,
-            maxLines: 2,
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Catatan (opsional)'),
-              isDense: true,
-            ),
+          _field(
+            context,
+            UiText.t(context, 'Catatan (opsional)'),
+            TextBox(controller: _notes, maxLines: 2),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -302,7 +320,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     )
                   : Text(UiText.t(context, 'Kirim booking')),
             ),
@@ -311,4 +329,26 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       ),
     );
   }
+}
+
+Widget _field(BuildContext context, String label, Widget field) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      field,
+    ],
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
 }

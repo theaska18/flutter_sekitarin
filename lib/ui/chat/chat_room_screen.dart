@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -61,6 +60,11 @@ import 'group_map_screen.dart';
 import 'forward_sheet.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   const ChatRoomScreen({
@@ -159,7 +163,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     WidgetsBinding.instance.addObserver(this);
     ChatPresence.activeConversationId = _conversationId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     });
     _inputFocus.addListener(_onInputFocus);
     _ws = context.read<AuthStore>().ws;
@@ -263,16 +266,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         _loadActiveOrder();
         if (nextPayment != prevPayment &&
             (nextPayment == 'paid' || nextPayment == 'failed')) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(UiText.t(
+          showAppToast(context, UiText.t(
                 context,
                 nextPayment == 'paid'
                     ? 'Pembayaran diterima'
-                    : 'Pembayaran gagal')),
-            backgroundColor: nextPayment == 'paid'
-                ? context.sekitar.success
-                : context.sekitar.danger,
-          ));
+                    : 'Pembayaran gagal'), error: true);
         }
       } else if (name == 'typing') {
         final userId = payload['user_id'] as int?;
@@ -590,33 +588,23 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final peer = widget.conversation['peer'];
     final accountId = _peerAccountId;
     if (accountId == null) return;
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
+    final action = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_peerDriver)
-                ListTile(
-                  leading: const Icon(Icons.local_taxi_outlined),
-                  title: Text(UiText.t(sheetContext, 'Order')),
-                  onTap: () => Navigator.of(sheetContext).pop('order'),
-                )
+                ListTile(leading: const Icon(Icons.local_taxi_outlined), title: Text(UiText.t(sheetContext, 'Order')), onPressed: () => Navigator.of(sheetContext).pop('order'))
               else
-                ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: Text(UiText.t(sheetContext, 'Belum ada menu')),
-                ),
+                ListTile(leading: const Icon(Icons.info_outline), title: Text(UiText.t(sheetContext, 'Belum ada menu'))),
             ],
           ),
         ),
-      ),
-    );
+      ));
     if (action == 'order' && mounted) {
       final result = await Navigator.of(context).push<Map<String, dynamic>>(
-        MaterialPageRoute(
+        FluentPageRoute(
           builder: (_) => ChatOrderScreen(
             conversationId: _conversationId,
             driverAccountId: accountId,
@@ -648,15 +636,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         path = 'chat-orders/$id/cancel';
         body = {'reason': reason};
       case 'destination-report':
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(
                 UiText.t(dialogContext, 'Tujuan tidak sesuai?')),
             content: Text(UiText.t(dialogContext,
                 'Order akan dibatalkan dan dilaporkan. Lanjutkan?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
@@ -665,8 +651,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         path = 'chat-orders/$id/destination-report';
         body = {'reason': 'Tujuan tidak sesuai dengan kesepakatan.'};
@@ -681,13 +666,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           'approve-cancel': 'Setujui pembatalan order?',
           'reject-cancel': 'Tolak pembatalan order?',
         };
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title:
                 Text(UiText.t(dialogContext, labels[action] ?? 'Lanjutkan?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
@@ -696,17 +679,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         path = 'chat-orders/$id/$action';
       case 'cash':
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Tandai lunas tunai?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tidak')),
               ),
@@ -715,14 +695,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         path = 'chat-orders/$id/payment';
         body = {'status': 'paid'};
       case 'offer':
       case 'counter':
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         final result = await showPriceOfferDialog(
           context,
           title: UiText.t(
@@ -747,7 +725,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         return;
       case 'pay':
         final changed = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(builder: (_) => OrderPaymentScreen(order: order)),
+          FluentPageRoute(builder: (_) => OrderPaymentScreen(order: order)),
         );
         await _loadActiveOrder();
         if (changed == true && context.mounted) {
@@ -783,7 +761,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           final target = delivering && dropOff != null ? dropOff : pickup;
           final next = delivering ? null : dropOff;
           await Navigator.of(context).push(
-            MaterialPageRoute<void>(
+            FluentPageRoute<void>(
               builder: (_) => DirectionsScreen(
                 target: target,
                 nextTarget: next,
@@ -797,7 +775,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         final peer = widget.conversation['peer'];
         if (driverId is int) {
           await Navigator.of(context).push(
-            MaterialPageRoute<void>(
+            FluentPageRoute<void>(
               builder: (_) => OrderTrackScreen(
                 order: order,
                 driverAccountId: driverId,
@@ -914,7 +892,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _openGroupInfo() async {
     final result = await Navigator.of(context).push<Object?>(
-      MaterialPageRoute<Object?>(
+      FluentPageRoute<Object?>(
         builder: (_) => GroupInfoScreen(
           conversationId: _conversationId,
           initial: widget.conversation,
@@ -1357,9 +1335,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await prefs.setString(_chatQueueKey, jsonEncode(remaining));
       }
       if (sent > 0 && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Pesan tertunda terkirim.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Pesan tertunda terkirim.'));
       }
     } finally {
       _flushingQueue = false;
@@ -1369,11 +1345,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _openScheduled() async {
     await _loadScheduled();
     if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
+    await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           Future<void> refresh() async {
             await _loadScheduled();
@@ -1384,56 +1356,40 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             final controller = TextEditingController();
             final now = DateTime.now();
             var when = now.add(const Duration(hours: 1));
-            final saved = await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) {
+            final saved = await showAppDialog(context: context, builder: (dialogContext) {
                 return StatefulBuilder(
-                  builder: (dialogContext, setDialogState) => AlertDialog(
-                    title: Text(UiText.t(dialogContext, 'Jadwalkan pesan')),
-                    content: SingleChildScrollView(
+                  builder: (dialogContext, setDialogState) => AppAlertDialog(title: Text(UiText.t(dialogContext, 'Jadwalkan pesan')), content: SingleChildScrollView(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          TextField(
-                            controller: controller,
-                            maxLines: 3,
-                            decoration: InputDecoration(
-                              labelText: UiText.t(dialogContext, 'Pesan'),
-                              isDense: true,
-                            ),
-                          ),
+                          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Pesan'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: controller, maxLines: 3)]),
                           const SizedBox(height: 10),
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              final date = await showDatePicker(
+                          OutlinedButton(onPressed: () async {
+                              final date = await _showFluentDatePicker(
                                 context: context,
                                 initialDate: when,
                                 firstDate: now,
                                 lastDate: now.add(const Duration(days: 30)),
                               );
                               if (date == null) return;
-                              final time = await showTimePicker(
+                              final time = await _showFluentTimePicker(
                                 context: context,
-                                initialTime: TimeOfDay.fromDateTime(when),
+                                initialTime: _TimeValue.fromDateTime(when),
                               );
                               if (time == null) return;
                               setDialogState(() {
                                 when = DateTime(date.year, date.month, date.day,
                                     time.hour, time.minute);
                               });
-                            },
-                            icon: const Icon(Icons.event_outlined, size: 18),
-                            label: Text(
+                            }, child: _btnChild(const Icon(Icons.event_outlined, size: 18), Text(
                               '${UiText.t(dialogContext, 'Kirim pada')}: '
                               '${MaterialLocalizations.of(dialogContext).formatMediumDate(when)} '
-                              '${TimeOfDay.fromDateTime(when).format(dialogContext)}',
-                            ),
-                          ),
+                              '${_TimeValue.fromDateTime(when).format(dialogContext)}',
+                            ))),
                         ],
                       ),
-                    ),
-                    actions: [
-                      TextButton(
+                    ), actions: [
+                      Button(
                         onPressed: () => Navigator.of(dialogContext).pop(false),
                         child: Text(UiText.t(dialogContext, 'Batal')),
                       ),
@@ -1441,11 +1397,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         onPressed: () => Navigator.of(dialogContext).pop(true),
                         child: Text(UiText.t(dialogContext, 'Jadwalkan')),
                       ),
-                    ],
-                  ),
+                    ]),
                 );
-              },
-            );
+              });
             final text = controller.text.trim();
             controller.dispose();
             if (saved != true || text.isEmpty || !mounted) return;
@@ -1467,11 +1421,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   );
               await refresh();
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(UiText.t(context, 'Pesan dijadwalkan.')),
-                  ),
-                );
+                showAppToast(context, UiText.t(context, 'Pesan dijadwalkan.'));
               }
             } catch (error) {
               if (mounted) showErrorSnack(context, error);
@@ -1501,15 +1451,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             ),
                           ),
                         ),
-                        TextButton.icon(
-                          onPressed: create,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: Text(UiText.t(sheetContext, 'Buat jadwal')),
-                        ),
+                        Button(onPressed: create, child: _btnChild(const Icon(Icons.add, size: 18), Text(UiText.t(sheetContext, 'Buat jadwal')))),
                       ],
                     ),
                   ),
-                  const Divider(height: 1),
+                  const Divider(size: 1),
                   if (items.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(24),
@@ -1523,29 +1469,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       child: ListView.separated(
                         shrinkWrap: true,
                         itemCount: items.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        separatorBuilder: (_, __) => const Divider(size: 1),
                         itemBuilder: (context, index) {
                           final item = items[index];
                           final at = DateTime.tryParse('${item['send_at'] ?? ''}')
                               ?.toLocal();
-                          return ListTile(
-                            dense: true,
-                            title: Text(
+                          return ListTile(title: Text(
                               '${item['body'] ?? ''}',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 13),
-                            ),
-                            subtitle: Text(
+                            ), subtitle: Text(
                               at == null
                                   ? '${item['send_at'] ?? ''}'
-                                  : '${MaterialLocalizations.of(context).formatMediumDate(at)} ${TimeOfDay.fromDateTime(at).format(context)}',
+                                  : '${MaterialLocalizations.of(context).formatMediumDate(at)} ${_TimeValue.fromDateTime(at).format(context)}',
                               style: const TextStyle(fontSize: 11),
-                            ),
-                            trailing: IconButton(
-                              tooltip: UiText.t(context, 'Batalkan'),
-                              icon: const Icon(Icons.delete_outline, size: 19),
-                              onPressed: () async {
+                            ), trailing: _iconBtn(tooltip: UiText.t(context, 'Batalkan'), icon: const Icon(Icons.delete_outline, size: 19), onPressed: () async {
                                 try {
                                   await context.read<AuthStore>().api.delete(
                                         'messages/scheduled/${item['scheduled_id']}',
@@ -1555,9 +1494,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                 } catch (error) {
                                   if (mounted) showErrorSnack(context, error);
                                 }
-                              },
-                            ),
-                          );
+                              }));
                         },
                       ),
                     ),
@@ -1567,8 +1504,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ),
           );
         },
-      ),
-    );
+      ));
     await _loadScheduled();
   }
 
@@ -1619,11 +1555,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       return;
     }
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(UiText.t(dialogContext, 'Kunci pemulihan')),
-        content: Column(
+    await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(title: Text(UiText.t(dialogContext, 'Kunci pemulihan')), content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1639,7 +1571,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Theme.of(dialogContext).colorScheme.surfaceContainerHigh,
+                color: _schemeOf(dialogContext).surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: SelectableText(
@@ -1660,13 +1592,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
               style: TextStyle(
                 fontSize: 11,
-                color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                color: _schemeOf(dialogContext).onSurfaceVariant,
               ),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
+        ), actions: [
+          Button(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: recovery.code));
             },
@@ -1676,18 +1607,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Tutup')),
           ),
-        ],
-      ),
-    );
+        ]));
   }
 
   Future<void> _restoreFromRecovery() async {
     final controller = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(UiText.t(dialogContext, 'Pulihkan kunci rahasia')),
-        content: Column(
+    final code = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(title: Text(UiText.t(dialogContext, 'Pulihkan kunci rahasia')), content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1699,18 +1624,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               style: const TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 10),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: UiText.t(dialogContext, 'Kode pemulihan'),
-                isDense: true,
-              ),
-            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Kode pemulihan'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: controller, autofocus: true)]),
           ],
-        ),
-        actions: [
-          TextButton(
+        ), actions: [
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -1719,9 +1636,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
             child: Text(UiText.t(dialogContext, 'Pulihkan')),
           ),
-        ],
-      ),
-    );
+        ]));
     controller.dispose();
     if (code == null || code.isEmpty || !mounted) return;
     try {
@@ -1752,9 +1667,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         _e2ee = true;
         _hasRemoteE2eeBackup = true;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Kunci rahasia dipulihkan.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Kunci rahasia dipulihkan.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -1763,18 +1676,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _configureE2ee() async {
     final passphrase = TextEditingController();
     final repeat = TextEditingController();
-    final enable = await showDialog<Object?>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Row(
+    final enable = await showAppDialog(context: context, builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(title: Row(
             children: [
               const Icon(Icons.lock_outline, size: 20),
               const SizedBox(width: 8),
               Expanded(child: Text(UiText.t(dialogContext, 'Chat rahasia'))),
             ],
-          ),
-          content: Column(
+          ), content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1812,60 +1721,37 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ),
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    color: _schemeOf(dialogContext).onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 6),
-                TextButton.icon(
-                  onPressed: () =>
-                      Navigator.of(dialogContext).pop('recovery'),
-                  icon: const Icon(Icons.key_outlined, size: 17),
-                  label: Text(UiText.t(dialogContext, 'Kunci pemulihan')),
-                ),
+                Button(onPressed: () =>
+                      Navigator.of(dialogContext).pop('recovery'), child: _btnChild(const Icon(Icons.key_outlined, size: 17), Text(UiText.t(dialogContext, 'Kunci pemulihan')))),
               ],
               if (!_e2ee) ...[
                 const SizedBox(height: 10),
-                TextField(
-                  controller: passphrase,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Kode rahasia'),
-                    isDense: true,
-                  ),
-                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Kode rahasia'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: passphrase, obscureText: true)]),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: repeat,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Ulangi kode rahasia'),
-                    isDense: true,
-                  ),
-                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Ulangi kode rahasia'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: repeat, obscureText: true)]),
                 const SizedBox(height: 6),
-                TextButton.icon(
-                  onPressed: () =>
-                      Navigator.of(dialogContext).pop('restore'),
-                  icon: const Icon(Icons.restore, size: 17),
-                  label: Text(
+                Button(onPressed: () =>
+                      Navigator.of(dialogContext).pop('restore'), child: _btnChild(const Icon(Icons.restore, size: 17), Text(
                     UiText.t(dialogContext, 'Pulihkan dari kunci pemulihan'),
-                  ),
-                ),
+                  ))),
               ],
             ],
-          ),
-          actions: [
+          ), actions: [
             if (_e2ee)
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(
                   UiText.t(dialogContext, 'Matikan mode rahasia'),
                   style: TextStyle(
-                    color: Theme.of(dialogContext).colorScheme.error,
+                    color: _schemeOf(dialogContext).error,
                   ),
                 ),
               ),
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(null),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -1881,10 +1767,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 },
                 child: Text(UiText.t(dialogContext, 'Aktifkan')),
               ),
-          ],
-        ),
-      ),
-    );
+          ]),
+      ));
     final enteredPassphrase = passphrase.text;
     passphrase.dispose();
     repeat.dispose();
@@ -1905,27 +1789,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           _e2ee = true;
           _hasRemoteE2eeBackup = true;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              UiText.t(
+        showAppToast(context, UiText.t(
                 context,
                 'Mode rahasia aktif. Kedua pihak harus memakai kode rahasia yang sama.',
-              ),
-            ),
-          ),
-        );
+              ),);
       }
       await _showRecoveryKeyDialog();
     } else {
       await E2eeService.disable(_conversationId);
       if (mounted) {
         setState(() => _e2ee = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(UiText.t(context, 'Mode rahasia dinonaktifkan.')),
-          ),
-        );
+        showAppToast(context, UiText.t(context, 'Mode rahasia dinonaktifkan.'));
       }
     }
   }
@@ -1972,16 +1846,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _queueOutgoing(text, replyId);
         if (mounted) {
           setState(() => _replyTo = null);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                UiText.t(
+          showAppToast(context, UiText.t(
                   context,
                   'Tidak ada koneksi. Pesan akan dikirim saat online.',
-                ),
-              ),
-            ),
-          );
+                ),);
         }
       } else {
         _markPendingFailed(localId);
@@ -2000,24 +1868,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     Color? color,
     bool flipIcon = false,
   }) {
-    return ListTile(
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      minVerticalPadding: 2,
-      horizontalTitleGap: 12,
-      leading: flipIcon
+    return ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16), leading: flipIcon
           ? Transform.flip(
               flipX: true,
               child: Icon(icon, size: 20, color: color),
             )
-          : Icon(icon, size: 20, color: color),
-      title: Text(
+          : Icon(icon, size: 20, color: color), title: Text(
         label,
         style: TextStyle(fontSize: 13.5, color: color),
-      ),
-      onTap: onTap,
-    );
+      ), onPressed: onTap);
   }
 
   void _syncDisappearTimer() {
@@ -2042,11 +1901,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _chooseDisappear() async {
-    final selected = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (sheetContext) => SafeArea(
+    final selected = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2062,24 +1917,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
             ),
             for (final option in const [0, 3600, 86400, 604800])
-              ListTile(
-                dense: true,
-                leading: Icon(
+              ListTile(leading: Icon(
                   _disappearSeconds == option
                       ? Icons.radio_button_checked
                       : Icons.radio_button_unchecked,
                   color: _disappearSeconds == option
-                      ? Theme.of(sheetContext).colorScheme.primary
+                      ? _schemeOf(sheetContext).primary
                       : null,
-                ),
-                title: Text(_disappearLabel(option)),
-                onTap: () => Navigator.of(sheetContext).pop(option),
-              ),
+                ), title: Text(_disappearLabel(option)), onPressed: () => Navigator.of(sheetContext).pop(option)),
             const SizedBox(height: 4),
           ],
         ),
-      ),
-    );
+      ));
     if (selected == null || !mounted) return;
     try {
       final data = await context.read<AuthStore>().api.post(
@@ -2098,7 +1947,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Widget _disappearStrip(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Container(
       color: scheme.surfaceContainerLow,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -2184,13 +2033,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _showPinnedList() async {
-    final scheme = Theme.of(context).colorScheme;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (sheetContext) => SafeArea(
+    final scheme = _schemeOf(context);
+    await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => SafeArea(
         child: StatefulBuilder(
           builder: (sheetContext, setSheetState) => SizedBox(
             height: MediaQuery.sizeOf(sheetContext).height * 0.5,
@@ -2208,7 +2052,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                               fontSize: 15, fontWeight: FontWeight.w800),
                         ),
                       ),
-                      TextButton(
+                      Button(
                         onPressed: () async {
                           Navigator.of(sheetContext).pop();
                           await _unpinAllMessages();
@@ -2218,43 +2062,34 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ],
                   ),
                 ),
-                const Divider(height: 1),
+                const Divider(size: 1),
                 Expanded(
                   child: _pinnedMessages.isEmpty
                       ? const SizedBox.shrink()
                       : ListView.separated(
                           itemCount: _pinnedMessages.length,
                           separatorBuilder: (_, __) =>
-                              const Divider(height: 1),
+                              const Divider(size: 1),
                           itemBuilder: (context, index) {
                             final item = _pinnedMessages[index];
                             final sender = '${item['sender_name'] ?? ''}';
                             final preview = messagePreview(item);
-                            return ListTile(
-                              dense: true,
-                              leading:
-                                  Icon(Icons.push_pin, color: scheme.primary),
-                              title: Text(
+                            return ListTile(leading:
+                                  Icon(Icons.push_pin, color: scheme.primary), title: Text(
                                 sender.isNotEmpty
                                     ? '$sender: $preview'
                                     : preview,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 13),
-                              ),
-                              trailing: IconButton(
-                                tooltip: UiText.t(sheetContext, 'Lepas sematan'),
-                                icon: const Icon(Icons.close, size: 18),
-                                onPressed: () async {
+                              ), trailing: _iconBtn(tooltip: UiText.t(sheetContext, 'Lepas sematan'), icon: const Icon(Icons.close, size: 18), onPressed: () async {
                                   final id = item['message_id'];
                                   if (id is! int) return;
                                   await _unpinMessage(id);
                                   if (sheetContext.mounted) {
                                     setSheetState(() {});
                                   }
-                                },
-                              ),
-                            );
+                                }));
                           },
                         ),
                 ),
@@ -2262,22 +2097,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ),
           ),
         ),
-      ),
-    );
+      ));
   }
 
   Widget _pinnedBanner(BuildContext context) {
     if (_pinnedMessages.isEmpty) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final m = _pinnedMessages.first;
     final sender = '${m['sender_name'] ?? ''}';
     final preview = messagePreview(m);
     final count = _pinnedMessages.length;
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      child: InkWell(
-        onTap: _showPinnedList,
-        child: Padding(
+    return _Surface(color: scheme.surfaceContainerHigh, child: GestureDetector(onTap: _showPinnedList, child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
           child: Row(
             children: [
@@ -2308,17 +2138,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: UiText.t(context, 'Lepas sematan'),
-                visualDensity: VisualDensity.compact,
-                onPressed: _unpinAllMessages,
-                icon: const Icon(Icons.close, size: 18),
-              ),
+              _iconBtn(tooltip: UiText.t(context, 'Lepas sematan'), visualDensity: VisualDensity.compact, onPressed: _unpinAllMessages, icon: const Icon(Icons.close, size: 18)),
             ],
           ),
-        ),
-      ),
-    );
+        )));
   }
 
   Future<void> _showMessageMenu(Map<String, dynamic> message) async {
@@ -2354,10 +2177,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         message['deleted_at'] == null &&
         message['message_id'] is int &&
         (message['message_id'] as int) > 0;
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+    final action = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2367,16 +2187,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   for (final emoji in reactions)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () =>
-                          Navigator.of(sheetContext).pop('react:$emoji'),
-                      child: Padding(
+                    GestureDetector(onTap: () =>
+                          Navigator.of(sheetContext).pop('react:$emoji'), child: Padding(
                         padding: const EdgeInsets.all(5),
                         child:
                             Text(emoji, style: const TextStyle(fontSize: 22)),
-                      ),
-                    ),
+                      )),
                 ],
               ),
             ),
@@ -2451,14 +2267,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 sheetContext,
                 icon: Icons.delete_outline,
                 label: UiText.t(sheetContext, 'Hapus pesan'),
-                color: Theme.of(sheetContext).colorScheme.error,
+                color: _schemeOf(sheetContext).error,
                 onTap: () => Navigator.of(sheetContext).pop('delete'),
               ),
             const SizedBox(height: 4),
           ],
         ),
-      ),
-    );
+      ));
     if (action == null || !mounted) return;
     if (action.startsWith('react:')) {
       await _reactMessage(message, action.substring(6));
@@ -2480,9 +2295,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (action == 'copy') {
       await Clipboard.setData(ClipboardData(text: '${message['body'] ?? ''}'));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Pesan disalin.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Pesan disalin.'));
       }
       return;
     }
@@ -2503,10 +2316,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       return;
     }
     if (action != 'delete') return;
-    final scope = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+    final scope = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2531,14 +2341,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               sheetContext,
               icon: Icons.delete_outline,
               label: UiText.t(sheetContext, 'Hapus untuk semua'),
-              color: Theme.of(sheetContext).colorScheme.error,
+              color: _schemeOf(sheetContext).error,
               onTap: () => Navigator.of(sheetContext).pop('all'),
             ),
             const SizedBox(height: 6),
           ],
         ),
-      ),
-    );
+      ));
     if (scope == null || !mounted) return;
     await _deleteMessage(message, forEveryone: scope == 'all');
   }
@@ -2547,19 +2356,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final id = message['message_id'];
     if (id is! int) return;
     final lang = Localizations.localeOf(context).languageCode;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        final scheme = Theme.of(dialogContext).colorScheme;
-        return AlertDialog(
-          title: Row(
+    await showAppDialog(context: context, builder: (dialogContext) {
+        final scheme = _schemeOf(dialogContext);
+        return AppAlertDialog(title: Row(
             children: [
               const Icon(Icons.translate_outlined, size: 20),
               const SizedBox(width: 8),
               Text(UiText.t(dialogContext, 'Terjemahan')),
             ],
-          ),
-          content: FutureBuilder<Map<String, dynamic>>(
+          ), content: FutureBuilder<Map<String, dynamic>>(
             future: context.read<AuthStore>().api.post(
                   'messages/$id/translate',
                   {'lang': lang},
@@ -2568,7 +2373,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 18),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: ProgressRing()),
                 );
               }
               if (snapshot.hasError) {
@@ -2590,48 +2395,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   const SizedBox(height: 10),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      onPressed: () {
+                    child: Button(onPressed: () {
                         Clipboard.setData(ClipboardData(text: translation));
                         Navigator.of(dialogContext).pop();
-                      },
-                      icon: const Icon(Icons.copy_outlined, size: 16),
-                      label: Text(UiText.t(dialogContext, 'Salin pesan')),
-                    ),
+                      }, child: _btnChild(const Icon(Icons.copy_outlined, size: 16), Text(UiText.t(dialogContext, 'Salin pesan')))),
                   ),
                 ],
               );
             },
-          ),
-          actions: [
-            TextButton(
+          ), actions: [
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(UiText.t(dialogContext, 'Tutup')),
             ),
-          ],
-        );
-      },
-    );
+          ]);
+      });
   }
 
   Future<void> _editMessage(Map<String, dynamic> message) async {
     final id = message['message_id'];
     if (id is! int) return;
     final controller = TextEditingController(text: '${message['body'] ?? ''}');
-    final text = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(UiText.t(dialogContext, 'Edit pesan')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 4,
-          decoration: InputDecoration(
-            hintText: UiText.t(dialogContext, 'Tulis pesan…'),
-          ),
-        ),
-        actions: [
-          TextButton(
+    final text = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(title: Text(UiText.t(dialogContext, 'Edit pesan')), content: TextBox(controller: controller, autofocus: true, maxLines: 4, placeholder: UiText.t(dialogContext, 'Tulis pesan…')), actions: [
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -2640,9 +2426,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
             child: Text(UiText.t(dialogContext, 'Simpan')),
           ),
-        ],
-      ),
-    );
+        ]));
     controller.dispose();
     if (text == null || text.isEmpty || !mounted) return;
     try {
@@ -2662,9 +2446,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           playSound: false,
         );
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Pesan diperbarui.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Pesan diperbarui.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -2673,15 +2455,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _removeMessageMedia(Map<String, dynamic> message) async {
     final id = message['message_id'];
     if (id is! int) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(UiText.t(dialogContext, 'Hapus media')),
-        content: Text(
+    final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(title: Text(UiText.t(dialogContext, 'Hapus media')), content: Text(
           UiText.t(dialogContext, 'Media akan dihapus dari pesan ini.'),
-        ),
-        actions: [
-          TextButton(
+        ), actions: [
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -2689,9 +2466,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Hapus')),
           ),
-        ],
-      ),
-    );
+        ]));
     if (ok != true || !mounted) return;
     try {
       final data = await context.read<AuthStore>().api.post(
@@ -2739,12 +2514,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _sendGif() async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _GifPickerSheet(),
-    );
+    final selected = await showAppSheet(context: context, isScrollControlled: true, builder: (_) => const _GifPickerSheet());
     if (selected == null || selected.isEmpty || !mounted) return;
     _message.text = 'gif:$selected';
     await _send();
@@ -2756,10 +2526,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       '❤️', '🔥', '🎉', '✨', '👍🏻', '🤝', '👌', '🙌', '😴', '🤩', '😇', '🤗',
       '😜', '🤪', '🥳', '😭', '🥺', '😤', '💯', '✅', '❌', '⚡', '🌟', '💬',
     ];
-    final sticker = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+    final sticker = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           child: GridView.count(
@@ -2769,18 +2536,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             crossAxisSpacing: 4,
             children: [
               for (final emoji in stickers)
-                InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => Navigator.of(sheetContext).pop(emoji),
-                  child: Center(
+                GestureDetector(onTap: () => Navigator.of(sheetContext).pop(emoji), child: Center(
                     child: Text(emoji, style: const TextStyle(fontSize: 28)),
-                  ),
-                ),
+                  )),
             ],
           ),
         ),
-      ),
-    );
+      ));
     if (sticker == null || !mounted) return;
     _message.text = 'sticker:$sticker';
     await _send();
@@ -2794,12 +2556,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       );
       return;
     }
-    final target = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const ForwardSheet(),
-    );
+    final target = await showAppSheet(context: context, isScrollControlled: true, builder: (_) => const ForwardSheet());
     if (target == null || !mounted) return;
     final targetId = target['conversation_id'];
     if (targetId is! int) return;
@@ -2837,9 +2594,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           .api
           .post('conversations/$targetId/messages', payload);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Pesan diteruskan.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Pesan diteruskan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -3013,13 +2768,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _openRealtimeSettings() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text(AppLocalizations.of(context).settingsTitle),
+      FluentPageRoute<void>(
+        builder: (_) => AppScaffold(appBar: AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
-          body: const SettingsScreen(highlightRealtimeLocation: true),
-        ),
+        ), title: Text(AppLocalizations.of(context).settingsTitle)), body: const SettingsScreen(highlightRealtimeLocation: true)),
       ),
     );
     if (mounted) _loadLiveLocations();
@@ -3027,13 +2783,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _showRealtimeRequired() async {
     final l10n = AppLocalizations.of(context);
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AppAlertDialog(
+    final go = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
         title: Text(l10n.liveLocation),
         content: Text(l10n.liveNeedsRealtime),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),
@@ -3042,8 +2796,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             child: Text(l10n.openSettings),
           ),
         ],
-      ),
-    );
+      ));
     if (go == true) await _openRealtimeSettings();
   }
 
@@ -3051,10 +2804,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final l10n = AppLocalizations.of(context);
     final auth = context.read<AuthStore>();
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+    final choice = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3071,31 +2821,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ),
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.my_location),
-              title: Text(l10n.currentLocation),
-              subtitle: Text(l10n.sendCurrentLocationBody),
-              onTap: () => Navigator.of(sheetContext).pop('current'),
-            ),
-            const Divider(height: 1),
-              ListTile(
-                enabled: realtimeOn,
-                leading: const Icon(Icons.share_location),
-                title: Text(l10n.shareLiveOneHour),
-                subtitle: Text(l10n.liveLocation),
-                onTap: realtimeOn
+            ListTile(leading: const Icon(Icons.my_location), title: Text(l10n.currentLocation), subtitle: Text(l10n.sendCurrentLocationBody), onPressed: () => Navigator.of(sheetContext).pop('current')),
+            const Divider(size: 1),
+              ListTile(leading: const Icon(Icons.share_location), title: Text(l10n.shareLiveOneHour), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
                     ? () => Navigator.of(sheetContext).pop('live1')
-                    : null,
-              ),
-              ListTile(
-                enabled: realtimeOn,
-                leading: const Icon(Icons.share_location),
-                title: Text(l10n.shareLiveEightHours),
-                subtitle: Text(l10n.liveLocation),
-                onTap: realtimeOn
+                    : null),
+              ListTile(leading: const Icon(Icons.share_location), title: Text(l10n.shareLiveEightHours), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
                     ? () => Navigator.of(sheetContext).pop('live8')
-                    : null,
-              ),
+                    : null),
               if (!realtimeOn)
                 Container(
                   margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -3118,11 +2851,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       ),
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
+                        child: Button(
                           onPressed: () =>
                               Navigator.of(sheetContext).pop('settings'),
                           child: Text(l10n.openSettings),
-                          style: TextButton.styleFrom(
+                          style: _buttonStyle(
                             foregroundColor: warningTone(sheetContext).icon,
                             minimumSize: const Size(0, 44),
                           ),
@@ -3134,8 +2867,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             const SizedBox(height: 6),
           ],
         ),
-      ),
-    );
+      ));
     if (!mounted || choice == null) return;
     if (choice == 'current') {
       await _sendCurrentLocation();
@@ -3174,9 +2906,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _markRead(message);
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.locationShared)),
-        );
+        showAppToast(context, l10n.locationShared);
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -3222,9 +2952,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       }
       await _loadLiveLocations();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.locationShared)),
-        );
+        showAppToast(context, l10n.locationShared);
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -3258,7 +2986,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ? '${peer['display_name'] ?? UiText.t(context, 'Peta')}'
             : UiText.t(context, 'Peta'));
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => GroupMapScreen(
           conversationId: _conversationId,
           title: title,
@@ -3274,12 +3002,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (lat == null || lng == null) return;
     final point = LatLng(lat, lng);
     final label = '${location['label'] ?? '$lat, $lng'}';
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (sheetContext) => Padding(
+    showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewPaddingOf(sheetContext).bottom,
         ),
@@ -3338,8 +3061,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     '$lat, $lng',
                     style: TextStyle(
                       fontSize: 11,
-                      color: Theme.of(sheetContext)
-                          .colorScheme
+                      color: _schemeOf(sheetContext)
                           .onSurfaceVariant,
                     ),
                   ),
@@ -3347,14 +3069,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () {
+                      child: FilledButton(onPressed: () {
                           Navigator.of(sheetContext).pop();
                           _directionsToLocation(label, lat, lng);
-                        },
-                        icon: const Icon(Icons.directions),
-                        label: Text(AppLocalizations.of(context).directions),
-                      ),
+                        }, child: _btnChild(const Icon(Icons.directions), Text(AppLocalizations.of(context).directions))),
                     ),
                   ],
                 ],
@@ -3363,8 +3081,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             const SizedBox(height: 6),
           ],
         ),
-      ),
-    );
+      ));
   }
 
   void _directionsFromLocation(Map location) {
@@ -3386,9 +3103,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         (previous.name != target.name ||
             previous.lat != target.lat ||
             previous.lng != target.lng)) {
-      final replace = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AppAlertDialog(
+      final replace = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
           content: Text(
             UiText.t(
@@ -3398,7 +3113,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -3407,14 +3122,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               child: Text(UiText.t(dialogContext, 'Matikan & ganti')),
             ),
           ],
-        ),
-      );
+        ));
       if (replace != true) return;
     }
     DirectionService.instance.start(target);
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
+      FluentPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
   }
 
@@ -3427,11 +3141,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
 
     draggable.addListener(onSheetResize);
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => DraggableScrollableSheet(
+    final result = await showAppSheet(context: context, isScrollControlled: true, builder: (_) => DraggableScrollableSheet(
         expand: false,
         controller: draggable,
         initialChildSize: 0.42,
@@ -3442,8 +3152,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           sheetSize: sheetSize,
           sheetController: draggable,
         ),
-      ),
-    );
+      ));
     draggable.removeListener(onSheetResize);
     sheetSize.dispose();
     draggable.dispose();
@@ -3525,26 +3234,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       showErrorSnack(context, UiText.t(context, 'Belum ada kontak'));
       return;
     }
-    final selected = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+    final selected = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: EdgeInsets.zero,
           children: [
             for (final account in contacts)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.person_outline),
-                title: Text('${account['display_name'] ?? ''}'),
-                subtitle: Text('@${account['handle'] ?? ''}'),
-                onTap: () => Navigator.of(sheetContext).pop(account),
-              ),
+              ListTile(leading: const Icon(Icons.person_outline), title: Text('${account['display_name'] ?? ''}'), subtitle: Text('@${account['handle'] ?? ''}'), onPressed: () => Navigator.of(sheetContext).pop(account)),
           ],
         ),
-      ),
-    );
+      ));
     if (selected == null || !mounted) return;
     _message.text =
         '👤 ${selected['display_name'] ?? ''}\n@${selected['handle'] ?? ''}';
@@ -3553,7 +3252,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _createPoll() async {
     final data = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(builder: (_) => const CreatePollScreen()),
+      FluentPageRoute(builder: (_) => const CreatePollScreen()),
     );
     if (data == null || !mounted) return;
     try {
@@ -3878,9 +3577,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       });
       if (!mounted) return;
       setState(() => _peerIsContact = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Kontak ditambahkan.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Kontak ditambahkan.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -3915,9 +3612,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _clearAllMessages() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AppAlertDialog(
+    final confirmed = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Bersihkan semua pesan?')),
         content: Text(
           UiText.t(
@@ -3927,7 +3622,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -3936,8 +3631,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             child: Text(UiText.t(dialogContext, 'Bersihkan')),
           ),
         ],
-      ),
-    );
+      ));
     if (confirmed != true || !mounted) return;
     try {
       await context
@@ -3958,9 +3652,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _deleteOrLeave() async {
     final isGroup = widget.conversation['type'] == 'group';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AppAlertDialog(
+    final confirmed = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
         title: Text(
           UiText.t(
             dialogContext,
@@ -3976,7 +3668,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -3987,8 +3679,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ),
           ),
         ],
-      ),
-    );
+      ));
     if (confirmed != true || !mounted) return;
     try {
       await context
@@ -4003,23 +3694,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
-  PopupMenuItem<String> _menuItem(
+  ({String value, IconData icon, String label}) _menuItem(
     String value,
     IconData icon,
     String label,
   ) {
-    return PopupMenuItem<String>(
-      value: value,
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: [
-          Icon(icon, size: 18),
-          const SizedBox(width: 10),
-          Flexible(child: Text(label)),
-        ],
-      ),
-    );
+    return (value: value, icon: icon, label: label);
   }
 
   Future<void> _showChatSearch() async {
@@ -4060,7 +3740,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Widget _chatSearchBar(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final hasResults = _visibleMessages.isNotEmpty;
     return Container(
       color: scheme.surface,
@@ -4068,21 +3748,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       child: Row(
         children: [
           Expanded(
-            child: TextField(
-              controller: _chatSearch,
-              autofocus: true,
-              onChanged: (value) => setState(() => _chatSearchQuery = value),
-              style: const TextStyle(fontSize: 13.5),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: UiText.t(context, 'Cari dalam percakapan…'),
-                prefixIcon: const Icon(Icons.search, size: 18),
-                prefixIconConstraints:
-                    const BoxConstraints(minWidth: 36, minHeight: 36),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              ),
-            ),
+            child: TextBox(controller: _chatSearch, autofocus: true, onChanged: (value) => setState(() => _chatSearchQuery = value), style: const TextStyle(fontSize: 13.5), placeholder: UiText.t(context, 'Cari dalam percakapan…'), prefix: const Icon(Icons.search, size: 18)),
           ),
           if (_chatSearchQuery.trim().isNotEmpty && !hasResults)
             Padding(
@@ -4093,11 +3759,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     fontSize: 11.5, color: scheme.onSurfaceVariant),
               ),
             ),
-          IconButton(
-            tooltip: UiText.t(context, 'Tutup'),
-            onPressed: _closeChatSearch,
-            icon: const Icon(Icons.close, size: 20),
-          ),
+          _iconBtn(tooltip: UiText.t(context, 'Tutup'), onPressed: _closeChatSearch, icon: const Icon(Icons.close, size: 20)),
         ],
       ),
     );
@@ -4125,15 +3787,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         .reversed
         .toList();
 
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (sheetContext) => StatefulBuilder(
+    await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           var tab = _galleryTab;
-          final scheme = Theme.of(sheetContext).colorScheme;
+          final scheme = _schemeOf(sheetContext);
           Widget empty() => Center(
                 child: Text(UiText.t(sheetContext, 'Belum ada media.')),
               );
@@ -4143,35 +3800,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 if (files.isEmpty) return empty();
                 return ListView.separated(
                   itemCount: files.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, __) => const Divider(size: 1),
                   itemBuilder: (context, index) {
                     final file = files[index];
                     final mediaId = file['media_id'] as int;
                     final name = '${file['body'] ?? ''}'.trim();
-                    return ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.insert_drive_file_outlined),
-                      title: Text(
+                    return ListTile(leading: const Icon(Icons.insert_drive_file_outlined), title: Text(
                         name.isEmpty ? UiText.t(context, 'File') : name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(timeAgoShort(file['created_at']),
-                          style: const TextStyle(fontSize: 11.5)),
-                      onTap: () => openChatMedia(
+                      ), subtitle: Text(timeAgoShort(file['created_at']),
+                          style: const TextStyle(fontSize: 11.5)), onPressed: () => openChatMedia(
                         context,
                         mediaId,
                         token,
                         filename: name.isEmpty ? null : name,
-                      ),
-                    );
+                      ));
                   },
                 );
               case 'audio':
                 if (audios.isEmpty) return empty();
                 return ListView.separated(
                   itemCount: audios.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, __) => const Divider(size: 1),
                   itemBuilder: (context, index) {
                     final audio = audios[index];
                     return Padding(
@@ -4280,16 +3931,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         ])
                           Padding(
                             padding: const EdgeInsetsDirectional.only(end: 6),
-                            child: ChoiceChip(
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              selected: tab == entry.$1,
-                              onSelected: (_) {
+                            child: ToggleButton(
+                              checked: tab == entry.$1,
+                              onChanged: (_) {
                                 _galleryTab = entry.$1;
                                 setSheetState(() {});
                               },
-                              label: Text(
+                              child: Text(
                                 '${UiText.t(sheetContext, entry.$2)} '
                                 '${entry.$3}',
                                 style: const TextStyle(fontSize: 11),
@@ -4300,15 +3948,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Divider(height: 1),
+                  const Divider(size: 1),
                   Expanded(child: content()),
                 ],
               ),
             ),
           );
         },
-      ),
-    );
+      ));
   }
 
   Future<void> _chatMenuAction(String action) async {
@@ -4383,7 +4030,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         return;
       }
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => CallStatusScreen(
             call: result['call'] as Map<String, dynamic>,
             jitsi: result['jitsi'] as Map<String, dynamic>,
@@ -4415,31 +4062,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       text: UiText.t(context, 'Panggilan grup'),
     );
     var when = DateTime.now().add(const Duration(hours: 1));
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(UiText.t(dialogContext, 'Jadwalkan panggilan grup')),
-          content: SingleChildScrollView(
+    final saved = await showAppDialog(context: context, builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(title: Text(UiText.t(dialogContext, 'Jadwalkan panggilan grup')), content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: title,
-                  maxLength: 120,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Judul panggilan'),
-                    isDense: true,
-                  ),
-                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Judul panggilan'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: title, maxLength: 120)]),
                 const SizedBox(height: 4),
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
+                      child: OutlinedButton(onPressed: () async {
                           final now = DateTime.now();
-                          final picked = await showDatePicker(
+                          final picked = await _showFluentDatePicker(
                             context: dialogContext,
                             initialDate: when,
                             firstDate: DateTime(now.year, now.month, now.day),
@@ -4456,22 +4091,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                               );
                             });
                           }
-                        },
-                        icon: const Icon(Icons.event_outlined, size: 17),
-                        label: Text(
+                        }, child: _btnChild(const Icon(Icons.event_outlined, size: 17), Text(
                           '${when.day.toString().padLeft(2, '0')}/'
                           '${when.month.toString().padLeft(2, '0')}/'
                           '${when.year}',
                           style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
+                        ))),
                     ),
                     const SizedBox(width: 6),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final picked = await showTimePicker(
+                    OutlinedButton(onPressed: () async {
+                        final picked = await _showFluentTimePicker(
                           context: dialogContext,
-                          initialTime: TimeOfDay.fromDateTime(when),
+                          initialTime: _TimeValue.fromDateTime(when),
                         );
                         if (picked != null) {
                           setDialogState(() {
@@ -4484,13 +4115,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             );
                           });
                         }
-                      },
-                      icon: const Icon(Icons.schedule, size: 17),
-                      label: Text(
-                        TimeOfDay.fromDateTime(when).format(dialogContext),
+                      }, child: _btnChild(const Icon(Icons.schedule, size: 17), Text(
+                        _TimeValue.fromDateTime(when).format(dialogContext),
                         style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
+                      ))),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -4503,15 +4131,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ),
                     style: TextStyle(
                       fontSize: 11,
-                      color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                      color: _schemeOf(dialogContext).onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(
+          ), actions: [
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -4519,10 +4146,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(UiText.t(dialogContext, 'Simpan')),
             ),
-          ],
-        ),
-      ),
-    );
+          ]),
+      ));
     final value = title.text.trim();
     title.dispose();
     if (saved != true || !mounted) return;
@@ -4543,9 +4168,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           );
       await _loadCallSchedules();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Panggilan dijadwalkan.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Panggilan dijadwalkan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -4559,11 +4182,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           );
       await _loadCallSchedules();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(UiText.t(context, 'Jadwal panggilan dibatalkan.')),
-          ),
-        );
+        showAppToast(context, UiText.t(context, 'Jadwal panggilan dibatalkan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -4574,7 +4193,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (_callSchedules.isEmpty || widget.conversation['type'] != 'group') {
       return const SizedBox.shrink();
     }
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Column(
       children: [
         for (final schedule in _callSchedules) Builder(
@@ -4585,9 +4204,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ? ''
                 : '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')} '
                     '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-            return Material(
-              color: scheme.tertiaryContainer.withValues(alpha: 0.7),
-              child: Padding(
+            return _Surface(color: scheme.tertiaryContainer.withValues(alpha: 0.7), child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Row(
                   children: [
@@ -4623,8 +4240,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         ],
                       ),
                     ),
-                    TextButton(
-                      style: TextButton.styleFrom(
+                    Button(
+                      style: _buttonStyle(
                         visualDensity: VisualDensity.compact,
                         minimumSize: const Size(0, 32),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -4636,22 +4253,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       ),
                     ),
                     if (schedule['is_mine'] == true)
-                      IconButton(
-                        tooltip: UiText.t(context, 'Batalkan jadwal'),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                        onPressed: () => _cancelCallSchedule(schedule),
-                        icon: Icon(
+                      _iconBtn(tooltip: UiText.t(context, 'Batalkan jadwal'), visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 32, minHeight: 32), onPressed: () => _cancelCallSchedule(schedule), icon: Icon(
                           Icons.close,
                           size: 17,
                           color: scheme.onTertiaryContainer,
-                        ),
-                      ),
+                        )),
                   ],
                 ),
-              ),
-            );
+              ));
           },
         ),
       ],
@@ -4691,7 +4300,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
     Future<void> openGroupInfo() async {
       await Navigator.of(context).push<Object?>(
-        MaterialPageRoute<Object?>(
+        FluentPageRoute<Object?>(
           builder: (_) => GroupInfoScreen(
             conversationId: _conversationId,
             initial: widget.conversation,
@@ -4712,7 +4321,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
 
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => GroupMapScreen(
           conversationId: _conversationId,
           title: _groupTitle ?? UiText.t(context, 'Peta grup'),
@@ -4820,7 +4429,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       dayEntries.putIfAbsent(day, () => []).add(item);
     }
 
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final slivers = <Widget>[];
     _dateKeys.clear();
     dayEntries.forEach((day, entries) {
@@ -5163,7 +4772,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     String? courierText,
     String? statusLine,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final status = '${order['status'] ?? ''}';
     final accounts = context.read<AuthStore>().accounts;
     bool owns(dynamic id) =>
@@ -5174,7 +4783,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final price = currentOrderPrice(order);
     final driverPlate = '${order['driver_vehicle_plate'] ?? ''}'.trim();
     final currency = '${order['currency'] ?? 'IDR'}';
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final orderCode =
         (orderCodeOverride ?? '${order['code'] ?? ''}').trim();
     final green = dark ? context.sekitar.success : context.sekitar.successText;
@@ -5399,7 +5008,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     Map<String, dynamic> order, {
     bool alignRight = false,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final status = '${order['status'] ?? ''}';
     if (status == 'cancelled') return null;
     final auth = context.read<AuthStore>();
@@ -5434,9 +5043,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       final color = danger
           ? scheme.error
           : (primary ? scheme.primary : scheme.onSurface);
-      return InkWell(
-        onTap: () => _marketAction(order, action),
-        child: SizedBox(
+      return GestureDetector(onTap: () => _marketAction(order, action), child: SizedBox(
           height: 40,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -5460,8 +5067,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ],
             ),
           ),
-        ),
-      );
+        ));
     }
 
     if (isProvider) {
@@ -5541,13 +5147,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               children: [
                 for (var i = 0; i < buttons.length; i++) ...[
                   if (i > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 0.5,
-                      indent: 12,
-                      endIndent: 12,
-                      color: scheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
+                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant.withValues(alpha: 0.5)))),
                   buttons[i],
                 ],
               ],
@@ -5565,7 +5165,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final api = context.read<AuthStore>().api;
     if (action == 'pay') {
       final changed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
+        FluentPageRoute(
           builder: (_) => OrderPaymentScreen(
             order: order,
             kind: 'market',
@@ -5580,12 +5180,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     try {
       if (action == 'reject') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Tolak order?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tidak')),
               ),
@@ -5594,17 +5192,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         await api.post('orders/$id/reject', {'reason_code': 'other'});
       } else if (action == 'cash') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Tandai lunas tunai?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tidak')),
               ),
@@ -5613,17 +5208,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         await api.post('orders/$id/payment', {'status': 'paid'});
       } else if (action == 'cancel') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Batalkan order?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tidak')),
               ),
@@ -5632,8 +5224,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         await api.post('orders/$id/cancel', {'reason': ''});
       } else {
@@ -5650,7 +5241,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     Map<String, dynamic> job, {
     bool alignRight = false,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final status = '${job['status'] ?? ''}';
     if (const ['batal', 'kedaluwarsa'].contains(status)) return null;
     final auth = context.read<AuthStore>();
@@ -5681,9 +5272,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       final color = danger
           ? scheme.error
           : (primary ? scheme.primary : scheme.onSurface);
-      return InkWell(
-        onTap: () => _broadcastAction(job, action),
-        child: SizedBox(
+      return GestureDetector(onTap: () => _broadcastAction(job, action), child: SizedBox(
           height: 40,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -5707,8 +5296,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ],
             ),
           ),
-        ),
-      );
+        ));
     }
 
     if (isDriver) {
@@ -5761,13 +5349,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               children: [
                 for (var i = 0; i < buttons.length; i++) ...[
                   if (i > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 0.5,
-                      indent: 12,
-                      endIndent: 12,
-                      color: scheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
+                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant.withValues(alpha: 0.5)))),
                   buttons[i],
                 ],
               ],
@@ -5791,7 +5373,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     if (action == 'pay') {
       final changed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => OrderPaymentScreen(
+        FluentPageRoute(builder: (_) => OrderPaymentScreen(
           order: job,
           kind: 'broadcast',
         )),
@@ -5804,14 +5386,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     try {
       if (action == 'destination_report') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Tujuan tidak sesuai?')),
             content: Text(UiText.t(dialogContext,
                 'Order akan dibatalkan dan dilaporkan. Lanjutkan?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Batal')),
               ),
@@ -5820,8 +5400,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         await api.post(
           'broadcast/$id/status',
@@ -5832,12 +5411,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         return;
       }
       if (action == 'cancel') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Batalkan order?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tidak')),
               ),
@@ -5846,8 +5423,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         final isDriver = context.read<AuthStore>().accounts.any(
               (account) => account['account_id'] == driverId,
@@ -5865,12 +5441,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         return;
       }
       if (action == 'cash') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Tandai lunas tunai?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tidak')),
               ),
@@ -5879,8 +5453,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
         await api.post(
           'broadcast/$id/payment',
@@ -5891,12 +5464,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         return;
       }
       if (action == 'done') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AppAlertDialog(
+        final ok = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Selesaikan order?')),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tidak')),
               ),
@@ -5905,8 +5476,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Text(UiText.t(dialogContext, 'Ya')),
               ),
             ],
-          ),
-        );
+          ));
         if (ok != true) return;
       }
       await api.post(
@@ -5946,7 +5516,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           : null;
       final delivering = '${job['status'] ?? ''}' == 'mengantar';
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => DirectionsScreen(
             target: delivering && dropOff != null ? dropOff : pickup,
             nextTarget: delivering ? null : dropOff,
@@ -5960,7 +5530,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (driverId is int) {
       final driver = job['driver'];
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => OrderTrackScreen(
             order: {
               'vehicle': job['vehicle'],
@@ -5987,7 +5557,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final jobId = job['job_id'];
     if (jobId is int) {
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => BroadcastStatusScreen(jobId: jobId),
         ),
       );
@@ -6014,7 +5584,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     Map<String, dynamic> order, {
     bool alignRight = false,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final status = '${order['status'] ?? ''}';
     if (const ['dibatalkan', 'kedaluwarsa', 'batal'].contains(status)) {
       return null;
@@ -6039,9 +5609,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       final color = danger
           ? scheme.error
           : (primary ? scheme.primary : scheme.onSurface);
-      return InkWell(
-        onTap: onTap,
-        child: SizedBox(
+      return GestureDetector(onTap: onTap, child: SizedBox(
           height: 40,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -6065,8 +5633,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ],
             ),
           ),
-        ),
-      );
+        ));
     }
 
     void action(
@@ -6160,13 +5727,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               children: [
                 for (var i = 0; i < buttons.length; i++) ...[
                   if (i > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 0.5,
-                      indent: 12,
-                      endIndent: 12,
-                      color: scheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
+                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant.withValues(alpha: 0.5)))),
                   buttons[i],
                 ],
               ],
@@ -6179,16 +5740,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Widget _buildLiveLocationBar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final mine = _liveMineExpiresAt;
     final parts = <String>[
       if (mine != null) UiText.t(context, 'Anda'),
       if (_liveOthers > 0)
         '$_liveOthers ${UiText.t(context, 'anggota')}',
     ];
-    return Material(
-      color: scheme.primaryContainer,
-      child: Padding(
+    return _Surface(color: scheme.primaryContainer, child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
         child: Row(
           children: [
@@ -6212,54 +5771,32 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 onFinished: _loadLiveLocations,
               ),
               const SizedBox(width: 2),
-              IconButton(
-                tooltip: l10n.stopSharing,
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints:
-                    const BoxConstraints(minWidth: 34, minHeight: 34),
-                onPressed: _liveBusy ? null : _stopLiveLocation,
-                icon: Icon(Icons.stop_circle_outlined,
-                    size: 20, color: scheme.onPrimaryContainer),
-              ),
+              _iconBtn(tooltip: l10n.stopSharing, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints:
+                    const BoxConstraints(minWidth: 34, minHeight: 34), onPressed: _liveBusy ? null : _stopLiveLocation, icon: Icon(Icons.stop_circle_outlined,
+                    size: 20, color: scheme.onPrimaryContainer)),
             ],
             if (mine == null &&
                 _liveOthers == 1 &&
                 _liveOtherLat != null &&
                 _liveOtherLng != null)
-              IconButton(
-                tooltip: AppLocalizations.of(context).directions,
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints:
-                    const BoxConstraints(minWidth: 34, minHeight: 34),
-                onPressed: () => _directionsToLocation(
+              _iconBtn(tooltip: AppLocalizations.of(context).directions, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints:
+                    const BoxConstraints(minWidth: 34, minHeight: 34), onPressed: () => _directionsToLocation(
                   (_liveOtherName?.isNotEmpty ?? false)
                       ? _liveOtherName!
                       : AppLocalizations.of(context).location,
                   _liveOtherLat!,
                   _liveOtherLng!,
-                ),
-                icon: Icon(Icons.directions,
-                    size: 20, color: scheme.onPrimaryContainer),
-              ),
-            IconButton(
-              tooltip: UiText.t(context, 'Lihat peta'),
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-              onPressed: _openLiveMap,
-              icon: Icon(Icons.map_outlined,
-                  size: 20, color: scheme.onPrimaryContainer),
-            ),
+                ), icon: Icon(Icons.directions,
+                    size: 20, color: scheme.onPrimaryContainer)),
+            _iconBtn(tooltip: UiText.t(context, 'Lihat peta'), visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 34, minHeight: 34), onPressed: _openLiveMap, icon: Icon(Icons.map_outlined,
+                  size: 20, color: scheme.onPrimaryContainer)),
           ],
         ),
-      ),
-    );
+      ));
   }
 
   Widget _safetyBanner(BuildContext context, Map<String, dynamic> message) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final flags = (message['safety_flags'] as List? ?? [])
         .map((e) => '$e')
         .toSet();
@@ -6310,18 +5847,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ],
             ),
           ),
-          IconButton(
-            padding: EdgeInsets.zero,
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-            tooltip: UiText.t(context, 'Tutup'),
-            onPressed: () {
+          _iconBtn(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, constraints: const BoxConstraints(minWidth: 30, minHeight: 30), tooltip: UiText.t(context, 'Tutup'), onPressed: () {
               if (id is int) {
                 setState(() => _dismissedSafety.add(id));
               }
-            },
-            icon: Icon(Icons.close, size: 16, color: scheme.onErrorContainer),
-          ),
+            }, icon: Icon(Icons.close, size: 16, color: scheme.onErrorContainer)),
         ],
       ),
     );
@@ -6375,19 +5905,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         }
       }
     }
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.embedded,
-        leadingWidth: 44,
-        leading: widget.embedded
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: UiText.t(context, 'Kembali ke daftar chat'),
-                onPressed: _closeRoom,
-              )
-            : null,
-        titleSpacing: 0,
-        title: GestureDetector(
+    return AppScaffold(appBar: AppBar(leading: widget.embedded
+            ? _iconBtn(icon: const Icon(Icons.arrow_back), tooltip: UiText.t(context, 'Kembali ke daftar chat'), onPressed: _closeRoom)
+            : Tooltip(message: MaterialLocalizations.of(context).backButtonTooltip, child: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).maybePop())), title: GestureDetector(
           onTap: () {
             if (isGroup) {
               _openGroupInfo();
@@ -6447,9 +5967,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     if (subtitle != null)
                       Text(
                         subtitle,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        style: FluentTheme.of(context).typography.caption?.copyWith(
                               color: typingLabel != null
-                                  ? Theme.of(context).colorScheme.primary
+                                  ? _schemeOf(context).primary
                                   : null,
                             ),
                       ),
@@ -6458,58 +5978,33 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
             ],
           ),
-        ),
-        actionsPadding: const EdgeInsets.only(right: 2),
-        actions: [
+        ), actions: [
           // Groups only support video calls, so the voice button is hidden.
           if (!isGroup)
             SizedBox(
               width: 44,
               height: 44,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                iconSize: 22,
-                onPressed: () => _startDirectCall('voice'),
-                icon: const Icon(Icons.call_outlined),
-                tooltip: UiText.t(context, 'Panggilan suara'),
-              ),
+              child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 22, onPressed: () => _startDirectCall('voice'), icon: const Icon(Icons.call_outlined), tooltip: UiText.t(context, 'Panggilan suara')),
             ),
           SizedBox(
             width: 44,
             height: 44,
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              iconSize: 22,
-              onPressed: () => isGroup
+            child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 22, onPressed: () => isGroup
                   ? _startGroupCall('video')
-                  : _startDirectCall('video'),
-              icon: const Icon(Icons.videocam_outlined),
-              tooltip: UiText.t(context, 'Panggilan video'),
-            ),
+                  : _startDirectCall('video'), icon: const Icon(Icons.videocam_outlined), tooltip: UiText.t(context, 'Panggilan video')),
           ),
           SizedBox(
             width: 44,
             height: 44,
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              iconSize: 20,
-              onPressed: () => _chatMenuAction('search'),
-              icon: const Icon(Icons.search),
-              tooltip: UiText.t(context, 'Cari pesan'),
-            ),
+            child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: () => _chatMenuAction('search'), icon: const Icon(Icons.search), tooltip: UiText.t(context, 'Cari pesan')),
           ),
           SizedBox(
             width: 44,
             height: 44,
-            child: PopupMenuButton<String>(
-            padding: EdgeInsets.zero,
-            iconSize: 20,
+            child: _ChatRoomMenuButton(
             tooltip: UiText.t(context, 'Menu percakapan'),
             onSelected: _chatMenuAction,
-            itemBuilder: (_) => [
+            items: [
               _menuItem(
                 'pin',
                 _pinned ? Icons.push_pin_outlined : Icons.push_pin,
@@ -6592,12 +6087,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   Icons.logout,
                   UiText.t(context, 'Keluar dari grup'),
                 ),
-            ],
+                        ],
           ),
           ),
-        ],
-      ),
-      body: Center(
+        ]), body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
           child: Column(
@@ -6610,8 +6103,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              color: Theme.of(context)
-                  .colorScheme
+              color: _schemeOf(context)
                   .primaryContainer
                   .withValues(alpha: 0.55),
               child: Row(
@@ -6620,7 +6112,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   Icon(
                     Icons.lock,
                     size: 13,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: _schemeOf(context).primary,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -6632,7 +6124,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: _schemeOf(context).primary,
                       ),
                     ),
                   ),
@@ -6644,14 +6136,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              color: Theme.of(context)
-                  .colorScheme
+              color: _schemeOf(context)
                   .primaryContainer
                   .withValues(alpha: 0.45),
               child: Row(
                 children: [
                   Icon(Icons.lock_outline,
-                      size: 14, color: Theme.of(context).colorScheme.primary),
+                      size: 14, color: _schemeOf(context).primary),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -6661,13 +6152,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           fontSize: 11, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  TextButton(
+                  Button(
                     onPressed: _restoreFromRecovery,
-                    style: TextButton.styleFrom(
+                    style: _buttonStyle(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: Text(
                       UiText.t(context, 'Pulihkan kunci'),
@@ -6687,7 +6177,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               behavior: HitTestBehavior.translucent,
               onTap: () => FocusScope.of(context).unfocus(),
               child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: ProgressRing())
                 : (_messages.isEmpty &&
                         _orderHistory.isEmpty &&
                         _broadcastJobs.isEmpty &&
@@ -6737,9 +6227,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                                   width: 18,
                                                   height: 18,
                                                   child:
-                                                      CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                  ),
+                                                      ProgressRing(strokeWidth: 2),
                                                 ),
                                               ),
                                             ),
@@ -6775,8 +6263,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 10, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .colorScheme
+                                          color: _schemeOf(context)
                                               .surfaceContainerHighest,
                                           borderRadius:
                                               BorderRadius.circular(10),
@@ -6786,8 +6273,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,
-                                            color: Theme.of(context)
-                                                .colorScheme
+                                            color: _schemeOf(context)
                                                 .onSurfaceVariant,
                                           ),
                                         ),
@@ -6814,13 +6300,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(7, 2, 2, 2),
                         decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
+                          color: _schemeOf(context)
                               .surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(10),
                           border: Border(
                             left: BorderSide(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: _schemeOf(context).primary,
                               width: 3,
                             ),
                           ),
@@ -6841,8 +6326,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                       fontSize: 11,
                                       height: 1.15,
                                       fontWeight: FontWeight.w700,
-                                      color: Theme.of(context)
-                                          .colorScheme
+                                      color: _schemeOf(context)
                                           .primary,
                                     ),
                                   ),
@@ -6856,15 +6340,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                 ],
                               ),
                             ),
-                            IconButton(
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                              constraints: const BoxConstraints(
-                                  minWidth: 30, minHeight: 30),
-                              onPressed: () =>
-                                  setState(() => _replyTo = null),
-                              icon: const Icon(Icons.close, size: 16),
-                            ),
+                            _iconBtn(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, constraints: const BoxConstraints(
+                                  minWidth: 30, minHeight: 30), onPressed: () =>
+                                  setState(() => _replyTo = null), icon: const Icon(Icons.close, size: 16)),
                           ],
                         ),
                       ),
@@ -6872,8 +6350,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   if (_recording)
                     Container(
                       padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-                      color: Theme.of(context)
-                          .colorScheme
+                      color: _schemeOf(context)
                           .errorContainer
                           .withValues(alpha: 0.35),
                       child: Row(
@@ -6890,8 +6367,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                   fontWeight: FontWeight.w700),
                             ),
                           ),
-                          TextButton(
-                            style: TextButton.styleFrom(
+                          Button(
+                            style: _buttonStyle(
                               visualDensity: VisualDensity.compact,
                               minimumSize: const Size(0, 44),
                               padding:
@@ -6902,7 +6379,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           ),
                           const SizedBox(width: 4),
                           FilledButton(
-                            style: FilledButton.styleFrom(
+                            style: _buttonStyle(
                               visualDensity: VisualDensity.compact,
                               minimumSize: const Size(0, 44),
                               padding:
@@ -6923,87 +6400,39 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     SizedBox(
                       width: 44,
                       height: 44,
-                      child: IconButton(
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        iconSize: 20,
-                        onPressed: _openBusinessMenu,
-                        icon: const Icon(Icons.storefront_outlined),
-                        tooltip: UiText.t(context, 'Bisnis'),
-                      ),
+                      child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _openBusinessMenu, icon: const Icon(Icons.storefront_outlined), tooltip: UiText.t(context, 'Bisnis')),
                     ),
                   SizedBox(
                     width: 44,
                     height: 44,
-                    child: IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      iconSize: 20,
-                      onPressed: _sending ? null : _pickAttachment,
-                      icon: const Icon(Icons.add),
-                      tooltip: UiText.t(context, 'Kirim foto atau file'),
-                    ),
+                    child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _sending ? null : _pickAttachment, icon: const Icon(Icons.add), tooltip: UiText.t(context, 'Kirim foto atau file')),
                   ),
                   const SizedBox(width: 2),
                   Expanded(
-                    child: TextField(
-                      controller: _message,
-                      focusNode: _inputFocus,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      style: const TextStyle(fontSize: 14),
-                      decoration: InputDecoration(
-                        hintText: UiText.t(context, 'Tulis pesan…'),
-                        hintStyle: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant
-                              .withValues(alpha: 0.75),
-                        ),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                      ),
-                      onChanged: _onTypingChanged,
-                      onSubmitted: (_) => _send(),
-                    ),
+                    child: TextBox(controller: _message, focusNode: _inputFocus, minLines: 1, maxLines: 4, textCapitalization: TextCapitalization.sentences, style: const TextStyle(fontSize: 14), onChanged: _onTypingChanged, onSubmitted: (_) => _send(), placeholder: UiText.t(context, 'Tulis pesan…')),
                   ),
                   const SizedBox(width: 2),
                   SizedBox(
                     width: 44,
                     height: 44,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      visualDensity: VisualDensity.compact,
-                      iconSize: 20,
-                      tooltip: UiText.t(context, 'Rekam suara'),
-                      onPressed:
-                          _sending || _recording ? null : _startVoiceRecording,
-                      icon: const Icon(Icons.mic_none),
-                    ),
+                    child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), visualDensity: VisualDensity.compact, iconSize: 20, tooltip: UiText.t(context, 'Rekam suara'), onPressed:
+                          _sending || _recording ? null : _startVoiceRecording, icon: const Icon(Icons.mic_none)),
                   ),
                   const SizedBox(width: 2),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _message,
                     builder: (context, value, _) {
-                      final scheme = Theme.of(context).colorScheme;
+                      final scheme = _schemeOf(context);
                       final canSend = value.text.trim().isNotEmpty && !_sending;
                       return SizedBox(
                         width: 44,
                         height: 44,
-                        child: IconButton.filled(
+                        child: _iconBtnFilled(
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           visualDensity: VisualDensity.compact,
                           iconSize: 18,
-                          style: IconButton.styleFrom(
+                          style: _buttonStyle(
                             disabledBackgroundColor:
                                 scheme.surfaceContainerHighest,
                             disabledForegroundColor:
@@ -7014,8 +6443,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2),
+                                  child: ProgressRing(strokeWidth: 2),
                                 )
                               : const Icon(Icons.send),
                         ),
@@ -7031,8 +6459,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         ],
           ),
         ),
-      ),
-    );
+      ));
   }
 }
 
@@ -7054,9 +6481,9 @@ class _OrderActionBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final time = chatMessageTime(message['created_at']);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final bg = scheme.tertiaryContainer
         .withValues(alpha: dark ? 0.6 : 0.8);
     final fg = scheme.onTertiaryContainer;
@@ -7151,8 +6578,8 @@ class _OrderFallbackBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = _schemeOf(context);
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final bg = scheme.tertiaryContainer.withValues(alpha: dark ? 0.6 : 0.8);
     final fg = scheme.onTertiaryContainer;
     final time = chatMessageTime(message['created_at']);
@@ -7231,8 +6658,8 @@ class _CallBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = _schemeOf(context);
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final bubbleColor = mine
         ? (dark ? scheme.primaryContainer : scheme.primary)
         : scheme.surfaceContainerHigh;
@@ -7383,8 +6810,8 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = _schemeOf(context);
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final bubbleColor = mine
         ? (dark ? scheme.primaryContainer : scheme.primary)
         : (dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerHigh);
@@ -7394,7 +6821,7 @@ class _MessageBubble extends StatelessWidget {
     final bubbleMetaColor = mine
         ? (dark
             ? scheme.onPrimaryContainer.withValues(alpha: 0.7)
-            : Colors.white70)
+            : const Color(0xB3FFFFFF))
         : scheme.onSurfaceVariant;
     final deleted = message['deleted_at'] != null;
     final type = '${message['type'] ?? 'text'}';
@@ -7501,15 +6928,13 @@ class _MessageBubble extends StatelessWidget {
       final encryptedFile =
           E2eeService.isEncryptedMedia('${message['body'] ?? ''}');
       final fileName = E2eeService.mediaName('${message['body'] ?? ''}');
-      content = InkWell(
-        onTap: () => openChatMedia(
+      content = GestureDetector(onTap: () => openChatMedia(
           context,
           mediaId,
           token,
           filename: fileName,
           e2eeConversationId: encryptedFile ? conversationId : null,
-        ),
-        child: Row(
+        ), child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
@@ -7533,17 +6958,13 @@ class _MessageBubble extends StatelessWidget {
             const SizedBox(width: 4),
             Icon(Icons.download, size: 14, color: bubbleMetaColor),
           ],
-        ),
-      );
+        ));
     } else if (type == 'location' && location is Map) {
       final label =
           '${location['label'] ?? '${location['lat']}, ${location['lng']}'}';
-      content = InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onLocationTap == null
+      content = GestureDetector(onTap: onLocationTap == null
             ? null
-            : () => onLocationTap!(location, mine),
-        child: Container(
+            : () => onLocationTap!(location, mine), child: Container(
           padding: const EdgeInsets.fromLTRB(8, 7, 4, 7),
           decoration: BoxDecoration(
             color: bubbleTextColor.withValues(alpha: 0.09),
@@ -7590,21 +7011,14 @@ class _MessageBubble extends StatelessWidget {
               ),
               if (!mine && onLocationDirections != null) ...[
                 const SizedBox(width: 4),
-                IconButton(
-                  tooltip: AppLocalizations.of(context).directions,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => onLocationDirections!(location),
-                  style: IconButton.styleFrom(
+                _iconBtn(tooltip: AppLocalizations.of(context).directions, visualDensity: VisualDensity.compact, onPressed: () => onLocationDirections!(location), style: _buttonStyle(
                     backgroundColor: bubbleTextColor.withValues(alpha: 0.12),
                     foregroundColor: bubbleTextColor,
-                  ),
-                  icon: const Icon(Icons.directions, size: 18),
-                ),
+                  ), icon: const Icon(Icons.directions, size: 18)),
               ],
             ],
           ),
-        ),
-      );
+        ));
     } else {
       final rawBody = '${message['body'] ?? ''}';
       String? effective;
@@ -7785,7 +7199,7 @@ class _MessageBubble extends StatelessWidget {
                                     : Icons.done,
                         size: 12,
                         color: failed
-                            ? Theme.of(context).colorScheme.error
+                            ? _schemeOf(context).error
                             : read
                                 ? context.sekitar.info
                                 : bubbleMetaColor,
@@ -7812,10 +7226,7 @@ class _MessageBubble extends StatelessWidget {
               children: [
                 for (final entry in reactions.entries)
                   if ((entry.value as num? ?? 0) > 0)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: onReact == null ? null : () => onReact!(entry.key),
-                      child: ConstrainedBox(
+                    GestureDetector(onTap: onReact == null ? null : () => onReact!(entry.key), child: ConstrainedBox(
                         constraints:
                             const BoxConstraints(minWidth: 40, minHeight: 36),
                         child: Center(
@@ -7853,8 +7264,7 @@ class _MessageBubble extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                      )),
               ],
             ),
           ),
@@ -8096,7 +7506,7 @@ class _ImageGridBubble extends StatelessWidget {
                       lowQuality: true,
                       thumbnailWidth: 320,
                       persist: true,
-                      errorWidget: const ColoredBox(color: Colors.black12),
+                      errorWidget: const ColoredBox(color: const Color(0x1F000000)),
                     ),
               if (isLast && remaining > 0)
                 ColoredBox(
@@ -8163,8 +7573,8 @@ class _ImageGridBubble extends StatelessWidget {
 }
 
 /// Poll message card with live counts and tappable options.
-Color scheduleColor(ColorScheme scheme, DateTime closesAt) {
-  final palette = SekitarColors.fromScheme(scheme);
+Color scheduleColor(_Cs scheme, DateTime closesAt) {
+  final palette = scheme.palette;
   final left = closesAt.difference(DateTime.now());
   if (left.isNegative) return scheme.outline;
   if (left.inHours < 1) return palette.danger;
@@ -8195,7 +7605,7 @@ class _PollBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final poll = Map<String, dynamic>.from(message['poll'] as Map);
     final question = '${poll['question'] ?? ''}';
     final options =
@@ -8284,9 +7694,7 @@ class _PollBubble extends StatelessWidget {
               ),
             ),
             for (var i = 0; i < options.length; i++)
-              InkWell(
-                onTap: onVote == null || closed ? null : () => onVote!(i),
-                child: Padding(
+              GestureDetector(onTap: onVote == null || closed ? null : () => onVote!(i), child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -8333,21 +7741,16 @@ class _PollBubble extends StatelessWidget {
                       const SizedBox(height: 4),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          minHeight: 4,
-                          value: total == 0
+                        child: ProgressBar(value: total == 0
                               ? 0
-                              : ((i < counts.length ? counts[i] : 0) / total)
-                                  .clamp(0.0, 1.0),
-                          backgroundColor:
-                              scheme.surfaceContainerHighest,
-                        ),
+                              : (((i < counts.length ? counts[i] : 0) / total)
+                                  .clamp(0.0, 1.0) * 100), backgroundColor:
+                              scheme.surfaceContainerHighest),
                       ),
                     ],
                   ),
-                ),
-              ),
-            const Divider(height: 1, thickness: 0.5),
+                )),
+            const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 5, 8, 5),
               child: Row(
@@ -8421,7 +7824,7 @@ class _GroupCallBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return ListenableBuilder(
       listenable: CallService.instance,
       builder: (context, _) {
@@ -8430,11 +7833,7 @@ class _GroupCallBanner extends StatelessWidget {
         final participants = active['participant_count'] ?? 0;
         final joined = active['joined'] == true;
         final video = active['kind'] == 'video';
-        return Material(
-          color: scheme.primaryContainer,
-          child: InkWell(
-            onTap: () => _join(context, active),
-            child: Padding(
+        return _Surface(color: scheme.primaryContainer, child: GestureDetector(onTap: () => _join(context, active), child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 children: [
@@ -8461,9 +7860,7 @@ class _GroupCallBanner extends StatelessWidget {
                             '{0} peserta · ketuk untuk gabung',
                             ['$participants'],
                           ),
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
+                          style: FluentTheme.of(context).typography.caption
                               ?.copyWith(color: scheme.onPrimaryContainer),
                         ),
                       ],
@@ -8478,9 +7875,7 @@ class _GroupCallBanner extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ),
-        );
+            )));
       },
     );
   }
@@ -8660,10 +8055,7 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
     final progress = total > 0
         ? (_position.inMilliseconds / total).clamp(0.0, 1.0)
         : 0.0;
-    return InkWell(
-      onTap: _toggle,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
+    return GestureDetector(onTap: _toggle, child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -8673,7 +8065,7 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
               height: 44,
               child: Center(
                 child: _loading
-                    ? CircularProgressIndicator(strokeWidth: 2, color: color)
+                    ? ProgressRing(strokeWidth: 2, activeColor: color)
                     : Icon(
                         _playing
                             ? Icons.pause_circle_filled
@@ -8795,8 +8187,7 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
             ),
           ],
         ),
-      ),
-    );
+      ));
   }
 }
 
@@ -8849,14 +8240,14 @@ class _E2eeImageState extends State<_E2eeImage> {
               child: SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: ProgressRing(strokeWidth: 2),
               ),
             );
           }
           final bytes = snapshot.data;
           if (bytes == null) {
             return Container(
-              color: Colors.black12,
+              color: const Color(0x1F000000),
               alignment: Alignment.center,
               padding: const EdgeInsets.all(8),
               child: const Icon(Icons.lock_outline, size: 22),
@@ -8950,29 +8341,19 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: TextField(
-                controller: _controller,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  isDense: true,
-                  prefixIcon: const Icon(Icons.search, size: 18),
-                  hintText: UiText.t(context, 'Cari GIF'),
-                ),
-                onChanged: (value) {
+              child: TextBox(controller: _controller, textInputAction: TextInputAction.search, onChanged: (value) {
                   _debounce?.cancel();
                   _debounce = Timer(const Duration(milliseconds: 350), () {
                     if (mounted) _load(value);
                   });
-                },
-                onSubmitted: (value) {
+                }, onSubmitted: (value) {
                   _debounce?.cancel();
                   _load(value);
-                },
-              ),
+                }, placeholder: UiText.t(context, 'Cari GIF'), prefix: const Icon(Icons.search, size: 18)),
             ),
             if (_loading)
               const Expanded(
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: ProgressRing()),
               )
             else if (_gifs.isEmpty)
               Expanded(
@@ -8980,7 +8361,7 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                   child: Text(
                     UiText.t(context, 'Belum ada GIF.'),
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: _schemeOf(context).onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -8998,28 +8379,267 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                   itemCount: _gifs.length,
                   itemBuilder: (context, index) {
                     final gif = _gifs[index];
-                    return InkWell(
-                      onTap: () => Navigator.of(context).pop(gif['url']),
-                      child: ClipRRect(
+                    return GestureDetector(onTap: () => Navigator.of(context).pop(gif['url']), child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: Image.network(
                           gif['preview'] ?? '',
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => ColoredBox(
-                            color: Theme.of(context)
-                                .colorScheme
+                            color: _schemeOf(context)
                                 .surfaceContainerHigh,
                             child: const Icon(Icons.gif_box_outlined, size: 28),
                           ),
                         ),
-                      ),
-                    );
+                      ));
                   },
                 ),
               ),
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _ChatRoomMenuButton extends StatefulWidget {
+  const _ChatRoomMenuButton({
+    required this.tooltip,
+    required this.onSelected,
+    required this.items,
+  });
+  final String tooltip;
+  final ValueChanged<String> onSelected;
+  final List<({String value, IconData icon, String label})> items;
+  @override
+  State<_ChatRoomMenuButton> createState() => _ChatRoomMenuButtonState();
+}
+
+class _ChatRoomMenuButtonState extends State<_ChatRoomMenuButton> {
+  final FlyoutController _controller = FlyoutController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FlyoutTarget(
+      controller: _controller,
+      child: Tooltip(
+        message: widget.tooltip,
+        child: IconButton(
+          icon: const Icon(Icons.more_vert, size: 20),
+          onPressed: () {
+            _controller.showFlyout<void>(
+              builder: (flyoutContext) => MenuFlyout(
+                items: [
+                  for (final item in widget.items)
+                    MenuFlyoutItem(
+                      leading: Icon(item.icon, size: 16),
+                      text: Text(item.label),
+                      onPressed: () {
+                        Flyout.of(flyoutContext).close();
+                        widget.onSelected(item.value);
+                      },
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeValue {
+  const _TimeValue(this.hour, this.minute);
+  factory _TimeValue.fromDateTime(DateTime value) =>
+      _TimeValue(value.hour, value.minute);
+  final int hour;
+  final int minute;
+  String format(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context)?.toString() ?? 'en';
+    return DateFormat.Hm(locale).format(DateTime(2000, 1, 1, hour, minute));
+  }
+}
+
+Future<DateTime?> _showFluentDatePicker({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) async {
+  var selected = initialDate;
+  final ok = await showAppDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) => AppDialog(
+        content: SizedBox(
+          width: 320,
+          child: DatePicker(
+            selected: selected,
+            startDate: firstDate,
+            endDate: lastDate,
+            onChanged: (value) => setDialogState(() => selected = value),
+          ),
+        ),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
+          ),
+        ],
+      ),
+    ),
+  );
+  return ok == true ? selected : null;
+}
+
+Future<_TimeValue?> _showFluentTimePicker({
+  required BuildContext context,
+  required _TimeValue initialTime,
+}) async {
+  var selected = DateTime(2000, 1, 1, initialTime.hour, initialTime.minute);
+  final ok = await showAppDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) => AppDialog(
+        content: SizedBox(
+          width: 320,
+          child: TimePicker(
+            selected: selected,
+            hourFormat: HourFormat.HH,
+            onChanged: (value) => setDialogState(() => selected = value),
+          ),
+        ),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
+          ),
+        ],
+      ),
+    ),
+  );
+  return ok == true ? _TimeValue(selected.hour, selected.minute) : null;
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  SekitarColors get palette => _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+ButtonStyle _buttonStyle({
+  Color? backgroundColor, Color? disabledBackgroundColor, Color? disabledForegroundColor, Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, VisualDensity? visualDensity,
+}) {
+  return ButtonStyle(
+    foregroundColor: WidgetStateProperty.resolveWith((states) => states.isDisabled ? disabledForegroundColor : foregroundColor),
+    backgroundColor: WidgetStateProperty.resolveWith((states) => states.isDisabled ? disabledBackgroundColor : backgroundColor),
+    padding: padding != null ? WidgetStatePropertyAll(padding) : null,
+  );
+}
+
+Widget _btnChild(Widget? icon, Widget? label) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (icon != null) icon,
+      if (icon != null && label != null) const SizedBox(width: 6),
+      if (label != null) Flexible(child: label),
+    ],
+  );
+}
+
+Widget _iconBtn({
+  BoxConstraints? constraints, required Widget icon, double? iconSize, VoidCallback? onPressed, EdgeInsetsGeometry? padding, ButtonStyle? style, String? tooltip, VisualDensity? visualDensity,
+}) {
+  Widget themed = icon;
+  if (icon is Icon) {
+    themed = Icon(icon.icon,
+        size: iconSize ?? icon.size,
+        color: icon.color,
+        semanticLabel: icon.semanticLabel);
+  }
+  final button = IconButton(
+    icon: themed,
+    onPressed: onPressed,
+    style: style,
+  );
+  return tooltip != null && tooltip.isNotEmpty
+      ? Tooltip(message: tooltip, child: button)
+      : button;
+}
+
+Widget _iconBtnFilled({
+  BoxConstraints? constraints, required Widget icon, double? iconSize, VoidCallback? onPressed, EdgeInsetsGeometry? padding, ButtonStyle? style, VisualDensity? visualDensity,
+}) {
+  return Builder(builder: (context) {
+    final theme = FluentTheme.of(context);
+    final base = ButtonStyle(
+      backgroundColor: WidgetStatePropertyAll(theme.accentColor.normal),
+      foregroundColor: WidgetStatePropertyAll(theme.accentColor.basedOnLuminance()),
+    );
+    return _iconBtn(icon: icon, onPressed: onPressed, iconSize: iconSize, style: base.merge(style));
+  });
+}
+
+class _Surface extends StatelessWidget {
+  const _Surface({this.child, this.color});
+  final Widget? child;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final bg = color ?? Colors.transparent;
+    BoxDecoration dec;
+    dec = BoxDecoration(color: bg);
+    return Container(
+      child: child,
+      decoration: dec,
     );
   }
 }

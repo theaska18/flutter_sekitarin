@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,7 @@ import '../../state/auth_store.dart';
 import 'live_guest_tiles.dart';
 import 'live_widgets.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Dedicated video screen shown to an approved guest who joined a live.
 /// The host stream stays full-screen (WHEP) while the guest publishes their
@@ -217,17 +219,19 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
   }) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: background ?? Colors.black.withValues(alpha: 0.56),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 52,
-            height: 52,
-            child: Icon(icon, color: color ?? Colors.white, size: 24),
+      child: Button(
+        onPressed: onTap,
+        style: ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            background ?? Colors.black.withValues(alpha: 0.56),
           ),
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        ),
+        child: SizedBox(
+          width: 52,
+          height: 52,
+          child: Icon(icon, color: color ?? Colors.white, size: 24),
         ),
       ),
     );
@@ -249,11 +253,11 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
           fit: StackFit.expand,
           children: [
             Container(
-              color: const Color(0xFF1F2937),
+              color: Color(0xFF1F2937),
               alignment: Alignment.center,
               child: Icon(
-                showTrack ? Icons.person : Icons.videocam_off_outlined,
-                color: Colors.white54,
+                showTrack ? FluentIcons.people : Icons.videocam_off_outlined,
+                color: Color(0x8AFFFFFF),
                 size: (width * 0.28).clamp(22.0, 34.0),
               ),
             ),
@@ -328,10 +332,12 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
       ),
       child: Row(
         children: [
-          IconButton(
-            tooltip: UiText.t(context, 'Kembali'),
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
+          Tooltip(
+            message: UiText.t(context, 'Kembali'),
+            child: IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(FluentIcons.back, color: Colors.white),
+            ),
           ),
           const LiveBadge(compact: true),
           const SizedBox(width: 7),
@@ -356,7 +362,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white70,
+                      color: Color(0xB3FFFFFF),
                       fontSize: 11.5,
                     ),
                   ),
@@ -389,13 +395,13 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _control(
-              icon: micOn ? Icons.mic : Icons.mic_off,
+              icon: micOn ? FluentIcons.microphone : FluentIcons.mic_off,
               tooltip: UiText.t(context, micOn ? 'Bisu mic' : 'Aktifkan mic'),
               onTap: () => room.toggleMic(),
             ),
             const SizedBox(width: 18),
             _control(
-              icon: camOn ? Icons.videocam : Icons.videocam_off,
+              icon: camOn ? FluentIcons.video : FluentIcons.video_off,
               tooltip: UiText.t(
                 context,
                 camOn ? 'Matikan kamera' : 'Nyalakan kamera',
@@ -404,7 +410,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
             ),
             const SizedBox(width: 18),
             _control(
-              icon: Icons.call_end,
+              icon: FluentIcons.decline_call,
               tooltip: UiText.t(context, 'Keluar'),
               background: context.sekitar.dangerOverlay.withValues(alpha: 0.9),
               onTap: _leave,
@@ -484,12 +490,12 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(color: Colors.white),
+                const ProgressRing(activeColor: Colors.white),
                 const SizedBox(height: 10),
                 Text(
                   UiText.t(context, 'Menghubungkan siaran…'),
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: Color(0xB3FFFFFF),
                     fontSize: 12.5,
                   ),
                 ),
@@ -549,7 +555,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
           child: Row(
             children: [
-              const Icon(Icons.groups_rounded, size: 17, color: Colors.white70),
+              const Icon(FluentIcons.people, size: 17, color: Color(0xB3FFFFFF)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -566,7 +572,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, color: Colors.white12),
+        const Divider(style: DividerThemeData(thickness: 1, decoration: BoxDecoration(color: Color(0x1FFFFFFF)))),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(10),
@@ -594,7 +600,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
         if (wide) {
           final panelWidth =
               size.width >= 1100 ? 320.0 : (size.width >= 840 ? 280.0 : 220.0);
-          return Scaffold(
+          return AppScaffold(
             backgroundColor: Colors.black,
             body: Row(
               children: [
@@ -609,7 +615,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
                 Container(
                   width: panelWidth,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0B0D12),
+                    color: Color(0xFF0B0D12),
                     border: Border(
                       left: BorderSide(
                         color: Colors.white.withValues(alpha: 0.08),
@@ -625,7 +631,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
             ),
           );
         }
-        return Scaffold(
+        return AppScaffold(
           backgroundColor: Colors.black,
           body: _stage(context, room, live, overlayParticipants: true),
         );

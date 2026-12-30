@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,6 +13,9 @@ import '../common.dart';
 import '../widgets/local_image.dart';
 import 'identity_verification_screen.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
 
 /// Driver/courier business verification.
 ///
@@ -114,9 +118,8 @@ class _BusinessVerificationScreenState
   }
 
   Future<void> _pickPhoto(String field) async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showAppSheet(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -124,12 +127,14 @@ class _BusinessVerificationScreenState
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
               title: Text(UiText.t(sheetContext, 'Ambil foto')),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              onPressed: () =>
+                  Navigator.of(sheetContext).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
               title: Text(UiText.t(sheetContext, 'Pilih dari galeri')),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+              onPressed: () =>
+                  Navigator.of(sheetContext).pop(ImageSource.gallery),
             ),
           ],
         ),
@@ -158,7 +163,7 @@ class _BusinessVerificationScreenState
 
   Future<void> _openIdentityVerification() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => const IdentityVerificationScreen()),
+      FluentPageRoute(builder: (_) => const IdentityVerificationScreen()),
     );
     if (!mounted) return;
     await context.read<AuthStore>().refresh();
@@ -168,8 +173,10 @@ class _BusinessVerificationScreenState
   Future<void> _submit() async {
     final plate = '${_account?['vehicle_plate'] ?? ''}'.trim();
     if (plate.isEmpty) {
-      showErrorSnack(context,
-          _t('Isi plat nomor di pengaturan akun sebelum mengirim verifikasi.'));
+      showErrorSnack(
+        context,
+        _t('Isi plat nomor di pengaturan akun sebelum mengirim verifikasi.'),
+      );
       return;
     }
     if (_stnkFile == null) {
@@ -223,11 +230,9 @@ class _BusinessVerificationScreenState
         if (_policyVersion.isNotEmpty) 'policy_version': _policyVersion,
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_t(
-              'Pengajuan verifikasi bisnis terkirim. Mohon tunggu peninjauan.')),
-        ),
+      showAppToast(
+        context,
+        _t('Pengajuan verifikasi bisnis terkirim. Mohon tunggu peninjauan.'),
       );
       setState(() {
         _stnkFile = null;
@@ -246,22 +251,31 @@ class _BusinessVerificationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(_t('Verifikasi bisnis'))),
+    final scheme = _schemeOf(context);
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
+        title: Text(_t('Verifikasi bisnis')),
+      ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
                 if (_error != null) ...[
                   Card(
-                    color: scheme.errorContainer,
+                    backgroundColor: scheme.errorContainer,
                     child: ListTile(
-                      leading: Icon(Icons.error_outline,
-                          color: scheme.onErrorContainer),
+                      leading: Icon(
+                        Icons.error_outline,
+                        color: scheme.onErrorContainer,
+                      ),
                       title: Text(_error!),
-                      trailing: TextButton(
+                      trailing: Button(
                         onPressed: _load,
                         child: Text(_t('Coba lagi')),
                       ),
@@ -278,7 +292,7 @@ class _BusinessVerificationScreenState
     );
   }
 
-  List<Widget> _content(ColorScheme scheme) {
+  List<Widget> _content(_LocalScheme scheme) {
     final account = _account ?? <String, dynamic>{};
     final status = '${account['business_verify_status'] ?? 'none'}';
     final approved = status == 'approved' || account['verified'] == true;
@@ -297,17 +311,17 @@ class _BusinessVerificationScreenState
                 approved
                     ? Icons.verified
                     : pending
-                        ? Icons.hourglass_top
-                        : rejected
-                            ? Icons.error_outline
-                            : Icons.shield_outlined,
+                    ? Icons.hourglass_top
+                    : rejected
+                    ? Icons.error_outline
+                    : Icons.shield_outlined,
                 color: approved
                     ? context.sekitar.success
                     : pending
-                        ? context.sekitar.warning
-                        : rejected
-                            ? scheme.error
-                            : scheme.onSurfaceVariant,
+                    ? context.sekitar.warning
+                    : rejected
+                    ? scheme.error
+                    : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -318,10 +332,10 @@ class _BusinessVerificationScreenState
                       approved
                           ? _t('Akun bisnis terverifikasi')
                           : pending
-                              ? _t('Menunggu peninjauan')
-                              : rejected
-                                  ? _t('Verifikasi ditolak')
-                                  : _t('Belum diajukan'),
+                          ? _t('Menunggu peninjauan')
+                          : rejected
+                          ? _t('Verifikasi ditolak')
+                          : _t('Belum diajukan'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     if (plate.isNotEmpty)
@@ -335,8 +349,10 @@ class _BusinessVerificationScreenState
                     if (rejected && note.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text(note,
-                            style: TextStyle(fontSize: 12, color: scheme.error)),
+                        child: Text(
+                          note,
+                          style: TextStyle(fontSize: 12, color: scheme.error),
+                        ),
                       ),
                     if (!approved && aiReason.isNotEmpty)
                       Padding(
@@ -380,7 +396,7 @@ class _BusinessVerificationScreenState
       else ...[
         if (plate.isEmpty)
           Card(
-            color: context.sekitar.warningContainer,
+            backgroundColor: context.sekitar.warningContainer,
             child: ListTile(
               leading: const Icon(Icons.directions_car_outlined),
               title: Text(_t('Plat nomor belum diisi')),
@@ -431,12 +447,11 @@ class _BusinessVerificationScreenState
                       width: 32,
                       height: 32,
                       child: Checkbox(
-                        value: _consent,
-                        visualDensity: VisualDensity.compact,
+                        checked: _consent,
                         onChanged: _submitting
                             ? null
                             : (value) =>
-                                setState(() => _consent = value ?? false),
+                                  setState(() => _consent = value ?? false),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -456,17 +471,15 @@ class _BusinessVerificationScreenState
                 ),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
+                  child: Button(
                     onPressed: () => launchUrl(
                       Uri.parse(AppConfig.privacyUrl),
                       mode: LaunchMode.externalApplication,
                     ),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      _t('Buka kebijakan privasi'),
+                      style: const TextStyle(fontSize: 12),
                     ),
-                    child: Text(_t('Buka kebijakan privasi'),
-                        style: const TextStyle(fontSize: 12)),
                   ),
                 ),
               ],
@@ -480,7 +493,7 @@ class _BusinessVerificationScreenState
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: ProgressRing(strokeWidth: 2),
                 )
               : Text(_t('Kirim verifikasi')),
         ),
@@ -503,9 +516,9 @@ class _IdentityRequired extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Card(
-      color: scheme.surfaceContainerHighest,
+      backgroundColor: scheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -532,7 +545,7 @@ class _IdentityRequired extends StatelessWidget {
               style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            FilledButton.tonal(
+            Button(
               onPressed: onStart,
               child: Text(UiText.t(context, 'Buka verifikasi identitas')),
             ),
@@ -558,10 +571,9 @@ class _PhotoField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: GestureDetector(
         onTap: onPick,
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -575,8 +587,10 @@ class _PhotoField extends StatelessWidget {
                   child: path == null
                       ? Container(
                           color: scheme.surfaceContainerHighest,
-                          child: Icon(Icons.add_a_photo_outlined,
-                              color: scheme.onSurfaceVariant),
+                          child: Icon(
+                            Icons.add_a_photo_outlined,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         )
                       : LocalImage(path!, fit: BoxFit.cover),
                 ),
@@ -586,13 +600,17 @@ class _PhotoField extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(
+                      label,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       hint,
-                      style:
-                          TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -614,3 +632,33 @@ class _PhotoField extends StatelessWidget {
     );
   }
 }
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);

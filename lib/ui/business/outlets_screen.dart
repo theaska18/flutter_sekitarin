@@ -1,9 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import 'outlet_stock_screen.dart';
 
 /// Manage branches/outlets for a business account.
@@ -61,10 +66,10 @@ class _OutletsScreenState extends State<OutletsScreen> {
     final address = TextEditingController(text: '${outlet?['address'] ?? ''}');
     final phone = TextEditingController(text: '${outlet?['phone'] ?? ''}');
     var active = outlet?['is_active'] != false;
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(
             outlet == null
                 ? UiText.t(dialogContext, 'Tambah outlet')
@@ -74,42 +79,30 @@ class _OutletsScreenState extends State<OutletsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: name,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Nama outlet'),
-                    isDense: true,
-                  ),
-                ),
+                _field(dialogContext, 'Nama outlet', TextBox(controller: name)),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: address,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Alamat'),
-                    isDense: true,
-                  ),
-                ),
+                _field(dialogContext, 'Alamat', TextBox(controller: address)),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Telepon'),
-                    isDense: true,
-                  ),
+                _field(
+                  dialogContext,
+                  'Telepon',
+                  TextBox(controller: phone, keyboardType: TextInputType.phone),
                 ),
-                SwitchListTile(
-                  dense: true,
+                ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(UiText.t(dialogContext, 'Aktif')),
-                  value: active,
-                  onChanged: (value) => setDialogState(() => active = value),
+                  trailing: ToggleSwitch(
+                    checked: active,
+                    onChanged: (value) =>
+                        setDialogState(() => active = value),
+                  ),
+                  onPressed: () => setDialogState(() => active = !active),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -156,13 +149,13 @@ class _OutletsScreenState extends State<OutletsScreen> {
   }
 
   Future<void> _delete(Map<String, dynamic> outlet) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus outlet')),
         content: Text('${outlet['name'] ?? ''}'),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -190,8 +183,8 @@ class _OutletsScreenState extends State<OutletsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -200,15 +193,17 @@ class _OutletsScreenState extends State<OutletsScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Tambah outlet'),
-            onPressed: _busy ? null : () => _edit(),
-            icon: const Icon(Icons.add_business_outlined),
+          Tooltip(
+            message: UiText.t(context, 'Tambah outlet'),
+            child: IconButton(
+              onPressed: _busy ? null : () => _edit(),
+              icon: const Icon(Icons.add_business_outlined),
+            ),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : _outlets.isEmpty
               ? Center(
                   child: Padding(
@@ -225,12 +220,11 @@ class _OutletsScreenState extends State<OutletsScreen> {
                 )
               : ListView.separated(
                   itemCount: _outlets.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, __) => const Divider(),
                   itemBuilder: (context, index) {
                     final outlet = _outlets[index];
                     final active = outlet['is_active'] != false;
                     return ListTile(
-                      dense: true,
                       leading: Icon(
                         Icons.storefront_outlined,
                         color: active ? scheme.primary : scheme.outline,
@@ -254,46 +248,59 @@ class _OutletsScreenState extends State<OutletsScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            tooltip: UiText.t(context, 'Stok outlet'),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => OutletStockScreen(
-                                    accountId: widget.accountId,
-                                    outletId: outlet['outlet_id'] as int,
-                                    outletName: '${outlet['name'] ?? ''}',
+                          Tooltip(
+                            message: UiText.t(context, 'Stok outlet'),
+                            child: IconButton(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  FluentPageRoute<void>(
+                                    builder: (_) => OutletStockScreen(
+                                      accountId: widget.accountId,
+                                      outletId: outlet['outlet_id'] as int,
+                                      outletName: '${outlet['name'] ?? ''}',
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.inventory_2_outlined, size: 19),
-                          ),
-                          PopupMenuButton<String>(
-                        enabled: !_busy,
-                        onSelected: (value) {
-                          if (value == 'edit') {
-                            _edit(outlet);
-                          } else if (value == 'delete') {
-                            _delete(outlet);
-                          }
-                        },
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            height: 40,
-                            value: 'edit',
-                            child: Text(UiText.t(context, 'Ubah outlet')),
-                          ),
-                          PopupMenuItem(
-                            height: 40,
-                            value: 'delete',
-                            child: Text(
-                              UiText.t(context, 'Hapus outlet'),
-                              style: TextStyle(color: scheme.error),
+                                );
+                              },
+                              icon: const Icon(Icons.inventory_2_outlined,
+                                  size: 19),
                             ),
                           ),
-                        ],
+                          Tooltip(
+                            message: UiText.t(context, 'Ubah outlet'),
+                            child: IconButton(
+                              icon: const Icon(Icons.more_vert, size: 19),
+                              onPressed: _busy
+                                  ? null
+                                  : () async {
+                                      final value =
+                                          await _showActionMenu<String>(
+                                        context,
+                                        [
+                                          (
+                                            value: 'edit',
+                                            child: Text(UiText.t(
+                                                context, 'Ubah outlet')),
+                                          ),
+                                          (
+                                            value: 'delete',
+                                            child: Text(
+                                              UiText.t(
+                                                  context, 'Hapus outlet'),
+                                              style: TextStyle(
+                                                  color: scheme.error),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                      if (!context.mounted) return;
+                                      if (value == 'edit') {
+                                        _edit(outlet);
+                                      } else if (value == 'delete') {
+                                        _delete(outlet);
+                                      }
+                                    },
+                            ),
                           ),
                         ],
                       ),
@@ -302,4 +309,53 @@ class _OutletsScreenState extends State<OutletsScreen> {
                 ),
     );
   }
+}
+
+
+Widget _field(BuildContext context, String key, Widget field) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(UiText.t(context, key), style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      field,
+    ],
+  );
+}
+
+Future<T?> _showActionMenu<T>(
+  BuildContext context,
+  List<({T value, Widget child})> items,
+) {
+  return showAppSheet<T>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final item in items)
+              ListTile(
+                title: item.child,
+                onPressed: () => Navigator.of(sheetContext).pop(item.value),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get outline => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +16,10 @@ import '../settings/settings_screen.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
 
 class GroupMapScreen extends StatefulWidget {
   const GroupMapScreen({
@@ -208,9 +211,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
         (previous.name != target.name ||
             previous.lat != target.lat ||
             previous.lng != target.lng)) {
-      final replace = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AppAlertDialog(
+      final replace = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Rute sudah aktif')),
           content: Text(
             UiText.t(
@@ -220,7 +221,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -229,33 +230,33 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
               child: Text(UiText.t(dialogContext, 'Matikan & ganti')),
             ),
           ],
-        ),
-      );
+        ));
       if (replace != true) return;
     }
     DirectionService.instance.start(target);
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
+      FluentPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
   }
 
   Future<void> _openRealtimeSettings() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text(AppLocalizations.of(context).settingsTitle),
+      FluentPageRoute<void>(
+        builder: (_) => AppScaffold(appBar: AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
-          body: const SettingsScreen(highlightRealtimeLocation: true),
-        ),
+        ), title: Text(AppLocalizations.of(context).settingsTitle)), body: const SettingsScreen(highlightRealtimeLocation: true)),
       ),
     );
   }
 
   Future<void> _showMembers() async {
     final result = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(
+      FluentPageRoute(
         builder: (_) => GroupMapMembersScreen(
           locations: _locations,
           myUserId: context.read<AuthStore>().user?['user_id'] as int?,
@@ -281,19 +282,16 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
     final l10n = AppLocalizations.of(context);
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final myId = auth.user?['user_id'];
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(UiText.t(context, 'Peta • {0}', [widget.title])),
-        actions: [
-          IconButton(
-            tooltip: l10n.groupMapActiveMembers,
-            onPressed: _showMembers,
-            icon: const Icon(Icons.people_alt_outlined),
+    return AppScaffold(appBar: AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
+        ), title: Text(UiText.t(context, 'Peta • {0}', [widget.title])), actions: [
+          _iconBtn(tooltip: l10n.groupMapActiveMembers, onPressed: _showMembers, icon: const Icon(Icons.people_alt_outlined)),
+        ]), body: _loading
+          ? const Center(child: ProgressRing())
           : Stack(
               children: [
                 FlutterMap(
@@ -328,7 +326,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                     borderRadius: BorderRadius.circular(7),
                                     boxShadow: const [
                                       BoxShadow(
-                                          color: Colors.black26, blurRadius: 4),
+                                          color: Color(0x42000000), blurRadius: 4),
                                     ],
                                   ),
                                   child: Text(
@@ -366,15 +364,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                   right: 12,
                   top: 10,
                   child: realtimeOn
-                      ? Material(
-                          color: Theme.of(context).colorScheme.surface,
-                          elevation: 2,
-                          shadowColor: Colors.black26,
-                          borderRadius: BorderRadius.circular(22),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(22),
-                            onTap: _showMembers,
-                            child: Padding(
+                      ? _Surface(color: _schemeOf(context).surface, elevation: 2, shadowColor: const Color(0x42000000), borderRadius: BorderRadius.circular(22), child: GestureDetector(onTap: _showMembers, child: Padding(
                               padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
                               child: Row(
                                 children: [
@@ -382,7 +372,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                     Icons.people_alt_outlined,
                                     size: 18,
                                     color:
-                                        Theme.of(context).colorScheme.primary,
+                                        _schemeOf(context).primary,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -404,12 +394,8 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                   const Icon(Icons.chevron_right, size: 18),
                                 ],
                               ),
-                            ),
-                          ),
-                        )
-                      : Card(
-                          color: warningTone(context).bg,
-                          child: Padding(
+                            )))
+                      : Card(backgroundColor: warningTone(context).bg, child: Padding(
                             padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,49 +422,41 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                 ),
                                 Align(
                                   alignment: AlignmentDirectional.centerEnd,
-                                  child: TextButton.icon(
-                                    onPressed: _openRealtimeSettings,
-                                    icon: const Icon(Icons.settings_outlined,
-                                        size: 18),
-                                    label: Text(l10n.openSettings),
-                                    style: TextButton.styleFrom(
+                                  child: Button(onPressed: _openRealtimeSettings, style: _buttonStyle(
                                       foregroundColor:
                                           warningTone(context).icon,
                                       minimumSize: const Size(0, 44),
-                                    ),
-                                  ),
+                                    ), child: _btnChild(const Icon(Icons.settings_outlined,
+                                        size: 18), Text(l10n.openSettings))),
                                 ),
                               ],
                             ),
-                          ),
-                        ),
+                          )),
                 ),
                 Positioned(
                   right: 16,
                   bottom: 82,
-                  child: FloatingActionButton.small(
-                    heroTag: 'group-map-my-location',
-                    onPressed: _centerOnMe,
-                    tooltip: UiText.t(context, 'Kembali ke lokasi saya'),
-                    child: const Icon(Icons.my_location),
+                  child: Tooltip(
+                    message: UiText.t(context, 'Kembali ke lokasi saya'),
+                    child: IconButton(
+                      icon: const Icon(Icons.my_location),
+                      onPressed: _centerOnMe,
+                    ),
                   ),
                 ),
                 Positioned(
                   left: 16,
                   right: 16,
                   bottom: 20,
-                  child: FilledButton.icon(
-                    onPressed: (_busy || !realtimeOn)
+                  child: FilledButton(onPressed: (_busy || !realtimeOn)
                         ? (realtimeOn ? null : _openRealtimeSettings)
-                        : _toggleShare,
-                    icon: Icon(
+                        : _toggleShare, child: _btnChild(Icon(
                       !realtimeOn
                           ? Icons.settings_outlined
                           : _sharing
                               ? Icons.location_off
                               : Icons.my_location,
-                    ),
-                    label: Text(
+                    ), Text(
                       !realtimeOn
                           ? l10n.groupMapEnableRealtimeFirst
                           : UiText.t(
@@ -487,11 +465,108 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                   ? 'Berhenti bagikan lokasi'
                                   : 'Bagikan lokasi saya (1 jam)',
                             ),
-                    ),
-                  ),
+                    ))),
                 ),
               ],
-            ),
+            ));
+  }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+ButtonStyle _buttonStyle({
+  Color? foregroundColor, Size? minimumSize,
+}) {
+  return ButtonStyle(
+    foregroundColor: WidgetStatePropertyAll(foregroundColor),
+  );
+}
+
+Widget _btnChild(Widget? icon, Widget? label) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (icon != null) icon,
+      if (icon != null && label != null) const SizedBox(width: 6),
+      if (label != null) Flexible(child: label),
+    ],
+  );
+}
+
+Widget _iconBtn({
+  required Widget icon, VoidCallback? onPressed, String? tooltip,
+}) {
+  Widget themed = icon;
+  final button = IconButton(
+    icon: themed,
+    onPressed: onPressed,
+  );
+  return tooltip != null && tooltip.isNotEmpty
+      ? Tooltip(message: tooltip, child: button)
+      : button;
+}
+
+class _Surface extends StatelessWidget {
+  const _Surface({this.borderRadius, this.child, this.color, this.elevation = 0, this.shadowColor});
+  final BorderRadiusGeometry? borderRadius;
+  final Widget? child;
+  final Color? color;
+  final double elevation;
+  final Color? shadowColor;
+  @override
+  Widget build(BuildContext context) {
+    final bg = color ?? Colors.transparent;
+    BoxDecoration dec;
+    dec = BoxDecoration(color: bg, borderRadius: borderRadius);
+    if (elevation > 0) {
+      dec = dec.copyWith(
+        boxShadow: [
+          BoxShadow(
+            color: (shadowColor ?? Colors.black).withValues(alpha: 0.18),
+            blurRadius: elevation * 3,
+            offset: Offset(0, elevation / 1.5),
+          ),
+        ],
+      );
+    }
+    return Container(
+      decoration: dec,
+      child: child,
     );
   }
 }

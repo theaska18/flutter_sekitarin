@@ -1,6 +1,4 @@
-import 'dart:ui' show FontFeature;
-
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../widgets/account_avatar.dart';
@@ -113,8 +111,10 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
       // Root overlay entries have no Material ancestor, which gives Text the
       // debug fallback style (yellow underlines). Keep a transparent Material
       // so the mini window text uses the normal theme style.
-      child: Material(
-        color: Colors.transparent,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          color: FluentTheme.of(context).resources.textFillColorPrimary,
+        ),
         child: GestureDetector(
           onPanStart: (_) => setState(() => _dragging = true),
           onPanUpdate: (details) {
@@ -192,7 +192,7 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               shadows: [
-                                Shadow(color: Colors.black54, blurRadius: 4),
+                                Shadow(color: Color(0x8A000000), blurRadius: 4),
                               ],
                             ),
                           ),
@@ -201,7 +201,7 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                         Text(
                           client.callDuration,
                           style: const TextStyle(
-                            color: Colors.white70,
+                            color: Color(0xB3FFFFFF),
                             fontSize: 10,
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
@@ -217,7 +217,7 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _miniButton(
-                          icon: muted ? Icons.mic_off : Icons.mic,
+                          icon: muted ? FluentIcons.volume_disabled : FluentIcons.microphone,
                           active: muted,
                           onTap: () async {
                             await client.toggleAudio();
@@ -226,13 +226,13 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
                         ),
                         const SizedBox(width: 8),
                         _miniButton(
-                          icon: Icons.call_end,
+                          icon: FluentIcons.decline_call,
                           danger: true,
                           onTap: _session.end,
                         ),
                         const SizedBox(width: 8),
                         _miniButton(
-                          icon: Icons.open_in_full,
+                          icon: FluentIcons.full_screen,
                           onTap: _session.expand,
                         ),
                       ],
@@ -257,9 +257,14 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
         radius: 32,
       );
     }
-    return CircleAvatar(
-      radius: 30,
-      backgroundColor: _accent.withValues(alpha: 0.25),
+    return Container(
+      width: 60,
+      height: 60,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _accent.withValues(alpha: 0.25),
+        shape: BoxShape.circle,
+      ),
       child: Text(
         _initials(_peerName),
         style: const TextStyle(
@@ -280,22 +285,22 @@ class _MiniCallScreenState extends State<MiniCallScreen> {
     final color = danger
         ? _danger
         : active
-            ? Colors.white24
+            ? Color(0x3DFFFFFF)
             : Colors.black.withValues(alpha: 0.55);
-    return Material(
-      color: color,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 34,
-          height: 34,
-          child: Icon(
-            icon,
-            size: 18,
-            color: danger || active ? Colors.white : Colors.white70,
-          ),
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        backgroundColor: WidgetStatePropertyAll(color),
+        shape: const WidgetStatePropertyAll(CircleBorder()),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      ),
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: Icon(
+          icon,
+          size: 18,
+          color: danger || active ? Colors.white : Color(0xB3FFFFFF),
         ),
       ),
     );

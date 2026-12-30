@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+
+import '../widgets/fluent/app_scaffold.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
@@ -99,7 +101,7 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
         : <String, dynamic>{};
     final kind = '${widget.call['kind'] ?? 'voice'}';
     final name = '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}';
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: _surface,
       body: SizedBox.expand(
         child: SafeArea(
@@ -138,9 +140,9 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                     const SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(
+                      child: ProgressRing(
                         strokeWidth: 1.8,
-                        color: Colors.white54,
+                        activeColor: Color(0x8AFFFFFF),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -153,7 +155,7 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                       style: TextStyle(
                         color: CallService.instance.outgoingRinging
                             ? context.sekitar.success
-                            : Colors.white60,
+                            : Color(0x99FFFFFF),
                         fontSize: 14,
                       ),
                     ),
@@ -163,25 +165,25 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                 Semantics(
                   button: true,
                   label: UiText.t(context, 'Akhiri panggilan'),
-                  child: Material(
-                    color: _danger,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _hangUp,
-                      child: const SizedBox(
-                        width: 68,
-                        height: 68,
-                        child:
-                            Icon(Icons.call_end, color: Colors.white, size: 30),
-                      ),
+                  child: Button(
+                    onPressed: _hangUp,
+                    style: ButtonStyle(
+                      backgroundColor: WidgetStatePropertyAll(_danger),
+                      shape: const WidgetStatePropertyAll(CircleBorder()),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                    ),
+                    child: const SizedBox(
+                      width: 68,
+                      height: 68,
+                      child: Icon(FluentIcons.decline_call,
+                          color: Colors.white, size: 30),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   UiText.t(context, 'Ketuk untuk mengakhiri'),
-                  style: const TextStyle(color: Colors.white38, fontSize: 11),
+                  style: const TextStyle(color: Color(0x61FFFFFF), fontSize: 11),
                 ),
                 const SizedBox(height: 36),
               ],

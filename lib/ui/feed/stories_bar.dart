@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +12,10 @@ import '../widgets/account_type_avatar.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/video_attachment.dart';
 import '../theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Horizontal stories bar shown at the top of the Feed.
 class StoriesBar extends StatefulWidget {
@@ -86,7 +90,7 @@ class _StoriesBarState extends State<StoriesBar> {
     if (items.isEmpty) return;
     Navigator.of(context)
         .push(
-          MaterialPageRoute<void>(
+          FluentPageRoute<void>(
             builder: (_) => StoryViewerScreen(
               stories: items,
               onChanged: () {
@@ -124,24 +128,21 @@ class _StoriesBarState extends State<StoriesBar> {
 
   Future<void> _addStory() async {
     if (_busy) return;
-    final type = await showModalBottomSheet<String>(
+    final type = await showAppSheet<String>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             ListTile(
-              dense: true,
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(FluentIcons.photo_collection),
               title: Text(UiText.t(sheetContext, 'Foto')),
-              onTap: () => Navigator.of(sheetContext).pop('photo'),
+              onPressed: () => Navigator.of(sheetContext).pop('photo'),
             ),
             ListTile(
-              dense: true,
-              leading: const Icon(Icons.video_library_outlined),
+              leading: const Icon(FluentIcons.video),
               title: Text(UiText.t(sheetContext, 'Video')),
-              onTap: () => Navigator.of(sheetContext).pop('video'),
+              onPressed: () => Navigator.of(sheetContext).pop('video'),
             ),
             const SizedBox(height: 6),
           ],
@@ -175,6 +176,7 @@ class _StoriesBarState extends State<StoriesBar> {
       final payload = media['media'];
       final mediaId =
           payload is Map ? payload['media_id'] as int? : null;
+      if (!mounted) return;
       if (mediaId == null) throw Exception(UiText.t(context, 'Upload gagal.'));
       await api.post('stories', {'media_id': mediaId});
       await _load();
@@ -191,7 +193,7 @@ class _StoriesBarState extends State<StoriesBar> {
     if (stories.isEmpty) return;
     Navigator.of(context)
         .push(
-          MaterialPageRoute<void>(
+          FluentPageRoute<void>(
             builder: (_) => StoryViewerScreen(
               stories: stories,
               onChanged: _load,
@@ -204,7 +206,11 @@ class _StoriesBarState extends State<StoriesBar> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const SizedBox(height: 6);
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.defaultBrushFor(theme.brightness);
+    final surfaceHigh = theme.resources.cardBackgroundFillColorSecondary;
+    final outlineVariant = theme.resources.dividerStrokeColorDefault;
+    final muted = theme.resources.textFillColorSecondary;
     final ids = _accountIds;
     return SizedBox(
       height: 78,
@@ -221,15 +227,15 @@ class _StoriesBarState extends State<StoriesBar> {
               height: 46,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: scheme.surfaceContainerHigh,
-                border: Border.all(color: scheme.outlineVariant),
+                color: surfaceHigh,
+                border: Border.all(color: outlineVariant),
               ),
               child: _busy
                   ? const Padding(
                       padding: EdgeInsets.all(14),
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     )
-                  : Icon(Icons.add, color: scheme.primary, size: 22),
+                  : Icon(FluentIcons.add, color: accent, size: 22),
             ),
             showAddBadge: true,
           ),
@@ -268,13 +274,13 @@ class _StoriesBarState extends State<StoriesBar> {
                                 showProgress: false,
                               )
                             : ColoredBox(
-                                color: scheme.surfaceContainerHigh,
+                                color: surfaceHigh,
                                 child: Icon(
-                                  Icons.auto_awesome,
+                                  FluentIcons.favorite_star,
                                   size: 20,
                                   color: account['type_code'] == null
-                                      ? scheme.onSurfaceVariant
-                                      : scheme.primary,
+                                      ? muted
+                                      : accent,
                                 ),
                               ),
                       ),
@@ -307,8 +313,8 @@ class _StoriesBarState extends State<StoriesBar> {
                       gradient: LinearGradient(
                         colors: allViewed
                             ? [
-                                scheme.outlineVariant,
-                                scheme.outlineVariant,
+                                outlineVariant,
+                                outlineVariant,
                               ]
                             : [context.sekitar.warningBright, context.sekitar.accent],
                       ),
@@ -335,7 +341,8 @@ class _StoriesBarState extends State<StoriesBar> {
     required Widget avatar,
     required bool showAddBadge,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.defaultBrushFor(theme.brightness);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -356,15 +363,15 @@ class _StoriesBarState extends State<StoriesBar> {
                       width: 17,
                       height: 17,
                       decoration: BoxDecoration(
-                        color: scheme.primary,
+                        color: accent,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: scheme.surface,
+                          color: theme.micaBackgroundColor,
                           width: 1.5,
                         ),
                       ),
                       child: const Icon(
-                        Icons.add,
+                        FluentIcons.add,
                         color: Colors.white,
                         size: 11,
                       ),
@@ -464,21 +471,28 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
     final controller = TextEditingController(
       text: UiText.t(context, 'Sorotan'),
     );
-    final title = await showDialog<String>(
+    final title = await showAppDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Simpan ke sorotan')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 80,
-          decoration: InputDecoration(
-            labelText: UiText.t(dialogContext, 'Nama sorotan'),
-            isDense: true,
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              UiText.t(dialogContext, 'Nama sorotan'),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            TextBox(
+              controller: controller,
+              autofocus: true,
+              maxLength: 80,
+            ),
+          ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -490,6 +504,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
         ],
       ),
     );
+    await Future<void>.delayed(const Duration(milliseconds: 250));
     controller.dispose();
     if (title == null || title.isEmpty || !mounted) return;
     try {
@@ -498,9 +513,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
             {'title': title},
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Disimpan ke sorotan.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Disimpan ke sorotan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -529,6 +542,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
         'account_id': accountId,
         if (personalId != null) 'my_account_id': personalId,
       });
+      if (!mounted) return;
       final conversation = conversationData['conversation'];
       if (conversation is! Map) {
         throw Exception(UiText.t(context, 'Gagal membuat percakapan.'));
@@ -545,9 +559,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
       );
       _reply.clear();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Balasan story terkirim.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Balasan story terkirim.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -565,7 +577,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
     final url = AppConfig.absoluteUrl(
       '/api/v1/media/${story['media_id']}',
     );
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Stack(
@@ -646,8 +658,8 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
                             ),
                             Text(
                               '@${account['handle'] ?? ''} · ${timeAgo('${story['created_at'] ?? ''}')}',
-                              style: const TextStyle(
-                                color: Colors.white70,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 10.5,
                               ),
                             ),
@@ -655,20 +667,25 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
                         ),
                       ),
                       if (story['is_mine'] == true)
-                        IconButton(
-                          tooltip: UiText.t(context, 'Simpan ke sorotan'),
-                          onPressed: _saveHighlight,
-                          icon: const Icon(
-                            Icons.bookmark_add_outlined,
-                            color: Colors.white,
+                        Tooltip(
+                          message: UiText.t(context, 'Simpan ke sorotan'),
+                          child: IconButton(
+                            onPressed: _saveHighlight,
+                            icon: const Icon(
+                              FluentIcons.add_bookmark,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
-                      IconButton(
-                        onPressed: () {
-                          widget.onChanged?.call();
-                          Navigator.of(context).maybePop();
-                        },
-                        icon: const Icon(Icons.close, color: Colors.white),
+                      Tooltip(
+                        message: UiText.t(context, 'Tutup'),
+                        child: IconButton(
+                          onPressed: () {
+                            widget.onChanged?.call();
+                            Navigator.of(context).maybePop();
+                          },
+                          icon: const Icon(FluentIcons.cancel, color: Colors.white),
+                        ),
                       ),
                     ],
                   ),
@@ -686,7 +703,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black54,
+                    color: Colors.black.withValues(alpha: 0.54),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -703,44 +720,49 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: TextBox(
                         controller: _reply,
                         style: const TextStyle(color: Colors.white),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: UiText.t(context, 'Balas story…'),
-                          hintStyle: const TextStyle(color: Colors.white70),
-                          filled: true,
-                          fillColor: Colors.black54,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 11,
-                          ),
-                          border: OutlineInputBorder(
+                        placeholder: UiText.t(context, 'Balas story…'),
+                        placeholderStyle: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
+                        decoration: WidgetStatePropertyAll(
+                          BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.54),
                             borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide.none,
+                            border: Border.all(color: Colors.transparent),
                           ),
                         ),
                         onSubmitted: (_) => _sendReply(),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    IconButton.filled(
-                      onPressed: _sendingReply ? null : _sendReply,
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: 0.22),
-                        foregroundColor: Colors.white,
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: IconButton(
+                        onPressed: _sendingReply ? null : _sendReply,
+                        style: ButtonStyle(
+                          backgroundColor: WidgetStatePropertyAll(
+                            Colors.white.withValues(alpha: 0.22),
+                          ),
+                          foregroundColor:
+                              const WidgetStatePropertyAll(Colors.white),
+                          padding:
+                              const WidgetStatePropertyAll(EdgeInsets.zero),
+                        ),
+                        icon: _sendingReply
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: ProgressRing(
+                                  strokeWidth: 2,
+                                  activeColor: Colors.white,
+                                ),
+                              )
+                            : const Icon(FluentIcons.send, size: 19),
                       ),
-                      icon: _sendingReply
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.send, size: 19),
                     ),
                   ],
                 ),

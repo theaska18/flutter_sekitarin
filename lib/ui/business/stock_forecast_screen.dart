@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Predictive stock forecast: daily sales velocity and days left.
 class StockForecastScreen extends StatefulWidget {
@@ -64,11 +66,10 @@ class _StockForecastScreenState extends State<StockForecastScreen> {
         _ => _t('Aman'),
       };
 
-  Color _statusColor(ColorScheme scheme, String s) {
-    final palette = SekitarColors.fromScheme(scheme);
+  Color _statusColor(_Scheme scheme, String s) {
+    final palette = scheme.palette;
     return switch (s) {
-      'out' => scheme.error,
-      'critical' => palette.danger,
+      'out' || 'critical' => palette.danger,
       'low' => palette.warningStrong,
       _ => palette.success,
     };
@@ -76,31 +77,31 @@ class _StockForecastScreenState extends State<StockForecastScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final palette = SekitarColors.fromScheme(scheme);
-    return Scaffold(
+    final scheme = _Scheme(context);
+    final palette = scheme.palette;
+    return AppScaffold(
       appBar: AppBar(
         title: Text(_t('Prakiraan stok')),
         actions: [
-          IconButton(
-            tooltip: _t('Muat ulang'),
-            onPressed: _load,
-            icon: const Icon(Icons.refresh),
+          Tooltip(
+            message: _t('Muat ulang'),
+            child: IconButton(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+            ),
           ),
         ],
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : RefreshIndicator(
-                onRefresh: _load,
-                child: ListView(
+            ? const Center(child: ProgressRing())
+            : ListView(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                   children: [
                     Row(
                       children: [
                         Expanded(
-                          child: _chip(scheme, _t('Habis'), _summary['out'] ?? 0, scheme.error),
+                          child: _chip(scheme, _t('Habis'), _summary['out'] ?? 0, palette.danger),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -140,6 +141,7 @@ class _StockForecastScreenState extends State<StockForecastScreen> {
                         final reorder = (item['reorder_qty'] as num?)?.toInt() ?? 0;
                         return Card(
                           margin: const EdgeInsets.only(bottom: 8),
+                          padding: EdgeInsets.zero,
                           child: Padding(
                             padding: const EdgeInsets.all(10),
                             child: Column(
@@ -208,12 +210,11 @@ class _StockForecastScreenState extends State<StockForecastScreen> {
                       }),
                   ],
                 ),
-              ),
       ),
     );
   }
 
-  Widget _chip(ColorScheme scheme, String label, dynamic value, Color color) {
+  Widget _chip(_Scheme scheme, String label, dynamic value, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
@@ -241,4 +242,14 @@ class _StockForecastScreenState extends State<StockForecastScreen> {
       ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get error => palette.danger;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
 }

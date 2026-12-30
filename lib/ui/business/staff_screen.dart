@@ -1,9 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Owner-facing staff management for a business account: add members by
 /// email, change their role (manager/staff), or remove them.
@@ -95,7 +101,7 @@ class _StaffScreenState extends State<StaffScreen> {
     Set<String> selected,
     ValueChanged<String> onToggle,
   ) {
-    final scheme = Theme.of(dialogContext).colorScheme;
+    final scheme = _Scheme(dialogContext);
     if (role == 'manager') {
       return Text(
         UiText.t(
@@ -113,13 +119,13 @@ class _StaffScreenState extends State<StaffScreen> {
       runSpacing: 4,
       children: [
         for (final key in _permissionKeys)
-          FilterChip(
-            label: Text(
+          ToggleButton(
+            checked: selected.contains(key),
+            onChanged: (_) => onToggle(key),
+            child: Text(
               _permissionLabel(key),
               style: const TextStyle(fontSize: 11.5),
             ),
-            selected: selected.contains(key),
-            onSelected: (_) => onToggle(key),
           ),
       ],
     );
@@ -130,32 +136,30 @@ class _StaffScreenState extends State<StaffScreen> {
     final commission = TextEditingController(text: '0');
     var role = 'staff';
     final permissions = <String>{'orders', 'catalog', 'bookings'};
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Tambah anggota')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
+                Text(UiText.t(dialogContext, 'Email anggota'),
+                    style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: email,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Email anggota'),
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: role,
+                Text(UiText.t(dialogContext, 'Peran'),
+                    style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                ComboBox<String>(
+                  value: role,
                   isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Peran'),
-                    isDense: true,
-                  ),
                   items: [
                     for (final item in const [
                       'staff',
@@ -163,7 +167,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       'cashier',
                       'courier',
                     ])
-                      DropdownMenuItem(
+                      ComboBoxItem(
                         value: item,
                         child: Text(_roleLabel(item)),
                       ),
@@ -173,14 +177,13 @@ class _StaffScreenState extends State<StaffScreen> {
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                Text(UiText.t(dialogContext, 'Komisi (%)'),
+                    style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: commission,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Komisi (%)'),
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -203,7 +206,7 @@ class _StaffScreenState extends State<StaffScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -239,9 +242,7 @@ class _StaffScreenState extends State<StaffScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Anggota ditambahkan.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Anggota ditambahkan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -251,34 +252,33 @@ class _StaffScreenState extends State<StaffScreen> {
   }
 
   Future<void> _editMember(Map<String, dynamic> member) async {
-    var role = '${member['role'] ?? 'staff'}';
+    var role = (member['role'] ?? 'staff').toString();
     final commission = TextEditingController(
-      text: '${((member['commission_percent'] as num?) ?? 0).toStringAsFixed(0)}',
+      text: ((member['commission_percent'] as num?) ?? 0).toStringAsFixed(0),
     );
     final permissions = <String>{
       if (member['permissions'] is List)
         for (final item in member['permissions'] as List) '$item',
     };
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Ubah anggota')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DropdownButtonFormField<String>(
-                  initialValue: ['staff', 'manager', 'cashier', 'courier']
+                Text(UiText.t(dialogContext, 'Peran'),
+                    style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                ComboBox<String>(
+                  value: ['staff', 'manager', 'cashier', 'courier']
                           .contains(role)
                       ? role
                       : 'staff',
                   isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Peran'),
-                    isDense: true,
-                  ),
                   items: [
                     for (final item in const [
                       'staff',
@@ -286,7 +286,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       'cashier',
                       'courier',
                     ])
-                      DropdownMenuItem(
+                      ComboBoxItem(
                         value: item,
                         child: Text(_roleLabel(item)),
                       ),
@@ -296,14 +296,13 @@ class _StaffScreenState extends State<StaffScreen> {
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                Text(UiText.t(dialogContext, 'Komisi (%)'),
+                    style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: commission,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: UiText.t(dialogContext, 'Komisi (%)'),
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -326,7 +325,7 @@ class _StaffScreenState extends State<StaffScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -355,9 +354,7 @@ class _StaffScreenState extends State<StaffScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Peran diperbarui.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Peran diperbarui.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -377,9 +374,7 @@ class _StaffScreenState extends State<StaffScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Peran diperbarui.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Peran diperbarui.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -389,13 +384,13 @@ class _StaffScreenState extends State<StaffScreen> {
   }
 
   Future<void> _remove(Map<String, dynamic> member) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus anggota')),
         content: Text('${member['display_name'] ?? ''}'),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -415,9 +410,7 @@ class _StaffScreenState extends State<StaffScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Anggota dihapus.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Anggota dihapus.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -428,9 +421,9 @@ class _StaffScreenState extends State<StaffScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final others = _members.where((m) => m['role'] != 'owner').toList();
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -439,26 +432,32 @@ class _StaffScreenState extends State<StaffScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Tambah anggota'),
-            onPressed: _busy ? null : _add,
-            icon: const Icon(Icons.person_add_alt_1),
+          Tooltip(
+            message: UiText.t(context, 'Tambah anggota'),
+            child: IconButton(
+              onPressed: _busy ? null : _add,
+              icon: const Icon(Icons.person_add_alt_1),
+            ),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : ListView.separated(
               itemCount: _members.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, __) => const Divider(),
               itemBuilder: (context, index) {
                 final member = _members[index];
                 final isOwner = member['role'] == 'owner';
                 return ListTile(
-                  dense: true,
-                  leading: CircleAvatar(
-                    radius: 17,
-                    backgroundColor: scheme.primaryContainer,
+                  leading: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
                     child: Text(
                       '${member['display_name'] ?? '?'}'
                           .characters
@@ -486,53 +485,77 @@ class _StaffScreenState extends State<StaffScreen> {
                     style: const TextStyle(fontSize: 11.5),
                   ),
                   trailing: isOwner
-                      ? Chip(
-                          label: Text(
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: scheme.outline),
+                          ),
+                          child: Text(
                             _roleLabel('owner'),
                             style: const TextStyle(fontSize: 11),
                           ),
-                          visualDensity: VisualDensity.compact,
                         )
-                      : PopupMenuButton<String>(
-                          enabled: !_busy,
-                          onSelected: (value) {
-                            if (value == 'remove') {
-                              _remove(member);
-                            } else if (value == 'edit') {
-                              _editMember(member);
-                            } else {
-                              _updateRole(member, value);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            for (final role in const ['staff', 'manager', 'cashier', 'courier'])
-                              PopupMenuItem(
-                                height: 40,
-                                value: role,
-                                child: Text(
-                                  _roleLabel(role),
-                                  style: TextStyle(
-                                    fontWeight: member['role'] == role
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                            PopupMenuItem(
-                              height: 40,
-                              value: 'edit',
-                              child: Text(UiText.t(context, 'Ubah anggota')),
-                            ),
-                            const PopupMenuDivider(height: 1),
-                            PopupMenuItem(
-                              height: 40,
-                              value: 'remove',
-                              child: Text(
-                                UiText.t(context, 'Hapus anggota'),
-                                style: TextStyle(color: scheme.error),
-                              ),
-                            ),
-                          ],
+                      : Tooltip(
+                          message: UiText.t(context, 'Lainnya'),
+                          child: IconButton(
+                            icon: const Icon(Icons.more_vert),
+                            onPressed: _busy
+                                ? null
+                                : () async {
+                                    final value =
+                                        await _showActionMenu<String>(context, [
+                                      for (final role in const [
+                                        'staff',
+                                        'manager',
+                                        'cashier',
+                                        'courier'
+                                      ])
+                                        (
+                                          value: role,
+                                          child: Text(
+                                            _roleLabel(role),
+                                            style: TextStyle(
+                                              fontWeight: member['role'] == role
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w400,
+                                            ),
+                                          ),
+                                        ),
+                                      (
+                                        value: 'edit',
+                                        child: Text(
+                                            UiText.t(context, 'Ubah anggota')),
+                                      ),
+                                      (
+                                        value: 'remove',
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Divider(),
+                                            Text(
+                                              UiText.t(context, 'Hapus anggota'),
+                                              style:
+                                                  TextStyle(color: scheme.error),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ]);
+                                    if (value == null || !mounted) return;
+                                    if (value == 'remove') {
+                                      _remove(member);
+                                    } else if (value == 'edit') {
+                                      _editMember(member);
+                                    } else {
+                                      _updateRole(member, value);
+                                    }
+                                  },
+                          ),
                         ),
                 );
               },
@@ -542,4 +565,63 @@ class _StaffScreenState extends State<StaffScreen> {
           : null,
     );
   }
+}
+
+Future<T?> _showActionMenu<T>(
+  BuildContext context,
+  List<({T value, Widget child})> items,
+) {
+  return showAppSheet<T>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final item in items)
+              ListTile(
+                title: item.child,
+                onPressed: () => Navigator.of(sheetContext).pop(item.value),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

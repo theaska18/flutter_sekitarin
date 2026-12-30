@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../services/location_service.dart';
@@ -6,8 +7,11 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../../services/receipt_pdf.dart';
+import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
-import '../theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Staff payroll and geofenced attendance settings.
 class PayrollScreen extends StatefulWidget {
@@ -88,7 +92,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     final radius = TextEditingController(
       text: '${_settings['radius_m'] ?? 150}',
     );
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -97,7 +101,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                OutlinedButton.icon(
+                OutlinedButton(
                   onPressed: () async {
                     try {
                       final sample = await LocationService.quick();
@@ -109,31 +113,34 @@ class _PayrollScreenState extends State<PayrollScreen> {
                       }
                     } catch (_) {}
                   },
-                  icon: const Icon(Icons.my_location, size: 16),
-                  label: Text(_t('Gunakan lokasi saya')),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: lat,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  decoration: const InputDecoration(labelText: 'Latitude', isDense: true),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: lng,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  decoration: const InputDecoration(labelText: 'Longitude', isDense: true),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: radius,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: _t('Radius (meter)'),
-                    isDense: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.my_location, size: 16),
+                      const SizedBox(width: 6),
+                      Text(_t('Gunakan lokasi saya')),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 6),
+                _labeledField(
+                  'Latitude',
+                  lat,
+                  keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true, signed: true),
+                ),
+                const SizedBox(height: 6),
+                _labeledField(
+                  'Longitude',
+                  lng,
+                  keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true, signed: true),
+                ),
+                const SizedBox(height: 6),
+                _labeledField(
+                  _t('Radius (meter)'),
+                  radius,
+                  keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -144,7 +151,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -184,9 +191,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
       );
       if (!mounted) return;
       setState(() => _settings = Map<String, dynamic>.from(res));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Lokasi absen tersimpan.'))),
-      );
+      showAppToast(context, _t('Lokasi absen tersimpan.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -209,7 +214,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     final bonus = TextEditingController();
     final deduction = TextEditingController();
     final note = TextEditingController();
-    final created = await showDialog<bool>(
+    final created = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -218,13 +223,17 @@ class _PayrollScreenState extends State<PayrollScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<int>(
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(_t('Staf'), style: const TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(height: 4),
+                ComboBox<int>(
                   value: userId,
                   isExpanded: true,
-                  decoration: InputDecoration(labelText: _t('Staf'), isDense: true),
                   items: _members
                       .where((m) => m['user_id'] is int)
-                      .map((m) => DropdownMenuItem<int>(
+                      .map((m) => ComboBoxItem<int>(
                             value: m['user_id'] as int,
                             child: Text(
                               '${m['display_name'] ?? m['name'] ?? m['user_id']}',
@@ -240,7 +249,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () async {
-                          final picked = await showDatePicker(
+                          final picked = await _pickDate(
                             context: dialogContext,
                             initialDate: start,
                             firstDate: DateTime(2020),
@@ -255,7 +264,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () async {
-                          final picked = await showDatePicker(
+                          final picked = await _pickDate(
                             context: dialogContext,
                             initialDate: end,
                             firstDate: DateTime(2020),
@@ -269,53 +278,41 @@ class _PayrollScreenState extends State<PayrollScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                TextField(
-                  controller: hourly,
+                _labeledField(
+                  _t('Upah per jam'),
+                  hourly,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: _t('Upah per jam'),
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: bonus,
+                      child: _labeledField(
+                        _t('Bonus'),
+                        bonus,
                         keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: _t('Bonus'),
-                          isDense: true,
-                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: TextField(
-                        controller: deduction,
+                      child: _labeledField(
+                        _t('Potongan'),
+                        deduction,
                         keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: _t('Potongan'),
-                          isDense: true,
-                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                TextField(
-                  controller: note,
-                  decoration: InputDecoration(
-                    labelText: _t('Catatan (opsional)'),
-                    isDense: true,
-                  ),
+                _labeledField(
+                  _t('Catatan (opsional)'),
+                  note,
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -356,9 +353,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
       );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Payroll dibuat.'))),
-        );
+        showAppToast(context, _t('Payroll dibuat.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -374,9 +369,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Payroll ditandai dibayar.'))),
-        );
+        showAppToast(context, _t('Payroll ditandai dibayar.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -385,33 +378,41 @@ class _PayrollScreenState extends State<PayrollScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final geoOn = _settings['enabled'] == true;
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: Text(_t('Payroll & absensi')),
         actions: [
-          IconButton(
-            tooltip: _t('Pengaturan lokasi absen'),
-            onPressed: _settingsDialog,
-            icon: const Icon(Icons.location_on_outlined),
+          Tooltip(
+            message: _t('Pengaturan lokasi absen'),
+            child: IconButton(
+              onPressed: _settingsDialog,
+              icon: const Icon(Icons.location_on_outlined),
+            ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FilledButton(
         onPressed: _loading ? null : _createPayroll,
-        icon: const Icon(Icons.payments_outlined, size: 18),
-        label: Text(_t('Buat payroll')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.payments_outlined, size: 18),
+            const SizedBox(width: 6),
+            Text(_t('Buat payroll')),
+          ],
+        ),
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
                 children: [
                   Card(
+                    padding: EdgeInsets.zero,
                     child: ListTile(
-                      dense: true,
                       leading: Icon(
                         geoOn ? Icons.gps_fixed : Icons.gps_off,
                         size: 20,
@@ -423,7 +424,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                             : _t('Geofence absensi nonaktif'),
                         style: const TextStyle(fontSize: 12.5),
                       ),
-                      trailing: TextButton(
+                      trailing: Button(
                         onPressed: _settingsDialog,
                         child: Text(_t('Atur')),
                       ),
@@ -450,6 +451,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                       final paid = '${p['status']}' == 'paid';
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
+                        padding: EdgeInsets.zero,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Column(
@@ -504,18 +506,20 @@ class _PayrollScreenState extends State<PayrollScreen> {
                                     ),
                                   ),
                                   const Spacer(),
-                                  IconButton(
-                                    tooltip: _t('Slip PDF'),
-                                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                                    onPressed: () => sharePayrollSlipPdf(
-                                      context,
-                                      businessName: widget.accountName,
-                                      payroll: p,
-                                      currency: _currency,
+                                  Tooltip(
+                                    message: _t('Slip PDF'),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                                      onPressed: () => sharePayrollSlipPdf(
+                                        context,
+                                        businessName: widget.accountName,
+                                        payroll: p,
+                                        currency: _currency,
+                                      ),
                                     ),
                                   ),
                                   if (!paid)
-                                    FilledButton.tonal(
+                                    Button(
                                       onPressed: () => _pay(p),
                                       child: Text(_t('Tandai dibayar'),
                                           style: const TextStyle(fontSize: 11)),
@@ -532,4 +536,96 @@ class _PayrollScreenState extends State<PayrollScreen> {
       ),
     );
   }
+}
+
+Widget _labeledField(
+  String label,
+  TextEditingController controller, {
+  String? hint,
+  TextInputType? keyboardType,
+}) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      TextBox(
+        controller: controller,
+        placeholder: hint,
+        keyboardType: keyboardType,
+      ),
+    ],
+  );
+}
+
+Future<DateTime?> _pickDate({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) {
+  var selected = initialDate.isBefore(firstDate)
+      ? firstDate
+      : (initialDate.isAfter(lastDate) ? lastDate : initialDate);
+  return showAppDialog<DateTime>(
+    context: context,
+    builder: (dialogContext) => AppAlertDialog(
+      title: Text(UiText.t(dialogContext, 'Tanggal')),
+      content: SizedBox(
+        width: 320,
+        child: DatePicker(
+          selected: selected,
+          startDate: firstDate,
+          endDate: lastDate,
+          onChanged: (d) => selected = d,
+        ),
+      ),
+      actions: [
+        Button(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(UiText.t(dialogContext, 'Batal')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(selected),
+          child: Text(UiText.t(dialogContext, 'Simpan')),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

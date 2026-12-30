@@ -1,11 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:qr/qr.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
+import '../theme.dart';
+import '../widgets/fluent/app_buttons.dart';
 
 /// Web login via QR: shows a short-lived QR that a signed-in phone approves.
 class QrLoginPanel extends StatefulWidget {
@@ -128,7 +131,10 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -146,7 +152,7 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
           style: TextStyle(
             fontSize: 12.5,
             height: 1.35,
-            color: scheme.onSurfaceVariant,
+            color: muted,
           ),
         ),
         const SizedBox(height: 12),
@@ -155,7 +161,7 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
             padding: const EdgeInsets.symmetric(vertical: 36),
             child: Column(
               children: [
-                Icon(Icons.check_circle, size: 48, color: scheme.primary),
+                Icon(FluentIcons.completed, size: 48, color: accent),
                 const SizedBox(height: 8),
                 Text(
                   UiText.t(context, 'Login berhasil'),
@@ -170,7 +176,7 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
         else if (_loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 48),
-            child: CircularProgressIndicator(),
+            child: ProgressRing(),
           )
         else if (_qrData != null && !_expired && _error == null)
           Builder(
@@ -181,7 +187,7 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: SizedBox(
                   width: size,
@@ -199,10 +205,10 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(4),
                           child: Image.asset(
                             'assets/brand/app_icon.png',
                             fit: BoxFit.contain,
@@ -218,23 +224,25 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
         else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Icon(Icons.qr_code_2, size: 72, color: scheme.outline),
+            child: Icon(Icons.qr_code_2,
+                size: 72, color: theme.resources.controlStrokeColorDefault),
           ),
         if (_error != null && !_approved) ...[
           const SizedBox(height: 8),
           Text(
             _error!,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: scheme.error),
+            style: TextStyle(fontSize: 12.5, color: palette.danger),
           ),
         ],
         if (!_approved && !_loading && _qrData != null) ...[
           const SizedBox(height: 8),
           if (_expired || _error != null)
-            FilledButton.tonalIcon(
+            AppButton(
+              style: AppButtonStyle.outlined,
               onPressed: _start,
-              icon: const Icon(Icons.refresh, size: 17),
-              label: Text(UiText.t(context, 'Buat QR baru')),
+              icon: const Icon(FluentIcons.refresh, size: 16),
+              label: UiText.t(context, 'Buat QR baru'),
             )
           else
             Text(
@@ -242,7 +250,7 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: scheme.primary,
+                color: accent,
               ),
             ),
         ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import '../theme.dart';
 
 /// Price label that gently pulses to draw attention to a new offer.
@@ -67,7 +67,9 @@ class _PulsePriceState extends State<PulsePrice>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
             decoration: BoxDecoration(
-              color: context.sekitar.warningBright.withValues(alpha: 0.10 + 0.10 * t),
+              color: context.sekitar.warningBright.withValues(
+                alpha: 0.10 + 0.10 * t,
+              ),
               borderRadius: BorderRadius.circular(8),
             ),
             child: child,

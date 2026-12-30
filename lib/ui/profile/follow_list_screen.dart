@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/business_types.dart';
@@ -14,6 +15,7 @@ import '../widgets/account_type_avatar.dart';
 import '../widgets/follow_button.dart';
 import 'account_profile_route.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Followers / following list for an account, opened from the profile stats.
 class FollowListScreen extends StatefulWidget {
@@ -36,31 +38,13 @@ class FollowListScreen extends StatefulWidget {
   State<FollowListScreen> createState() => _FollowListScreenState();
 }
 
-class _FollowListScreenState extends State<FollowListScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tab;
+class _FollowListScreenState extends State<FollowListScreen> {
+  late int _tabIndex = widget.initialTab.clamp(0, 1);
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
   @override
-  void initState() {
-    super.initState();
-    _tab = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: widget.initialTab.clamp(0, 1),
-    );
-    _tab.addListener(_onTabChanged);
-  }
-
-  void _onTabChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
   void dispose() {
-    _tab.removeListener(_onTabChanged);
-    _tab.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -72,23 +56,48 @@ class _FollowListScreenState extends State<FollowListScreen>
 
   @override
   Widget build(BuildContext context) {
-    final activeLabel =
-        UiText.t(context, _tab.index == 0 ? 'Pengikut' : 'Mengikuti');
+    final activeLabel = UiText.t(
+      context,
+      _tabIndex == 0 ? 'Pengikut' : 'Mengikuti',
+    );
     final owner = (widget.accountName ?? '').trim();
     final title = owner.isEmpty ? activeLabel : '$activeLabel · $owner';
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        bottom: TabBar(
-          controller: _tab,
-          tabs: [
-            Tab(
-              text: _tabLabel('Pengikut', widget.followersCount),
-            ),
-            Tab(
-              text: _tabLabel('Mengikuti', widget.followingCount),
-            ),
-          ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(44),
+          child: Row(
+            children: [
+              Expanded(
+                child: ToggleButton(
+                  checked: _tabIndex == 0,
+                  onChanged: (_) => setState(() => _tabIndex = 0),
+                  child: Text(
+                    _tabLabel('Pengikut', widget.followersCount),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ToggleButton(
+                  checked: _tabIndex == 1,
+                  onChanged: (_) => setState(() => _tabIndex = 1),
+                  child: Text(
+                    _tabLabel('Mengikuti', widget.followingCount),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       body: Column(
@@ -113,20 +122,11 @@ class _FollowListScreenState extends State<FollowListScreen>
             },
           ),
           Expanded(
-            child: TabBarView(
-              controller: _tab,
-              children: [
-                _FollowList(
-                  accountId: widget.accountId,
-                  type: 'followers',
-                  query: _query,
-                ),
-                _FollowList(
-                  accountId: widget.accountId,
-                  type: 'following',
-                  query: _query,
-                ),
-              ],
+            child: _FollowList(
+              key: ValueKey('${_tabIndex}_$_query'),
+              accountId: widget.accountId,
+              type: _tabIndex == 0 ? 'followers' : 'following',
+              query: _query,
             ),
           ),
         ],
@@ -137,6 +137,7 @@ class _FollowListScreenState extends State<FollowListScreen>
 
 class _FollowList extends StatefulWidget {
   const _FollowList({
+    super.key,
     required this.accountId,
     required this.type,
     required this.query,
@@ -225,15 +226,15 @@ class _FollowListState extends State<_FollowList> {
       };
       if (q.isNotEmpty) query['q'] = q;
       final data = await context.read<AuthStore>().api.get(
-            'accounts/${widget.accountId}/${widget.type}',
-            query: query,
-          );
+        'accounts/${widget.accountId}/${widget.type}',
+        query: query,
+      );
       if (!mounted) return;
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : <Map<String, dynamic>>[];
       final hasMore = data is Map && data['has_more'] == true;
       final nextOffset = data is Map && data['next_offset'] is num
@@ -271,50 +272,48 @@ class _FollowListState extends State<_FollowList> {
 
   void _applyFollow(int accountId, Map<String, dynamic> result) {
     if (!mounted) return;
-    setState(() {
-      final following = result['is_following'] == true;
-      if (widget.type == 'following' && !following) {
-        final index = _rows.indexWhere((row) => row['account_id'] == accountId);
-        if (index >= 0) {
-          final removed = _rows.removeAt(index);
-          final api = context.read<AuthStore>().api;
-          final auth = context.read<AuthStore>();
-          final messenger = ScaffoldMessenger.of(context);
-          messenger.hideCurrentSnackBar();
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text(UiText.t(context, 'Berhenti mengikuti.')),
-              action: SnackBarAction(
-                label: UiText.t(context, 'Urungkan'),
-                onPressed: () async {
-                  try {
-                    final data = await api.post('accounts/$accountId/follow');
-                    final map = Map<String, dynamic>.from(data);
-                    if (mounted) {
-                      setState(() {
-                        final restored = Map<String, dynamic>.from(removed);
-                        restored['is_following'] = true;
-                        if (map['followers_count'] is num) {
-                          restored['followers_count'] = map['followers_count'];
-                        }
-                        if (map['following_count'] is num) {
-                          restored['following_count'] = map['following_count'];
-                        }
-                        final at = index.clamp(0, _rows.length);
-                        _rows.insert(at, restored);
-                      });
-                    }
-                    await auth.refresh();
-                  } catch (error) {
-                    if (mounted) showErrorSnack(context, error);
+    final following = result['is_following'] == true;
+    if (widget.type == 'following' && !following) {
+      final index = _rows.indexWhere((row) => row['account_id'] == accountId);
+      if (index >= 0) {
+        late Map<String, dynamic> removed;
+        setState(() {
+          removed = _rows.removeAt(index);
+        });
+        final api = context.read<AuthStore>().api;
+        final auth = context.read<AuthStore>();
+        _showUndoBar(
+          context,
+          message: UiText.t(context, 'Berhenti mengikuti.'),
+          actionLabel: UiText.t(context, 'Urungkan'),
+          onAction: () async {
+            try {
+              final data = await api.post('accounts/$accountId/follow');
+              final map = Map<String, dynamic>.from(data);
+              if (mounted) {
+                setState(() {
+                  final restored = Map<String, dynamic>.from(removed);
+                  restored['is_following'] = true;
+                  if (map['followers_count'] is num) {
+                    restored['followers_count'] = map['followers_count'];
                   }
-                },
-              ),
-            ),
-          );
-        }
-        return;
+                  if (map['following_count'] is num) {
+                    restored['following_count'] = map['following_count'];
+                  }
+                  final at = index.clamp(0, _rows.length);
+                  _rows.insert(at, restored);
+                });
+              }
+              await auth.refresh();
+            } catch (error) {
+              if (mounted) showErrorSnack(context, error);
+            }
+          },
+        );
       }
+      return;
+    }
+    setState(() {
       for (final row in _rows) {
         if (row['account_id'] != accountId) continue;
         row['is_following'] = following;
@@ -341,10 +340,10 @@ class _FollowListState extends State<_FollowList> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final token = context.read<AuthStore>().api.accessToken;
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: ProgressRing());
     }
     if (_error != null) {
       return Center(
@@ -355,13 +354,16 @@ class _FollowListState extends State<_FollowList> {
             children: [
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              FilledButton.tonalIcon(
+              Button(
                 onPressed: _load,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 44),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.refresh_rounded, size: 18),
+                    const SizedBox(width: 6),
+                    Text(UiText.t(context, 'Muat ulang')),
+                  ],
                 ),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(UiText.t(context, 'Muat ulang')),
               ),
             ],
           ),
@@ -402,18 +404,14 @@ class _FollowListState extends State<_FollowList> {
       builder: (context, constraints) {
         final width = math.min(constraints.maxWidth, 800.0);
         final side = math.max(0.0, (constraints.maxWidth - width) / 2);
-        return RefreshIndicator(
+        return _Refreshable(
           onRefresh: _load,
           child: ListView.separated(
             controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(side, 6, side, 6),
             itemCount: visibleRows.length + (showFooter ? 1 : 0),
-            separatorBuilder: (_, __) => Divider(
-              height: 1,
-              indent: 62,
-              color: scheme.outlineVariant.withValues(alpha: 0.5),
-            ),
+            separatorBuilder: (_, __) => Divider(),
             itemBuilder: (context, index) {
               if (index >= visibleRows.length) {
                 return Padding(
@@ -423,18 +421,20 @@ class _FollowListState extends State<_FollowList> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: ProgressRing(strokeWidth: 2),
                           )
-                        : OutlinedButton.icon(
+                        : OutlinedButton(
                             onPressed: _fetchMore,
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 40),
-                            ),
-                            icon:
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                                 const Icon(Icons.expand_more_rounded, size: 18),
-                            label: Text(
-                              UiText.t(context, 'Muat lagi'),
-                              style: const TextStyle(fontSize: 12.5),
+                                const SizedBox(width: 6),
+                                Text(
+                                  UiText.t(context, 'Muat lagi'),
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ],
                             ),
                           ),
                   ),
@@ -451,10 +451,12 @@ class _FollowListState extends State<_FollowList> {
                 '${account['type_label'] ?? ''}',
               );
               final showType = type != null && type != 'personal';
-              final displayLine =
-                  showType ? '@$handle · $typeLabel' : '@$handle';
-              final semanticLabel =
-                  showType ? '$name, @$handle, $typeLabel' : '$name, @$handle';
+              final displayLine = showType
+                  ? '@$handle · $typeLabel'
+                  : '@$handle';
+              final semanticLabel = showType
+                  ? '$name, @$handle, $typeLabel'
+                  : '$name, @$handle';
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
@@ -466,7 +468,7 @@ class _FollowListState extends State<_FollowList> {
                         label: semanticLabel,
                         excludeSemantics: true,
                         onTap: () => _open(account),
-                        child: InkWell(
+                        child: GestureDetector(
                           onTap: () => _open(account),
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
@@ -544,6 +546,116 @@ class _FollowListState extends State<_FollowList> {
           ),
         );
       },
+    );
+  }
+}
+
+void _showUndoBar(
+  BuildContext context, {
+  required String message,
+  required String actionLabel,
+  required VoidCallback onAction,
+}) {
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (ctx) => Positioned(
+      left: 16,
+      right: 16,
+      bottom: 24,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: InfoBar(
+            title: Text(message),
+            severity: InfoBarSeverity.info,
+            onClose: () => entry.remove(),
+            action: Button(
+              onPressed: () {
+                entry.remove();
+                onAction();
+              },
+              child: Text(actionLabel),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  Overlay.of(context, rootOverlay: true).insert(entry);
+  Future<void>.delayed(const Duration(seconds: 5), () {
+    if (entry.mounted) entry.remove();
+  });
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _Refreshable extends StatefulWidget {
+  const _Refreshable({required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  @override
+  State<_Refreshable> createState() => _RefreshableState();
+}
+
+class _RefreshableState extends State<_Refreshable> {
+  bool _busy = false;
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.pixels < -40 && !_busy) _run();
+        return false;
+      },
+      child: Stack(
+        children: [
+          widget.child,
+          if (_busy)
+            const Positioned(
+              top: 6,
+              left: 0,
+              right: 0,
+              child: Center(child: ProgressRing(strokeWidth: 2)),
+            ),
+        ],
+      ),
     );
   }
 }

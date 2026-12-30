@@ -1,12 +1,88 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_inputs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import '../orders/order_payment_screen.dart';
+
+Future<DateTime?> _pickFluentDate(
+  BuildContext context, {
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) {
+  final clamped = initialDate.isBefore(firstDate)
+      ? firstDate
+      : (initialDate.isAfter(lastDate) ? lastDate : initialDate);
+  var selected = clamped;
+  return showAppDialog<DateTime>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) => AppDialog(
+        title: Text(UiText.t(dialogContext, 'Pilih tanggal')),
+        content: DatePicker(
+          selected: selected,
+          startDate: firstDate,
+          endDate: lastDate,
+          onChanged: (d) => setDialogState(() => selected = d),
+        ),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(selected),
+            child: Text(UiText.t(dialogContext, 'OK')),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<({int hour, int minute})?> _pickFluentTime(
+  BuildContext context, {
+  required int hour,
+  required int minute,
+}) {
+  var selected = DateTime(2000, 1, 1, hour, minute);
+  return showAppDialog<({int hour, int minute})>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) => AppDialog(
+        title: Text(UiText.t(dialogContext, 'Pilih jam')),
+        content: TimePicker(
+          selected: selected,
+          hourFormat: HourFormat.HH,
+          onChanged: (d) => setDialogState(() => selected = d),
+        ),
+        actions: [
+          Button(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(
+              (hour: selected.hour, minute: selected.minute),
+            ),
+            child: Text(UiText.t(dialogContext, 'OK')),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 String _fmtEventDate(String? iso) {
   final dt = DateTime.tryParse(iso ?? '')?.toLocal();
@@ -61,7 +137,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _register(Map<String, dynamic> event) async {
     final qty = TextEditingController(text: '1');
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Daftar event')),
@@ -74,18 +150,15 @@ class _EventsScreenState extends State<EventsScreen> {
             Text(_fmtEventDate('${event['start_at'] ?? ''}'),
                 style: const TextStyle(fontSize: 11.5)),
             const SizedBox(height: 8),
-            TextField(
+            AppTextField(
               controller: qty,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: _t('Jumlah tiket'),
-                isDense: true,
-              ),
+              label: _t('Jumlah tiket'),
             ),
           ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -111,15 +184,19 @@ class _EventsScreenState extends State<EventsScreen> {
         final needsPayment =
             '${ticket['payment_status'] ?? 'unpaid'}' != 'paid' &&
                 (ticket['total'] as num? ?? 0) > 0;
-        final payNow = await showDialog<bool>(
+        final payNow = await showAppDialog<bool>(
           context: context,
           builder: (dialogContext) => AppAlertDialog(
             title: Text(_t('Tiket terdaftar')),
-            content: SelectableText('${ticket['code'] ?? ''}',
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1)),
+            content: SelectionArea(
+              child: Text('${ticket['code'] ?? ''}',
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1)),
+            ),
             actions: [
-              TextButton(
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(UiText.t(dialogContext, 'Tutup')),
               ),
@@ -146,7 +223,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _payTicket(Map<String, dynamic> ticket) async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      FluentPageRoute(
         builder: (_) => OrderPaymentScreen(order: ticket, kind: 'event'),
       ),
     );
@@ -183,230 +260,240 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(_t('Event sekitar'))),
+    final scheme = _Scheme(context);
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(_t('Event sekitar')),
+        actions: [
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              icon: const Icon(FluentIcons.refresh),
+              onPressed: _load,
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: WidgetStatePropertyAll(Size(0, 36)),
-                ),
-                segments: [
-                  ButtonSegment(
-                      value: 0,
-                      icon: const Icon(Icons.event_outlined, size: 16),
-                      label: Text(_t('Event'))),
-                  ButtonSegment(
-                      value: 1,
-                      icon: const Icon(Icons.confirmation_number_outlined, size: 16),
-                      label: Text(_t('Tiket saya'))),
+              child: Row(
+                children: [
+                  ToggleButton(
+                    checked: _tab == 0,
+                    onChanged: (_) => setState(() => _tab = 0),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.event_outlined, size: 16),
+                        const SizedBox(width: 4),
+                        Text(_t('Event')),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ToggleButton(
+                    checked: _tab == 1,
+                    onChanged: (_) => setState(() => _tab = 1),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.confirmation_number_outlined,
+                            size: 16),
+                        const SizedBox(width: 4),
+                        Text(_t('Tiket saya')),
+                      ],
+                    ),
+                  ),
                 ],
-                selected: {_tab},
-                onSelectionChanged: (v) => setState(() => _tab = v.first),
               ),
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: _tab == 0
-                          ? (_events.isEmpty
-                              ? ListView(children: [
-                                  Padding(
-                                    padding: const EdgeInsets.all(30),
-                                    child: Center(child: Text(_t('Belum ada event.'))),
-                                  )
-                                ])
-                              : ListView.builder(
-                                  padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
-                                  itemCount: _events.length,
-                                  itemBuilder: (context, i) {
-                                    final e = _events[i];
-                                    final host = e['host'] is Map ? e['host'] as Map : {};
-                                    final dist = e['distance_m'] is num
-                                        ? ' · ${formatDistance((e['distance_m'] as num).toDouble())}'
-                                        : '';
-                                    return Card(
-                                      margin: const EdgeInsets.only(bottom: 8),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(10),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                  ? const Center(child: ProgressRing())
+                  : _tab == 0
+                      ? (_events.isEmpty
+                          ? ListView(children: [
+                              Padding(
+                                padding: const EdgeInsets.all(30),
+                                child: Center(child: Text(_t('Belum ada event.'))),
+                              )
+                            ])
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
+                              itemCount: _events.length,
+                              itemBuilder: (context, i) {
+                                final e = _events[i];
+                                final host = e['host'] is Map ? e['host'] as Map : {};
+                                final dist = e['distance_m'] is num
+                                    ? ' · ${formatDistance((e['distance_m'] as num).toDouble())}'
+                                    : '';
+                                return Card(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: EdgeInsets.zero,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
                                           children: [
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text('${e['title'] ?? ''}',
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: const TextStyle(
-                                                          fontSize: 13.5,
-                                                          fontWeight: FontWeight.w700)),
-                                                ),
-                                                Builder(builder: (context) {
-                                                  final reminded =
-                                                      e['is_reminded'] == true;
-                                                  return IconButton(
-                                                    tooltip: reminded
-                                                        ? _t('Diingatkan')
-                                                        : _t('Ingatkan saya'),
-                                                    visualDensity:
-                                                        VisualDensity.compact,
-                                                    padding: const EdgeInsets.all(4),
-                                                    constraints:
-                                                        const BoxConstraints(
-                                                            minWidth: 34,
-                                                            minHeight: 34),
-                                                    icon: Icon(
-                                                      reminded
-                                                          ? Icons.notifications_active
-                                                          : Icons.notifications_none,
-                                                      size: 18,
-                                                      color: reminded
-                                                          ? scheme.primary
-                                                          : scheme.onSurfaceVariant,
-                                                    ),
-                                                    onPressed: () =>
-                                                        _toggleReminder(e),
-                                                  );
-                                                }),
-                                                Text(
-                                                  (e['price'] as num? ?? 0) > 0
-                                                      ? formatMoney('${e['currency'] ?? 'IDR'}',
-                                                          (e['price'] as num?) ?? 0)
-                                                      : _t('Gratis'),
-                                                  style: TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.w800,
-                                                      color: scheme.primary),
-                                                ),
-                                              ],
+                                            Expanded(
+                                              child: Text('${e['title'] ?? ''}',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                      fontSize: 13.5,
+                                                      fontWeight: FontWeight.w700)),
                                             ),
-                                            const SizedBox(height: 3),
+                                            Builder(builder: (context) {
+                                              final reminded =
+                                                  e['is_reminded'] == true;
+                                              return Tooltip(
+                                                message: reminded
+                                                    ? _t('Diingatkan')
+                                                    : _t('Ingatkan saya'),
+                                                child: IconButton(
+                                                  icon: Icon(
+                                                    reminded
+                                                        ? Icons.notifications_active
+                                                        : Icons.notifications_none,
+                                                    size: 18,
+                                                    color: reminded
+                                                        ? scheme.primary
+                                                        : scheme.onSurfaceVariant,
+                                                  ),
+                                                  onPressed: () =>
+                                                      _toggleReminder(e),
+                                                ),
+                                              );
+                                            }),
                                             Text(
-                                              '${_fmtEventDate('${e['start_at'] ?? ''}')}'
-                                              '${'${e['location_name'] ?? ''}'.isEmpty ? '' : ' · ${e['location_name']}'}$dist',
+                                              (e['price'] as num? ?? 0) > 0
+                                                  ? formatMoney('${e['currency'] ?? 'IDR'}',
+                                                      (e['price'] as num?) ?? 0)
+                                                  : _t('Gratis'),
                                               style: TextStyle(
-                                                  fontSize: 11.5,
-                                                  color: scheme.onSurfaceVariant),
-                                            ),
-                                            if ('${e['description'] ?? ''}'.trim().isNotEmpty)
-                                              Padding(
-                                                padding: const EdgeInsets.only(top: 3),
-                                                child: Text('${e['description']}',
-                                                    maxLines: 2,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: const TextStyle(fontSize: 12)),
-                                              ),
-                                            const SizedBox(height: 6),
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    '${host['display_name'] ?? ''} · ${e['registered_count'] ?? 0}'
-                                                    '${e['capacity'] != null ? '/${e['capacity']}' : ''} ${_t('terdaftar')}',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                        fontSize: 10.5,
-                                                        color: scheme.onSurfaceVariant),
-                                                  ),
-                                                ),
-                                                FilledButton.tonal(
-                                                  onPressed: () => _register(e),
-                                                  style: FilledButton.styleFrom(
-                                                    minimumSize: const Size(0, 34),
-                                                    padding: const EdgeInsets.symmetric(
-                                                        horizontal: 12),
-                                                  ),
-                                                  child: Text(_t('Daftar'),
-                                                      style: const TextStyle(fontSize: 11.5)),
-                                                ),
-                                              ],
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: scheme.primary),
                                             ),
                                           ],
                                         ),
-                                      ),
-                                    );
-                                  },
-                                ))
-                          : (_tickets.isEmpty
-                              ? ListView(children: [
-                                  Padding(
-                                    padding: const EdgeInsets.all(30),
-                                    child: Center(child: Text(_t('Belum ada tiket.'))),
-                                  )
-                                ])
-                              : ListView.builder(
-                                  padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
-                                  itemCount: _tickets.length,
-                                  itemBuilder: (context, i) {
-                                    final t = _tickets[i];
-                                    final active = '${t['status']}' == 'registered';
-                                    final total = (t['total'] as num? ?? 0).toDouble();
-                                    final paid = '${t['payment_status'] ?? 'unpaid'}' == 'paid';
-                                    final unpaid = active && total > 0 && !paid;
-                                    return Card(
-                                      margin: const EdgeInsets.only(bottom: 8),
-                                      child: ListTile(
-                                        dense: true,
-                                        contentPadding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 2),
-                                        title: Text('${t['event_title'] ?? ''}',
-                                            style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w700)),
-                                        subtitle: Text(
-                                          '${t['code']} · ${_fmtEventDate('${t['start_at'] ?? ''}')}'
-                                          '${active ? '' : ' · ${_t('Dibatalkan')}'}'
-                                          '${unpaid ? ' · ${_t('Belum dibayar')}' : (total > 0 && paid ? ' · ${_t('Lunas')}' : '')}'
-                                          '${t['checked_in_at'] != null ? ' · ${_t('Sudah check-in')}' : ''}',
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          '${_fmtEventDate('${e['start_at'] ?? ''}')}'
+                                          '${'${e['location_name'] ?? ''}'.isEmpty ? '' : ' · ${e['location_name']}'}$dist',
                                           style: TextStyle(
-                                              fontSize: 11,
-                                              color: unpaid
-                                                  ? scheme.error
-                                                  : t['checked_in_at'] != null || paid
-                                                      ? scheme.primary
-                                                      : null),
+                                              fontSize: 11.5,
+                                              color: scheme.onSurfaceVariant),
                                         ),
-                                        trailing: active
-                                            ? Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  if (unpaid)
-                                                    FilledButton.tonal(
-                                                      onPressed: () => _payTicket(t),
-                                                      style: FilledButton.styleFrom(
-                                                        minimumSize: const Size(0, 34),
-                                                        padding: const EdgeInsets.symmetric(
-                                                            horizontal: 10),
-                                                      ),
-                                                      child: Text(_t('Bayar'),
-                                                          style: const TextStyle(
-                                                              fontSize: 11)),
-                                                    ),
-                                                  IconButton(
-                                                    tooltip: _t('Batalkan'),
-                                                    icon: Icon(Icons.close,
-                                                        size: 18, color: scheme.error),
-                                                    onPressed: () => _cancelTicket(t),
-                                                  ),
-                                                ],
-                                              )
-                                            : null,
-                                      ),
-                                    );
-                                  },
-                                )),
-                    ),
+                                        if ('${e['description'] ?? ''}'.trim().isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 3),
+                                            child: Text('${e['description']}',
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 12)),
+                                          ),
+                                        const SizedBox(height: 6),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '${host['display_name'] ?? ''} · ${e['registered_count'] ?? 0}'
+                                                '${e['capacity'] != null ? '/${e['capacity']}' : ''} ${_t('terdaftar')}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                    fontSize: 10.5,
+                                                    color: scheme.onSurfaceVariant),
+                                              ),
+                                            ),
+                                            Button(
+                                              onPressed: () => _register(e),
+                                              child: Text(_t('Daftar'),
+                                                  style: const TextStyle(fontSize: 11.5)),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ))
+                      : (_tickets.isEmpty
+                          ? ListView(children: [
+                              Padding(
+                                padding: const EdgeInsets.all(30),
+                                child: Center(child: Text(_t('Belum ada tiket.'))),
+                              )
+                            ])
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
+                              itemCount: _tickets.length,
+                              itemBuilder: (context, i) {
+                                final t = _tickets[i];
+                                final active = '${t['status']}' == 'registered';
+                                final total = (t['total'] as num? ?? 0).toDouble();
+                                final paid = '${t['payment_status'] ?? 'unpaid'}' == 'paid';
+                                final unpaid = active && total > 0 && !paid;
+                                return Card(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: EdgeInsets.zero,
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 2),
+                                    title: Text('${t['event_title'] ?? ''}',
+                                        style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700)),
+                                    subtitle: Text(
+                                      '${t['code']} · ${_fmtEventDate('${t['start_at'] ?? ''}')}'
+                                      '${active ? '' : ' · ${_t('Dibatalkan')}'}'
+                                      '${unpaid ? ' · ${_t('Belum dibayar')}' : (total > 0 && paid ? ' · ${_t('Lunas')}' : '')}'
+                                      '${t['checked_in_at'] != null ? ' · ${_t('Sudah check-in')}' : ''}',
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: unpaid
+                                              ? scheme.error
+                                              : t['checked_in_at'] != null || paid
+                                                  ? scheme.primary
+                                                  : null),
+                                    ),
+                                    trailing: active
+                                        ? Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (unpaid)
+                                                Button(
+                                                  onPressed: () => _payTicket(t),
+                                                  child: Text(_t('Bayar'),
+                                                      style: const TextStyle(
+                                                          fontSize: 11)),
+                                                ),
+                                              Tooltip(
+                                                message: _t('Batalkan'),
+                                                child: IconButton(
+                                                  icon: Icon(Icons.close,
+                                                      size: 18, color: scheme.error),
+                                                  onPressed: () => _cancelTicket(t),
+                                                ),
+                                              ),
+                                            ],
+                                          )
+                                        : null,
+                                  ),
+                                );
+                              },
+                            )),
             ),
           ],
         ),
@@ -469,7 +556,7 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
     final capacity = TextEditingController();
     final price = TextEditingController(text: '0');
     var start = DateTime.now().add(const Duration(days: 1));
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -478,51 +565,71 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: title,
-                  autofocus: true,
-                  maxLength: 150,
-                  decoration: InputDecoration(
-                      labelText: _t('Judul event'), isDense: true, counterText: ''),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_t('Judul event'),
+                        style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 4),
+                    TextBox(
+                      controller: title,
+                      autofocus: true,
+                      maxLength: 150,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
-                TextField(
-                  controller: desc,
-                  maxLines: 2,
-                  maxLength: 1000,
-                  decoration: InputDecoration(
-                      labelText: _t('Deskripsi'), isDense: true, counterText: ''),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_t('Deskripsi'),
+                        style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 4),
+                    TextBox(
+                      controller: desc,
+                      maxLines: 2,
+                      maxLength: 1000,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
-                TextField(
+                AppTextField(
                   controller: location,
-                  decoration: InputDecoration(
-                      labelText: _t('Lokasi'), isDense: true),
+                  label: _t('Lokasi'),
                 ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: OutlinedButton(
                         onPressed: () async {
-                          final d = await showDatePicker(
-                            context: dialogContext,
+                          final d = await _pickFluentDate(
+                            dialogContext,
                             initialDate: start,
                             firstDate: DateTime(2020),
                             lastDate: DateTime(2035),
                           );
-                          if (d == null) return;
-                          final tm = await showTimePicker(
-                            context: dialogContext,
-                            initialTime: TimeOfDay.fromDateTime(start),
+                          if (d == null || !dialogContext.mounted) return;
+                          final tm = await _pickFluentTime(
+                            dialogContext,
+                            hour: start.hour,
+                            minute: start.minute,
                           );
                           if (tm == null) return;
                           setDialogState(() => start = DateTime(
                               d.year, d.month, d.day, tm.hour, tm.minute));
                         },
-                        icon: const Icon(Icons.event, size: 16),
-                        label: Text(_fmtEventDate(start.toUtc().toIso8601String()),
-                            style: const TextStyle(fontSize: 11)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.event, size: 16),
+                            const SizedBox(width: 6),
+                            Text(
+                                _fmtEventDate(
+                                    start.toUtc().toIso8601String()),
+                                style: const TextStyle(fontSize: 11)),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -531,20 +638,18 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: AppTextField(
                         controller: capacity,
                         keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                            labelText: _t('Kuota (opsional)'), isDense: true),
+                        label: _t('Kuota (opsional)'),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: TextField(
+                      child: AppTextField(
                         controller: price,
                         keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                            labelText: _t('Harga tiket'), isDense: true),
+                        label: _t('Harga tiket'),
                       ),
                     ),
                   ],
@@ -553,7 +658,7 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -600,7 +705,7 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
     final eventId = event['event_id'];
     if (eventId is! int) return;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => EventAttendeesScreen(
           accountId: widget.accountId,
           eventId: eventId,
@@ -626,17 +731,29 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(_t('Event & tiket'))),
-      floatingActionButton: FloatingActionButton.extended(
+    final scheme = _Scheme(context);
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(_t('Event & tiket')),
+      ),
+      floatingActionButton: FilledButton(
         onPressed: _loading ? null : _create,
-        icon: const Icon(Icons.add, size: 18),
-        label: Text(_t('Buat event')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.add, size: 18),
+            const SizedBox(width: 6),
+            Text(_t('Buat event')),
+          ],
+        ),
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 90),
                 children: [
@@ -653,11 +770,11 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                       final active = '${e['status']}' == 'active';
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
+                        padding: EdgeInsets.zero,
                         child: ListTile(
-                          dense: true,
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                          onTap: () => _openAttendees(e),
+                          onPressed: () => _openAttendees(e),
                           title: Text('${e['title'] ?? ''}',
                               style: const TextStyle(
                                   fontSize: 13, fontWeight: FontWeight.w700)),
@@ -670,18 +787,22 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
-                                tooltip: _t('Peserta event'),
-                                icon: const Icon(Icons.how_to_reg_outlined,
-                                    size: 18),
-                                onPressed: () => _openAttendees(e),
+                              Tooltip(
+                                message: _t('Peserta event'),
+                                child: IconButton(
+                                  icon: const Icon(Icons.how_to_reg_outlined,
+                                      size: 18),
+                                  onPressed: () => _openAttendees(e),
+                                ),
                               ),
                               if (active)
-                                IconButton(
-                                  tooltip: _t('Batalkan'),
-                                  icon: Icon(Icons.close,
-                                      size: 18, color: scheme.error),
-                                  onPressed: () => _cancel(e),
+                                Tooltip(
+                                  message: _t('Batalkan'),
+                                  child: IconButton(
+                                    icon: Icon(Icons.close,
+                                        size: 18, color: scheme.error),
+                                    onPressed: () => _cancel(e),
+                                  ),
                                 ),
                             ],
                           ),
@@ -771,9 +892,7 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
       _code.clear();
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Tiket berhasil check-in.'))),
-        );
+        showAppToast(context, _t('Tiket berhasil check-in.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -791,9 +910,7 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Check-in dibatalkan.'))),
-        );
+        showAppToast(context, _t('Check-in dibatalkan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -802,11 +919,15 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final registered = _summary['registered'] ?? 0;
     final checkedIn = _summary['checked_in'] ?? 0;
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -820,6 +941,15 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
             ),
           ],
         ),
+        actions: [
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              icon: const Icon(FluentIcons.refresh),
+              onPressed: _load,
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -829,25 +959,29 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: _code,
-                      textCapitalization: TextCapitalization.characters,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _checkIn(),
-                      decoration: InputDecoration(
-                        labelText: _t('Kode tiket'),
-                        isDense: true,
-                        prefixIcon: const Icon(Icons.qr_code_2, size: 18),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_t('Kode tiket'),
+                            style: const TextStyle(fontSize: 12)),
+                        const SizedBox(height: 4),
+                        TextBox(
+                          controller: _code,
+                          textCapitalization: TextCapitalization.characters,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _checkIn(),
+                          prefix: const Padding(
+                            padding: EdgeInsets.only(left: 8),
+                            child: Icon(Icons.qr_code_2, size: 18),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 6),
                   FilledButton(
                     onPressed: () => _checkIn(),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
                     child: Text(_t('Check-in'),
                         style: const TextStyle(fontSize: 12)),
                   ),
@@ -869,109 +1003,114 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: _tickets.isEmpty
-                          ? ListView(children: [
-                              Padding(
-                                padding: const EdgeInsets.all(28),
-                                child: Center(
-                                  child: Text(
-                                    _t('Belum ada tiket.'),
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        color: scheme.onSurfaceVariant),
-                                  ),
-                                ),
-                              )
-                            ])
-                          : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
-                              itemCount: _tickets.length,
-                              itemBuilder: (context, i) {
-                                final t = _tickets[i];
-                                final active = '${t['status']}' == 'registered';
-                                final checkedIn = t['checked_in_at'] != null;
-                                final name = '${t['display_name'] ?? ''}'.trim();
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 6),
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        10, 6, 6, 6),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          checkedIn
-                                              ? Icons.check_circle
-                                              : active
-                                                  ? Icons.confirmation_number_outlined
-                                                  : Icons.cancel_outlined,
-                                          size: 20,
-                                          color: checkedIn
-                                              ? scheme.primary
-                                              : active
-                                                  ? scheme.onSurfaceVariant
-                                                  : scheme.error,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                name.isNotEmpty
-                                                    ? name
-                                                    : '${t['code'] ?? ''}',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.w700),
-                                              ),
-                                              Text(
-                                                '${t['code'] ?? ''} · ${t['quantity'] ?? 1}x'
-                                                '${checkedIn ? ' · ${_t('Sudah check-in')}' : ''}'
-                                                '${active ? '' : ' · ${_t('Dibatalkan')}'}',
-                                                style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    color: scheme.onSurfaceVariant),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (active && checkedIn)
-                                          IconButton(
-                                            tooltip: _t('Batalkan check-in'),
-                                            icon: const Icon(Icons.undo, size: 18),
-                                            onPressed: () => _undo(t),
-                                          )
-                                        else if (active)
-                                          FilledButton.tonal(
-                                            onPressed: () => _checkIn(
-                                                ticketId: t['ticket_id'] as int?),
-                                            style: FilledButton.styleFrom(
-                                              minimumSize: const Size(0, 34),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 10),
-                                            ),
-                                            child: Text(_t('Check-in'),
-                                                style: const TextStyle(
-                                                    fontSize: 11)),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
+                  ? const Center(child: ProgressRing())
+                  : _tickets.isEmpty
+                      ? ListView(children: [
+                          Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Center(
+                              child: Text(
+                                _t('Belum ada tiket.'),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: scheme.onSurfaceVariant),
+                              ),
                             ),
-                    ),
+                          )
+                        ])
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
+                          itemCount: _tickets.length,
+                          itemBuilder: (context, i) {
+                            final t = _tickets[i];
+                            final active = '${t['status']}' == 'registered';
+                            final checkedIn = t['checked_in_at'] != null;
+                            final name = '${t['display_name'] ?? ''}'.trim();
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: EdgeInsets.zero,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                    10, 6, 6, 6),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      checkedIn
+                                          ? Icons.check_circle
+                                          : active
+                                              ? Icons.confirmation_number_outlined
+                                              : Icons.cancel_outlined,
+                                      size: 20,
+                                      color: checkedIn
+                                          ? scheme.primary
+                                          : active
+                                              ? scheme.onSurfaceVariant
+                                              : scheme.error,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            name.isNotEmpty
+                                                ? name
+                                                : '${t['code'] ?? ''}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700),
+                                          ),
+                                          Text(
+                                            '${t['code'] ?? ''} · ${t['quantity'] ?? 1}x'
+                                            '${checkedIn ? ' · ${_t('Sudah check-in')}' : ''}'
+                                            '${active ? '' : ' · ${_t('Dibatalkan')}'}',
+                                            style: TextStyle(
+                                                fontSize: 10.5,
+                                                color: scheme.onSurfaceVariant),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (active && checkedIn)
+                                      Tooltip(
+                                        message: _t('Batalkan check-in'),
+                                        child: IconButton(
+                                          icon: const Icon(Icons.undo, size: 18),
+                                          onPressed: () => _undo(t),
+                                        ),
+                                      )
+                                    else if (active)
+                                      Button(
+                                        onPressed: () => _checkIn(
+                                            ticketId: t['ticket_id'] as int?),
+                                        child: Text(_t('Check-in'),
+                                            style: const TextStyle(
+                                                fontSize: 11)),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get error => palette.danger;
 }

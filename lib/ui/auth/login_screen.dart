@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -13,8 +14,11 @@ import '../../state/auth_store.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
+import '../theme.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/byderr_logo.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import 'pin_pad.dart';
 import 'forgot_password_screen.dart';
 import 'qr_login_dialog.dart';
@@ -107,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       if (hasPin) {
         final verified = await Navigator.of(context).push<bool>(
-          MaterialPageRoute<bool>(
+          FluentPageRoute<bool>(
             builder: (_) => PinEntryScreen(userId: id),
           ),
         );
@@ -129,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _deleteSaved(Map<String, dynamic> entry) async {
     final name = '${entry['display_name'] ?? entry['email'] ?? UiText.t(context, 'Akun')}';
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Hapus akun tersimpan?')),
@@ -141,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -166,24 +170,28 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _languageButton(BuildContext context) {
-    return IconButton(
-      tooltip: UiText.t(context, 'Bahasa'),
-      icon: const Icon(Icons.translate, size: 20),
-      onPressed: () async {
-        final selected = await showLanguageSheet(context);
-        if (selected != null) {
-          await LocaleController.instance.select(selected);
-        }
-      },
+    return Tooltip(
+      message: UiText.t(context, 'Bahasa'),
+      child: IconButton(
+        icon: const Icon(FluentIcons.translate, size: 20),
+        onPressed: () async {
+          final selected = await showLanguageSheet(context);
+          if (selected != null) {
+            await LocaleController.instance.select(selected);
+          }
+        },
+      ),
     );
   }
 
   Widget _footer(BuildContext context, {bool start = false}) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final linkStyle = TextStyle(
       fontSize: 10.5,
       fontWeight: FontWeight.w600,
-      color: scheme.primary,
+      color: accent,
     );
     return Column(
       crossAxisAlignment: start ? CrossAxisAlignment.start : CrossAxisAlignment.center,
@@ -191,19 +199,19 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           _version.isEmpty ? 'ByDerr Beta' : 'v$_version · ByDerr Beta',
           textAlign: start ? TextAlign.start : TextAlign.center,
-          style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 10, color: muted),
         ),
         const SizedBox(height: 4),
         Wrap(
           alignment: start ? WrapAlignment.start : WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            InkWell(
+            GestureDetector(
               onTap: () => _open(AppConfig.privacyUrl),
               child: Text(UiText.t(context, 'Kebijakan Privasi'), style: linkStyle),
             ),
-            Text(' · ', style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant)),
-            InkWell(
+            Text(' · ', style: TextStyle(fontSize: 10.5, color: muted)),
+            GestureDetector(
               onTap: () => _open(AppConfig.termsUrl),
               child: Text(UiText.t(context, 'Syarat & Ketentuan'), style: linkStyle),
             ),
@@ -213,8 +221,9 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _brandPanel(BuildContext context, ThemeData theme, AppLocalizations l10n) {
-    final scheme = theme.colorScheme;
+  Widget _brandPanel(BuildContext context, FluentThemeData theme, AppLocalizations l10n) {
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     Widget feature(IconData icon, String label) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
@@ -223,10 +232,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.14),
+                  color: accent.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 18, color: scheme.primary),
+                child: Icon(icon, size: 18, color: accent),
               ),
               const SizedBox(width: 12),
               Text(
@@ -242,7 +251,7 @@ class _LoginScreenState extends State<LoginScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            scheme.primary.withValues(alpha: 0.16),
+            accent.withValues(alpha: 0.16),
             Colors.transparent,
           ],
         ),
@@ -262,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.5,
-                  color: scheme.onSurfaceVariant,
+                  color: muted,
                 ),
               ),
               const SizedBox(height: 28),
@@ -282,22 +291,22 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Desktop browsers must sign in by scanning a QR with the signed-in phone.
   Widget _buildWebQrLogin(
     BuildContext context,
-    ThemeData theme,
+    FluentThemeData theme,
     AppLocalizations l10n,
   ) {
-    final scheme = theme.colorScheme;
+    final scheme = theme.cardColor;
     final panel = Container(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        color: scheme,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.45),
+          color: theme.resources.dividerStrokeColorDefault,
         ),
       ),
       child: const QrLoginPanel(),
     );
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Stack(
           children: [
@@ -323,8 +332,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             Text(
                               l10n.tagline,
                               textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: scheme.onSurfaceVariant,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: theme.resources.textFillColorSecondary,
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -361,15 +371,21 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Widget _fieldLabel(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(text, style: const TextStyle(fontSize: 12)),
+      );
+
   Widget _buildForm(
     BuildContext context,
     AuthStore auth,
     List<Map<String, dynamic>> saved,
     AppLocalizations l10n,
-    ThemeData theme,
+    FluentThemeData theme,
     bool wide,
   ) {
-    final scheme = theme.colorScheme;
+    final palette = context.sekitar;
+    final muted = theme.resources.textFillColorSecondary;
     return Form(
       key: _formKey,
       child: Column(
@@ -381,8 +397,9 @@ class _LoginScreenState extends State<LoginScreen> {
             Text(
               l10n.tagline,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
+              style: TextStyle(
+                fontSize: 13,
+                color: muted,
               ),
             ),
             const SizedBox(height: 8),
@@ -393,7 +410,8 @@ class _LoginScreenState extends State<LoginScreen> {
               alignment: Alignment.centerLeft,
               child: Text(
                 l10n.savedAccounts,
-                style: theme.textTheme.titleSmall?.copyWith(
+                style: const TextStyle(
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -419,8 +437,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
                     l10n.signInOther,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: muted,
                     ),
                   ),
                 ),
@@ -429,15 +448,13 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
           const SizedBox(height: 24),
-          TextFormField(
+          _fieldLabel(context, l10n.email),
+          TextFormBox(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(
-              labelText: l10n.email,
-              prefixIcon: const Icon(Icons.mail_outline),
-            ),
+            prefix: const Icon(FluentIcons.mail),
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty || !text.contains('@')) {
@@ -447,7 +464,8 @@ class _LoginScreenState extends State<LoginScreen> {
             },
           ),
           const SizedBox(height: 14),
-          TextFormField(
+          _fieldLabel(context, l10n.password),
+          TextFormBox(
             controller: _password,
             obscureText: !_showPassword,
             textInputAction: TextInputAction.done,
@@ -456,22 +474,20 @@ class _LoginScreenState extends State<LoginScreen> {
               final active = HardwareKeyboard.instance.lockModesEnabled.contains(KeyboardLockMode.capsLock);
               if (_capsLock != active) setState(() => _capsLock = active);
             },
-            decoration: InputDecoration(
-              labelText: l10n.password,
-              prefixIcon: const Icon(Icons.lock_outline),
-              helperText:
-                  _capsLock ? UiText.t(context, 'Caps Lock aktif') : null,
-              suffixIcon: IconButton(
-                tooltip: _showPassword
-                    ? UiText.t(context, 'Sembunyikan password')
-                    : UiText.t(context, 'Lihat password'),
+            prefix: const Icon(FluentIcons.lock),
+            suffix: Tooltip(
+              message: _showPassword
+                  ? UiText.t(context, 'Sembunyikan password')
+                  : UiText.t(context, 'Lihat password'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
                 onPressed: () => setState(
                   () => _showPassword = !_showPassword,
                 ),
                 icon: Icon(
                   _showPassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
+                      ? FluentIcons.hide
+                      : FluentIcons.eye_shadow,
                 ),
               ),
             ),
@@ -480,26 +496,31 @@ class _LoginScreenState extends State<LoginScreen> {
                 : null,
             onFieldSubmitted: (_) => _submit(),
           ),
+          if (_capsLock)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                UiText.t(context, 'Caps Lock aktif'),
+                style: TextStyle(fontSize: 10.5, color: muted),
+              ),
+            ),
           if (_totpRequired) ...[
             const SizedBox(height: 14),
-            TextFormField(
+            _fieldLabel(context, UiText.t(context, 'Kode autentikator 2FA')),
+            TextFormBox(
               controller: _totp,
               keyboardType: TextInputType.number,
               maxLength: 12,
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Kode autentikator 2FA'),
-                prefixIcon: const Icon(Icons.verified_user_outlined),
-                counterText: '',
-              ),
+              prefix: const Icon(FluentIcons.shield),
             ),
           ],
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
+            child: Button(
               onPressed: _busy
                   ? null
                   : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        FluentPageRoute<void>(
                           builder: (_) => ForgotPasswordScreen(
                             initialEmail: _email.text.trim(),
                           ),
@@ -510,7 +531,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: scheme.error)),
+            Text(_error!, style: TextStyle(color: palette.danger)),
           ],
           const SizedBox(height: 16),
           FilledButton(
@@ -519,16 +540,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ProgressRing(strokeWidth: 2),
                   )
                 : Text(l10n.signIn),
           ),
           const SizedBox(height: 12),
-          TextButton(
+          Button(
             onPressed: _busy
                 ? null
                 : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
+                      FluentPageRoute<void>(
                         builder: (_) => const RegisterScreen(),
                       ),
                     ),
@@ -545,12 +566,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
     final auth = context.watch<AuthStore>();
     final saved = auth.savedSessions;
     if (isDesktopClient) return _buildWebQrLogin(context, theme, l10n);
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Stack(
           children: [
@@ -581,7 +602,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   );
                 }
-                final scheme = theme.colorScheme;
                 return Row(
                   children: [
                     Expanded(child: _brandPanel(context, theme, l10n)),
@@ -595,11 +615,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding:
                                   const EdgeInsets.fromLTRB(20, 24, 20, 20),
                               decoration: BoxDecoration(
-                                color: scheme.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(20),
+                                color: theme.cardColor,
+                                borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: scheme.outlineVariant
-                                      .withValues(alpha: 0.45),
+                                  color: theme
+                                      .resources.dividerStrokeColorDefault,
                                 ),
                               ),
                               child: form,
@@ -634,63 +654,71 @@ class _SavedAccountTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = FluentTheme.of(context);
     final name = '${entry['display_name'] ?? entry['email'] ?? UiText.t(context, 'Akun')}';
     final email = '${entry['email'] ?? ''}';
     final account = <String, dynamic>{
       'avatar_media_id': entry['avatar_media_id'],
       'type_code': 'personal',
     };
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: busy ? null : onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              AccountAvatar(account: account, radius: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+    return HoverButton(
+      onPressed: busy ? null : onTap,
+      builder: (context, states) => Container(
+        decoration: BoxDecoration(
+          color: theme.cardColor.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(
+            color: states.isHovered
+                ? theme.resources.controlStrokeColorDefault
+                : theme.resources.dividerStrokeColorDefault,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            AccountAvatar(account: account, radius: 22),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (email.isNotEmpty)
                     Text(
-                      name,
+                      email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    if (email.isNotEmpty)
-                      Text(
-                        email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: theme.resources.textFillColorSecondary,
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-              if (busy)
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else ...[
-                IconButton(
-                  tooltip: UiText.t(context, 'Hapus akun'),
+            ),
+            if (busy)
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: ProgressRing(strokeWidth: 2),
+              )
+            else ...[
+              Tooltip(
+                message: UiText.t(context, 'Hapus akun'),
+                child: IconButton(
+                  iconButtonMode: IconButtonMode.small,
                   onPressed: onDelete,
                   icon: const Icon(Icons.close, size: 18),
                 ),
-                const Icon(Icons.chevron_right),
-              ],
+              ),
+              const Icon(FluentIcons.chevron_right),
             ],
-          ),
+          ],
         ),
       ),
     );

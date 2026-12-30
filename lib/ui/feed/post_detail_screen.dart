@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,6 +14,9 @@ import '../profile/account_profile_route.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 class PostDetailScreen extends StatefulWidget {
   const PostDetailScreen({
@@ -33,6 +36,7 @@ class PostDetailScreen extends StatefulWidget {
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
   final _comment = TextEditingController();
+  final FlyoutController _menu = FlyoutController();
   Map<String, dynamic>? _post;
   List<Map<String, dynamic>> _comments = [];
   bool _loading = true;
@@ -50,6 +54,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   void dispose() {
+    _menu.dispose();
     _comment.dispose();
     super.dispose();
   }
@@ -152,21 +157,29 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final post = _post;
     if (post == null) return;
     final controller = TextEditingController(text: '${post['caption'] ?? ''}');
-    final caption = await showDialog<String>(
+    final caption = await showAppDialog<String>(
       context: context,
       builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Edit post')),
-        content: TextField(
-          controller: controller,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 2200,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Caption'),
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              UiText.t(context, 'Caption'),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            TextBox(
+              controller: controller,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 2200,
+            ),
+          ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(UiText.t(context, 'Batal')),
           ),
@@ -177,7 +190,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ],
       ),
     );
-    if (caption == null) return;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    controller.dispose();
+    if (!mounted || caption == null) return;
     try {
       final data = await context
           .read<AuthStore>()
@@ -197,35 +212,42 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Future<void> _boostPost() async {
     final days = TextEditingController(text: '1');
     final budget = TextEditingController(text: '5000');
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Promosikan (boost)')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextField(
+            Text(
+              UiText.t(dialogContext, 'Durasi (hari)'),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            TextBox(
               controller: days,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: UiText.t(dialogContext, 'Durasi (hari)'),
-                isDense: true,
-              ),
             ),
             const SizedBox(height: 8),
-            TextField(
+            Text(
+              UiText.t(dialogContext, 'Anggaran (Rp)'),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            TextBox(
               controller: budget,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: UiText.t(dialogContext, 'Anggaran (Rp)'),
-                helperText: UiText.t(dialogContext, 'Anggaran boost minimal Rp5.000.'),
-                isDense: true,
-              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              UiText.t(dialogContext, 'Anggaran boost minimal Rp5.000.'),
+              style: const TextStyle(fontSize: 11),
             ),
           ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -253,9 +275,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           .post('posts/${widget.postId}/boost', {'days': d, 'budget': b});
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Post berhasil di-boost.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Post berhasil di-boost.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -263,7 +283,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _deletePost() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Hapus post?')),
@@ -271,7 +291,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           UiText.t(context, 'Post akan dihapus dari feed dan profil.'),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(UiText.t(context, 'Batal')),
           ),
@@ -282,7 +302,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     try {
       await context.read<AuthStore>().api.delete('posts/${widget.postId}');
       if (!mounted) return;
@@ -336,27 +356,28 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _reportPost() async {
-    final reason = await showDialog<String>(
+    final reason = await showAppDialog<String>(
       context: context,
-      builder: (dialogContext) => SimpleDialog(
-        titlePadding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-        contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Laporkan post')),
-        children: [
-          for (final entry in <String, String>{
-            'spam': UiText.t(dialogContext, 'Spam'),
-            'abuse': UiText.t(dialogContext, 'Pelecehan'),
-            'fraud': UiText.t(dialogContext, 'Penipuan'),
-            'inappropriate': UiText.t(dialogContext, 'Tidak pantas'),
-            'other': UiText.t(dialogContext, 'Lainnya'),
-          }.entries)
-            SimpleDialogOption(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              onPressed: () => Navigator.of(dialogContext).pop(entry.key),
-              child: Text(entry.value),
-            ),
-        ],
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final entry in <String, String>{
+              'spam': UiText.t(dialogContext, 'Spam'),
+              'abuse': UiText.t(dialogContext, 'Pelecehan'),
+              'fraud': UiText.t(dialogContext, 'Penipuan'),
+              'inappropriate': UiText.t(dialogContext, 'Tidak pantas'),
+              'other': UiText.t(dialogContext, 'Lainnya'),
+            }.entries)
+              ListTile(
+                margin: EdgeInsets.zero,
+                shape: const RoundedRectangleBorder(),
+                title: Text(entry.value),
+                onPressed: () => Navigator.of(dialogContext).pop(entry.key),
+              ),
+          ],
+        ),
       ),
     );
     if (reason == null || !mounted) return;
@@ -366,29 +387,61 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         {'category': reason},
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Laporan terkirim.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Laporan terkirim.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
   }
 
+  void _openMenu(BuildContext buttonContext) {
+    _menu.showFlyout<void>(
+      placementMode: FlyoutPlacementMode.bottomRight,
+      builder: (flyoutContext) => MenuFlyout(
+        items: [
+          MenuFlyoutItem(
+            leading: const Icon(FluentIcons.edit, size: 16),
+            text: Text(UiText.t(context, 'Edit caption')),
+            onPressed: _editPost,
+          ),
+          MenuFlyoutItem(
+            leading: const Icon(FluentIcons.delete, size: 16),
+            text: Text(UiText.t(context, 'Hapus post')),
+            onPressed: _deletePost,
+          ),
+          MenuFlyoutItem(
+            leading: const Icon(FluentIcons.megaphone, size: 16),
+            text: Text(UiText.t(context, 'Promosikan (boost)')),
+            onPressed: _boostPost,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final post = _post;
     if (_loading && post == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return const AppScaffold(
+        body: Center(child: ProgressRing()),
       );
     }
     if (post == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(UiText.t(context, 'Post'))),
+      return AppScaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(FluentIcons.back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          title: Text(UiText.t(context, 'Post')),
+        ),
         body: Center(child: Text(UiText.t(context, 'Post tidak ditemukan'))),
       );
     }
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    final accent = theme.accentColor.defaultBrushFor(theme.brightness);
     final account = post['account'] is Map
         ? Map<String, dynamic>.from(post['account'] as Map)
         : <String, dynamic>{};
@@ -404,71 +457,48 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (distance.isNotEmpty) UiText.t(context, '{0} dari kamu', [distance]),
       timeAgo(post['created_at']),
     ].join(' · ');
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text(UiText.t(context, 'Post')),
         actions: [
-          IconButton(
-            onPressed: _toggleSaved,
-            icon: Icon(_saved ? Icons.bookmark : Icons.bookmark_border),
-            tooltip: UiText.t(context, _saved ? 'Disimpan' : 'Simpan'),
+          Tooltip(
+            message: UiText.t(context, _saved ? 'Disimpan' : 'Simpan'),
+            child: IconButton(
+              onPressed: _toggleSaved,
+              icon: Icon(
+                _saved ? FluentIcons.bookmark_report : FluentIcons.add_bookmark,
+              ),
+            ),
           ),
-          IconButton(
-            onPressed: () => _sharePost(post, account),
-            icon: const Icon(Icons.share_outlined),
-            tooltip: UiText.t(context, 'Bagikan'),
+          Tooltip(
+            message: UiText.t(context, 'Bagikan'),
+            child: IconButton(
+              onPressed: () => _sharePost(post, account),
+              icon: const Icon(FluentIcons.share),
+            ),
           ),
           if (!_isOwner)
-            IconButton(
-              onPressed: _reportPost,
-              icon: const Icon(Icons.flag_outlined),
-              tooltip: UiText.t(context, 'Laporkan post'),
+            Tooltip(
+              message: UiText.t(context, 'Laporkan post'),
+              child: IconButton(
+                onPressed: _reportPost,
+                icon: const Icon(FluentIcons.flag),
+              ),
             ),
           if (_isOwner)
-            PopupMenuButton<String>(
-              onSelected: (value) {
-                if (value == 'edit') _editPost();
-                if (value == 'delete') _deletePost();
-                if (value == 'boost') _boostPost();
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'edit',
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.edit_outlined, size: 18),
-                      const SizedBox(width: 10),
-                      Text(UiText.t(context, 'Edit caption')),
-                    ],
-                  ),
+            FlyoutTarget(
+              controller: _menu,
+              child: Tooltip(
+                message: UiText.t(context, 'Aksi post'),
+                child: IconButton(
+                  onPressed: () => _openMenu(context),
+                  icon: const Icon(FluentIcons.more),
                 ),
-                PopupMenuItem(
-                  value: 'delete',
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.delete_outline, size: 18),
-                      const SizedBox(width: 10),
-                      Text(UiText.t(context, 'Hapus post')),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'boost',
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.campaign_outlined, size: 18),
-                      const SizedBox(width: 10),
-                      Text(UiText.t(context, 'Promosikan (boost)')),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
         ],
       ),
@@ -514,7 +544,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 if (account['verified'] == true) ...[
                                   const SizedBox(width: 4),
                                   Icon(
-                                    Icons.verified,
+                                    FluentIcons.check_mark,
                                     size: 14,
                                     color: context.sekitar.success,
                                   ),
@@ -523,7 +553,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             ),
                             Text(
                               metaLine,
-                              style: Theme.of(context).textTheme.labelSmall,
+                              style: TextStyle(fontSize: 11, color: muted),
                             ),
                             if (post['is_promo'] == true)
                               Padding(
@@ -535,7 +565,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                           horizontal: 6, vertical: 1),
                                       decoration: BoxDecoration(
                                         color: context.sekitar.warningBright,
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
                                         UiText.t(context, 'Promo'),
@@ -579,7 +609,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 if (media.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(4),
                     child: '${media.first['mime'] ?? ''}'.startsWith('video/')
                         ? ReelFilterWrap(
                             filter: '${post['filter'] ?? 'none'}',
@@ -606,30 +636,36 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: _toggleLike,
-                      icon: Icon(
-                        post['liked'] == true
-                            ? Icons.favorite
-                            : Icons.favorite_border,
-                        size: 20,
-                        color: post['liked'] == true ? context.sekitar.danger : null,
+                    Tooltip(
+                      message: UiText.t(context, 'Suka'),
+                      child: IconButton(
+                        icon: Icon(
+                          post['liked'] == true
+                              ? FluentIcons.heart_fill
+                              : FluentIcons.heart,
+                          size: 20,
+                          color: post['liked'] == true
+                              ? context.sekitar.danger
+                              : null,
+                        ),
+                        onPressed: _toggleLike,
                       ),
                     ),
                     Text('${post['like_count'] ?? 0}'),
                     const SizedBox(width: 14),
-                    const Icon(Icons.mode_comment_outlined, size: 19),
+                    const Icon(FluentIcons.comment, size: 19),
                     const SizedBox(width: 4),
                     Text('${post['comment_count'] ?? 0}'),
                   ],
                 ),
-                const Divider(height: 16),
-                Text(UiText.t(context, 'Komentar'),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Divider(),
+                ),
+                Text(
+                  UiText.t(context, 'Komentar'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 4),
                 if (_comments.isEmpty)
                   Padding(
@@ -645,15 +681,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           ? _focusKey
                           : null,
                       color: comment['comment_id'] == widget.focusCommentId
-                          ? Theme.of(context)
-                              .colorScheme
-                              .primary
-                              .withValues(alpha: 0.08)
+                          ? accent.withValues(alpha: 0.08)
                           : null,
                       child: ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        onTap: comment['account_id'] is int
+                        margin: EdgeInsets.zero,
+                        shape: const RoundedRectangleBorder(),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                        onPressed: comment['account_id'] is int
                             ? () => openAccountProfile(
                                   context,
                                   comment['account_id'] as int,
@@ -683,14 +717,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             const SizedBox(height: 1),
                             Text(
                               timeAgo(comment['created_at']),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
+                              style: TextStyle(fontSize: 11, color: muted),
                             ),
                           ],
                         ),
@@ -699,14 +726,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           children: [
                             Icon(
                               comment['liked'] == true
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
+                                  ? FluentIcons.heart_fill
+                                  : FluentIcons.heart,
                               size: 16,
                               color: comment['liked'] == true
                                   ? context.sekitar.danger
-                                  : Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                                  : muted,
                             ),
                             if ((comment['like_count'] as int? ?? 0) > 0)
                               Padding(
@@ -717,19 +742,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 ),
                               ),
                             if (comment['user_id'] == myUserId)
-                              PopupMenuButton<String>(
-                                iconSize: 17,
-                                onSelected: (_) => _deleteComment(comment),
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    height: 40,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12),
-                                    child: Text(
-                                        UiText.t(context, 'Hapus komentar')),
-                                  ),
-                                ],
+                              Tooltip(
+                                message: UiText.t(context, 'Hapus komentar'),
+                                child: IconButton(
+                                  icon: const Icon(FluentIcons.delete, size: 17),
+                                  onPressed: () => _deleteComment(comment),
+                                ),
                               ),
                           ],
                         ),
@@ -745,28 +763,39 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: TextBox(
                       controller: _comment,
-                      decoration: InputDecoration(
-                        hintText: UiText.t(context, 'Tulis komentar…'),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                      ),
+                      placeholder: UiText.t(context, 'Tulis komentar…'),
                       onSubmitted: (_) => _sendComment(),
                     ),
                   ),
                   const SizedBox(width: 6),
-                  IconButton.filled(
-                    onPressed: _sending ? null : _sendComment,
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send, size: 19),
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: IconButton(
+                      onPressed: _sending ? null : _sendComment,
+                      style: ButtonStyle(
+                        backgroundColor: WidgetStatePropertyAll(
+                          _sending
+                              ? theme.resources.controlFillColorDisabled
+                              : accent,
+                        ),
+                        foregroundColor: WidgetStatePropertyAll(
+                          _sending
+                              ? muted
+                              : theme.resources.textOnAccentFillColorPrimary,
+                        ),
+                        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      ),
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: ProgressRing(strokeWidth: 2),
+                            )
+                          : const Icon(FluentIcons.send, size: 19),
+                    ),
                   ),
                 ],
               ),

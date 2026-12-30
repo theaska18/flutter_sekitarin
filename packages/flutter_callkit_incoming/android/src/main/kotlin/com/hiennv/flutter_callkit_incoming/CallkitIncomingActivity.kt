@@ -302,14 +302,14 @@ class CallkitIncomingActivity : Activity() {
         }
 
         val acceptCallColor =
-            data?.getString(CallkitConstants.EXTRA_CALLKIT_ACCEPT_COLOR, "#4CAF50")
+            data?.getString(CallkitConstants.EXTRA_CALLKIT_ACCEPT_COLOR, "#107C10")
         try {
             ivAcceptCall.setBackground(AppUtils.createCircleDrawable(Color.parseColor(acceptCallColor)))
         } catch (error: Exception) {
         }
 
         val declineCallColor =
-            data?.getString(CallkitConstants.EXTRA_CALLKIT_DECLINE_COLOR, "#F44336")
+            data?.getString(CallkitConstants.EXTRA_CALLKIT_DECLINE_COLOR, "#C42B1C")
         try {
             ivDeclineCall.setBackground(AppUtils.createCircleDrawable(Color.parseColor(declineCallColor)))
         } catch (error: Exception) {
@@ -322,7 +322,7 @@ class CallkitIncomingActivity : Activity() {
         }
 
         val backgroundColor =
-            data?.getString(CallkitConstants.EXTRA_CALLKIT_BACKGROUND_COLOR, "#0955fa")
+            data?.getString(CallkitConstants.EXTRA_CALLKIT_BACKGROUND_COLOR, "#1D4ED8")
         try {
             ivBackground.setBackgroundColor(Color.parseColor(backgroundColor))
         } catch (error: Exception) {

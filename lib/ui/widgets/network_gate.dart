@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import '../../state/network_status.dart';
+import '../theme.dart';
+import 'fluent/app_scaffold.dart';
 
 /// Keeps the whole app mounted and paints the "no internet" screen on top while
 /// the device has no network interface, so navigation state survives a short
@@ -22,7 +24,9 @@ class _NetworkGateState extends State<NetworkGate> {
 
   @override
   Widget build(BuildContext context) {
-    final online = context.select<NetworkStatus, bool>((status) => status.online);
+    final online = context.select<NetworkStatus, bool>(
+      (status) => status.online,
+    );
     if (online != _online) {
       _online = online;
       if (online) {
@@ -35,10 +39,7 @@ class _NetworkGateState extends State<NetworkGate> {
       }
     }
     return Stack(
-      children: [
-        widget.child,
-        if (!online) const NoInternetScreen(),
-      ],
+      children: [widget.child, if (!online) const NoInternetScreen()],
     );
   }
 }
@@ -50,8 +51,9 @@ class NoInternetScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    return AppScaffold(
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -63,13 +65,13 @@ class NoInternetScreen extends StatelessWidget {
                   width: 92,
                   height: 92,
                   decoration: BoxDecoration(
-                    color: scheme.errorContainer,
+                    color: palette.dangerContainer,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.wifi_off_rounded,
+                    FluentIcons.wifi,
                     size: 46,
-                    color: scheme.onErrorContainer,
+                    color: palette.onDangerContainer,
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -87,21 +89,26 @@ class NoInternetScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: scheme.onSurfaceVariant,
+                    color: theme.resources.textFillColorSecondary,
                   ),
                 ),
                 const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: () =>
-                      context.read<NetworkStatus>().checkNow(),
-                  icon: const Icon(Icons.refresh),
-                  label: Text(l10n.retry),
+                FilledButton(
+                  onPressed: () => context.read<NetworkStatus>().checkNow(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(FluentIcons.refresh),
+                      const SizedBox(width: 6),
+                      Text(l10n.retry),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   l10n.noInternetRetrying,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: theme.typography.caption,
                 ),
               ],
             ),

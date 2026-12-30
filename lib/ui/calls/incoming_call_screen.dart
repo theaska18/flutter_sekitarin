@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+
+import '../widgets/fluent/app_scaffold.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
@@ -81,7 +83,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
     final video = '${widget.call['kind'] ?? 'voice'}' == 'video';
     return PopScope(
       canPop: false,
-      child: Scaffold(
+      child: AppScaffold(
         backgroundColor: _surface,
         body: SafeArea(
           child: Center(
@@ -136,13 +138,13 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
                       children: [
                         _CallAction(
                           color: _dangerColor,
-                          icon: Icons.call_end,
+                          icon: FluentIcons.decline_call,
                           label: UiText.t(context, 'Tolak'),
                           onTap: _decline,
                         ),
                         _CallAction(
                           color: _acceptColor,
-                          icon: video ? Icons.videocam : Icons.call,
+                          icon: video ? FluentIcons.video : FluentIcons.phone,
                           label: UiText.t(context, 'Terima'),
                           onTap: _accept,
                         ),
@@ -177,17 +179,17 @@ class _CallAction extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Material(
-          color: color,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: 68,
-              height: 68,
-              child: Icon(icon, color: Colors.white, size: 30),
-            ),
+        Button(
+          onPressed: onTap,
+          style: ButtonStyle(
+            backgroundColor: WidgetStatePropertyAll(color),
+            shape: const WidgetStatePropertyAll(CircleBorder()),
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          ),
+          child: SizedBox(
+            width: 68,
+            height: 68,
+            child: Icon(icon, color: Colors.white, size: 30),
           ),
         ),
         const SizedBox(height: 8),

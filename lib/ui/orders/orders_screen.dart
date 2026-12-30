@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import 'order_detail_screen.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({
@@ -50,9 +52,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _error = null;
         _orders = data is Map && data['data'] is List
             ? (data['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
             : [];
       });
     } catch (error) {
@@ -64,7 +66,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Future<void> _open(Map<String, dynamic> order) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => OrderDetailScreen(
           orderId: order['order_id'] as int,
           initial: order,
@@ -81,31 +83,53 @@ class _OrdersScreenState extends State<OrdersScreen> {
         if (!widget.embedded)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                  value: 'customer',
-                  icon: const Icon(Icons.person_outline),
-                  label: Text(UiText.t(context, 'Saya pesan')),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ToggleButton(
+                    checked: _role == 'customer',
+                    onChanged: (_) {
+                      setState(() => _role = 'customer');
+                      _load();
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.person_outline, size: 18),
+                        const SizedBox(width: 6),
+                        Flexible(child: Text(UiText.t(context, 'Saya pesan'))),
+                      ],
+                    ),
+                  ),
                 ),
-                ButtonSegment(
-                  value: 'provider',
-                  icon: const Icon(Icons.storefront),
-                  label: Text(UiText.t(context, 'Pesanan masuk')),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: ToggleButton(
+                    checked: _role == 'provider',
+                    onChanged: (_) {
+                      setState(() => _role = 'provider');
+                      _load();
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.storefront, size: 18),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(UiText.t(context, 'Pesanan masuk')),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
-              selected: {_role},
-              onSelectionChanged: (value) {
-                setState(() => _role = value.first);
-                _load();
-              },
             ),
           ),
         if (_role == 'provider')
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
+                ? const Center(child: ProgressRing())
+                : _Refreshable(
                     onRefresh: _load,
                     child: _error != null
                         ? ListView(
@@ -115,117 +139,176 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ],
                           )
                         : _orders.isEmpty
-                            ? ListView(
-                                children: [
-                                  const SizedBox(height: 140),
-                                  const Icon(Icons.receipt_long_outlined,
-                                      size: 48),
-                                  const SizedBox(height: 12),
-                                  Center(
-                                      child: Text(UiText.t(
-                                          context, 'Belum ada pesanan'))),
-                                ],
-                              )
-                            : ListView.separated(
-                                padding: widget.embedded
+                        ? ListView(
+                            children: [
+                              const SizedBox(height: 140),
+                              const Icon(Icons.receipt_long_outlined, size: 48),
+                              const SizedBox(height: 12),
+                              Center(
+                                child: Text(
+                                  UiText.t(context, 'Belum ada pesanan'),
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.separated(
+                            padding: widget.embedded
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(12),
+                            itemCount: _orders.length,
+                            separatorBuilder: (_, __) => widget.embedded
+                                ? const Divider()
+                                : const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final order = _orders[index];
+                              final counterpart = _role == 'customer'
+                                  ? order['provider']
+                                  : order['customer'];
+                              final name = counterpart is Map
+                                  ? '${counterpart['display_name'] ?? ''}'
+                                  : '';
+                              final provider = order['provider'] is Map
+                                  ? '${(order['provider'] as Map)['display_name'] ?? ''}'
+                                  : '';
+                              final status = '${order['status'] ?? ''}';
+                              return Card(
+                                margin: widget.embedded
                                     ? EdgeInsets.zero
-                                    : const EdgeInsets.all(12),
-                                itemCount: _orders.length,
-                                separatorBuilder: (_, __) => widget.embedded
-                                    ? const Divider(height: 1)
-                                    : const SizedBox(height: 8),
-                                itemBuilder: (context, index) {
-                                  final order = _orders[index];
-                                  final counterpart = _role == 'customer'
-                                      ? order['provider']
-                                      : order['customer'];
-                                  final name = counterpart is Map
-                                      ? '${counterpart['display_name'] ?? ''}'
-                                      : '';
-                                  final provider = order['provider'] is Map
-                                      ? '${(order['provider'] as Map)['display_name'] ?? ''}'
-                                      : '';
-                                  final status = '${order['status'] ?? ''}';
-                                  return Card(
-                                    margin: widget.embedded
-                                        ? EdgeInsets.zero
-                                        : null,
-                                    elevation: widget.embedded ? 0 : null,
-                                    shape: widget.embedded
-                                        ? const RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.zero,
-                                          )
-                                        : null,
-                                    child: ListTile(
-                                      onTap: () => _open(order),
-                                      leading: CircleAvatar(
-                                        backgroundColor:
-                                            orderStatusColor(context, status)
-                                                .withValues(alpha: 0.15),
-                                        child: Icon(
-                                          order['type'] == 'ride'
-                                              ? Icons.two_wheeler
-                                              : order['type'] == 'food'
-                                                  ? Icons.fastfood
-                                                  : Icons.handyman,
-                                          color: orderStatusColor(context, status),
+                                    : null,
+                                child: ListTile(
+                                  onPressed: () => _open(order),
+                                  leading: Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: orderStatusColor(
+                                        context,
+                                        status,
+                                      ).withValues(alpha: 0.15),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      order['type'] == 'ride'
+                                          ? Icons.two_wheeler
+                                          : order['type'] == 'food'
+                                          ? Icons.fastfood
+                                          : Icons.handyman,
+                                      color: orderStatusColor(context, status),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    '${order['code'] ?? ''}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '$name • ${orderTypeLabel(order['type'] as String?)}',
+                                      ),
+                                      if (widget.allAccounts &&
+                                          provider.isNotEmpty)
+                                        Text(
+                                          '${UiText.t(context, 'Bisnis')}: $provider',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: FluentTheme.of(
+                                              context,
+                                            ).accentColor.normal,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  trailing: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        formatMoney(
+                                          '${order['currency'] ?? 'IDR'}',
+                                          (order['total'] as num?) ?? 0,
                                         ),
                                       ),
-                                      title: Text('${order['code'] ?? ''}',
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w700)),
-                                      subtitle: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                              '$name • ${orderTypeLabel(order['type'] as String?)}'),
-                                          if (widget.allAccounts &&
-                                              provider.isNotEmpty)
-                                            Text(
-                                              '${UiText.t(context, 'Bisnis')}: $provider',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .primary,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                      trailing: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          Text(formatMoney(
-                                              '${order['currency'] ?? 'IDR'}',
-                                              (order['total'] as num?) ?? 0)),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            orderStatusLabel(status),
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: orderStatusColor(context, status),
-                                            ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        orderStatusLabel(status),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: orderStatusColor(
+                                            context,
+                                            status,
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
           ),
       ],
     );
     if (widget.embedded) return content;
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Pesanan'))),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
+        title: Text(UiText.t(context, 'Pesanan')),
+      ),
       body: content,
+    );
+  }
+}
+
+class _Refreshable extends StatefulWidget {
+  const _Refreshable({required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  @override
+  State<_Refreshable> createState() => _RefreshableState();
+}
+
+class _RefreshableState extends State<_Refreshable> {
+  bool _busy = false;
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.pixels < -40 && !_busy) _run();
+        return false;
+      },
+      child: Stack(
+        children: [
+          widget.child,
+          if (_busy)
+            const Positioned(
+              top: 6,
+              left: 0,
+              right: 0,
+              child: Center(child: ProgressRing(strokeWidth: 2)),
+            ),
+        ],
+      ),
     );
   }
 }

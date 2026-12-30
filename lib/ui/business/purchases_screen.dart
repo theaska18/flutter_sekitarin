@@ -1,10 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Suppliers and purchase orders (stock receiving + expense/COGS).
 class PurchasesScreen extends StatefulWidget {
@@ -21,9 +26,8 @@ class PurchasesScreen extends StatefulWidget {
   State<PurchasesScreen> createState() => _PurchasesScreenState();
 }
 
-class _PurchasesScreenState extends State<PurchasesScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+class _PurchasesScreenState extends State<PurchasesScreen> {
+  int _tab = 0;
   bool _loading = true;
   List<Map<String, dynamic>> _suppliers = [];
   List<Map<String, dynamic>> _purchases = [];
@@ -34,12 +38,6 @@ class _PurchasesScreenState extends State<PurchasesScreen>
   void initState() {
     super.initState();
     _load();
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -69,35 +67,30 @@ class _PurchasesScreenState extends State<PurchasesScreen>
     final name = TextEditingController();
     final phone = TextEditingController();
     final notes = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Tambah supplier')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: name,
-              autofocus: true,
-              decoration: InputDecoration(labelText: _t('Nama'), isDense: true),
+            _field(context, _t('Nama'), TextBox(controller: name, autofocus: true)),
+            const SizedBox(height: 8),
+            _field(
+              context,
+              _t('Nomor telepon'),
+              TextBox(controller: phone, keyboardType: TextInputType.phone),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: phone,
-              keyboardType: TextInputType.phone,
-              decoration:
-                  InputDecoration(labelText: _t('Nomor telepon'), isDense: true),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: notes,
-              decoration:
-                  InputDecoration(labelText: _t('Catatan (opsional)'), isDense: true),
+            _field(
+              context,
+              _t('Catatan (opsional)'),
+              TextBox(controller: notes),
             ),
           ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -147,7 +140,7 @@ class _PurchasesScreenState extends State<PurchasesScreen>
     final itemQty = TextEditingController(text: '1');
     final itemCost = TextEditingController();
     int? supplierId;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -156,71 +149,71 @@ class _PurchasesScreenState extends State<PurchasesScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<int?>(
-                  value: supplierId,
-                  isExpanded: true,
-                  decoration:
-                      InputDecoration(labelText: _t('Supplier (opsional)'), isDense: true),
-                  items: [
-                    DropdownMenuItem<int?>(
-                      value: null,
-                      child: Text(_t('Tanpa supplier')),
-                    ),
-                    ..._suppliers.map((s) => DropdownMenuItem<int?>(
-                          value: s['supplier_id'] as int,
-                          child: Text('${s['name'] ?? ''}'),
-                        )),
-                  ],
-                  onChanged: (value) => setDialogState(() => supplierId = value),
+                _field(
+                  dialogContext,
+                  _t('Supplier (opsional)'),
+                  ComboBox<int?>(
+                    value: supplierId,
+                    isExpanded: true,
+                    placeholder: Text(_t('Tanpa supplier')),
+                    items: [
+                      ComboBoxItem<int?>(
+                        value: null,
+                        child: Text(_t('Tanpa supplier')),
+                      ),
+                      ..._suppliers.map((s) => ComboBoxItem<int?>(
+                            value: s['supplier_id'] as int,
+                            child: Text('${s['name'] ?? ''}'),
+                          )),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => supplierId = value),
+                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: itemName,
-                  decoration: InputDecoration(
-                    labelText: _t('Nama barang (1 item)'),
-                    isDense: true,
-                  ),
+                _field(
+                  dialogContext,
+                  _t('Nama barang (1 item)'),
+                  TextBox(controller: itemName),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: itemQty,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        decoration: InputDecoration(
-                          labelText: _t('Jumlah'),
-                          isDense: true,
+                      child: _field(
+                        dialogContext,
+                        _t('Jumlah'),
+                        TextBox(
+                          controller: itemQty,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: TextField(
-                        controller: itemCost,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: _t('Harga satuan'),
-                          isDense: true,
+                      child: _field(
+                        dialogContext,
+                        _t('Harga satuan'),
+                        TextBox(
+                          controller: itemCost,
+                          keyboardType: TextInputType.number,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: note,
-                  decoration: InputDecoration(
-                    labelText: _t('Catatan (opsional)'),
-                    isDense: true,
-                  ),
+                _field(
+                  dialogContext,
+                  _t('Catatan (opsional)'),
+                  TextBox(controller: note),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -265,7 +258,7 @@ class _PurchasesScreenState extends State<PurchasesScreen>
   }
 
   Future<void> _receive(Map<String, dynamic> purchase) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Terima barang')),
@@ -273,7 +266,7 @@ class _PurchasesScreenState extends State<PurchasesScreen>
           _t('Stok barang akan ditambah, harga modal diperbarui, dan pembelian dicatat sebagai pengeluaran.'),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -292,9 +285,7 @@ class _PurchasesScreenState extends State<PurchasesScreen>
           .post('purchases/${purchase['purchase_id']}/receive');
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Pembelian diterima.'))),
-        );
+        showAppToast(context, _t('Pembelian diterima.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -303,89 +294,139 @@ class _PurchasesScreenState extends State<PurchasesScreen>
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(_t('Supplier & pembelian')),
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: [
-            Tab(text: '${_t('Supplier')} (${_suppliers.length})'),
-            Tab(text: '${_t('Pembelian')} (${_purchases.length})'),
-          ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(44),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ToggleButton(
+                    checked: _tab == 0,
+                    onChanged: (_) => setState(() => _tab = 0),
+                    child: Text(
+                      '${_t('Supplier')} (${_suppliers.length})',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: ToggleButton(
+                    checked: _tab == 1,
+                    onChanged: (_) => setState(() => _tab = 1),
+                    child: Text(
+                      '${_t('Pembelian')} (${_purchases.length})',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _loading ? null : (_tabs.index == 0 ? _addSupplier : _createPurchase),
-        tooltip: _tabs.index == 0 ? _t('Tambah supplier') : _t('Buat purchase order'),
-        child: const Icon(Icons.add),
+      floatingActionButton: Tooltip(
+        message: _tab == 0 ? _t('Tambah supplier') : _t('Buat purchase order'),
+        child: FilledButton(
+          onPressed: _loading
+              ? null
+              : (_tab == 0 ? _addSupplier : _createPurchase),
+          child: const Icon(Icons.add, size: 18),
+        ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabs,
-              children: [
-                _suppliers.isEmpty
-                    ? Center(child: Text(_t('Belum ada supplier.')))
-                    : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 90),
-                        itemCount: _suppliers.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final s = _suppliers[index];
-                          return ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.local_shipping_outlined, size: 20),
-                            title: Text('${s['name'] ?? ''}',
-                                style: const TextStyle(fontSize: 13.5)),
-                            subtitle: Text(
-                              '${s['phone'] ?? ''}${'${s['notes'] ?? ''}'.isEmpty ? '' : ' · ${s['notes']}'}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            trailing: IconButton(
-                              tooltip: UiText.t(context, 'Hapus'),
+          ? const Center(child: ProgressRing())
+          : _tab == 0
+              ? (_suppliers.isEmpty
+                  ? Center(child: Text(_t('Belum ada supplier.')))
+                  : ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 90),
+                      itemCount: _suppliers.length,
+                      separatorBuilder: (_, __) => const Divider(),
+                      itemBuilder: (context, index) {
+                        final s = _suppliers[index];
+                        return ListTile(
+                          leading: const Icon(Icons.local_shipping_outlined, size: 20),
+                          title: Text('${s['name'] ?? ''}',
+                              style: const TextStyle(fontSize: 13.5)),
+                          subtitle: Text(
+                            '${s['phone'] ?? ''}${'${s['notes'] ?? ''}'.isEmpty ? '' : ' · ${s['notes']}'}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          trailing: Tooltip(
+                            message: UiText.t(context, 'Hapus'),
+                            child: IconButton(
                               icon: const Icon(Icons.delete_outline, size: 18),
                               onPressed: () => _deleteSupplier(s),
                             ),
-                          );
-                        },
-                      ),
-                _purchases.isEmpty
-                    ? Center(child: Text(_t('Belum ada purchase order.')))
-                    : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 90),
-                        itemCount: _purchases.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final p = _purchases[index];
-                          final received = '${p['status']}' == 'received';
-                          return ListTile(
-                            dense: true,
-                            leading: Icon(
-                              received ? Icons.check_circle_outline : Icons.inventory_2_outlined,
-                              size: 20,
-                              color: received ? scheme.primary : scheme.outline,
-                            ),
-                            title: Text(
-                              '${p['code'] ?? ''} · ${formatMoney('IDR', (p['total'] as num?) ?? 0)}',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            subtitle: Text(
-                              '${p['supplier_name'] ?? _t('Tanpa supplier')} · ${received ? _t('Diterima') : _t('Draft')}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            trailing: received
-                                ? null
-                                : FilledButton.tonal(
-                                    onPressed: () => _receive(p),
-                                    child: Text(_t('Terima barang'),
-                                        style: const TextStyle(fontSize: 11)),
-                                  ),
-                          );
-                        },
-                      ),
-              ],
-            ),
+                          ),
+                        );
+                      },
+                    ))
+              : (_purchases.isEmpty
+                  ? Center(child: Text(_t('Belum ada purchase order.')))
+                  : ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 90),
+                      itemCount: _purchases.length,
+                      separatorBuilder: (_, __) => const Divider(),
+                      itemBuilder: (context, index) {
+                        final p = _purchases[index];
+                        final received = '${p['status']}' == 'received';
+                        return ListTile(
+                          leading: Icon(
+                            received
+                                ? Icons.check_circle_outline
+                                : Icons.inventory_2_outlined,
+                            size: 20,
+                            color: received ? scheme.primary : scheme.outline,
+                          ),
+                          title: Text(
+                            '${p['code'] ?? ''} · ${formatMoney('IDR', (p['total'] as num?) ?? 0)}',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          subtitle: Text(
+                            '${p['supplier_name'] ?? _t('Tanpa supplier')} · ${received ? _t('Diterima') : _t('Draft')}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          trailing: received
+                              ? null
+                              : OutlinedButton(
+                                  onPressed: () => _receive(p),
+                                  child: Text(_t('Terima barang'),
+                                      style: const TextStyle(fontSize: 11)),
+                                ),
+                        );
+                      },
+                    )),
     );
   }
+}
+
+Widget _field(BuildContext context, String label, Widget field) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      field,
+    ],
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get outline => theme.resources.dividerStrokeColorDefault;
 }

@@ -1,10 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Recipe/BOM ingredients and automatic HPP (COGS) for a catalog item.
 class RecipeScreen extends StatefulWidget {
@@ -94,10 +99,9 @@ class _RecipeScreenState extends State<RecipeScreen> {
       return;
     }
     String query = '';
-    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+    final picked = await showAppSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           final filtered = candidates.where((e) {
@@ -132,12 +136,12 @@ class _RecipeScreenState extends State<RecipeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-                    child: TextField(
+                    child: TextBox(
                       onChanged: (v) => setSheetState(() => query = v),
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        prefixIcon: Icon(Icons.search, size: 18),
-                        hintText: 'Cari bahan…',
+                      placeholder: 'Cari bahan…',
+                      prefix: const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: Icon(Icons.search, size: 18),
                       ),
                     ),
                   ),
@@ -145,12 +149,11 @@ class _RecipeScreenState extends State<RecipeScreen> {
                     child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
                       itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, __) => const Divider(),
                       itemBuilder: (context, i) {
                         final e = filtered[i];
                         final cost = e['cost_price'];
                         return ListTile(
-                          dense: true,
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 8),
                           title: Text('${e['name'] ?? ''}',
@@ -161,7 +164,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                             style: const TextStyle(fontSize: 10.5),
                           ),
                           trailing: const Icon(Icons.add, size: 18),
-                          onTap: () =>
+                          onPressed: () =>
                               Navigator.of(sheetContext).pop(Map<String, dynamic>.from(e)),
                         );
                       },
@@ -190,23 +193,20 @@ class _RecipeScreenState extends State<RecipeScreen> {
     final controller = TextEditingController(
       text: '${item['quantity'] ?? 1}',
     );
-    final value = await showDialog<double>(
+    final value = await showAppDialog<double>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text('${item['name'] ?? ''}'),
-        content: TextField(
-          controller: controller,
+        content: _labeledField(
+          '${_t('Jumlah bahan')} (${item['unit'] ?? ''})',
+          controller,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: '${_t('Jumlah bahan')} (${item['unit'] ?? ''})',
-            isDense: true,
-          ),
           onSubmitted: (v) =>
               Navigator.of(dialogContext).pop(double.tryParse(v.replaceAll(',', '.'))),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -247,9 +247,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Resep disimpan.'))),
-        );
+        showAppToast(context, _t('Resep disimpan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -260,12 +258,12 @@ class _RecipeScreenState extends State<RecipeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final hpp = _hpp;
     final margin = _effectivePrice - hpp;
     final marginPct =
         _effectivePrice > 0 ? (margin / _effectivePrice * 100) : 0.0;
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,13 +278,13 @@ class _RecipeScreenState extends State<RecipeScreen> {
           ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: _loading || _saving ? null : _save,
             child: _saving
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ProgressRing(strokeWidth: 2),
                   )
                 : Text(_t('Simpan')),
           ),
@@ -294,12 +292,13 @@ class _RecipeScreenState extends State<RecipeScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
                 children: [
                   Card(
                     margin: const EdgeInsets.only(bottom: 8),
+                    padding: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: Row(
@@ -340,11 +339,17 @@ class _RecipeScreenState extends State<RecipeScreen> {
                               fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                       ),
-                      TextButton.icon(
+                      Button(
                         onPressed: _addIngredient,
-                        icon: const Icon(Icons.add, size: 16),
-                        label: Text(_t('Tambah bahan'),
-                            style: const TextStyle(fontSize: 11.5)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.add, size: 16),
+                            const SizedBox(width: 6),
+                            Text(_t('Tambah bahan'),
+                                style: const TextStyle(fontSize: 11.5)),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -365,6 +370,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                       final qty = (item['quantity'] as num? ?? 0).toDouble();
                       return Card(
                         margin: const EdgeInsets.only(bottom: 6),
+                        padding: EdgeInsets.zero,
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
                           child: Row(
@@ -391,13 +397,8 @@ class _RecipeScreenState extends State<RecipeScreen> {
                                   ],
                                 ),
                               ),
-                              TextButton(
+                              Button(
                                 onPressed: () => _editQuantity(item),
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(44, 34),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8),
-                                ),
                                 child: Text(
                                   '${qty.toStringAsFixed(qty == qty.roundToDouble() ? 0 : 2)} '
                                   '${item['unit'] ?? ''}',
@@ -406,12 +407,14 @@ class _RecipeScreenState extends State<RecipeScreen> {
                                       fontWeight: FontWeight.w700),
                                 ),
                               ),
-                              IconButton(
-                                tooltip: _t('Hapus bahan'),
-                                icon: Icon(Icons.close,
-                                    size: 18, color: scheme.error),
-                                onPressed: () =>
-                                    setState(() => _items.remove(item)),
+                              Tooltip(
+                                message: _t('Hapus bahan'),
+                                child: IconButton(
+                                  icon: Icon(Icons.close,
+                                      size: 18, color: scheme.error),
+                                  onPressed: () =>
+                                      setState(() => _items.remove(item)),
+                                ),
                               ),
                             ],
                           ),
@@ -432,7 +435,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
   Widget _stat(
     String label,
     String value,
-    ColorScheme scheme, {
+    _Scheme scheme, {
     Color? color,
   }) {
     return Column(
@@ -458,4 +461,64 @@ class _RecipeScreenState extends State<RecipeScreen> {
       ],
     );
   }
+}
+
+Widget _labeledField(
+  String label,
+  TextEditingController controller, {
+  String? hint,
+  TextInputType? keyboardType,
+  bool autofocus = false,
+  ValueChanged<String>? onSubmitted,
+}) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      TextBox(
+        controller: controller,
+        placeholder: hint,
+        keyboardType: keyboardType,
+        autofocus: autofocus,
+        onSubmitted: onSubmitted,
+      ),
+    ],
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

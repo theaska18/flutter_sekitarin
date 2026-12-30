@@ -1,9 +1,11 @@
+// ignore_for_file: unused_element_parameter
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,15 +16,17 @@ import '../../state/network_status.dart';
 import '../common.dart';
 import '../../services/thermal_printer_service.dart';
 import '../../services/receipt_pdf.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/app_dialog.dart';
+import '../theme.dart';
+import '../widgets/fluent/app_messenger.dart';
+import 'package:flutter/services.dart';
 
 /// Quick walk-in cashier screen. Works offline: paid sales are queued locally
 /// and replayed against `POST /orders/pos` when connectivity returns.
 class PosScreen extends StatefulWidget {
-  const PosScreen({
-    super.key,
-    required this.accountId,
-    required this.account,
-  });
+  const PosScreen({super.key, required this.accountId, required this.account});
 
   final int accountId;
   final Map<String, dynamic> account;
@@ -102,9 +106,10 @@ class _PosScreenState extends State<PosScreen> {
       final kind = '${service['kind'] ?? 'service'}';
       if (kind == 'ride') return false;
       if (q.isEmpty) return true;
-      final hay = '${service['name'] ?? ''} ${service['category'] ?? ''} '
-              '${service['sku'] ?? ''}'
-          .toLowerCase();
+      final hay =
+          '${service['name'] ?? ''} ${service['category'] ?? ''} '
+                  '${service['sku'] ?? ''}'
+              .toLowerCase();
       return hay.contains(q);
     }).toList();
   }
@@ -112,9 +117,7 @@ class _PosScreenState extends State<PosScreen> {
   num get _total {
     num total = 0;
     for (final entry in _cart.entries) {
-      final service = _services.where(
-        (s) => s['service_id'] == entry.key,
-      );
+      final service = _services.where((s) => s['service_id'] == entry.key);
       if (service.isEmpty) continue;
       total += _priceOf(service.first) * entry.value;
     }
@@ -133,9 +136,9 @@ class _PosScreenState extends State<PosScreen> {
       );
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
@@ -178,9 +181,9 @@ class _PosScreenState extends State<PosScreen> {
       if (decoded is List) {
         _held
           ..clear()
-          ..addAll(decoded
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e)));
+          ..addAll(
+            decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+          );
       }
     } catch (_) {}
   }
@@ -192,26 +195,18 @@ class _PosScreenState extends State<PosScreen> {
 
   Future<void> _holdCart() async {
     if (_cart.isEmpty || _busy) return;
-    final labelController = TextEditingController(
-      text: _customer.text.trim(),
-    );
-    final label = await showDialog<String>(
+    final labelController = TextEditingController(text: _customer.text.trim());
+    final label = await showAppDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Tahan pesanan')),
-        content: TextField(
+        content: _TField(
           controller: labelController,
           autofocus: true,
-          decoration: InputDecoration(
-            labelText: UiText.t(
-              dialogContext,
-              'Nama pesanan',
-            ),
-            isDense: true,
-          ),
+          label: UiText.t(dialogContext, 'Nama pesanan'),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -229,7 +224,9 @@ class _PosScreenState extends State<PosScreen> {
       _held.insert(0, {
         'id': DateTime.now().microsecondsSinceEpoch,
         'label': label.isEmpty ? UiText.t(context, 'Pesanan') : label,
-        'cart': {for (final entry in _cart.entries) '${entry.key}': entry.value},
+        'cart': {
+          for (final entry in _cart.entries) '${entry.key}': entry.value,
+        },
         'customer': _customer.text.trim(),
         'payment': _payment,
         'total': _total,
@@ -240,18 +237,15 @@ class _PosScreenState extends State<PosScreen> {
     });
     await _writeHeld();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Pesanan ditahan.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Pesanan ditahan.'));
     }
   }
 
   Future<void> _openHeld() async {
     await _readHeld();
     if (!mounted) return;
-    await showModalBottomSheet<void>(
+    await showAppSheet(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) => SafeArea(
           child: _held.isEmpty
@@ -267,7 +261,6 @@ class _PosScreenState extends State<PosScreen> {
                   children: [
                     for (final item in _held)
                       ListTile(
-                        dense: true,
                         title: Text(
                           '${item['label'] ?? ''}',
                           style: const TextStyle(
@@ -282,15 +275,15 @@ class _PosScreenState extends State<PosScreen> {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            TextButton(
+                            Button(
                               onPressed: () {
                                 final raw = item['cart'];
                                 final restored = <int, int>{};
                                 if (raw is Map) {
                                   for (final entry in raw.entries) {
                                     final id = int.tryParse('${entry.key}');
-                                    final qty = (entry.value as num?)?.toInt() ??
-                                        0;
+                                    final qty =
+                                        (entry.value as num?)?.toInt() ?? 0;
                                     if (id != null && qty > 0) {
                                       restored[id] = qty;
                                     }
@@ -300,12 +293,12 @@ class _PosScreenState extends State<PosScreen> {
                                   _cart
                                     ..clear()
                                     ..addAll(restored);
-                                  _customer.text =
-                                      '${item['customer'] ?? ''}';
+                                  _customer.text = '${item['customer'] ?? ''}';
                                   _payment =
-                                      '${item['payment'] ?? 'cash'}' == 'transfer'
-                                          ? 'transfer'
-                                          : 'cash';
+                                      '${item['payment'] ?? 'cash'}' ==
+                                          'transfer'
+                                      ? 'transfer'
+                                      : 'cash';
                                 });
                                 _held.remove(item);
                                 _writeHeld();
@@ -335,12 +328,12 @@ class _PosScreenState extends State<PosScreen> {
   Future<void> _splitBill() async {
     if (_cart.isEmpty) return;
     var people = 2;
-    await showDialog<void>(
+    await showAppDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
           final per = people > 0 ? _total / people : _total;
-          return AlertDialog(
+          return AppAlertDialog(
             title: Text(UiText.t(dialogContext, 'Split bill')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -418,18 +411,17 @@ class _PosScreenState extends State<PosScreen> {
         ? Map<String, dynamic>.from(report['summary'] as Map)
         : <String, dynamic>{};
     final rows = report['orders'] is List ? report['orders'] as List : const [];
-    await showModalBottomSheet<void>(
+    await showAppSheet(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           Future<void> refresh() async {
             try {
               final data = await context.read<AuthStore>().api.get(
-                    'orders/pos/shift',
-                    accountId: '${widget.accountId}',
-                  );
+                'orders/pos/shift',
+                accountId: '${widget.accountId}',
+              );
               if (data is Map && sheetContext.mounted) {
                 setSheetState(() {
                   report = Map<String, dynamic>.from(data);
@@ -468,10 +460,7 @@ class _PosScreenState extends State<PosScreen> {
                           child: _shiftCard(
                             sheetContext,
                             UiText.t(sheetContext, 'Total'),
-                            formatMoney(
-                              _currency,
-                              sum['total'] as num? ?? 0,
-                            ),
+                            formatMoney(_currency, sum['total'] as num? ?? 0),
                             '${sum['orders'] ?? 0} order',
                           ),
                         ),
@@ -515,7 +504,7 @@ class _PosScreenState extends State<PosScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Divider(height: 1),
+                  const Divider(),
                   Expanded(
                     child: list.isEmpty
                         ? Center(
@@ -528,15 +517,14 @@ class _PosScreenState extends State<PosScreen> {
                           )
                         : ListView.separated(
                             itemCount: list.length,
-                            separatorBuilder: (_, __) =>
-                                const Divider(height: 1),
+                            separatorBuilder: (_, __) => const Divider(),
                             itemBuilder: (context, index) {
                               final raw = list[index];
                               if (raw is! Map) return const SizedBox.shrink();
                               final order = Map<String, dynamic>.from(raw);
-                              final voided = '${order['status']}' == 'cancelled';
+                              final voided =
+                                  '${order['status']}' == 'cancelled';
                               return ListTile(
-                                dense: true,
                                 title: Text(
                                   '${order['code'] ?? ''}',
                                   style: TextStyle(
@@ -567,43 +555,54 @@ class _PosScreenState extends State<PosScreen> {
                                       ),
                                     ),
                                     if (!voided)
-                                      TextButton(
+                                      Button(
                                         onPressed: () async {
-                                          final reason = TextEditingController();
-                                          final ok = await showDialog<bool>(
+                                          final reason =
+                                              TextEditingController();
+                                          final ok = await showAppDialog(
                                             context: context,
                                             builder: (dialogContext) =>
-                                                AlertDialog(
-                                              title: Text(UiText.t(
-                                                  dialogContext,
-                                                  'Void transaksi?')),
-                                              content: TextField(
-                                                controller: reason,
-                                                decoration: InputDecoration(
-                                                  labelText: UiText.t(
-                                                    dialogContext,
-                                                    'Alasan void',
+                                                AppAlertDialog(
+                                                  title: Text(
+                                                    UiText.t(
+                                                      dialogContext,
+                                                      'Void transaksi?',
+                                                    ),
                                                   ),
-                                                  isDense: true,
+                                                  content: _TField(
+                                                    controller: reason,
+                                                    label: UiText.t(
+                                                      dialogContext,
+                                                      'Alasan void',
+                                                    ),
+                                                  ),
+                                                  actions: [
+                                                    Button(
+                                                      onPressed: () =>
+                                                          Navigator.of(
+                                                            dialogContext,
+                                                          ).pop(false),
+                                                      child: Text(
+                                                        UiText.t(
+                                                          dialogContext,
+                                                          'Batal',
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    FilledButton(
+                                                      onPressed: () =>
+                                                          Navigator.of(
+                                                            dialogContext,
+                                                          ).pop(true),
+                                                      child: Text(
+                                                        UiText.t(
+                                                          dialogContext,
+                                                          'Void',
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
-                                              ),
-                                              actions: [
-                                                TextButton(
-                                                  onPressed: () => Navigator.of(
-                                                          dialogContext)
-                                                      .pop(false),
-                                                  child: Text(UiText.t(
-                                                      dialogContext, 'Batal')),
-                                                ),
-                                                FilledButton(
-                                                  onPressed: () => Navigator.of(
-                                                          dialogContext)
-                                                      .pop(true),
-                                                  child: Text(UiText.t(
-                                                      dialogContext, 'Void')),
-                                                ),
-                                              ],
-                                            ),
                                           );
                                           final note = reason.text.trim();
                                           reason.dispose();
@@ -613,19 +612,17 @@ class _PosScreenState extends State<PosScreen> {
                                                 .read<AuthStore>()
                                                 .api
                                                 .post(
-                                              'orders/pos/${order['order_id']}/void',
-                                              {'reason': note},
-                                              '${widget.accountId}',
-                                            );
+                                                  'orders/pos/${order['order_id']}/void',
+                                                  {'reason': note},
+                                                  '${widget.accountId}',
+                                                );
                                             await refresh();
                                             if (mounted) {
-                                              ScaffoldMessenger.of(context)
-                                                  .showSnackBar(
-                                                SnackBar(
-                                                  content: Text(UiText.t(
-                                                    context,
-                                                    'Transaksi di-void.',
-                                                  )),
+                                              showAppToast(
+                                                context,
+                                                UiText.t(
+                                                  context,
+                                                  'Transaksi di-void.',
                                                 ),
                                               );
                                             }
@@ -639,9 +636,7 @@ class _PosScreenState extends State<PosScreen> {
                                           UiText.t(context, 'Void'),
                                           style: TextStyle(
                                             fontSize: 11.5,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .error,
+                                            color: _schemeOf(context).error,
                                           ),
                                         ),
                                       ),
@@ -666,7 +661,7 @@ class _PosScreenState extends State<PosScreen> {
     String value,
     String sub,
   ) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -714,11 +709,7 @@ class _PosScreenState extends State<PosScreen> {
     var synced = 0;
     for (final item in _pending) {
       try {
-        await auth.api.post(
-          'orders/pos',
-          item,
-          '${widget.accountId}',
-        );
+        await auth.api.post('orders/pos', item, '${widget.accountId}');
         synced++;
       } catch (error) {
         if (_isOfflineError(error)) {
@@ -736,14 +727,9 @@ class _PosScreenState extends State<PosScreen> {
     if (!mounted) return;
     setState(() {});
     if (notify && synced > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            UiText.t(context, '{0} transaksi offline tersinkron.', [
-              '$synced',
-            ]),
-          ),
-        ),
+      showAppToast(
+        context,
+        UiText.t(context, '{0} transaksi offline tersinkron.', ['$synced']),
       );
     }
   }
@@ -754,9 +740,7 @@ class _PosScreenState extends State<PosScreen> {
     final stock = (service['stock_quantity'] as num?)?.toInt() ?? 0;
     final next = (_cart[id] ?? 0) + 1;
     if (track && next > stock) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Stok tidak mencukupi.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Stok tidak mencukupi.'));
       return;
     }
     setState(() => _cart[id] = next);
@@ -846,12 +830,9 @@ class _PosScreenState extends State<PosScreen> {
     if (order == null) return;
     await _showReceipt(order, queued: queued);
     if (queued && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            UiText.t(context, 'Tersimpan offline. Akan disinkronkan otomatis.'),
-          ),
-        ),
+      showAppToast(
+        context,
+        UiText.t(context, 'Tersimpan offline. Akan disinkronkan otomatis.'),
       );
     }
   }
@@ -878,11 +859,11 @@ class _PosScreenState extends State<PosScreen> {
     final printer = await SharedPreferences.getInstance();
     final savedPrinter = printer.getString(_lastPrinterKey);
     if (!mounted) return;
-    await showDialog<void>(
+    await showAppDialog(
       context: context,
       builder: (dialogContext) {
-        final scheme = Theme.of(dialogContext).colorScheme;
-        return AlertDialog(
+        final scheme = _schemeOf(dialogContext);
+        return AppAlertDialog(
           title: Row(
             children: [
               Icon(Icons.receipt_long, color: scheme.primary),
@@ -919,7 +900,7 @@ class _PosScreenState extends State<PosScreen> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  const Divider(height: 18),
+                  const SizedBox(height: 18),
                   for (final raw in items)
                     if (raw is Map)
                       Padding(
@@ -942,7 +923,7 @@ class _PosScreenState extends State<PosScreen> {
                           ],
                         ),
                       ),
-                  const Divider(height: 18),
+                  const SizedBox(height: 18),
                   Row(
                     children: [
                       Expanded(
@@ -968,11 +949,11 @@ class _PosScreenState extends State<PosScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(UiText.t(dialogContext, 'Tutup')),
             ),
-            FilledButton.icon(
+            FilledButton(
               onPressed: () async {
                 Navigator.of(dialogContext).pop();
                 await _printReceipt(
@@ -981,8 +962,14 @@ class _PosScreenState extends State<PosScreen> {
                   queued: queued,
                 );
               },
-              icon: const Icon(Icons.print_outlined, size: 18),
-              label: Text(UiText.t(dialogContext, 'Cetak')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.print_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(dialogContext, 'Cetak')),
+                ],
+              ),
             ),
           ],
         );
@@ -997,12 +984,9 @@ class _PosScreenState extends State<PosScreen> {
   }) async {
     if (queued || (order['order_id'] as num? ?? 0) <= 0) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              UiText.t(context, 'Struk akan dicetak setelah sinkron.'),
-            ),
-          ),
+        showAppToast(
+          context,
+          UiText.t(context, 'Struk akan dicetak setelah sinkron.'),
         );
       }
       return;
@@ -1031,9 +1015,7 @@ class _PosScreenState extends State<PosScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_lastPrinterKey, device.address);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Struk dicetak.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Struk dicetak.'));
       }
     } catch (_) {
       if (mounted) {
@@ -1065,7 +1047,10 @@ class _PosScreenState extends State<PosScreen> {
       }
     }
     line('-' * 32);
-    line('${UiText.global('Total')}: ${formatMoney(_currency, order['total'] as num? ?? 0)}', bold: true);
+    line(
+      '${UiText.global('Total')}: ${formatMoney(_currency, order['total'] as num? ?? 0)}',
+      bold: true,
+    );
     line('');
     bytes.addAll([0x1B, 0x64, 3]);
     bytes.addAll([0x1D, 0x56, 66, 0]);
@@ -1074,7 +1059,7 @@ class _PosScreenState extends State<PosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final services = _filtered;
     final wide = MediaQuery.sizeOf(context).width >= 800;
     final grid = GridView.builder(
@@ -1093,11 +1078,12 @@ class _PosScreenState extends State<PosScreen> {
         final track = service['track_stock'] == true;
         final stock = (service['stock_quantity'] as num?)?.toInt() ?? 0;
         final soldOut = track && stock <= 0;
-        return Material(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(11),
-          child: InkWell(
+        return Container(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(11),
+          ),
+          child: GestureDetector(
             onTap: soldOut ? null : () => _add(service),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 7, 8, 6),
@@ -1136,8 +1122,8 @@ class _PosScreenState extends State<PosScreen> {
                                 soldOut
                                     ? UiText.t(context, 'Stok habis')
                                     : track
-                                        ? '${UiText.t(context, 'Stok')} $stock'
-                                        : '${service['category'] ?? ''}',
+                                    ? '${UiText.t(context, 'Stok')} $stock'
+                                    : '${service['category'] ?? ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1154,7 +1140,9 @@ class _PosScreenState extends State<PosScreen> {
                                 onTap: () => _remove(service),
                               ),
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
                                 child: Text(
                                   '$qty',
                                   style: const TextStyle(
@@ -1185,15 +1173,13 @@ class _PosScreenState extends State<PosScreen> {
       final selected = _payment == value;
       return Padding(
         padding: const EdgeInsets.only(left: 4),
-        child: ChoiceChip(
-          label: Text(UiText.t(context, label)),
-          selected: selected,
-          onSelected: (_) => setState(() => _payment = value),
-          visualDensity: VisualDensity.compact,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-          labelStyle: const TextStyle(fontSize: 11),
+        child: ToggleButton(
+          checked: selected,
+          onChanged: (_) => setState(() => _payment = value),
+          child: Text(
+            UiText.t(context, label),
+            style: const TextStyle(fontSize: 11),
+          ),
         ),
       );
     }
@@ -1202,8 +1188,12 @@ class _PosScreenState extends State<PosScreen> {
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,
         border: Border(
-          top: wide ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
-          left: wide ? BorderSide(color: scheme.outlineVariant) : BorderSide.none,
+          top: wide
+              ? BorderSide.none
+              : BorderSide(color: scheme.outlineVariant),
+          left: wide
+              ? BorderSide(color: scheme.outlineVariant)
+              : BorderSide.none,
         ),
       ),
       child: SafeArea(
@@ -1213,18 +1203,11 @@ class _PosScreenState extends State<PosScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-              child: TextField(
+              child: _TField(
                 controller: _customer,
                 style: const TextStyle(fontSize: 12.5),
-                decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  prefixIcon: const Icon(Icons.person_outline, size: 17),
-                  prefixIconConstraints:
-                      const BoxConstraints(minWidth: 34, minHeight: 32),
-                  hintText: UiText.t(context, 'Nama pelanggan (opsional)'),
-                ),
+                placeholder: UiText.t(context, 'Nama pelanggan (opsional)'),
+                prefixIcon: const Icon(Icons.person_outline, size: 17),
               ),
             ),
             if (_cart.isEmpty)
@@ -1232,8 +1215,11 @@ class _PosScreenState extends State<PosScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                 child: Row(
                   children: [
-                    Icon(Icons.shopping_cart_outlined,
-                        size: 15, color: scheme.onSurfaceVariant),
+                    Icon(
+                      Icons.shopping_cart_outlined,
+                      size: 15,
+                      color: scheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       UiText.t(context, 'Keranjang kosong'),
@@ -1286,56 +1272,64 @@ class _PosScreenState extends State<PosScreen> {
                   const SizedBox(height: 5),
                   Row(
                     children: [
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         onPressed: _cart.isEmpty || _busy ? null : _holdCart,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        icon: const Icon(Icons.pause_circle_outline, size: 15),
-                        label: Text(
-                          UiText.t(context, 'Tahan'),
-                          style: const TextStyle(fontSize: 11),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.pause_circle_outline, size: 15),
+                            const SizedBox(width: 6),
+                            Text(
+                              UiText.t(context, 'Tahan'),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 5),
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         onPressed: _cart.isEmpty || _busy ? null : _splitBill,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        icon: const Icon(Icons.call_split, size: 15),
-                        label: Text(
-                          UiText.t(context, 'Split bill'),
-                          style: const TextStyle(fontSize: 11),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.call_split, size: 15),
+                            const SizedBox(width: 6),
+                            Text(
+                              UiText.t(context, 'Split bill'),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: SizedBox(
                           height: 42,
-                          child: FilledButton.icon(
-                            onPressed:
-                                _cart.isEmpty || _busy ? null : _checkout,
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                            ),
-                            icon: _busy
-                                ? const SizedBox(
-                                    width: 15,
-                                    height: 15,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.payments_outlined, size: 17),
-                            label: Text(
-                              '${UiText.t(context, 'Bayar')} · ${formatMoney(_currency, _total)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5),
+                          child: FilledButton(
+                            onPressed: _cart.isEmpty || _busy
+                                ? null
+                                : _checkout,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _busy
+                                    ? const SizedBox(
+                                        width: 15,
+                                        height: 15,
+                                        child: ProgressRing(strokeWidth: 2),
+                                      )
+                                    : const Icon(
+                                        Icons.payments_outlined,
+                                        size: 17,
+                                      ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${UiText.t(context, 'Bayar')} · ${formatMoney(_currency, _total)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -1350,9 +1344,13 @@ class _PosScreenState extends State<PosScreen> {
       ),
     );
 
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
-        titleSpacing: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1365,58 +1363,85 @@ class _PosScreenState extends State<PosScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: UiText.t(context, 'Pesanan ditahan'),
-            onPressed: _openHeld,
-            icon: Badge(
-              isLabelVisible: _held.isNotEmpty,
-              label: Text('${_held.length}'),
-              child: const Icon(Icons.playlist_play_outlined),
+          Tooltip(
+            message: UiText.t(context, 'Pesanan ditahan'),
+            child: IconButton(
+              onPressed: _openHeld,
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(Icons.playlist_play_outlined),
+                  if (_held.isNotEmpty)
+                    Positioned(
+                      top: -5,
+                      right: -6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: FluentTheme.of(context).accentColor.normal,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${_held.length}',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: FluentTheme.of(
+                              context,
+                            ).accentColor.basedOnLuminance(),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-          IconButton(
-            tooltip: UiText.t(context, 'Laporan shift'),
-            onPressed: _openShiftReport,
-            icon: const Icon(Icons.summarize_outlined),
+          Tooltip(
+            message: UiText.t(context, 'Laporan shift'),
+            child: IconButton(
+              onPressed: _openShiftReport,
+              icon: const Icon(Icons.summarize_outlined),
+            ),
           ),
           if (_pending.isNotEmpty)
-            TextButton.icon(
+            Button(
               onPressed: () => _syncQueue(notify: true),
-              icon: const Icon(Icons.cloud_sync_outlined, size: 17),
-              label: Text(UiText.t(context, 'Sinkron')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_sync_outlined, size: 17),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Sinkron')),
+                ],
+              ),
             ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                  child: TextField(
+                  child: _TField(
                     controller: _search,
                     onChanged: (value) => setState(() => _query = value),
                     style: const TextStyle(fontSize: 13),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                      prefixIcon: const Icon(Icons.search, size: 17),
-                      prefixIconConstraints:
-                          const BoxConstraints(minWidth: 34, minHeight: 32),
-                      hintText: UiText.t(context, 'Cari produk'),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.close, size: 17),
-                              constraints:
-                                  const BoxConstraints(minWidth: 32, minHeight: 32),
-                              onPressed: () {
-                                _search.clear();
-                                setState(() => _query = '');
-                              },
-                            ),
-                    ),
+                    placeholder: UiText.t(context, 'Cari produk'),
+                    prefixIcon: const Icon(Icons.search, size: 17),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close, size: 17),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
                   ),
                 ),
                 if (_network?.online == false)
@@ -1432,7 +1457,10 @@ class _PosScreenState extends State<PosScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      UiText.t(context, 'Mode offline: transaksi disimpan lokal.'),
+                      UiText.t(
+                        context,
+                        'Mode offline: transaksi disimpan lokal.',
+                      ),
                       style: TextStyle(
                         fontSize: 11,
                         color: scheme.onErrorContainer,
@@ -1461,26 +1489,25 @@ class _PosScreenState extends State<PosScreen> {
   }
 
   Widget _stepButton({required IconData icon, VoidCallback? onTap}) {
-    return InkResponse(
+    return GestureDetector(
       onTap: onTap,
-      radius: 16,
       child: Container(
         width: 24,
         height: 24,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primaryContainer,
+          color: _schemeOf(context).primaryContainer,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Icon(
           icon,
           size: 14,
-          color: Theme.of(context).colorScheme.onPrimaryContainer,
+          color: _schemeOf(context).onPrimaryContainer,
         ),
       ),
     );
   }
 
-  Widget _cartRow(int id, int qty, ColorScheme scheme) {
+  Widget _cartRow(int id, int qty, _LocalScheme scheme) {
     final service = _services.where((s) => s['service_id'] == id).toList();
     final name = service.isEmpty ? '#$id' : '${service.first['name'] ?? ''}';
     final price = service.isEmpty ? 0 : _priceOf(service.first);
@@ -1527,7 +1554,10 @@ class _PosScreenState extends State<PosScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(
               '$qty',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           _stepButton(
@@ -1539,6 +1569,168 @@ class _PosScreenState extends State<PosScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

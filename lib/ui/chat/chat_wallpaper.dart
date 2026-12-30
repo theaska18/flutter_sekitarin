@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:fluent_ui/fluent_ui.dart';
 
-import 'package:flutter/material.dart';
+
 
 /// Subtle WhatsApp/Telegram-style doodle wallpaper behind the app.
 /// The doodles are pre-rendered once to a small tiled image and painted as a
@@ -23,11 +24,12 @@ class _ChatWallpaperState extends State<ChatWallpaper> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final theme = Theme.of(context);
+    final theme = FluentTheme.of(context);
+    final scheme = _schemeOf(context);
     final dark = theme.brightness == Brightness.dark;
     final color = dark
-        ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.075)
-        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.085);
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.075)
+        : scheme.onSurfaceVariant.withValues(alpha: 0.085);
     if (_tile == null || _dark != dark || _tileColor != color) {
       _dark = dark;
       _tileColor = color;
@@ -82,10 +84,10 @@ class _ChatWallpaperState extends State<ChatWallpaper> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = _schemeOf(context);
     final base = Color.alphaBlend(
-      theme.colorScheme.primary.withValues(alpha: _dark ? 0.018 : 0.025),
-      theme.colorScheme.surface,
+      scheme.primary.withValues(alpha: _dark ? 0.018 : 0.025),
+      scheme.surface,
     );
     return ColoredBox(
       color: base,
@@ -286,3 +288,13 @@ class _ChatWallpaperPainter extends CustomPainter {
   bool shouldRepaint(covariant _ChatWallpaperPainter oldDelegate) =>
       oldDelegate.color != color;
 }
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context);
+  final FluentThemeData _t;
+  Color get primary => _t.accentColor.normal;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);

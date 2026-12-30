@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'comments_sheet.dart';
@@ -11,6 +11,8 @@ import '../widgets/account_type_avatar.dart';
 import '../widgets/reel_filter.dart';
 import '../widgets/video_attachment.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Full-screen vertical video feed ("Reels").
 class ReelsScreen extends StatefulWidget {
@@ -99,6 +101,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
       final data = liked
           ? await api.delete('posts/${post['post_id']}/like')
           : await api.post('posts/${post['post_id']}/like');
+      if (!mounted) return;
       setState(() {
         post['liked'] = data['liked'] == true;
         post['like_count'] = data['like_count'] ?? post['like_count'];
@@ -129,14 +132,14 @@ class _ReelsScreenState extends State<ReelsScreen> {
     final headers = token == null
         ? null
         : <String, String>{'Authorization': 'Bearer $token'};
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Stack(
           children: [
             if (_loading)
               const Center(
-                child: CircularProgressIndicator(color: Colors.white),
+                child: ProgressRing(activeColor: Colors.white),
               )
             else if (_error != null || _posts.isEmpty)
               Center(
@@ -145,17 +148,24 @@ class _ReelsScreenState extends State<ReelsScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.movie_outlined,
-                          color: Colors.white54, size: 44),
+                      Icon(FluentIcons.video,
+                          color: Colors.white.withValues(alpha: 0.55),
+                          size: 44),
                       const SizedBox(height: 10),
                       Text(
                         _error ?? UiText.t(context, 'Belum ada video.'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white70),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
                       ),
                       const SizedBox(height: 8),
-                      TextButton(
+                      HyperlinkButton(
                         onPressed: () => _load(),
+                        style: ButtonStyle(
+                          foregroundColor:
+                              const WidgetStatePropertyAll(Colors.white),
+                        ),
                         child: Text(
                           UiText.t(context, 'Coba lagi'),
                           style: const TextStyle(color: Colors.white),
@@ -178,10 +188,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
                   if (index >= _posts.length) {
                     return Center(
                       child: _loadingMore
-                          ? const CircularProgressIndicator(color: Colors.white)
+                          ? const ProgressRing(activeColor: Colors.white)
                           : Text(
                               UiText.t(context, 'Belum ada video lain.'),
-                              style: const TextStyle(color: Colors.white70),
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                              ),
                             ),
                     );
                   }
@@ -198,8 +210,9 @@ class _ReelsScreenState extends State<ReelsScreen> {
                     children: [
                       Center(
                         child: url.isEmpty
-                            ? const Icon(Icons.videocam_off_outlined,
-                                color: Colors.white54, size: 48)
+                            ? Icon(FluentIcons.video_off,
+                                color: Colors.white.withValues(alpha: 0.55),
+                                size: 48)
                             : ReelFilterWrap(
                                 filter: '${post['filter'] ?? 'none'}',
                                 child: VideoAttachment(
@@ -220,12 +233,13 @@ class _ReelsScreenState extends State<ReelsScreen> {
                         right: 8,
                         child: Row(
                           children: [
-                            IconButton(
-                              onPressed: () => Navigator.of(context).maybePop(),
-                              icon: const Icon(Icons.arrow_back,
-                                  color: Colors.white),
-                              tooltip: MaterialLocalizations.of(context)
-                                  .backButtonTooltip,
+                            Tooltip(
+                              message:
+                                  FluentLocalizations.of(context).backButtonTooltip,
+                              child: IconButton(
+                                onPressed: () => Navigator.of(context).maybePop(),
+                                icon: Icon(FluentIcons.back, color: Colors.white),
+                              ),
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -248,7 +262,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.black54,
+                            color: Colors.black.withValues(alpha: 0.54),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -271,12 +285,17 @@ class _ReelsScreenState extends State<ReelsScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(
-                              onPressed: () => _toggleLike(post),
-                              icon: Icon(
-                                liked ? Icons.favorite : Icons.favorite_border,
-                                color: liked ? context.sekitar.danger : Colors.white,
-                                size: 30,
+                            Tooltip(
+                              message: UiText.t(context, 'Suka'),
+                              child: IconButton(
+                                onPressed: () => _toggleLike(post),
+                                icon: Icon(
+                                  liked ? FluentIcons.heart_fill : FluentIcons.heart,
+                                  color: liked
+                                      ? context.sekitar.danger
+                                      : Colors.white,
+                                  size: 30,
+                                ),
                               ),
                             ),
                             Text(
@@ -288,46 +307,55 @@ class _ReelsScreenState extends State<ReelsScreen> {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            InkWell(
-                              onTap: () async {
-                                await showModalBottomSheet<void>(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  useSafeArea: true,
-                                  builder: (_) => CommentsSheet(post: post),
-                                );
-                              },
-                              child: Column(
-                                children: [
-                                  const Icon(
-                                    Icons.mode_comment_outlined,
-                                    color: Colors.white,
-                                    size: 26,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '$comments',
-                                    style: const TextStyle(
+                            Semantics(
+                              button: true,
+                              label: UiText.t(context, 'Komentar'),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () async {
+                                  await showAppSheet<void>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    builder: (_) => CommentsSheet(post: post),
+                                  );
+                                },
+                                child: Column(
+                                  children: [
+                                    const Icon(
+                                      FluentIcons.comment,
                                       color: Colors.white,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
+                                      size: 26,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '$comments',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 10),
-                            InkWell(
-                              onTap: () {
-                                Share.share(
-                                  'https://byderr.com/post/${post['post_id']}',
-                                  subject: UiText.t(context, 'Reels'),
-                                );
-                              },
-                              child: const Icon(
-                                Icons.share_outlined,
-                                color: Colors.white,
-                                size: 25,
+                            Semantics(
+                              button: true,
+                              label: UiText.t(context, 'Bagikan'),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  Share.share(
+                                    'https://byderr.com/post/${post['post_id']}',
+                                    subject: UiText.t(context, 'Reels'),
+                                  );
+                                },
+                                child: const Icon(
+                                  FluentIcons.share,
+                                  color: Colors.white,
+                                  size: 25,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 4),

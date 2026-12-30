@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/call_service.dart';
@@ -10,6 +9,9 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import 'group_create_screen.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import '../theme.dart';
 
 class NewChatSheet extends StatefulWidget {
   const NewChatSheet({super.key, this.title = 'Chat baru'});
@@ -179,7 +181,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
       }
       if (!mounted) return;
       await Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => CallStatusScreen(
             call: result['call'] as Map<String, dynamic>,
             jitsi: result['jitsi'] as Map<String, dynamic>,
@@ -249,7 +251,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(top: 4, bottom: 6),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant
+                  color: _schemeOf(context).onSurfaceVariant
                       .withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2),
                 ),
@@ -262,52 +264,32 @@ class _NewChatSheetState extends State<NewChatSheet> {
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
-                TextButton.icon(
-                  style: TextButton.styleFrom(
+                Button(style: _buttonStyle(
                     minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     visualDensity: VisualDensity.compact,
                     textStyle: const TextStyle(fontSize: 12.5),
-                  ),
-                  onPressed: () async {
+                  ), onPressed: () async {
                     final conversation =
                         await Navigator.of(context).push<Map<String, dynamic>>(
-                      MaterialPageRoute(
+                      FluentPageRoute(
                         builder: (_) => const GroupCreateScreen(),
                       ),
                     );
                     if (conversation != null && context.mounted) {
                       Navigator.of(context).pop(conversation);
                     }
-                  },
-                  icon: const Icon(Icons.group_add_outlined, size: 17),
-                  label: Text(UiText.t(context, 'Buat grup')),
-                ),
+                  }, child: _btnChild(const Icon(Icons.group_add_outlined, size: 17), Text(UiText.t(context, 'Buat grup')))),
               ],
             ),
             const SizedBox(height: 6),
-            TextField(
-              controller: _search,
-              style: const TextStyle(fontSize: 13),
-              decoration: InputDecoration(
-                hintText: UiText.t(context, 'Cari kontak atau @username…'),
-                hintStyle: const TextStyle(fontSize: 13),
-                isDense: true,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                prefixIcon: const Icon(Icons.search, size: 18),
-                prefixIconConstraints:
-                    const BoxConstraints(minWidth: 36, minHeight: 36),
-              ),
-              onChanged: _onQueryChanged,
-              onSubmitted: (value) {
+            TextBox(controller: _search, style: const TextStyle(fontSize: 13), onChanged: _onQueryChanged, onSubmitted: (value) {
                 FocusScope.of(context).unfocus();
                 if (value.trim().startsWith('@')) _lookupExact();
-              },
-            ),
+              }, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(Icons.search, size: 18)),
             const SizedBox(height: 6),
             if (_loading || _searching)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: ProgressRing())
             else if (visible.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
@@ -319,8 +301,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
+                          color: _schemeOf(context)
                               .surfaceContainerHighest,
                           shape: BoxShape.circle,
                         ),
@@ -330,7 +311,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
                               : Icons.people_outline,
                           size: 26,
                           color:
-                              Theme.of(context).colorScheme.onSurfaceVariant,
+                              _schemeOf(context).onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -353,8 +334,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
                           style: TextStyle(
                             fontSize: 12.5,
                             height: 1.35,
-                            color: Theme.of(context)
-                                .colorScheme
+                            color: _schemeOf(context)
                                 .onSurfaceVariant,
                           ),
                         ),
@@ -383,16 +363,11 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         : item;
                     final type = account['type_code'] as String?;
                     final online = _isOnline(account);
-                    return ListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
-                      contentPadding:
-                          const EdgeInsets.only(left: 10, right: 2),
-                      onTap: () {
+                    return ListTile(contentPadding:
+                          const EdgeInsets.only(left: 10, right: 2), onPressed: () {
                         FocusScope.of(context).unfocus();
                         _start(item);
-                      },
-                      leading: AccountTypeAvatar(
+                      }, leading: AccountTypeAvatar(
                         account: account,
                         radius: 19,
                         token: context.read<AuthStore>().api.accessToken,
@@ -400,45 +375,27 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         backgroundColor:
                             typeColor(context, type).withValues(alpha: 0.15),
                         foregroundColor: typeColor(context, type),
-                      ),
-                      title: Text(
+                      ), title: Text(
                         '${item['alias'] ?? account['display_name'] ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13.5),
-                      ),
-                      subtitle: Text(
+                      ), subtitle: Text(
                         '@${account['handle'] ?? ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 11),
-                      ),
-                      trailing: Row(
+                      ), trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                                minWidth: 32, minHeight: 32),
-                            tooltip: UiText.t(context, 'Panggilan suara'),
-                            icon: const Icon(Icons.call_outlined, size: 19),
-                            onPressed:
-                                _calling ? null : () => _call(item, 'voice'),
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                                minWidth: 32, minHeight: 32),
-                            tooltip: UiText.t(context, 'Panggilan video'),
-                            icon: const Icon(Icons.videocam_outlined, size: 20),
-                            onPressed:
-                                _calling ? null : () => _call(item, 'video'),
-                          ),
+                          _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
+                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan suara'), icon: const Icon(Icons.call_outlined, size: 19), onPressed:
+                                _calling ? null : () => _call(item, 'voice')),
+                          _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
+                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan video'), icon: const Icon(Icons.videocam_outlined, size: 20), onPressed:
+                                _calling ? null : () => _call(item, 'video')),
                         ],
-                      ),
-                    );
+                      ));
                   },
                 ),
               ),
@@ -447,4 +404,74 @@ class _NewChatSheetState extends State<NewChatSheet> {
       ),
     );
   }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+ButtonStyle _buttonStyle({
+  Size? minimumSize, EdgeInsetsGeometry? padding, TextStyle? textStyle, VisualDensity? visualDensity,
+}) {
+  return ButtonStyle(
+    padding: padding != null ? WidgetStatePropertyAll(padding) : null,
+    textStyle: textStyle != null ? WidgetStatePropertyAll(textStyle) : null,
+  );
+}
+
+Widget _btnChild(Widget? icon, Widget? label) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (icon != null) icon,
+      if (icon != null && label != null) const SizedBox(width: 6),
+      if (label != null) Flexible(child: label),
+    ],
+  );
+}
+
+Widget _iconBtn({
+  BoxConstraints? constraints, required Widget icon, VoidCallback? onPressed, EdgeInsetsGeometry? padding, String? tooltip, VisualDensity? visualDensity,
+}) {
+  Widget themed = icon;
+  final button = IconButton(
+    icon: themed,
+    onPressed: onPressed,
+  );
+  return tooltip != null && tooltip.isNotEmpty
+      ? Tooltip(message: tooltip, child: button)
+      : button;
 }

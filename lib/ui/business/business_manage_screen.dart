@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -39,7 +40,10 @@ import '../profile/business_location_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/app_dialog.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Business workspace opened from the Akun tab. Non-driver businesses manage
 /// their products/services here; the gear in the app bar opens the full
@@ -318,7 +322,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   Widget _serviceMeta(
     AppLocalizations l10n,
     Map<String, dynamic> service,
-    ColorScheme scheme,
+    _Scheme scheme,
     String query,
   ) {
     final kind = '${service['kind'] ?? 'service'}';
@@ -563,9 +567,160 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }
   }
 
+  Future<void> _handleAppMenu(String value) async {
+    if (value == 'export') {
+      await _exportCsv();
+    } else if (value == 'import') {
+      await _importCsv();
+    } else if (value == 'preview') {
+      await _openPreview();
+    } else if (value == 'template') {
+      await _downloadCatalogTemplate();
+    } else if (value == 'import_ai') {
+      await _importFromPhotoAi();
+    } else if (value == 'staff') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => StaffScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'outlets') {
+      await Navigator.of(context)
+          .push(
+            FluentPageRoute<void>(
+              builder: (_) => OutletsScreen(
+                accountId: widget.accountId,
+                accountName: '${_account?['display_name'] ?? ''}',
+              ),
+            ),
+          )
+          .then((_) => _load());
+    } else if (value == 'loyalty') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => LoyaltyScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'analytics') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => AnalyticsScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'stock_movements') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => StockMovementsScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'booking') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => BookingManageScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'finance') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => FinanceScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'events') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => ManageEventsScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'stock_forecast') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => StockForecastScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'auto_reply') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => AutoReplyScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'webhooks') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => WebhooksScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'payroll') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => PayrollScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'self_order') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => SelfOrderScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'purchases') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => PurchasesScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    } else if (value == 'shifts') {
+      await Navigator.of(context).push(
+        FluentPageRoute<void>(
+          builder: (_) => StaffShiftScreen(
+            accountId: widget.accountId,
+            accountName: '${_account?['display_name'] ?? ''}',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _openSettings() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => BusinessLocationScreen(accountId: widget.accountId),
       ),
     );
@@ -576,7 +731,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final id = service['service_id'];
     if (id is! int) return;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => RecipeScreen(
           accountId: widget.accountId,
           serviceId: id,
@@ -593,7 +748,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final Map<String, dynamic>? payload;
     if (wide) {
-      payload = await showDialog<Map<String, dynamic>>(
+      payload = await showAppDialog<Map<String, dynamic>>(
         context: context,
         barrierDismissible: false,
         builder: (_) => ConstrainedBox(
@@ -608,7 +763,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       );
     } else {
       payload = await Navigator.of(context).push<Map<String, dynamic>>(
-        MaterialPageRoute<Map<String, dynamic>>(
+        FluentPageRoute<Map<String, dynamic>>(
           fullscreenDialog: true,
           builder: (_) => _ServiceDialog(
             service: service,
@@ -655,9 +810,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         }
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).serviceSaved)),
-        );
+        showAppToast(context, AppLocalizations.of(context).serviceSaved);
       }
       if (again && mounted) await _editService();
     } catch (error) {
@@ -667,7 +820,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Future<bool> _confirmDelete(Map<String, dynamic> service) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(l10n.delete),
@@ -676,11 +829,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(l10n.cancel),
               ),
@@ -706,9 +855,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.serviceSaved)),
-        );
+        showAppToast(context, l10n.serviceSaved);
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -726,15 +873,23 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             'services/$id',
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.serviceDeleted),
-            action: SnackBarAction(
-              label: l10n.undo,
-              onPressed: () => _restoreService(service),
-            ),
+        final undo = await showAppDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AppAlertDialog(
+            title: Text(l10n.serviceDeleted),
+            actions: [
+              Button(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(UiText.t(dialogContext, 'Tutup')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.undo),
+              ),
+            ],
           ),
         );
+        if (undo == true && mounted) await _restoreService(service);
       }
     } catch (error) {
       if (mounted) {
@@ -825,9 +980,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         subject: '${l10n.businessServices} CSV',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.catalogExported)),
-        );
+        showAppToast(context, l10n.catalogExported);
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -914,7 +1067,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   Future<void> _openPreview() async {
     final name = '${_account?['display_name'] ?? ''}';
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => BusinessCatalogScreen(
           accountId: widget.accountId,
           initialName: name,
@@ -942,9 +1095,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         subject: 'Template Katalog CSV',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Template katalog diunduh.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Template katalog diunduh.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -996,9 +1147,9 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       final categoryController = TextEditingController(
         text: '${item['category'] ?? ''}',
       );
-      final saved = await showDialog<bool>(
+      final saved = await showAppDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Produk dari foto')),
           content: SingleChildScrollView(
             child: Column(
@@ -1009,44 +1160,38 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   style: const TextStyle(fontSize: 11.5),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _labeledField(
+                  dialogContext,
+                  label: AppLocalizations.of(dialogContext).serviceName,
                   controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(dialogContext).serviceName,
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _labeledField(
+                  dialogContext,
+                  label: AppLocalizations.of(dialogContext).servicePrice,
                   controller: priceController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(dialogContext).servicePrice,
-                    isDense: true,
-                  ),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _labeledField(
+                  dialogContext,
+                  label: AppLocalizations.of(dialogContext).catalogCategory,
                   controller: categoryController,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(dialogContext).catalogCategory,
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                _labeledField(
+                  dialogContext,
+                  label:
+                      AppLocalizations.of(dialogContext).serviceDescription,
                   controller: descriptionController,
                   maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(dialogContext).serviceDescription,
-                    isDense: true,
-                  ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -1082,9 +1227,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).serviceSaved)),
-        );
+        showAppToast(context, AppLocalizations.of(context).serviceSaved);
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -1109,9 +1252,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       final rows = _parseCsv(utf8.decode(bytes, allowMalformed: true));
       if (rows.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.catalogImportError)),
-          );
+          showAppToast(context, l10n.catalogImportError, error: true);
         }
         return;
       }
@@ -1123,9 +1264,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       }
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.catalogImportDone(imported))),
-        );
+        showAppToast(context, l10n.catalogImportDone(imported));
       }
     } catch (error) {
       if (!mounted) return;
@@ -1135,7 +1274,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Widget _filterBar(
     AppLocalizations l10n,
-    ColorScheme scheme,
+    _Scheme scheme,
   ) {
     final total = _services.length;
     final activeCount =
@@ -1176,57 +1315,64 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                 ),
               ),
               const Spacer(),
-              PopupMenuButton<String>(
-                tooltip: l10n.catalogSort,
-                initialValue: _sort,
-                onSelected: (value) => setState(() => _sort = value),
-                itemBuilder: (_) => [
-                  for (final entry in <({String value, String label})>[
-                    (value: 'newest', label: l10n.catalogSortNewest),
-                    (value: 'cheapest', label: l10n.catalogSortCheapest),
-                    (value: 'name', label: l10n.catalogSortName),
-                  ])
-                    PopupMenuItem<String>(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      value: entry.value,
+              Tooltip(
+                message: l10n.catalogSort,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () async {
+                    final value = await _showActionMenu<String>(
+                      context,
+                      [
+                        for (final entry in <({String value, String label})>[
+                          (value: 'newest', label: l10n.catalogSortNewest),
+                          (value: 'cheapest', label: l10n.catalogSortCheapest),
+                          (value: 'name', label: l10n.catalogSortName),
+                        ])
+                          (
+                            value: entry.value,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _sort == entry.value
+                                      ? Icons.check
+                                      : Icons.sort_outlined,
+                                  size: 17,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(entry.label),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                    if (value != null && mounted) {
+                      setState(() => _sort = value);
+                    }
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 6),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            _sort == entry.value
-                                ? Icons.check
-                                : Icons.sort_outlined,
+                            Icons.swap_vert,
                             size: 17,
-                            color: scheme.primary,
+                            color: scheme.onSurfaceVariant,
                           ),
-                          const SizedBox(width: 8),
-                          Text(entry.label),
+                          const SizedBox(width: 4),
+                          Text(
+                            sortLabel,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                ],
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.swap_vert,
-                          size: 17,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          sortLabel,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ),
@@ -1244,18 +1390,16 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             itemBuilder: (context, index) {
               final item = items[index];
               return Center(
-                child: FilterChip(
-                  shape: const StadiumBorder(),
-                  label: Text(item.label),
-                  selected: _chipSelected(item.value),
-                  onSelected: (_) => _selectChip(item.value),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  labelStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                child: ToggleButton(
+                  checked: _chipSelected(item.value),
+                  onChanged: (_) => _selectChip(item.value),
+                  child: Text(
+                    item.label,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  showCheckmark: false,
                 ),
               );
             },
@@ -1274,22 +1418,18 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                 final value =
                     index == 0 ? 'all' : _categories[index - 1];
                 return Center(
-                  child: FilterChip(
-                    shape: const StadiumBorder(),
-                    label: Text(
-                      index == 0 ? l10n.catalogAllCategories : value,
-                    ),
-                    selected: _categoryFilter == value,
-                    onSelected: (_) => setState(() {
+                  child: ToggleButton(
+                    checked: _categoryFilter == value,
+                    onChanged: (_) => setState(() {
                       _categoryFilter = value;
                     }),
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    labelStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    child: Text(
+                      index == 0 ? l10n.catalogAllCategories : value,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    showCheckmark: false,
                   ),
                 );
               },
@@ -1303,7 +1443,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Widget _thumb(
     Map<String, dynamic> service,
-    ColorScheme scheme, {
+    _Scheme scheme, {
     double size = 50,
   }) {
     final imageId = service['image_media_id'];
@@ -1337,102 +1477,78 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     );
   }
 
-  PopupMenuButton<String> _rowMenu(
+  Widget _rowMenu(
     AppLocalizations l10n,
     Map<String, dynamic> service,
   ) {
-    return PopupMenuButton<String>(
-      padding: EdgeInsets.zero,
-      onSelected: (value) {
-        if (value == 'edit') {
-          _editService(service);
-        } else if (value == 'recipe') {
-          _openRecipe(service);
-        } else if (value == 'duplicate') {
-          _editService(service, true);
-        } else if (value == 'delete') {
-          _deleteService(service);
-        }
-      },
-      itemBuilder: (_) => [
-        for (final entry in <({String value, IconData icon, String label})>[
-          (
-            value: 'edit',
-            icon: Icons.edit_outlined,
-            label: l10n.editService
-          ),
-          if ('${service['kind']}' != 'ride')
-            (
-              value: 'recipe',
-              icon: Icons.restaurant_menu_outlined,
-              label: UiText.t(context, 'Resep & HPP')
-            ),
-          (
-            value: 'duplicate',
-            icon: Icons.copy_all_outlined,
-            label: l10n.catalogDuplicate
-          ),
-          (
-            value: 'delete',
-            icon: Icons.delete_outline,
-            label: l10n.delete
-          ),
-        ])
-          PopupMenuItem(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            value: entry.value,
-            child: Row(
-              children: [
-                Icon(entry.icon, size: 18),
-                const SizedBox(width: 8),
-                Text(entry.label),
-              ],
-            ),
-          ),
-      ],
+    return Tooltip(
+      message: UiText.t(context, 'Opsi'),
+      child: IconButton(
+        icon: const Icon(Icons.more_vert),
+        onPressed: () async {
+          final value = await _showActionMenu<String>(
+            context,
+            [
+              for (final entry in <({String value, IconData icon, String label})>[
+                (
+                  value: 'edit',
+                  icon: Icons.edit_outlined,
+                  label: l10n.editService
+                ),
+                if ('${service['kind']}' != 'ride')
+                  (
+                    value: 'recipe',
+                    icon: Icons.restaurant_menu_outlined,
+                    label: UiText.t(context, 'Resep & HPP')
+                  ),
+                (
+                  value: 'duplicate',
+                  icon: Icons.copy_all_outlined,
+                  label: l10n.catalogDuplicate
+                ),
+                (
+                  value: 'delete',
+                  icon: Icons.delete_outline,
+                  label: l10n.delete
+                ),
+              ])
+                (
+                  value: entry.value,
+                  child: Row(
+                    children: [
+                      Icon(entry.icon, size: 18),
+                      const SizedBox(width: 8),
+                      Text(entry.label),
+                    ],
+                  ),
+                ),
+            ],
+          );
+          if (value == null) return;
+          if (value == 'edit') {
+            _editService(service);
+          } else if (value == 'recipe') {
+            _openRecipe(service);
+          } else if (value == 'duplicate') {
+            _editService(service, true);
+          } else if (value == 'delete') {
+            _deleteService(service);
+          }
+        },
+      ),
     );
   }
 
   Widget _dismissible(
     AppLocalizations l10n,
-    ColorScheme scheme,
+    _Scheme scheme,
     Map<String, dynamic> service,
     Widget child,
   ) {
-    return Dismissible(
-      key: ValueKey('service-${service['service_id']}'),
-      background: Container(
-        color: scheme.primary.withValues(alpha: 0.12),
-        alignment: AlignmentDirectional.centerStart,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Icon(Icons.edit_outlined, color: scheme.primary),
-      ),
-      secondaryBackground: Container(
-        color: scheme.error.withValues(alpha: 0.12),
-        alignment: AlignmentDirectional.centerEnd,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Icon(Icons.delete_outline, color: scheme.error),
-      ),
-      confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd) {
-          await _editService(service);
-          return false;
-        }
-        return _confirmDelete(service);
-      },
-      onDismissed: (_) {
-        final id = service['service_id'];
-        setState(() {
-          _services.removeWhere((item) => item['service_id'] == id);
-        });
-        _performDelete(service);
-      },
-      child: child,
-    );
+    return child;
   }
 
-  Widget _emptyState(AppLocalizations l10n, ColorScheme scheme) {
+  Widget _emptyState(AppLocalizations l10n, _Scheme scheme) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 48, 28, 24),
       child: Column(
@@ -1462,10 +1578,16 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
+          FilledButton(
             onPressed: () => _editService(),
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(l10n.addService),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add, size: 18),
+                const SizedBox(width: 6),
+                Text(l10n.addService),
+              ],
+            ),
           ),
         ],
       ),
@@ -1474,7 +1596,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Widget _serviceCard(
     AppLocalizations l10n,
-    ColorScheme scheme,
+    _Scheme scheme,
     Map<String, dynamic> service,
   ) {
     return _dismissible(
@@ -1490,7 +1612,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             color: scheme.outlineVariant.withValues(alpha: 0.45),
           ),
         ),
-        child: InkWell(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () => _editService(service),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
@@ -1540,7 +1663,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Widget _buildList(
     AppLocalizations l10n,
-    ColorScheme scheme,
+    _Scheme scheme,
     List<Map<String, dynamic>> services,
     bool wide,
   ) {
@@ -1581,7 +1704,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       children: [
         for (final service in services) ...[
           _serviceRow(l10n, scheme, service),
-          const Divider(height: 1),
+          const Divider(),
         ],
       ],
     );
@@ -1589,7 +1712,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
 
   Widget _serviceRow(
     AppLocalizations l10n,
-    ColorScheme scheme,
+    _Scheme scheme,
     Map<String, dynamic> service,
   ) {
     final track = service['track_stock'] == true;
@@ -1597,7 +1720,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       l10n,
       scheme,
       service,
-      InkWell(
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => _editService(service),
         child: Padding(
           padding: const EdgeInsetsDirectional.only(
@@ -1639,21 +1763,14 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               ),
               if (track)
                 SizedBox(
-                  width: 66,
-                  child: TextField(
+                  width: 76,
+                  child: _labeledField(
+                    context,
+                    label: l10n.stockLabel,
                     controller: _stockController(service),
                     keyboardType: TextInputType.number,
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: l10n.stockLabel,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      border: const OutlineInputBorder(),
-                    ),
                     onSubmitted: (value) => _updateStock(service, value),
                   ),
                 ),
@@ -1673,456 +1790,206 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final name = '${_account?['display_name'] ?? ''}';
     final typeCode = '${_account?['type_code'] ?? ''}';
     final isDriver =
         typeCode.startsWith('driver_') || typeCode == 'courier';
     final services = _filteredServices;
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    return Scaffold(
+    return AppScaffold(
       resizeToAvoidBottomInset: false,
       appBar: _searching
           ? null
           : AppBar(
               title: Text(name.isEmpty ? l10n.sectionAccount : name),
               actions: [
+                Tooltip(
+                  message: UiText.t(context, 'Muat ulang'),
+                  child: IconButton(
+                    icon: const Icon(Icons.refresh),
+                    onPressed: _load,
+                  ),
+                ),
                 if (!isDriver)
-                  PopupMenuButton<String>(
-                    tooltip: l10n.catalogExportCsv,
-                    onSelected: (value) {
-                      if (value == 'export') {
-                        _exportCsv();
-                      } else if (value == 'import') {
-                        _importCsv();
-                      } else if (value == 'preview') {
-                        _openPreview();
-                      } else if (value == 'template') {
-                        _downloadCatalogTemplate();
-                      } else if (value == 'import_ai') {
-                        _importFromPhotoAi();
-                      } else if (value == 'staff') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => StaffScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'outlets') {
-                        Navigator.of(context)
-                            .push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => OutletsScreen(
-                                  accountId: widget.accountId,
-                                  accountName: '${_account?['display_name'] ?? ''}',
+                  Tooltip(
+                    message: l10n.catalogExportCsv,
+                    child: IconButton(
+                      icon: const Icon(Icons.more_vert),
+                      onPressed: () async {
+                        final value = await _showActionMenu<String>(
+                          context,
+                          [
+                            for (final entry in <({
+                              String value,
+                              IconData icon,
+                              String label
+                            })>[
+                              (
+                                value: 'export',
+                                icon: Icons.upload_file_outlined,
+                                label: l10n.catalogExportCsv
+                              ),
+                              (
+                                value: 'import',
+                                icon: Icons.download_outlined,
+                                label: l10n.catalogImportCsv
+                              ),
+                              (
+                                value: 'preview',
+                                icon: Icons.visibility_outlined,
+                                label: l10n.catalogPreviewAction
+                              ),
+                              (
+                                value: 'template',
+                                icon: Icons.description_outlined,
+                                label: UiText.t(context, 'Template CSV')
+                              ),
+                              (
+                                value: 'import_ai',
+                                icon: Icons.auto_awesome_outlined,
+                                label: UiText.t(context, 'Impor dari foto (AI)')
+                              ),
+                              (
+                                value: 'staff',
+                                icon: Icons.group_outlined,
+                                label: UiText.t(context, 'Anggota & staf')
+                              ),
+                              (
+                                value: 'outlets',
+                                icon: Icons.storefront_outlined,
+                                label: UiText.t(context, 'Outlet')
+                              ),
+                              (
+                                value: 'loyalty',
+                                icon: Icons.loyalty_outlined,
+                                label: UiText.t(context, 'Loyalty pelanggan')
+                              ),
+                              (
+                                value: 'analytics',
+                                icon: Icons.insights_outlined,
+                                label: UiText.t(context, 'Analitik bisnis')
+                              ),
+                              (
+                                value: 'stock_movements',
+                                icon: Icons.swap_vert,
+                                label: UiText.t(context, 'Mutasi stok')
+                              ),
+                              (
+                                value: 'booking',
+                                icon: Icons.event_available_outlined,
+                                label: UiText.t(context, 'Booking')
+                              ),
+                              (
+                                value: 'finance',
+                                icon: Icons.account_balance_wallet_outlined,
+                                label: UiText.t(context, 'Keuangan')
+                              ),
+                              (
+                                value: 'events',
+                                icon: Icons.event_outlined,
+                                label: UiText.t(context, 'Event & tiket')
+                              ),
+                              (
+                                value: 'stock_forecast',
+                                icon: Icons.trending_down,
+                                label: UiText.t(context, 'Prakiraan stok')
+                              ),
+                              (
+                                value: 'auto_reply',
+                                icon: Icons.quickreply_outlined,
+                                label: UiText.t(context, 'Balasan otomatis')
+                              ),
+                              (
+                                value: 'webhooks',
+                                icon: Icons.webhook_outlined,
+                                label: UiText.t(context, 'Integrasi & webhook')
+                              ),
+                              (
+                                value: 'payroll',
+                                icon: Icons.payments_outlined,
+                                label: UiText.t(context, 'Payroll & absensi')
+                              ),
+                              (
+                                value: 'self_order',
+                                icon: Icons.qr_code_2,
+                                label: UiText.t(context, 'Self-order QR & KDS')
+                              ),
+                              (
+                                value: 'purchases',
+                                icon: Icons.inventory_2_outlined,
+                                label: UiText.t(context,
+                                    'Supplier & pembelian')
+                              ),
+                              (
+                                value: 'shifts',
+                                icon: Icons.access_time_outlined,
+                                label: UiText.t(context, 'Absensi & shift')
+                              ),
+                            ])
+                              (
+                                value: entry.value,
+                                child: Row(
+                                  children: [
+                                    Icon(entry.icon, size: 18),
+                                    const SizedBox(width: 8),
+                                    Text(entry.label),
+                                  ],
                                 ),
                               ),
-                            )
-                            .then((_) => _load());
-                      } else if (value == 'loyalty') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => LoyaltyScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
+                          ],
                         );
-                      } else if (value == 'analytics') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => AnalyticsScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'stock_movements') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => StockMovementsScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'booking') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => BookingManageScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'finance') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => FinanceScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'events') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ManageEventsScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'stock_forecast') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => StockForecastScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'auto_reply') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => AutoReplyScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'webhooks') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => WebhooksScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'payroll') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => PayrollScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'self_order') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => SelfOrderScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'purchases') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => PurchasesScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      } else if (value == 'shifts') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => StaffShiftScreen(
-                              accountId: widget.accountId,
-                              accountName: '${_account?['display_name'] ?? ''}',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        height: 40,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'export',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.upload_file_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(l10n.catalogExportCsv),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'import',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.download_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(l10n.catalogImportCsv),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'preview',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.visibility_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(l10n.catalogPreviewAction),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'template',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.description_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Template CSV')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'import_ai',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.auto_awesome_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Impor dari foto (AI)')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'staff',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.group_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Anggota & staf')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'outlets',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.storefront_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Outlet')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'loyalty',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.loyalty_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Loyalty pelanggan')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'analytics',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.insights_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Analitik bisnis')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'stock_movements',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.swap_vert, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Mutasi stok')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'booking',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.event_available_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Booking')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'finance',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Keuangan')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'events',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.event_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Event & tiket')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'stock_forecast',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.trending_down, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Prakiraan stok')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'auto_reply',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.quickreply_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Balasan otomatis')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'webhooks',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.webhook_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Integrasi & webhook')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'payroll',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.payments_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Payroll & absensi')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'self_order',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.qr_code_2, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Self-order QR & KDS')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'purchases',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.inventory_2_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Supplier & pembelian')),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'shifts',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.access_time_outlined, size: 18),
-                            const SizedBox(width: 8),
-                            Text(UiText.t(context, 'Absensi & shift')),
-                          ],
-                        ),
-                      ),
-                    ],
+                        if (value == null || !mounted) return;
+                        await _handleAppMenu(value);
+                      },
+                    ),
                   ),
                 if (!isDriver)
-                  IconButton(
-                    tooltip: UiText.t(context, 'Kasir'),
-                    onPressed: _account == null
-                        ? null
-                        : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => PosScreen(
-                                  accountId: widget.accountId,
-                                  account: _account!,
+                  Tooltip(
+                    message: UiText.t(context, 'Kasir'),
+                    child: IconButton(
+                      onPressed: _account == null
+                          ? null
+                          : () => Navigator.of(context).push(
+                                FluentPageRoute<void>(
+                                  builder: (_) => PosScreen(
+                                    accountId: widget.accountId,
+                                    account: _account!,
+                                  ),
                                 ),
                               ),
-                            ),
-                    icon: const Icon(Icons.point_of_sale_outlined),
+                      icon: const Icon(Icons.point_of_sale_outlined),
+                    ),
                   ),
                 if (!isDriver)
-                  IconButton(
-                    tooltip: l10n.catalogPreviewAction,
-                    onPressed: _openPreview,
-                    icon: const Icon(Icons.visibility_outlined),
+                  Tooltip(
+                    message: l10n.catalogPreviewAction,
+                    child: IconButton(
+                      onPressed: _openPreview,
+                      icon: const Icon(Icons.visibility_outlined),
+                    ),
                   ),
-                IconButton(
-                  tooltip: l10n.businessSettings,
-                  onPressed: _openSettings,
-                  icon: const Icon(Icons.settings_outlined),
+                Tooltip(
+                  message: l10n.businessSettings,
+                  child: IconButton(
+                    onPressed: _openSettings,
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
                 ),
               ],
             ),
       floatingActionButton: (_loading || isDriver)
           ? null
-          : FloatingActionButton.extended(
+          : FilledButton(
               onPressed: () => _editService(),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addService),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add, size: 18),
+                  const SizedBox(width: 6),
+                  Text(l10n.addService),
+                ],
+              ),
             ),
       body: isDriver
           ? Center(
@@ -2188,20 +2055,17 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                 ),
                 Expanded(
                   child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : RefreshIndicator(
-                          onRefresh: _load,
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: wide ? 1100 : double.infinity,
-                              ),
-                              child: _buildList(
-                                l10n,
-                                scheme,
-                                services,
-                                wide,
-                              ),
+                      ? const Center(child: ProgressRing())
+                      : Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: wide ? 1100 : double.infinity,
+                            ),
+                            child: _buildList(
+                              l10n,
+                              scheme,
+                              services,
+                              wide,
                             ),
                           ),
                         ),
@@ -2286,8 +2150,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       if (int.tryParse(part.trim()) != null)
         int.parse(part.trim()),
   };
-  late TimeOfDay? _from = _timeOf(widget.service?['available_from']);
-  late TimeOfDay? _to = _timeOf(widget.service?['available_to']);
+  late _TimeOfDay? _from = _timeOf(widget.service?['available_from']);
+  late _TimeOfDay? _to = _timeOf(widget.service?['available_to']);
   late final List<_OptionDraft> _options = [
     for (final raw in (widget.service?['options'] as List? ?? const []))
       if (raw is Map)
@@ -2325,7 +2189,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     return double.tryParse(cleaned.replaceAll(',', '.'));
   }
 
-  static TimeOfDay? _timeOf(Object? raw) {
+  static _TimeOfDay? _timeOf(Object? raw) {
     final text = '${raw ?? ''}'.trim();
     if (text.length < 4) return null;
     final parts = text.split(':');
@@ -2335,10 +2199,10 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         : 0;
     if (hour == null || minute == null) return null;
     if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
-    return TimeOfDay(hour: hour, minute: minute);
+    return _TimeOfDay(hour: hour, minute: minute);
   }
 
-  static String _hhmm(TimeOfDay time) =>
+  static String _hhmm(_TimeOfDay time) =>
       '${time.hour.toString().padLeft(2, '0')}:'
       '${time.minute.toString().padLeft(2, '0')}';
 
@@ -2424,7 +2288,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
 
   Future<bool?> _confirmDiscard() {
     final l10n = AppLocalizations.of(context);
-    return showDialog<bool>(
+    return showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(l10n.catalogDiscardTitle),
@@ -2433,11 +2297,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
+              Button(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
                 child: Text(l10n.cancel),
               ),
@@ -2463,10 +2323,10 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   }
 
   Future<void> _pickTime(bool start) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: (start ? _from : _to) ??
-          TimeOfDay(hour: start ? 8 : 17, minute: 0),
+    final picked = await _showTimePickerFluent(
+      context,
+      (start ? _from : _to) ??
+          _TimeOfDay(hour: start ? 8 : 17, minute: 0),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -2577,7 +2437,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     });
   }
 
-  Widget _sectionTitle(String label, ColorScheme scheme) {
+  Widget _sectionTitle(String label, _Scheme scheme) {
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 6),
       child: Text(
@@ -2592,7 +2452,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     );
   }
 
-  Widget _previewCard(AppLocalizations l10n, ColorScheme scheme) {
+  Widget _previewCard(AppLocalizations l10n, _Scheme scheme) {
     final name = _name.text.trim();
     final priceText = _price.text.trim();
     final price = _parseAmount(priceText) ?? 0;
@@ -2723,7 +2583,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     );
   }
 
-  Widget _availabilityFields(AppLocalizations l10n, ColorScheme scheme) {
+  Widget _availabilityFields(AppLocalizations l10n, _Scheme scheme) {
     final weekdays = <({int day, String label})>[
       (day: 1, label: UiText.t(context, 'Sen')),
       (day: 2, label: UiText.t(context, 'Sel')),
@@ -2747,43 +2607,42 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                   builder: (chipContext) {
                     final entry = weekdays[i];
                     final selected = _days.contains(entry.day);
-                    return Material(
-                      color: selected
-                          ? scheme.primaryContainer
-                          : scheme.surfaceContainerHighest,
-                      shape: StadiumBorder(
-                        side: BorderSide(
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() {
+                        if (selected) {
+                          _days.remove(entry.day);
+                        } else {
+                          _days.add(entry.day);
+                        }
+                        _dirty = true;
+                      }),
+                      child: Container(
+                        height: 44,
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
                           color: selected
-                              ? scheme.primary
-                              : scheme.outlineVariant,
+                              ? scheme.primaryContainer
+                              : scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: selected
+                                ? scheme.primary
+                                : scheme.outlineVariant,
+                          ),
                         ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => setState(() {
-                          if (selected) {
-                            _days.remove(entry.day);
-                          } else {
-                            _days.add(entry.day);
-                          }
-                          _dirty = true;
-                        }),
-                        child: SizedBox(
-                          height: 44,
-                          child: Center(
-                            child: Text(
-                              entry.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: selected
-                                    ? scheme.onPrimaryContainer
-                                    : scheme.onSurfaceVariant,
-                              ),
-                            ),
+                        child: Text(
+                          entry.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: selected
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -2798,48 +2657,56 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         Row(
           children: [
             Expanded(
-              child: OutlinedButton.icon(
+              child: OutlinedButton(
                 onPressed: () => _pickTime(true),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                icon: const Icon(Icons.schedule, size: 16),
-                label: Text(
-                  _from == null
-                      ? l10n.openTime
-                      : _from!.format(context),
-                  style: const TextStyle(fontSize: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.schedule, size: 16),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _from == null
+                            ? l10n.openTime
+                            : _from!.format(context),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton.icon(
+              child: OutlinedButton(
                 onPressed: () => _pickTime(false),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                icon: const Icon(Icons.schedule_outlined, size: 16),
-                label: Text(
-                  _to == null ? l10n.closeTime : _to!.format(context),
-                  style: const TextStyle(fontSize: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.schedule_outlined, size: 16),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _to == null ? l10n.closeTime : _to!.format(context),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
             if (_from != null || _to != null)
-              IconButton(
-                tooltip: l10n.cancel,
-                constraints:
-                    const BoxConstraints(minWidth: 44, minHeight: 44),
-                onPressed: () => setState(() {
-                  _from = null;
-                  _to = null;
-                  _dirty = true;
-                  _scheduleError = null;
-                }),
-                icon: const Icon(Icons.close, size: 18),
+              Tooltip(
+                message: l10n.cancel,
+                child: IconButton(
+                  onPressed: () => setState(() {
+                    _from = null;
+                    _to = null;
+                    _dirty = true;
+                    _scheduleError = null;
+                  }),
+                  icon: const Icon(Icons.close, size: 18),
+                ),
               ),
           ],
         ),
@@ -2859,7 +2726,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     );
   }
 
-  Widget _optionsFields(AppLocalizations l10n, ColorScheme scheme) {
+  Widget _optionsFields(AppLocalizations l10n, _Scheme scheme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2873,23 +2740,22 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: _labeledField(
+                        context,
+                        label: l10n.optionGroup,
                         controller: _options[i].groupController,
                         onChanged: (_) => _markDirty(),
-                        decoration: InputDecoration(
-                          labelText: l10n.optionGroup,
-                          isDense: true,
-                        ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: l10n.removeOption,
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => setState(() {
-                        _options.removeAt(i).dispose();
-                        _dirty = true;
-                      }),
-                      icon: const Icon(Icons.delete_outline, size: 18),
+                    Tooltip(
+                      message: l10n.removeOption,
+                      child: IconButton(
+                        onPressed: () => setState(() {
+                          _options.removeAt(i).dispose();
+                          _dirty = true;
+                        }),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                      ),
                     ),
                   ],
                 ),
@@ -2897,19 +2763,19 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: _labeledField(
+                        context,
+                        label: l10n.optionName,
                         controller: _options[i].nameController,
                         onChanged: (_) => _markDirty(),
-                        decoration: InputDecoration(
-                          labelText: l10n.optionName,
-                          isDense: true,
-                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 118,
-                      child: TextField(
+                      child: _labeledField(
+                        context,
+                        label: l10n.optionExtraShort,
                         controller: _options[i].deltaController,
                         keyboardType: TextInputType.numberWithOptions(
                             decimal: !_isIdr),
@@ -2923,11 +2789,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                                     RegExp(r'[0-9.,]')),
                               ],
                         onChanged: (_) => _markDirty(),
-                        decoration: InputDecoration(
-                          labelText: l10n.optionExtraShort,
-                          suffixText: widget.currency.toUpperCase(),
-                          isDense: true,
-                        ),
+                        suffixText: widget.currency.toUpperCase(),
                       ),
                     ),
                   ],
@@ -2937,21 +2799,23 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           ),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
+          child: Button(
             onPressed: _options.length >= 20
                 ? null
                 : () => setState(() {
                       _options.add(_OptionDraft());
                       _dirty = true;
                     }),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-            ),
-            icon: const Icon(Icons.add, size: 17),
-            label: Text(
-              l10n.addOption,
-              style: const TextStyle(fontSize: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add, size: 17),
+                const SizedBox(width: 6),
+                Text(
+                  l10n.addOption,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
             ),
           ),
         ),
@@ -2959,30 +2823,34 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     );
   }
 
-  Widget _leftFields(AppLocalizations l10n, ColorScheme scheme) {
+  Widget _leftFields(AppLocalizations l10n, _Scheme scheme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionTitle(l10n.catalogSectionInfo, scheme),
-        TextField(
+        _labeledField(
+          context,
+          label: l10n.serviceName,
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: l10n.serviceName,
-            errorText: _nameError,
-          ),
+          errorText: _nameError,
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          initialValue: _kind,
-          decoration: InputDecoration(labelText: l10n.serviceKind),
+        Text(
+          l10n.serviceKind,
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 4),
+        ComboBox<String>(
+          value: _kind,
+          isExpanded: true,
           items: [
-            DropdownMenuItem(
+            ComboBoxItem<String>(
               value: 'product',
               child: Text(l10n.serviceProduct),
             ),
-            DropdownMenuItem(
+            ComboBoxItem<String>(
               value: 'service',
               child: Text(l10n.serviceService),
             ),
@@ -2998,18 +2866,22 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         ),
         if (widget.outlets.isNotEmpty) ...[
           const SizedBox(height: 8),
-          DropdownButtonFormField<int?>(
-            initialValue: _outletId,
+          Text(
+            UiText.t(context, 'Outlet'),
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          ComboBox<int>(
+            value: _outletId ?? 0,
             isExpanded: true,
-            decoration: InputDecoration(labelText: UiText.t(context, 'Outlet')),
             items: [
-              DropdownMenuItem<int?>(
-                value: null,
+              ComboBoxItem<int>(
+                value: 0,
                 child: Text(UiText.t(context, 'Tanpa outlet')),
               ),
               for (final outlet in widget.outlets)
                 if (outlet['is_active'] != false)
-                  DropdownMenuItem<int?>(
+                  ComboBoxItem<int>(
                     value: (outlet['outlet_id'] as num).toInt(),
                     child: Text(
                       '${outlet['name'] ?? ''}',
@@ -3019,38 +2891,40 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             ],
             onChanged: (value) {
               setState(() {
-                _outletId = value;
+                _outletId = value == null || value == 0 ? null : value;
                 _dirty = true;
               });
             },
           ),
         ],
         const SizedBox(height: 8),
-        TextField(
+        _labeledField(
+          context,
+          label: l10n.catalogCategory,
           controller: _category,
+          hint: l10n.catalogCategoryHint,
           textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: l10n.catalogCategory,
-            hintText: l10n.catalogCategoryHint,
-          ),
         ),
         const SizedBox(height: 8),
         if (_kind != 'service')
-          TextField(
+          _labeledField(
+            context,
+            label: l10n.serviceUnit,
             controller: _unit,
-            decoration: InputDecoration(labelText: l10n.serviceUnit),
           ),
         if (_kind == 'service')
-          TextField(
+          _labeledField(
+            context,
+            label: l10n.serviceDuration,
             controller: _duration,
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: l10n.serviceDuration),
           ),
         const SizedBox(height: 8),
-        TextField(
+        _labeledField(
+          context,
+          label: l10n.serviceDescription,
           controller: _description,
           maxLines: 3,
-          decoration: InputDecoration(labelText: l10n.serviceDescription),
         ),
         const SizedBox(height: 4),
         _availabilityFields(l10n, scheme),
@@ -3059,7 +2933,9 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   }
 
   Widget _priceField(AppLocalizations l10n) {
-    return TextField(
+    return _labeledField(
+      context,
+      label: l10n.servicePrice,
       controller: _price,
       keyboardType: TextInputType.numberWithOptions(decimal: !_isIdr),
       inputFormatters: _isIdr
@@ -3068,16 +2944,15 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               _ThousandsFormatter(),
             ]
           : [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-      decoration: InputDecoration(
-        labelText: l10n.servicePrice,
-        suffixText: widget.currency.toUpperCase(),
-        errorText: _priceError,
-      ),
+      suffixText: widget.currency.toUpperCase(),
+      errorText: _priceError,
     );
   }
 
   Widget _discountField(AppLocalizations l10n) {
-    return TextField(
+    return _labeledField(
+      context,
+      label: l10n.catalogDiscountShort,
       controller: _discount,
       keyboardType: TextInputType.numberWithOptions(decimal: !_isIdr),
       inputFormatters: _isIdr
@@ -3086,15 +2961,12 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               _ThousandsFormatter(),
             ]
           : [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-      decoration: InputDecoration(
-        labelText: l10n.catalogDiscountShort,
-        suffixText: widget.currency.toUpperCase(),
-        errorText: _discountError,
-      ),
+      suffixText: widget.currency.toUpperCase(),
+      errorText: _discountError,
     );
   }
 
-  Widget _rightFields(AppLocalizations l10n, ColorScheme scheme) {
+  Widget _rightFields(AppLocalizations l10n, _Scheme scheme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3108,53 +2980,62 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             Expanded(child: _discountField(l10n)),
           ],
         ),
-        SwitchListTile(
+        ListTile(
           contentPadding: EdgeInsets.zero,
-          dense: true,
-          value: _active,
-          onChanged: (value) => setState(() {
-            _active = value;
-            _dirty = true;
-          }),
           title: Text(
             l10n.itemActive,
             style: const TextStyle(fontSize: 13),
           ),
-        ),
-        if (_kind != 'service')
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: _trackStock,
+          trailing: ToggleSwitch(
+            checked: _active,
             onChanged: (value) => setState(() {
-              _trackStock = value;
+              _active = value;
               _dirty = true;
             }),
+          ),
+          onPressed: () => setState(() {
+            _active = !_active;
+            _dirty = true;
+          }),
+        ),
+        if (_kind != 'service')
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(
               l10n.enableStock,
               style: const TextStyle(fontSize: 13),
             ),
+            trailing: ToggleSwitch(
+              checked: _trackStock,
+              onChanged: (value) => setState(() {
+                _trackStock = value;
+                _dirty = true;
+              }),
+            ),
+            onPressed: () => setState(() {
+              _trackStock = !_trackStock;
+              _dirty = true;
+            }),
           ),
         if (_kind != 'service' && _trackStock)
           Row(
             children: [
               Expanded(
-                child: TextField(
+                child: _labeledField(
+                  context,
+                  label: l10n.stockQuantity,
                   controller: _stock,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: l10n.stockQuantity,
-                    suffixText: l10n.stockLabel,
-                  ),
+                  suffixText: l10n.stockLabel,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: TextField(
+                child: _labeledField(
+                  context,
+                  label: l10n.stockMinimum,
                   controller: _stockMin,
                   keyboardType: TextInputType.number,
-                  decoration:
-                      InputDecoration(labelText: l10n.stockMinimum),
                 ),
               ),
             ],
@@ -3162,29 +3043,32 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         if (_kind != 'service')
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: TextField(
+            child: _labeledField(
+              context,
+              label: l10n.minOrder,
               controller: _minOrder,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.minOrder),
             ),
           ),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: _labeledField(
+                context,
+                label: l10n.catalogSku,
                 controller: _sku,
                 textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(labelText: l10n.catalogSku),
               ),
             ),
             if (_kind == 'product') ...[
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
+                child: _labeledField(
+                  context,
+                  label: l10n.catalogWeight,
                   controller: _weight,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: l10n.catalogWeight),
                 ),
               ),
             ],
@@ -3200,25 +3084,33 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             ),
             const Spacer(),
             if (_imageMediaId != null)
-              IconButton(
-                tooltip: l10n.removeImage,
-                visualDensity: VisualDensity.compact,
-                onPressed: () => setState(() {
-                  _imageMediaId = null;
-                  _dirty = true;
-                }),
-                icon: const Icon(Icons.delete_outline, size: 19),
+              Tooltip(
+                message: l10n.removeImage,
+                child: IconButton(
+                  onPressed: () => setState(() {
+                    _imageMediaId = null;
+                    _dirty = true;
+                  }),
+                  icon: const Icon(Icons.delete_outline, size: 19),
+                ),
               ),
-            TextButton.icon(
+            Button(
               onPressed: _imageBusy ? null : _pickImage,
-              icon: _imageBusy
-                  ? const SizedBox(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_imageBusy)
+                    const SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     )
-                  : const Icon(Icons.image_outlined, size: 18),
-              label: Text(l10n.chooseImage),
+                  else
+                    const Icon(Icons.image_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Text(l10n.chooseImage),
+                ],
+              ),
             ),
           ],
         ),
@@ -3251,7 +3143,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
 
   Widget _formFields(
     AppLocalizations l10n,
-    ColorScheme scheme, {
+    _Scheme scheme, {
     bool twoColumn = false,
   }) {
     final preview = _previewCard(l10n, scheme);
@@ -3295,10 +3187,16 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       onPressed: _save,
       child: Text(l10n.save),
     );
-    final saveAndAdd = OutlinedButton.icon(
+    final saveAndAdd = OutlinedButton(
       onPressed: () => _save(again: true),
-      icon: const Icon(Icons.playlist_add, size: 18),
-      label: Text(l10n.catalogSaveAndAdd),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.playlist_add, size: 18),
+          const SizedBox(width: 6),
+          Text(l10n.catalogSaveAndAdd),
+        ],
+      ),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
@@ -3325,19 +3223,18 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 if (_isNew)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
+                    child: Button(
                       onPressed: () => _save(again: true),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                      ),
-                      icon: const Icon(Icons.playlist_add, size: 18),
-                      label: Text(
-                        l10n.catalogSaveAndAdd,
-                        style: const TextStyle(fontSize: 12.5),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.playlist_add, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.catalogSaveAndAdd,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -3356,7 +3253,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final title = widget.duplicate
         ? l10n.catalogDuplicate
@@ -3374,16 +3271,18 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             Navigator.of(context).pop();
           }
         },
-        child: Scaffold(
+        child: AppScaffold(
           // Keep the page and footer fixed when the keyboard opens; only the
           // scrollable content gets extra bottom room so inputs stay reachable.
           resizeToAvoidBottomInset: false,
           appBar: AppBar(
             title: Text(title),
-            leading: IconButton(
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-              onPressed: _close,
-              icon: const Icon(Icons.close),
+            leading: Tooltip(
+              message: UiText.t(context, 'Tutup'),
+              child: IconButton(
+                onPressed: _close,
+                icon: const Icon(Icons.close),
+              ),
             ),
           ),
           body: Column(
@@ -3435,59 +3334,53 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             Navigator.of(context).pop();
           }
         },
-        child: Dialog(
-          insetPadding:
-              EdgeInsets.fromLTRB(wide ? 64 : 6, 20, wide ? 64 : 6, 20),
-          child: AppDialogTheme(
-            child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: wide ? 760 : double.infinity,
-              maxHeight: screen.height - 48,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
+        child: ContentDialog(
+          constraints: BoxConstraints(
+            maxWidth: wide ? 760 : double.infinity,
+            maxHeight: screen.height - 48,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      IconButton(
-                        tooltip:
-                            MaterialLocalizations.of(context).closeButtonTooltip,
-                        visualDensity: VisualDensity.compact,
+                    ),
+                    Tooltip(
+                      message: UiText.t(context, 'Tutup'),
+                      child: IconButton(
                         onPressed: _close,
                         icon: const Icon(Icons.close, size: 20),
                       ),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    child: _formFields(
-                      l10n,
-                      scheme,
-                      twoColumn: wide,
                     ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  child: _formFields(
+                    l10n,
+                    scheme,
+                    twoColumn: wide,
                   ),
                 ),
-                const Divider(height: 1),
-                Padding(
-                  padding: EdgeInsets.only(bottom: keyboard),
-                  child: _actions(l10n, compact: wide),
-                ),
-              ],
-            ),
-          ),
+              ),
+              const Divider(),
+              Padding(
+                padding: EdgeInsets.only(bottom: keyboard),
+                child: _actions(l10n, compact: wide),
+              ),
+            ],
           ),
         ),
       ),
@@ -3533,4 +3426,200 @@ class _OptionDraft {
     nameController.dispose();
     deltaController.dispose();
   }
+}
+
+Widget _labeledField(
+  BuildContext context, {
+  required String label,
+  TextEditingController? controller,
+  String? hint,
+  String? errorText,
+  String? suffixText,
+  int maxLines = 1,
+  TextInputType? keyboardType,
+  List<TextInputFormatter>? inputFormatters,
+  ValueChanged<String>? onChanged,
+  ValueChanged<String>? onSubmitted,
+  TextAlign textAlign = TextAlign.start,
+  TextStyle? style,
+  TextCapitalization textCapitalization = TextCapitalization.none,
+}) {
+  final scheme = _Scheme(context);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        label,
+        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+      ),
+      const SizedBox(height: 4),
+      TextBox(
+        controller: controller,
+        placeholder: hint,
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        textAlign: textAlign,
+        style: style,
+        textCapitalization: textCapitalization,
+        suffix: suffixText == null
+            ? null
+            : Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Text(
+                  suffixText,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+      ),
+      if (errorText != null) ...[
+        const SizedBox(height: 4),
+        Text(
+          errorText,
+          style: TextStyle(fontSize: 11, color: scheme.error),
+        ),
+      ],
+    ],
+  );
+}
+
+Future<T?> _showActionMenu<T>(
+  BuildContext context,
+  List<({T value, Widget child})> items,
+) {
+  return showAppSheet<T>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final item in items)
+              ListTile(
+                title: item.child,
+                onPressed: () => Navigator.of(sheetContext).pop(item.value),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _TimeOfDay {
+  const _TimeOfDay({required this.hour, required this.minute});
+  final int hour;
+  final int minute;
+
+  String format(BuildContext context) {
+    final use24 = MediaQuery.alwaysUse24HourFormatOf(context);
+    if (use24) {
+      return '${hour.toString().padLeft(2, '0')}:'
+          '${minute.toString().padLeft(2, '0')}';
+    }
+    final h12 = hour % 12 == 0 ? 12 : hour % 12;
+    final suffix = hour >= 12 ? 'PM' : 'AM';
+    return '$h12:${minute.toString().padLeft(2, '0')} $suffix';
+  }
+}
+
+Future<_TimeOfDay?> _showTimePickerFluent(
+  BuildContext context,
+  _TimeOfDay initial,
+) {
+  return showAppDialog<_TimeOfDay>(
+    context: context,
+    builder: (dialogContext) => ContentDialog(
+      content: _TimePickerLauncher(initial: initial),
+    ),
+  );
+}
+
+class _TimePickerLauncher extends StatefulWidget {
+  const _TimePickerLauncher({required this.initial});
+  final _TimeOfDay initial;
+
+  @override
+  State<_TimePickerLauncher> createState() => _TimePickerLauncherState();
+}
+
+class _TimePickerLauncherState extends State<_TimePickerLauncher> {
+  final GlobalKey<TimePickerState> _key = GlobalKey<TimePickerState>();
+  late DateTime _selected = DateTime(
+    2000,
+    1,
+    1,
+    widget.initial.hour,
+    widget.initial.minute,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _key.currentState?.open();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TimePicker(
+      key: _key,
+      selected: _selected,
+      hourFormat: HourFormat.HH,
+      onChanged: (value) {
+        setState(() => _selected = value);
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(
+            _TimeOfDay(hour: value.hour, minute: value.minute),
+          );
+        }
+      },
+      onCancel: () {
+        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+      },
+    );
+  }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: unused_element_parameter
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -16,13 +18,13 @@ import '../feed/post_detail_screen.dart';
 import 'create_order_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import 'package:flutter/services.dart';
 
 class ProviderScreen extends StatefulWidget {
-  const ProviderScreen({
-    super.key,
-    required this.accountId,
-    this.initialName,
-  });
+  const ProviderScreen({super.key, required this.accountId, this.initialName});
 
   final int accountId;
   final String? initialName;
@@ -68,21 +70,21 @@ class _ProviderScreenState extends State<ProviderScreen> {
             : null;
         _services = serviceData is Map && serviceData['data'] is List
             ? (serviceData['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
             : [];
         _posts = postData is Map && postData['data'] is List
             ? (postData['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
             : [];
         _reviews = reviewData is Map && reviewData['data'] is List
             ? (reviewData['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
             : [];
         _reviewSummary = reviewData is Map && reviewData['summary'] is Map
             ? Map<String, dynamic>.from(reviewData['summary'] as Map)
@@ -111,7 +113,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
       final conversation = data['conversation'];
       if (!mounted || conversation is! Map) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(
             conversation: Map<String, dynamic>.from(conversation),
           ),
@@ -145,7 +147,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
         final id = conversation['conversation_id'] ?? conversation['id'];
         if (id is! int) return;
         await Navigator.of(context).push(
-          MaterialPageRoute<void>(
+          FluentPageRoute<void>(
             builder: (_) => ChatOrderScreen(
               conversationId: id,
               driverAccountId: widget.accountId,
@@ -159,11 +161,9 @@ class _ProviderScreenState extends State<ProviderScreen> {
       return;
     }
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => CreateOrderScreen(
-          account: account,
-          services: _services,
-        ),
+      FluentPageRoute(
+        builder: (_) =>
+            CreateOrderScreen(account: account, services: _services),
       ),
     );
     if (created == true && mounted) Navigator.of(context).pop(true);
@@ -172,14 +172,16 @@ class _ProviderScreenState extends State<ProviderScreen> {
   Future<void> _review() async {
     var rating = (_myReview?['rating'] as num?)?.toInt() ?? 5;
     final body = TextEditingController(text: '${_myReview?['body'] ?? ''}');
-    final submitted = await showDialog<bool>(
+    final submitted = await showAppDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
-          title: Text(UiText.t(
-            dialogContext,
-            _myReview == null ? 'Beri ulasan' : 'Ubah ulasan',
-          )),
+          title: Text(
+            UiText.t(
+              dialogContext,
+              _myReview == null ? 'Beri ulasan' : 'Ubah ulasan',
+            ),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -196,18 +198,16 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     ),
                 ],
               ),
-              TextField(
+              _TField(
                 controller: body,
-                maxLength: 500,
                 maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Ulasan (opsional)'),
-                ),
+                maxLength: 500,
+                label: UiText.t(dialogContext, 'Ulasan (opsional)'),
               ),
             ],
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -230,9 +230,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
       );
       body.dispose();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Ulasan terkirim.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Ulasan terkirim.'));
         await _load();
       }
     } catch (error) {
@@ -269,7 +267,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
     );
     final active = DirectionService.instance.active;
     if (active != null && active.accountId != target.accountId) {
-      final replace = await showDialog<bool>(
+      final replace = await showAppDialog(
         context: context,
         builder: (dialogContext) => AppAlertDialog(
           content: Text(
@@ -280,7 +278,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -296,9 +294,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
     DirectionService.instance.start(target);
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DirectionsScreen(target: target),
-      ),
+      FluentPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
   }
 
@@ -322,13 +318,10 @@ class _ProviderScreenState extends State<ProviderScreen> {
         ),
       ],
     );
-    final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
-      padding: const WidgetStatePropertyAll(
+    const style = ButtonStyle(
+      padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       ),
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
     return Expanded(
       child: SizedBox(
@@ -353,11 +346,13 @@ class _ProviderScreenState extends State<ProviderScreen> {
     final orderLabel = isDriver
         ? UiText.t(context, 'Order')
         : orderType == 'food'
-            ? UiText.t(context, 'Pesan makanan')
-            : UiText.t(context, 'Pesan jasa');
+        ? UiText.t(context, 'Pesan makanan')
+        : UiText.t(context, 'Pesan jasa');
     final orderServices = _services
-        .where((service) =>
-            service['kind'] == (orderType == 'food' ? 'product' : orderType))
+        .where(
+          (service) =>
+              service['kind'] == (orderType == 'food' ? 'product' : orderType),
+        )
         .toList();
     final weekdays = [
       UiText.t(context, 'Min'),
@@ -371,14 +366,21 @@ class _ProviderScreenState extends State<ProviderScreen> {
     final verified = account?['verified'] == true;
     final average = (_reviewSummary?['average'] as num? ?? 0).toDouble();
     final reviewCount = (_reviewSummary?['count'] as num? ?? 0).toInt();
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
-        title: Text(account?['display_name'] as String? ??
-            widget.initialName ??
-            UiText.t(context, 'Akun')),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
+        title: Text(
+          account?['display_name'] as String? ??
+              widget.initialName ??
+              UiText.t(context, 'Akun'),
+        ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : ListView(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 22),
               children: [
@@ -387,7 +389,6 @@ class _ProviderScreenState extends State<ProviderScreen> {
                 else ...[
                   Card(
                     margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: Column(
@@ -399,8 +400,10 @@ class _ProviderScreenState extends State<ProviderScreen> {
                               AccountTypeAvatar(
                                 account: account,
                                 radius: 28,
-                                token:
-                                    context.read<AuthStore>().api.accessToken,
+                                token: context
+                                    .read<AuthStore>()
+                                    .api
+                                    .accessToken,
                                 showStatusDot: true,
                               ),
                               const SizedBox(width: 12),
@@ -437,8 +440,12 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                       '@${account['handle'] ?? ''}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style:
-                                          Theme.of(context).textTheme.bodySmall,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: FluentTheme.of(
+                                          context,
+                                        ).resources.textFillColorSecondary,
+                                      ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
@@ -450,9 +457,9 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
+                                        color: FluentTheme.of(
+                                          context,
+                                        ).accentColor.normal,
                                       ),
                                     ),
                                     if ('${account['bio'] ?? ''}'
@@ -463,9 +470,12 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                         '${account['bio']}',
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: FluentTheme.of(
+                                            context,
+                                          ).resources.textFillColorSecondary,
+                                        ),
                                       ),
                                     ],
                                   ],
@@ -486,8 +496,12 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                     '${account['address']}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: FluentTheme.of(
+                                        context,
+                                      ).resources.textFillColorSecondary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -502,11 +516,18 @@ class _ProviderScreenState extends State<ProviderScreen> {
                               children: [
                                 for (final hour in account['hours'] as List)
                                   if (hour is Map && hour['is_closed'] != true)
-                                    Chip(
-                                      visualDensity: VisualDensity.compact,
-                                      materialTapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                      label: Text(
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _schemeOf(
+                                          context,
+                                        ).surfaceContainerHigh,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
                                         '${weekdays[hour['weekday'] as int? ?? 0]} '
                                         '${hour['open_time']}-${hour['close_time']}',
                                         style: const TextStyle(fontSize: 10),
@@ -552,10 +573,10 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     const SizedBox(height: 10),
                     Text(
                       serviceHeading,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Card(
@@ -564,25 +585,30 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         children: [
                           for (final service in _services)
                             ListTile(
-                              dense: true,
                               leading: Icon(
                                 service['kind'] == 'ride'
                                     ? Icons.two_wheeler
                                     : service['kind'] == 'product'
-                                        ? Icons.fastfood
-                                        : Icons.handyman,
+                                    ? Icons.fastfood
+                                    : Icons.handyman,
                                 size: 20,
                               ),
                               title: Text('${service['name'] ?? ''}'),
                               subtitle: service['description'] == null
                                   ? null
-                                  : Text('${service['description']}',
+                                  : Text(
+                                      '${service['description']}',
                                       maxLines: 1,
-                                      overflow: TextOverflow.ellipsis),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                               trailing: Text(
-                                formatMoney(currency, (service['price'] as num?) ?? 0),
+                                formatMoney(
+                                  currency,
+                                  (service['price'] as num?) ?? 0,
+                                ),
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.w700),
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                         ],
@@ -590,32 +616,41 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      minimumSize: WidgetStatePropertyAll(Size(0, 36)),
-                      padding: WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ToggleButton(
+                          checked: _tab == 0,
+                          onChanged: (_) => setState(() => _tab = 0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.photo_library_outlined,
+                                size: 17,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(UiText.t(context, 'Galeri')),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                    segments: [
-                      ButtonSegment(
-                        value: 0,
-                        icon:
-                            const Icon(Icons.photo_library_outlined, size: 17),
-                        label: Text(UiText.t(context, 'Galeri')),
-                      ),
-                      ButtonSegment(
-                        value: 1,
-                        icon: const Icon(Icons.star_border, size: 17),
-                        label: Text(UiText.t(context, 'Rating')),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: ToggleButton(
+                          checked: _tab == 1,
+                          onChanged: (_) => setState(() => _tab = 1),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.star_border, size: 17),
+                              const SizedBox(width: 5),
+                              Text(UiText.t(context, 'Rating')),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
-                    selected: {_tab},
-                    onSelectionChanged: (value) =>
-                        setState(() => _tab = value.first),
                   ),
                   const SizedBox(height: 6),
                   if (_tab == 0) ...[
@@ -632,10 +667,10 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          crossAxisSpacing: 4,
-                          mainAxisSpacing: 4,
-                        ),
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 4,
+                              mainAxisSpacing: 4,
+                            ),
                         itemCount: _posts.take(9).length,
                         itemBuilder: (context, index) {
                           final post = _posts[index];
@@ -646,9 +681,9 @@ class _ProviderScreenState extends State<ProviderScreen> {
                               ? media.first as Map
                               : null;
                           final mediaId = first?['media_id'];
-                          return InkWell(
+                          return GestureDetector(
                             onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
+                              FluentPageRoute<void>(
                                 builder: (_) => PostDetailScreen(
                                   postId: post['post_id'] as int,
                                   initial: post,
@@ -673,9 +708,9 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                     thumbnailWidth: 240,
                                   )
                                 : Container(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHighest,
+                                    color: _schemeOf(
+                                      context,
+                                    ).surfaceContainerHighest,
                                     alignment: Alignment.center,
                                     child: const Icon(Icons.article_outlined),
                                   ),
@@ -690,21 +725,35 @@ class _ProviderScreenState extends State<ProviderScreen> {
                           const SizedBox(width: 6),
                           Text(
                             '${average.toStringAsFixed(1)} · $reviewCount',
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: FluentTheme.of(
+                                context,
+                              ).resources.textFillColorSecondary,
+                            ),
                           ),
                         ] else
                           Text(
                             UiText.t(context, 'Belum ada ulasan'),
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: FluentTheme.of(
+                                context,
+                              ).resources.textFillColorSecondary,
+                            ),
                           ),
                         const Spacer(),
                         if (_canReview)
-                          TextButton(
+                          Button(
                             onPressed: _review,
-                            child: Text(UiText.t(
-                              context,
-                              _myReview == null ? 'Beri ulasan' : 'Ubah ulasan',
-                            )),
+                            child: Text(
+                              UiText.t(
+                                context,
+                                _myReview == null
+                                    ? 'Beri ulasan'
+                                    : 'Ubah ulasan',
+                              ),
+                            ),
                           ),
                       ],
                     ),
@@ -738,7 +787,12 @@ class _ProviderScreenState extends State<ProviderScreen> {
                               if (review['body'] != null)
                                 Text(
                                   '${review['body']}',
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: FluentTheme.of(
+                                      context,
+                                    ).resources.textFillColorSecondary,
+                                  ),
                                 ),
                             ],
                           ),
@@ -751,3 +805,165 @@ class _ProviderScreenState extends State<ProviderScreen> {
     );
   }
 }
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);

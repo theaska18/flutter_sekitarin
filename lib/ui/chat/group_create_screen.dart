@@ -1,10 +1,14 @@
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/services.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../theme.dart';
 
 class GroupCreateScreen extends StatefulWidget {
   const GroupCreateScreen({super.key});
@@ -130,50 +134,37 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
       final id = account['account_id'];
       if (id is int && seen.add(id)) contacts.add(account);
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(UiText.t(context, 'Buat grup')),
-        actions: [
-          TextButton(
+    return AppScaffold(appBar: AppBar(leading: Tooltip(
+          message: MaterialLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ), title: Text(UiText.t(context, 'Buat grup')), actions: [
+          Button(
             onPressed: _creating ? null : _create,
             child: _creating
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ProgressRing(strokeWidth: 2),
                   )
                 : Text(UiText.t(context, 'Buat')),
           ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
+        ]), body: _loading
+          ? const Center(child: ProgressRing())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                TextField(
-                  controller: _title,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: UiText.t(context, 'Nama grup'),
-                    prefixIcon: const Icon(Icons.groups),
-                  ),
-                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(context, 'Nama grup'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: _title, textCapitalization: TextCapitalization.sentences, prefix: const Icon(Icons.groups))]),
                 const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: _username,
-                        decoration: InputDecoration(
-                          labelText: UiText.t(context, 'Tambah lewat username'),
-                          prefixText: '@',
-                        ),
-                        onSubmitted: (_) => _searchUsername(),
-                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(context, 'Tambah lewat username'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: _username, onSubmitted: (_) => _searchUsername(), prefix: Text('@'))]),
                     ),
                     const SizedBox(width: 8),
-                    IconButton.filled(
+                    _iconBtnFilled(
                       onPressed: _searchUsername,
                       icon: const Icon(Icons.person_add_alt_1),
                     ),
@@ -186,7 +177,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                     '{0} anggota dipilih',
                     ['${_selected.length}'],
                   ),
-                  style: Theme.of(context).textTheme.labelLarge,
+                  style: FluentTheme.of(context).typography.bodyStrong,
                 ),
                 const SizedBox(height: 8),
                 if (contacts.isEmpty)
@@ -202,13 +193,10 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                     ),
                   )
                 else
-                  Card(
-                    child: Column(
+                  Card(child: Column(
                       children: [
                         for (final account in contacts)
-                          CheckboxListTile(
-                            value: _selected.containsKey(account['account_id']),
-                            onChanged: (checked) {
+                          ListTile(contentPadding: EdgeInsets.zero, title: Text('${account['display_name'] ?? ''}'), subtitle: Text('@${account['handle'] ?? ''}'), leading: Row(mainAxisSize: MainAxisSize.min, children: [Checkbox(checked: _selected.containsKey(account['account_id']), onChanged: (checked) {
                               final id = account['account_id'] as int;
                               setState(() {
                                 if (checked == true) {
@@ -217,25 +205,61 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                                   _selected.remove(id);
                                 }
                               });
-                            },
-                            secondary: CircleAvatar(
-                              backgroundColor:
+                            }), const SizedBox(width: 8), _CircleAvatar(backgroundColor:
                                   typeColor(context, account['type_code'] as String?)
-                                      .withValues(alpha: 0.15),
-                              child: Icon(
+                                      .withValues(alpha: 0.15), child: Icon(
                                 typeIcon(account['type_code'] as String?),
                                 color:
                                     typeColor(context, account['type_code'] as String?),
-                              ),
-                            ),
-                            title: Text('${account['display_name'] ?? ''}'),
-                            subtitle: Text('@${account['handle'] ?? ''}'),
-                          ),
+                              ))])),
                       ],
-                    ),
-                  ),
+                    )),
               ],
-            ),
+            ));
+  }
+}
+
+Widget _iconBtn({
+  required Widget icon, VoidCallback? onPressed, ButtonStyle? style,
+}) {
+  Widget themed = icon;
+  final button = IconButton(
+    icon: themed,
+    onPressed: onPressed,
+    style: style,
+  );
+  return button;
+}
+
+Widget _iconBtnFilled({
+  required Widget icon, VoidCallback? onPressed,
+}) {
+  return Builder(builder: (context) {
+    final theme = FluentTheme.of(context);
+    final base = ButtonStyle(
+      backgroundColor: WidgetStatePropertyAll(theme.accentColor.normal),
+      foregroundColor: WidgetStatePropertyAll(theme.accentColor.basedOnLuminance()),
+    );
+    return _iconBtn(icon: icon, onPressed: onPressed, style: base);
+  });
+}
+
+class _CircleAvatar extends StatelessWidget {
+  const _CircleAvatar({this.backgroundColor, this.child});
+  final Color? backgroundColor;
+  final Widget? child;
+  @override
+  Widget build(BuildContext context) {
+    final size = 20.0 * 2;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: backgroundColor ?? context.sekitar.muted.withValues(alpha: 0.15),
+      ),
+      child: child,
     );
   }
 }

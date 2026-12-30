@@ -1,12 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/client_platform.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
-import 'pin_pad.dart';
+import '../theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import 'pin_pad.dart';
 
 enum _PinStep { current, next, confirm }
 
@@ -55,7 +59,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           HapticFeedback.heavyImpact();
           _attempts++;
           if (_attempts >= 3) {
-            await showDialog<void>(
+            await showAppDialog<void>(
               context: context,
               builder: (dialogContext) => AppAlertDialog(
                 title: Text(l10n.pinCurrent),
@@ -120,9 +124,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           });
           return;
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.pinChanged)),
-        );
+        showAppToast(context, l10n.pinChanged);
         Navigator.of(context).pop(true);
         return;
     }
@@ -139,13 +141,19 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
     }
   }
 
-  Widget _buildWeb(
-    BuildContext context,
-    AppLocalizations l10n,
-    ColorScheme scheme,
-  ) {
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.changePin)),
+  Widget _buildWeb(BuildContext context, AppLocalizations l10n) {
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(l10n.changePin),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -156,7 +164,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+                  Icon(FluentIcons.lock, size: 40, color: accent),
                   const SizedBox(height: 14),
                   Text(
                     _title(l10n),
@@ -174,7 +182,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
-                      color: scheme.onSurfaceVariant,
+                      color: muted,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -184,7 +192,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.35,
-                      color: scheme.onSurfaceVariant,
+                      color: muted,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -206,7 +214,8 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                     child: _errorText != null
                         ? Text(
                             _errorText!,
-                            style: TextStyle(fontSize: 13, color: scheme.error),
+                            style: TextStyle(
+                                fontSize: 13, color: palette.danger),
                           )
                         : null,
                   ),
@@ -217,7 +226,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                         child: SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: ProgressRing(strokeWidth: 2),
                         ),
                       ),
                     ),
@@ -233,15 +242,24 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    if (isDesktopClient) return _buildWeb(context, l10n, scheme);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.changePin)),
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    if (isDesktopClient) return _buildWeb(context, l10n);
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(l10n.changePin),
+      ),
       body: SafeArea(
         child: Column(
           children: [
             const Spacer(),
-            Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+            Icon(FluentIcons.lock, size: 40, color: accent),
             const SizedBox(height: 16),
             Text(
               _title(l10n),
@@ -255,7 +273,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                     ? l10n.pinEnterBody
                     : l10n.pinSetupBody,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 13, color: muted),
               ),
             ),
             const SizedBox(height: 14),
@@ -267,7 +285,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.35,
-                  color: scheme.onSurfaceVariant,
+                  color: muted,
                 ),
               ),
             ),
@@ -279,7 +297,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
               child: _errorText != null
                   ? Text(
                       _errorText!,
-                      style: TextStyle(fontSize: 13, color: scheme.error),
+                      style: TextStyle(fontSize: 13, color: palette.danger),
                     )
                   : null,
             ),

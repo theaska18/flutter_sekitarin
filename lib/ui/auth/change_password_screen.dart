@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
+import '../theme.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Change the signed-in user's password (current password + new password).
 class ChangePasswordScreen extends StatefulWidget {
@@ -44,9 +48,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             newPassword: _new.text,
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.passwordChanged)),
-      );
+      showAppToast(context, l10n.passwordChanged);
       Navigator.of(context).maybePop();
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -59,27 +61,24 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     }
   }
 
+  Widget _label(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(text, style: const TextStyle(fontSize: 12)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final palette = context.sekitar;
 
-    InputDecoration decoration(String label, IconData icon,
-        {required bool visible, required VoidCallback toggle}) {
-      return InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        suffixIcon: IconButton(
-          onPressed: toggle,
-          icon: Icon(visible
-              ? Icons.visibility_off_outlined
-              : Icons.visibility_outlined),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.changePassword)),
+        title: Text(l10n.changePassword),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -91,15 +90,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextFormField(
+                    _label(context, l10n.currentPassword),
+                    TextFormBox(
                       controller: _current,
                       obscureText: !_showCurrent,
                       autofillHints: const [AutofillHints.password],
-                      decoration: decoration(
-                        l10n.currentPassword,
-                        Icons.lock_outline,
-                        visible: _showCurrent,
-                        toggle: () =>
+                      prefix: const Icon(Icons.lock_outline),
+                      suffix: IconButton(
+                        iconButtonMode: IconButtonMode.small,
+                        icon: Icon(_showCurrent
+                            ? FluentIcons.hide
+                            : FluentIcons.eye_shadow),
+                        onPressed: () =>
                             setState(() => _showCurrent = !_showCurrent),
                       ),
                       validator: (value) => (value == null || value.isEmpty)
@@ -107,15 +109,19 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           : null,
                     ),
                     const SizedBox(height: 14),
-                    TextFormField(
+                    _label(context, l10n.newPassword),
+                    TextFormBox(
                       controller: _new,
                       obscureText: !_showNew,
                       autofillHints: const [AutofillHints.newPassword],
-                      decoration: decoration(
-                        l10n.newPassword,
-                        Icons.lock_reset_outlined,
-                        visible: _showNew,
-                        toggle: () => setState(() => _showNew = !_showNew),
+                      prefix: const Icon(Icons.lock_reset_outlined),
+                      suffix: IconButton(
+                        iconButtonMode: IconButtonMode.small,
+                        icon: Icon(_showNew
+                            ? FluentIcons.hide
+                            : FluentIcons.eye_shadow),
+                        onPressed: () =>
+                            setState(() => _showNew = !_showNew),
                       ),
                       validator: (value) {
                         if ((value ?? '').length < 8) {
@@ -125,14 +131,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    TextFormField(
+                    _label(context, l10n.confirmNewPassword),
+                    TextFormBox(
                       controller: _confirm,
                       obscureText: !_showNew,
                       autofillHints: const [AutofillHints.newPassword],
-                      decoration: InputDecoration(
-                        labelText: l10n.confirmNewPassword,
-                        prefixIcon: const Icon(Icons.check_circle_outline),
-                      ),
+                      prefix: const Icon(FluentIcons.check_mark),
                       validator: (value) => value != _new.text
                           ? l10n.passwordsDoNotMatch
                           : null,
@@ -141,7 +145,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     if (_error != null) ...[
                       const SizedBox(height: 14),
                       Text(_error!,
-                          style: TextStyle(color: theme.colorScheme.error)),
+                          style: TextStyle(color: palette.danger)),
                     ],
                     const SizedBox(height: 22),
                     FilledButton(
@@ -150,7 +154,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: ProgressRing(strokeWidth: 2),
                             )
                           : Text(l10n.save),
                     ),

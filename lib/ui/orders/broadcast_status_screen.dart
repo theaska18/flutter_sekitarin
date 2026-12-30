@@ -1,6 +1,8 @@
+// ignore_for_file: unused_element_parameter
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +16,9 @@ import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import 'package:flutter/services.dart';
 
 /// Requester view for an automatic driver search, refreshed while active.
 class BroadcastStatusScreen extends StatefulWidget {
@@ -63,8 +68,8 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   Future<void> _load({bool silent = false}) async {
     try {
       final data = await context.read<AuthStore>().api.get(
-            'broadcast/${widget.jobId}',
-          );
+        'broadcast/${widget.jobId}',
+      );
       if (!mounted) return;
       if (data is Map && data['job'] is Map) {
         setState(() {
@@ -156,7 +161,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
     final job = _job;
     if (job == null) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => OrderPaymentScreen(order: job, kind: 'broadcast'),
       ),
     );
@@ -166,7 +171,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   Future<void> _rate() async {
     var stars = (widget.jobId > 0 ? 5 : 5);
     final note = TextEditingController();
-    final result = await showDialog<bool>(
+    final result = await showAppDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -179,8 +184,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                 children: [
                   for (var i = 1; i <= 5; i++)
                     IconButton(
-                      onPressed: () =>
-                          setDialogState(() => stars = i),
+                      onPressed: () => setDialogState(() => stars = i),
                       icon: Icon(
                         i <= stars ? Icons.star : Icons.star_border,
                         color: context.sekitar.warningBright,
@@ -188,17 +192,15 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     ),
                 ],
               ),
-              TextField(
+              _TField(
                 controller: note,
                 maxLines: 2,
-                decoration: InputDecoration(
-                  hintText: UiText.t(dialogContext, 'Catatan (opsional)'),
-                ),
+                placeholder: UiText.t(dialogContext, 'Catatan (opsional)'),
               ),
             ],
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -240,7 +242,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
           : null;
       if (conversation == null || !mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(conversation: conversation),
         ),
       );
@@ -250,16 +252,18 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   }
 
   Future<void> _cancel() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Batalkan pencarian driver?')),
         content: Text(
-          UiText.t(dialogContext,
-              'Pencarian akan dihentikan dan driver yang menahan tawaran akan dilepas.'),
+          UiText.t(
+            dialogContext,
+            'Pencarian akan dihentikan dan driver yang menahan tawaran akan dilepas.',
+          ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Tidak')),
           ),
@@ -273,8 +277,8 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
     if (confirmed != true || _job == null) return;
     try {
       await context.read<AuthStore>().api.post(
-            'broadcast/${widget.jobId}/cancel',
-          );
+        'broadcast/${widget.jobId}/cancel',
+      );
       await _load();
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
@@ -283,25 +287,31 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
   }
 
   String _statusLabel(String status) {
-    return broadcastStatusLabel(
-      context,
-      {...?_job, 'status': status},
-    );
+    return broadcastStatusLabel(context, {...?_job, 'status': status});
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final job = _job;
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Cari driver otomatis'))),
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
+        title: Text(UiText.t(context, 'Cari driver otomatis')),
+      ),
       body: _loading || job == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Card(
-                  color: scheme.primaryContainer.withValues(alpha: 0.3),
+                  backgroundColor: scheme.primaryContainer.withValues(
+                    alpha: 0.3,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(
@@ -346,21 +356,23 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                               if (job['driver_account_id'] is int)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
-                                  child: TextButton.icon(
+                                  child: Button(
                                     onPressed: _chatDriver,
-                                    style: TextButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: const Size(0, 28),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    icon: const Icon(
-                                        Icons.chat_bubble_outline,
-                                        size: 16),
-                                    label: Text(
-                                      UiText.t(context, 'Chat'),
-                                      style: const TextStyle(fontSize: 11.5),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.chat_bubble_outline,
+                                          size: 16,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          UiText.t(context, 'Chat'),
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -371,7 +383,10 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              formatMoney('${job['currency'] ?? 'IDR'}', (job['price'] as num?) ?? 0),
+                              formatMoney(
+                                '${job['currency'] ?? 'IDR'}',
+                                (job['price'] as num?) ?? 0,
+                              ),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -397,9 +412,9 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                 if (job['driver_account_id'] is int)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: OutlinedButton.icon(
+                    child: OutlinedButton(
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        FluentPageRoute<void>(
                           builder: (_) => OrderTrackScreen(
                             order: {
                               'vehicle': job['vehicle'],
@@ -420,8 +435,14 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                           ),
                         ),
                       ),
-                      icon: const Icon(Icons.route_outlined),
-                      label: Text(UiText.t(context, 'Peta rute lengkap')),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.route_outlined),
+                          const SizedBox(width: 6),
+                          Text(UiText.t(context, 'Peta rute lengkap')),
+                        ],
+                      ),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -444,44 +465,240 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  UiText.t(context,
-                      'Driver terdekat menerima tawaran; status diperbarui otomatis.'),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  UiText.t(
+                    context,
+                    'Driver terdekat menerima tawaran; status diperbarui otomatis.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: FluentTheme.of(
+                      context,
+                    ).resources.textFillColorSecondary,
+                  ),
                 ),
                 if ('${job['status']}' == 'selesai' &&
                     job['rating'] == null &&
                     job['order_id'] == null) ...[
                   const SizedBox(height: 16),
-                  FilledButton.icon(
+                  FilledButton(
                     onPressed: _rate,
-                    icon: const Icon(Icons.star_outline),
-                    label: Text(UiText.t(context, 'Beri rating')),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_outline),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Beri rating')),
+                      ],
+                    ),
                   ),
                 ],
-                if (['ditugaskan', 'menuju_pickup', 'diambil', 'mengantar']
-                        .contains('${job['status']}') &&
+                if ([
+                      'ditugaskan',
+                      'menuju_pickup',
+                      'diambil',
+                      'mengantar',
+                    ].contains('${job['status']}') &&
                     '${job['payment_status'] ?? 'unpaid'}' != 'paid') ...[
                   const SizedBox(height: 16),
-                  FilledButton.icon(
+                  FilledButton(
                     onPressed: _pay,
-                    icon: const Icon(Icons.payments_outlined),
-                    label: Text(UiText.t(context, 'Bayar')),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.payments_outlined),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Bayar')),
+                      ],
+                    ),
                   ),
                 ],
-                if (['mencari', 'ditahan', 'ditugaskan', 'menuju_pickup', 'diambil']
-                    .contains('${job['status']}')) ...[
+                if ([
+                  'mencari',
+                  'ditahan',
+                  'ditugaskan',
+                  'menuju_pickup',
+                  'diambil',
+                ].contains('${job['status']}')) ...[
                   const SizedBox(height: 16),
-                  OutlinedButton.icon(
+                  OutlinedButton(
                     onPressed: _cancel,
-                    icon: const Icon(Icons.close),
-                    label: Text(UiText.t(context, 'Batalkan pencarian')),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: scheme.error,
+                    style: ButtonStyle(
+                      foregroundColor: WidgetStatePropertyAll(scheme.error),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.close),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Batalkan pencarian')),
+                      ],
                     ),
                   ),
                 ],
               ],
             ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

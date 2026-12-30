@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +15,7 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/byderr_logo.dart';
 import '../widgets/language_sheet.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import '../theme.dart';
 
 enum _HandleStatus { none, checking, available, taken }
@@ -125,8 +127,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _submit() async {
     if (!_accepted) {
       setState(() => _error =
-          UiText.t(context, 'Saya setuju dengan') + ' ' +
-              UiText.t(context, 'Kebijakan Privasi'));
+          '${UiText.t(context, 'Saya setuju dengan')} ${UiText.t(context, 'Kebijakan Privasi')}');
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -153,24 +154,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _languageButton(BuildContext context) {
-    return IconButton(
-      tooltip: UiText.t(context, 'Bahasa'),
-      icon: const Icon(Icons.translate, size: 20),
-      onPressed: () async {
-        final selected = await showLanguageSheet(context);
-        if (selected != null) {
-          await LocaleController.instance.select(selected);
-        }
-      },
+    return Tooltip(
+      message: UiText.t(context, 'Bahasa'),
+      child: IconButton(
+        icon: const Icon(FluentIcons.translate, size: 20),
+        onPressed: () async {
+          final selected = await showLanguageSheet(context);
+          if (selected != null) {
+            await LocaleController.instance.select(selected);
+          }
+        },
+      ),
     );
   }
 
   Widget _footer(BuildContext context, {bool start = false}) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final linkStyle = TextStyle(
       fontSize: 10.5,
       fontWeight: FontWeight.w600,
-      color: scheme.primary,
+      color: accent,
     );
     return Column(
       crossAxisAlignment:
@@ -179,22 +184,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Text(
           _version.isEmpty ? 'ByDerr Beta' : 'v$_version · ByDerr Beta',
           textAlign: start ? TextAlign.start : TextAlign.center,
-          style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 10, color: muted),
         ),
         const SizedBox(height: 4),
         Wrap(
           alignment: start ? WrapAlignment.start : WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            InkWell(
+            GestureDetector(
               onTap: () => _open(AppConfig.privacyUrl),
               child: Text(UiText.t(context, 'Kebijakan Privasi'),
                   style: linkStyle),
             ),
             Text(' · ',
-                style:
-                    TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant)),
-            InkWell(
+                style: TextStyle(fontSize: 10.5, color: muted)),
+            GestureDetector(
               onTap: () => _open(AppConfig.termsUrl),
               child: Text(UiText.t(context, 'Syarat & Ketentuan'),
                   style: linkStyle),
@@ -205,8 +209,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _brandPanel(BuildContext context, ThemeData theme) {
-    final scheme = theme.colorScheme;
+  Widget _brandPanel(BuildContext context, FluentThemeData theme) {
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     Widget feature(IconData icon, String label) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
@@ -215,10 +220,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.14),
+                  color: accent.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 18, color: scheme.primary),
+                child: Icon(icon, size: 18, color: accent),
               ),
               const SizedBox(width: 12),
               Text(label,
@@ -233,7 +238,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            scheme.primary.withValues(alpha: 0.16),
+            accent.withValues(alpha: 0.16),
             Colors.transparent,
           ],
         ),
@@ -252,7 +257,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 UiText.t(context,
                     'Chat, peta, dan usaha di sekitar Anda.'),
                 style: TextStyle(
-                    fontSize: 15, height: 1.5, color: scheme.onSurfaceVariant),
+                    fontSize: 15, height: 1.5, color: muted),
               ),
               const SizedBox(height: 26),
               feature(Icons.chat_bubble_outline, UiText.t(context, 'Chat')),
@@ -268,8 +273,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildForm(BuildContext context, ThemeData theme, bool wide) {
-    final scheme = theme.colorScheme;
+  Widget _fieldLabel(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(text, style: const TextStyle(fontSize: 12)),
+      );
+
+  Widget _buildForm(BuildContext context, FluentThemeData theme, bool wide) {
+    final palette = context.sekitar;
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final gap = wide ? 10.0 : 14.0;
     final statusText = switch (_handleStatus) {
       _HandleStatus.checking => UiText.t(context, 'Memeriksa…'),
@@ -279,10 +291,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           '3–40 karakter: huruf kecil, angka, titik, atau garis bawah.'),
     };
     final statusColor = _handleStatus == _HandleStatus.taken
-        ? scheme.error
+        ? palette.danger
         : _handleStatus == _HandleStatus.available
-            ? context.sekitar.success
-            : scheme.onSurfaceVariant;
+            ? palette.success
+            : muted;
     final strength = _strength;
     final strengthLabel = strength == 1
         ? UiText.t(context, 'Lemah')
@@ -290,10 +302,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ? UiText.t(context, 'Cukup')
             : UiText.t(context, 'Kuat');
     final strengthColor = strength == 1
-        ? scheme.error
+        ? palette.danger
         : strength == 2
-            ? context.sekitar.warningBright
-            : context.sekitar.success;
+            ? palette.warningBright
+            : palette.success;
     return Form(
       key: _formKey,
       child: Column(
@@ -301,59 +313,55 @@ class _RegisterScreenState extends State<RegisterScreen> {
         children: [
           Text(
             UiText.t(context, 'Buat akun ByDerr'),
-            style: theme.textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: const TextStyle(
+                fontSize: 20, fontWeight: FontWeight.w800),
           ),
           if (!wide) ...[
             const SizedBox(height: 6),
             Text(
               UiText.t(context,
                   'Akun personal dibuat otomatis. Akun usaha bisa ditambah nanti.'),
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: muted),
             ),
           ],
           SizedBox(height: wide ? 16 : 22),
-          TextFormField(
+          _fieldLabel(context, UiText.t(context, 'Nama')),
+          TextFormBox(
             controller: _name,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.name],
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Nama'),
-              prefixIcon: const Icon(Icons.person_outline),
-            ),
+            prefix: const Icon(FluentIcons.contact),
             validator: (value) => (value == null || value.trim().isEmpty)
                 ? UiText.t(context, 'Nama wajib diisi')
                 : null,
           ),
           SizedBox(height: gap),
-          TextFormField(
+          _fieldLabel(context, UiText.t(context, 'Username')),
+          TextFormBox(
             controller: _username,
             textInputAction: TextInputAction.next,
             onChanged: _onUsernameChanged,
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Username'),
-              prefixText: '@',
-              helperText: statusText,
-              helperMaxLines: 3,
-              helperStyle: TextStyle(fontSize: 10.5, color: statusColor),
-              suffixIcon: _handleStatus == _HandleStatus.checking
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : _handleStatus == _HandleStatus.available
-                      ? Icon(Icons.check_circle,
-                          color: context.sekitar.success, size: 20)
-                      : _handleStatus == _HandleStatus.taken
-                          ? Icon(Icons.cancel, color: scheme.error, size: 20)
-                          : null,
+            prefix: const Padding(
+              padding: EdgeInsetsDirectional.only(start: 2, end: 2),
+              child: Text('@'),
             ),
+            suffix: _handleStatus == _HandleStatus.checking
+                ? const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: ProgressRing(strokeWidth: 2),
+                    ),
+                  )
+                : _handleStatus == _HandleStatus.available
+                    ? Icon(FluentIcons.completed,
+                        color: palette.success, size: 20)
+                    : _handleStatus == _HandleStatus.taken
+                        ? Icon(FluentIcons.cancel,
+                            color: palette.danger, size: 20)
+                        : null,
             validator: (value) {
               if (!validUsername(value ?? '')) {
                 return UiText.t(context, 'Username tidak valid');
@@ -364,32 +372,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
               return null;
             },
           ),
-          SizedBox(height: gap),
-          TextFormField(
-            controller: _referral,
-            textCapitalization: TextCapitalization.characters,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Kode undangan (opsional)'),
-              prefixIcon: const Icon(Icons.card_giftcard_outlined),
-              helperText: UiText.t(
-                context,
-                'Dapatkan hadiah untuk pengundang setelah transaksi pertama selesai.',
-              ),
-              helperMaxLines: 2,
-              helperStyle: const TextStyle(fontSize: 10.5),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              statusText,
+              style: TextStyle(fontSize: 10.5, color: statusColor),
             ),
           ),
           SizedBox(height: gap),
-          TextFormField(
+          _fieldLabel(context, UiText.t(context, 'Kode undangan (opsional)')),
+          TextFormBox(
+            controller: _referral,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.next,
+            prefix: const Icon(FluentIcons.add_friend),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              UiText.t(
+                context,
+                'Dapatkan hadiah untuk pengundang setelah transaksi pertama selesai.',
+              ),
+              style: TextStyle(fontSize: 10.5, color: muted),
+            ),
+          ),
+          SizedBox(height: gap),
+          _fieldLabel(context, UiText.t(context, 'Email')),
+          TextFormBox(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Email'),
-              prefixIcon: const Icon(Icons.mail_outline),
-            ),
+            prefix: const Icon(FluentIcons.mail),
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty || !text.contains('@')) {
@@ -402,35 +417,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Text(
             UiText.t(context,
                 'Kami akan mengirim tautan verifikasi ke email ini.'),
-            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 10.5, color: muted),
           ),
           SizedBox(height: gap),
-          TextFormField(
+          _fieldLabel(context, UiText.t(context, 'Password')),
+          TextFormBox(
             controller: _password,
             obscureText: !_showPassword,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.newPassword],
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Password'),
-              helperText:
-                  _capsLock ? UiText.t(context, 'Caps Lock aktif') : null,
-              prefixIcon: const Icon(Icons.lock_outline),
-              suffixIcon: IconButton(
-                tooltip: _showPassword
-                    ? UiText.t(context, 'Sembunyikan password')
-                    : UiText.t(context, 'Lihat password'),
+            prefix: const Icon(FluentIcons.lock),
+            suffix: Tooltip(
+              message: _showPassword
+                  ? UiText.t(context, 'Sembunyikan password')
+                  : UiText.t(context, 'Lihat password'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
                 onPressed: () =>
                     setState(() => _showPassword = !_showPassword),
                 icon: Icon(_showPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined),
+                    ? FluentIcons.hide
+                    : FluentIcons.eye_shadow),
               ),
             ),
             validator: (value) => (value == null || value.length < 8)
                 ? UiText.t(context, 'Minimal 8 karakter')
                 : null,
           ),
+          if (_capsLock)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                UiText.t(context, 'Caps Lock aktif'),
+                style: TextStyle(fontSize: 10.5, color: muted),
+              ),
+            ),
           if (_password.text.isNotEmpty) ...[
             const SizedBox(height: 6),
             Row(
@@ -443,7 +465,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: BoxDecoration(
                         color: i <= strength
                             ? strengthColor
-                            : scheme.surfaceContainerHighest,
+                            : theme.resources.dividerStrokeColorDefault,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -461,23 +483,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ],
           SizedBox(height: gap),
-          TextFormField(
+          _fieldLabel(context, UiText.t(context, 'Ulangi password')),
+          TextFormBox(
             controller: _confirm,
             obscureText: !_showConfirm,
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.newPassword],
-            decoration: InputDecoration(
-              labelText: UiText.t(context, 'Ulangi password'),
-              prefixIcon: const Icon(Icons.lock_reset),
-              suffixIcon: IconButton(
-                tooltip: _showConfirm
-                    ? UiText.t(context, 'Sembunyikan password')
-                    : UiText.t(context, 'Lihat password'),
+            prefix: const Icon(FluentIcons.password_field),
+            suffix: Tooltip(
+              message: _showConfirm
+                  ? UiText.t(context, 'Sembunyikan password')
+                  : UiText.t(context, 'Lihat password'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
                 onPressed: () =>
                     setState(() => _showConfirm = !_showConfirm),
                 icon: Icon(_showConfirm
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined),
+                    ? FluentIcons.hide
+                    : FluentIcons.eye_shadow),
               ),
             ),
             validator: (value) => value == _password.text
@@ -490,11 +513,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Checkbox(
-                value: _accepted,
+                checked: _accepted,
                 onChanged: (value) =>
                     setState(() => _accepted = value == true),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               Expanded(
                 child: Wrap(
@@ -502,31 +523,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     Text(
                       '${UiText.t(context, 'Saya setuju dengan')} ',
-                      style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant),
+                      style: TextStyle(fontSize: 11, color: muted),
                     ),
-                    InkWell(
+                    GestureDetector(
                       onTap: () => _open(AppConfig.privacyUrl),
                       child: Text(
                         UiText.t(context, 'Kebijakan Privasi'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: scheme.primary,
+                          color: accent,
                         ),
                       ),
                     ),
-                    Text(' · ',
-                        style: TextStyle(
-                            fontSize: 11, color: scheme.onSurfaceVariant)),
-                    InkWell(
+                    Text(' · ', style: TextStyle(fontSize: 11, color: muted)),
+                    GestureDetector(
                       onTap: () => _open(AppConfig.termsUrl),
                       child: Text(
                         UiText.t(context, 'Syarat & Ketentuan'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: scheme.primary,
+                          color: accent,
                         ),
                       ),
                     ),
@@ -537,7 +555,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: scheme.error)),
+            Text(_error!, style: TextStyle(color: palette.danger)),
           ],
           const SizedBox(height: 18),
           FilledButton(
@@ -546,12 +564,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ProgressRing(strokeWidth: 2),
                   )
                 : Text(UiText.t(context, 'Daftar')),
           ),
           const SizedBox(height: 10),
-          TextButton(
+          Button(
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
             child: Text(UiText.t(context, 'Sudah punya akun? Masuk')),
           ),
@@ -566,12 +584,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
+    final theme = FluentTheme.of(context);
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text(UiText.t(context, 'Daftar')),
         actions: [
-          TextButton(
+          Button(
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
             child: Text(UiText.t(context, 'Masuk')),
           ),
@@ -594,7 +616,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               );
             }
-            final scheme = theme.colorScheme;
             return Row(
               children: [
                 Expanded(child: _brandPanel(context, theme)),
@@ -607,11 +628,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                           decoration: BoxDecoration(
-                            color: scheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(20),
+                            color: theme.cardColor,
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color:
-                                  scheme.outlineVariant.withValues(alpha: 0.45),
+                              color: theme.resources.dividerStrokeColorDefault,
                             ),
                           ),
                           child: form,

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: unused_element_parameter
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +9,11 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_avatar.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../theme.dart';
+import '../widgets/fluent/app_messenger.dart';
+import 'package:flutter/services.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -16,7 +23,8 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final _formKey = GlobalKey<FormState>();
+  String? _nameError;
+  String? _usernameError;
   late final TextEditingController _name;
   late final TextEditingController _username;
   bool _busy = false;
@@ -41,9 +49,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void initState() {
     super.initState();
     final auth = context.read<AuthStore>();
-    _name = TextEditingController(
-      text: '${auth.user?['display_name'] ?? ''}',
-    );
+    _name = TextEditingController(text: '${auth.user?['display_name'] ?? ''}');
     final personal = auth.accounts
         .where((account) => account['type_code'] == 'personal')
         .toList();
@@ -64,7 +70,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate() || _busy) return;
+    final nameError = _name.text.trim().isEmpty
+        ? UiText.t(context, 'Nama wajib diisi')
+        : null;
+    final usernameError = validUsername(_username.text)
+        ? null
+        : UiText.t(context, 'Username tidak valid');
+    setState(() {
+      _nameError = nameError;
+      _usernameError = usernameError;
+    });
+    if (nameError != null || usernameError != null || _busy) return;
     setState(() => _busy = true);
     final auth = context.read<AuthStore>();
     final api = auth.api;
@@ -82,9 +98,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
       await auth.refresh();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Profil diperbarui.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Profil diperbarui.'));
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -98,9 +112,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _pickAvatar() async {
     final personal = _personalAccount;
     if (personal == null || _avatarBusy) return;
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showAppSheet(
       context: context,
-      showDragHandle: true,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -108,12 +121,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
               title: Text(UiText.t(context, 'Pilih dari galeri')),
-              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+              onPressed: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
               title: Text(UiText.t(context, 'Ambil foto')),
-              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+              onPressed: () => Navigator.of(context).pop(ImageSource.camera),
             ),
           ],
         ),
@@ -147,9 +160,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       await auth.refresh();
       if (!mounted) return;
       setState(() => _avatarMediaId = mediaId);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Foto profil diperbarui.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Foto profil diperbarui.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -158,10 +169,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _changePassword() async {
-    await showModalBottomSheet<void>(
+    await showAppSheet(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => const _ChangePasswordSheet(),
     );
   }
@@ -169,125 +179,143 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
         title: Text(UiText.t(context, 'Edit profil')),
         actions: [
-          TextButton(
+          Button(
             onPressed: _busy ? null : _save,
             child: _busy
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ProgressRing(strokeWidth: 2),
                   )
                 : Text(UiText.t(context, 'Simpan')),
           ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: GestureDetector(
-                onTap: _avatarBusy ? null : _pickAvatar,
-                child: Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    AccountAvatar(
-                      account: {
-                        'avatar_media_id': _avatarMediaId,
-                      },
-                      radius: 46,
-                      token: auth.api.accessToken,
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Center(
+            child: GestureDetector(
+              onTap: _avatarBusy ? null : _pickAvatar,
+              child: Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  AccountAvatar(
+                    account: {'avatar_media_id': _avatarMediaId},
+                    radius: 46,
+                    token: auth.api.accessToken,
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: _schemeOf(context).primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
                     ),
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: _avatarBusy
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.photo_camera,
-                              size: 16, color: Colors.white),
-                    ),
-                  ],
-                ),
+                    child: _avatarBusy
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: ProgressRing(strokeWidth: 2),
+                          )
+                        : const Icon(
+                            Icons.photo_camera,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            Center(
-              child: TextButton(
-                onPressed: _avatarBusy ? null : _pickAvatar,
-                child: Text(UiText.t(context, 'Ganti foto profil')),
-              ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: Button(
+              onPressed: _avatarBusy ? null : _pickAvatar,
+              child: Text(UiText.t(context, 'Ganti foto profil')),
             ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _name,
-              enabled: !_identityVerified,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Nama tampilan'),
-                prefixIcon: const Icon(Icons.person_outline),
-                helperText: _identityVerified
-                    ? UiText.t(
-                        context,
-                        'Nama tidak dapat diubah karena identitas sudah terverifikasi.',
-                      )
-                    : null,
-              ),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? UiText.t(context, 'Nama wajib diisi')
-                  : null,
+          ),
+          const SizedBox(height: 10),
+          _TField(
+            controller: _name,
+            enabled: !_identityVerified,
+            textCapitalization: TextCapitalization.words,
+            label: UiText.t(context, 'Nama tampilan'),
+            prefixIcon: const Icon(Icons.person_outline),
+            helperText: _identityVerified
+                ? UiText.t(
+                    context,
+                    'Nama tidak dapat diubah karena identitas sudah terverifikasi.',
+                  )
+                : null,
+            errorText: _nameError,
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+          ),
+          const SizedBox(height: 14),
+          _TField(
+            controller: _username,
+            autocorrect: false,
+            label: UiText.t(context, 'Username'),
+            prefixText: '@',
+            helperText: UiText.t(
+              context,
+              'Username dipakai orang lain untuk menambah kontak.',
             ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _username,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Username'),
-                prefixText: '@',
-                helperText: UiText.t(context,
-                    'Username dipakai orang lain untuk menambah kontak.'),
-              ),
-              validator: (value) => validUsername(value ?? '')
-                  ? null
-                  : UiText.t(context, 'Username tidak valid'),
+            errorText: _usernameError,
+            onChanged: (_) {
+              if (_usernameError != null) {
+                setState(() => _usernameError = null);
+              }
+            },
+          ),
+          const SizedBox(height: 14),
+          _TField(
+            controller: TextEditingController(
+              text: '${auth.user?['email'] ?? ''}',
             ),
-            const SizedBox(height: 14),
-            TextFormField(
-              enabled: false,
-              initialValue: '${auth.user?['email'] ?? ''}',
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Email'),
-                prefixIcon: const Icon(Icons.mail_outline),
-                helperText: UiText.t(
-                    context, 'Email tidak dapat diubah dari aplikasi.'),
-              ),
+            enabled: false,
+            label: UiText.t(context, 'Email'),
+            prefixIcon: const Icon(Icons.mail_outline),
+            helperText: UiText.t(
+              context,
+              'Email tidak dapat diubah dari aplikasi.',
             ),
-            const SizedBox(height: 22),
-            OutlinedButton.icon(
-              onPressed: _changePassword,
-              icon: const Icon(Icons.lock_reset),
-              label: Text(UiText.t(context, 'Ganti password')),
+          ),
+          const SizedBox(height: 22),
+          OutlinedButton(
+            onPressed: _changePassword,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_reset),
+                const SizedBox(width: 6),
+                Text(UiText.t(context, 'Ganti password')),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              UiText.t(
-                  context, 'Nama tampilan juga diperbarui pada akun personal.'),
-              style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            UiText.t(
+              context,
+              'Nama tampilan juga diperbarui pada akun personal.',
             ),
-          ],
-        ),
+            style: TextStyle(
+              fontSize: 12,
+              color: FluentTheme.of(context).resources.textFillColorSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -301,11 +329,13 @@ class _ChangePasswordSheet extends StatefulWidget {
 }
 
 class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
-  final _formKey = GlobalKey<FormState>();
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _confirm = TextEditingController();
   bool _busy = false;
+  String? _currentError;
+  String? _nextError;
+  String? _confirmError;
 
   @override
   void dispose() {
@@ -316,7 +346,25 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate() || _busy) return;
+    final currentError = _current.text.isEmpty
+        ? UiText.t(context, 'Wajib diisi')
+        : null;
+    final nextError = _next.text.length < 8
+        ? UiText.t(context, 'Minimal 8 karakter')
+        : null;
+    final confirmError = _confirm.text == _next.text
+        ? null
+        : UiText.t(context, 'Konfirmasi tidak sama');
+    setState(() {
+      _currentError = currentError;
+      _nextError = nextError;
+      _confirmError = confirmError;
+    });
+    if (currentError != null ||
+        nextError != null ||
+        confirmError != null ||
+        _busy)
+      return;
     setState(() => _busy = true);
     try {
       await context.read<AuthStore>().api.patch('me', {
@@ -324,10 +372,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
         'password': _next.text,
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(UiText.t(context, 'Password berhasil diganti.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Password berhasil diganti.'));
       Navigator.of(context).pop();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -341,62 +386,224 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottom + 20),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(UiText.t(context, 'Ganti password'),
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _current,
-              obscureText: true,
-              decoration: InputDecoration(
-                  labelText: UiText.t(context, 'Password saat ini')),
-              validator: (value) => (value == null || value.isEmpty)
-                  ? UiText.t(context, 'Wajib diisi')
-                  : null,
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _next,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Password baru'),
-                helperText: UiText.t(context, 'Minimal 8 karakter'),
-              ),
-              validator: (value) => (value == null || value.length < 8)
-                  ? UiText.t(context, 'Minimal 8 karakter')
-                  : null,
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _confirm,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: UiText.t(context, 'Ulangi password baru'),
-              ),
-              validator: (value) => value == _next.text
-                  ? null
-                  : UiText.t(context, 'Konfirmasi tidak sama'),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(UiText.t(context, 'Simpan password')),
-            ),
-          ],
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            UiText.t(context, 'Ganti password'),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 14),
+          _TField(
+            controller: _current,
+            obscureText: true,
+            label: UiText.t(context, 'Password saat ini'),
+            errorText: _currentError,
+            onChanged: (_) {
+              if (_currentError != null) {
+                setState(() => _currentError = null);
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          _TField(
+            controller: _next,
+            obscureText: true,
+            label: UiText.t(context, 'Password baru'),
+            helperText: UiText.t(context, 'Minimal 8 karakter'),
+            errorText: _nextError,
+            onChanged: (_) {
+              if (_nextError != null) setState(() => _nextError = null);
+            },
+          ),
+          const SizedBox(height: 10),
+          _TField(
+            controller: _confirm,
+            obscureText: true,
+            label: UiText.t(context, 'Ulangi password baru'),
+            errorText: _confirmError,
+            onChanged: (_) {
+              if (_confirmError != null) {
+                setState(() => _confirmError = null);
+              }
+            },
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: ProgressRing(strokeWidth: 2),
+                  )
+                : Text(UiText.t(context, 'Simpan password')),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 import '../ui/calls/mini_call_screen.dart';
 import '../ui/calls/webrtc_call_screen.dart';
@@ -157,7 +157,7 @@ class CallSession extends ChangeNotifier {
     minimized = false;
     notifyListeners();
     await nav.push<CallScreenClose>(
-      MaterialPageRoute<CallScreenClose>(
+      FluentPageRoute<CallScreenClose>(
         builder: (_) => WebrtcCallScreen(
           serverUrl: a.serverUrl,
           host: a.host,

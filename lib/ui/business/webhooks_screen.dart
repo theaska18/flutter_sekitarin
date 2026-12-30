@@ -1,11 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import 'api_keys_screen.dart';
 
 /// Business webhooks for external integrations (orders/payments/self-order).
@@ -63,7 +68,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
     final url = TextEditingController();
     final chosen = <String>{'order.created', 'order.completed', 'payment.paid'};
     final events = _available.where((e) => e != 'test').toList();
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
@@ -73,31 +78,38 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
+                const Text('https://...', style: TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                TextBox(
                   controller: url,
                   keyboardType: TextInputType.url,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'https://...',
-                    isDense: true,
-                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(_t('Event yang dikirim'),
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                 for (final e in events)
-                  CheckboxListTile(
-                    dense: true,
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: chosen.contains(e),
+                    leading: Checkbox(
+                      checked: chosen.contains(e),
+                      onChanged: (v) {
+                        setDialogState(() {
+                          if (v == true) {
+                            chosen.add(e);
+                          } else {
+                            chosen.remove(e);
+                          }
+                        });
+                      },
+                    ),
                     title: Text(e, style: const TextStyle(fontSize: 12)),
-                    onChanged: (v) {
+                    onPressed: () {
                       setDialogState(() {
-                        if (v == true) {
-                          chosen.add(e);
-                        } else {
+                        if (chosen.contains(e)) {
                           chosen.remove(e);
+                        } else {
+                          chosen.add(e);
                         }
                       });
                     },
@@ -106,7 +118,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -140,13 +152,13 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
   }
 
   Future<void> _delete(Map<String, dynamic> hook) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Hapus webhook?')),
         content: Text('${hook['url'] ?? ''}'),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -170,14 +182,14 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
   }
 
   Future<void> _rotateSecret(Map<String, dynamic> hook) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Rotasi secret webhook? Integrasi lama harus memakai secret baru.')),
         content: Text('${hook['url'] ?? ''}',
             style: const TextStyle(fontSize: 12)),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -197,9 +209,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Secret webhook diperbarui.'))),
-        );
+        showAppToast(context, _t('Secret webhook diperbarui.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -207,10 +217,9 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
   }
 
   Future<void> _openDeliveries(Map<String, dynamic> hook) async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => _WebhookDeliveriesSheet(
         accountId: widget.accountId,
         hook: hook,
@@ -227,9 +236,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
           .post('webhooks/${hook['webhook_id']}/test', {},
               '${widget.accountId}');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Tes webhook masuk antrean.'))),
-        );
+        showAppToast(context, _t('Tes webhook masuk antrean.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -238,33 +245,41 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(_t('Integrasi & webhook')),
         actions: [
-          IconButton(
-            tooltip: _t('API key partner'),
-            icon: const Icon(Icons.vpn_key_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ApiKeysScreen(
-                  accountId: widget.accountId,
-                  accountName: widget.accountName,
+          Tooltip(
+            message: _t('API key partner'),
+            child: IconButton(
+              icon: const Icon(Icons.vpn_key_outlined),
+              onPressed: () => Navigator.of(context).push(
+                FluentPageRoute<void>(
+                  builder: (_) => ApiKeysScreen(
+                    accountId: widget.accountId,
+                    accountName: widget.accountName,
+                  ),
                 ),
               ),
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FilledButton(
         onPressed: _loading ? null : _add,
-        icon: const Icon(Icons.add_link, size: 18),
-        label: Text(_t('Tambah webhook')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.add_link, size: 18),
+            const SizedBox(width: 6),
+            Text(_t('Tambah webhook')),
+          ],
+        ),
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: ProgressRing())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
                 children: [
@@ -288,8 +303,9 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
                       final active = h['active'] == true;
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
+                        padding: EdgeInsets.zero,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onTap: () => _openDeliveries(h),
                           child: Padding(
                           padding: const EdgeInsets.all(10),
@@ -329,16 +345,8 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
                                       ),
                                     ),
                                   ),
-                                  TextButton(
+                                  Button(
                                     onPressed: () => _openDeliveries(h),
-                                    style: TextButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      minimumSize: const Size(0, 30),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
                                     child: Text(_t('Riwayat pengiriman'),
                                         style: const TextStyle(fontSize: 10.5)),
                                   ),
@@ -358,35 +366,38 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
                                       ),
                                     ),
                                   ),
-                                  IconButton(
-                                    tooltip: _t('Salin'),
-                                    icon: const Icon(Icons.copy, size: 16),
-                                    onPressed: () async {
-                                      await Clipboard.setData(ClipboardData(
-                                          text: '${h['secret'] ?? ''}'));
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                              content: Text(UiText.t(
-                                                  context, 'Kode disalin.'))),
-                                        );
-                                      }
-                                    },
+                                  Tooltip(
+                                    message: _t('Salin'),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.copy, size: 16),
+                                      onPressed: () async {
+                                        await Clipboard.setData(ClipboardData(
+                                            text: '${h['secret'] ?? ''}'));
+                                        if (context.mounted) {
+                                          showAppToast(context,
+                                              UiText.t(context, 'Kode disalin.'));
+                                        }
+                                      },
+                                    ),
                                   ),
-                                  TextButton(
+                                  Button(
                                     onPressed: () => _test(h),
                                     child: Text(_t('Uji'),
                                         style: const TextStyle(fontSize: 11)),
                                   ),
-                                  IconButton(
-                                    tooltip: _t('Rotasi secret'),
-                                    icon: const Icon(Icons.key_outlined, size: 17),
-                                    onPressed: () => _rotateSecret(h),
+                                  Tooltip(
+                                    message: _t('Rotasi secret'),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.key_outlined, size: 17),
+                                      onPressed: () => _rotateSecret(h),
+                                    ),
                                   ),
-                                  IconButton(
-                                    tooltip: UiText.t(context, 'Hapus'),
-                                    icon: const Icon(Icons.delete_outline, size: 18),
-                                    onPressed: () => _delete(h),
+                                  Tooltip(
+                                    message: UiText.t(context, 'Hapus'),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.delete_outline, size: 18),
+                                      onPressed: () => _delete(h),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -463,9 +474,7 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Kirim ulang masuk antrean.'))),
-        );
+        showAppToast(context, _t('Kirim ulang masuk antrean.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -487,7 +496,7 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     return SafeArea(
       top: false,
@@ -510,10 +519,12 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
                           fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                   ),
-                  IconButton(
-                    tooltip: _t('Muat ulang'),
-                    icon: const Icon(Icons.refresh, size: 18),
-                    onPressed: _load,
+                  Tooltip(
+                    message: _t('Muat ulang'),
+                    child: IconButton(
+                      icon: const Icon(Icons.refresh, size: 18),
+                      onPressed: _load,
+                    ),
                   ),
                 ],
               ),
@@ -528,7 +539,7 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: ProgressRing()),
                 )
               else if (_deliveries.isEmpty)
                 Padding(
@@ -546,7 +557,7 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: _deliveries.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => const Divider(),
                     itemBuilder: (context, index) {
                       final d = _deliveries[index];
                       final status = '${d['status'] ?? ''}';
@@ -592,16 +603,10 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
                                 ],
                               ),
                             ),
-                            TextButton(
+                            Button(
                               onPressed: resending
                                   ? null
                                   : () => _redeliver(d),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                minimumSize: const Size(0, 34),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8),
-                              ),
                               child: Text(
                                 _t('Kirim ulang'),
                                 style: const TextStyle(fontSize: 11),
@@ -619,4 +624,39 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
       ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

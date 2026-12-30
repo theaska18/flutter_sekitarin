@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:provider/provider.dart';
 
@@ -9,10 +10,11 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import 'courier_route_plan_screen.dart';
 import 'offer_route_screen.dart';
 import '../widgets/countdown_text.dart';
-import '../theme.dart';
+import '../widgets/fluent/app_dialogs.dart';
 
 /// Number of open driver offers, surfaced on the Bisnis "Tawaran" tab.
 final ValueNotifier<int> broadcastOffersCount = ValueNotifier<int>(0);
@@ -180,7 +182,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
 
   void _openRoutePlan() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => const CourierRoutePlanScreen(),
       ),
     );
@@ -189,122 +191,137 @@ class _BroadcastTabState extends State<BroadcastTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    final scheme = _Scheme(context);
+    if (_loading) return const Center(child: ProgressRing());
     final holding = _held != null && '${_held!['status']}' == 'ditahan';
     if (!holding && _offers.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _load,
-        child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 64, bottom: 150),
-            children: [
-              SizedBox(
-                height: (constraints.maxHeight - 216).clamp(240.0, 900.0),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.campaign_outlined,
-                          size: 44,
+      return LayoutBuilder(
+        builder: (context, constraints) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(top: 64, bottom: 150),
+          children: [
+            SizedBox(
+              height: (constraints.maxHeight - 216).clamp(240.0, 900.0),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.campaign_outlined,
+                        size: 44,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.noBroadcastOffers,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        UiText.t(
+                          context,
+                          'Tawaran di sekitar akan muncul di sini. Tetap online agar menerima tawaran.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.4,
                           color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.noBroadcastOffers,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton(
+                        onPressed: _openRoutePlan,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.alt_route, size: 18),
+                            const SizedBox(width: 6),
+                            Text(
+                              UiText.t(context, 'Rencana rute multi-order'),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          UiText.t(
-                            context,
-                            'Tawaran di sekitar akan muncul di sini. Tetap online agar menerima tawaran.',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.4,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: _load,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.refresh, size: 18),
+                            const SizedBox(width: 6),
+                            Text(UiText.t(context, 'Coba lagi')),
+                          ],
                         ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                            shape: const StadiumBorder(),
-                          ),
-                          onPressed: _openRoutePlan,
-                          icon: const Icon(Icons.alt_route, size: 18),
-                          label: Text(
-                            UiText.t(context, 'Rencana rute multi-order'),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                            shape: const StadiumBorder(),
-                          ),
-                          onPressed: _load,
-                          icon: const Icon(Icons.refresh, size: 18),
-                          label: Text(UiText.t(context, 'Coba lagi')),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.only(top: 64, bottom: 150),
-        children: [
+    return ListView(
+      padding: const EdgeInsets.only(top: 64, bottom: 150),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Button(
+                  onPressed: _openRoutePlan,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.alt_route, size: 17),
+                      const SizedBox(width: 4),
+                      Text(UiText.t(context, 'Rencana rute multi-order')),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: UiText.t(context, 'Muat ulang'),
+                  child: IconButton(
+                    icon: const Icon(FluentIcons.refresh, size: 17),
+                    onPressed: _load,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (holding) ...[
+          _heldCard(_held!),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: _openRoutePlan,
-                icon: const Icon(Icons.alt_route, size: 17),
-                label: Text(UiText.t(context, 'Rencana rute multi-order')),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+            child: Text(
+              UiText.t(
+                context,
+                'Lepas atau ambil tawaran ini sebelum melihat tawaran lain.',
+              ),
+              style: TextStyle(
+                fontSize: 12,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),
-          if (holding) ...[
-            _heldCard(_held!),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-              child: Text(
-                UiText.t(
-                  context,
-                  'Lepas atau ambil tawaran ini sebelum melihat tawaran lain.',
-                ),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ] else ...[
-            for (final job in _offers) _offerRow(job),
-          ],
+        ] else ...[
+          for (final job in _offers) _offerRow(job),
         ],
-      ),
+      ],
     );
   }
 
@@ -334,7 +351,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
     IconData icon, {
     bool primary = true,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final bg = primary ? scheme.primaryContainer : scheme.surfaceContainerHigh;
     final fg = primary ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
     return Container(
@@ -362,7 +379,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
   }
 
   Widget _routeLines(BuildContext context, Map<String, dynamic> job) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final pickup = '${job['pickup_label'] ?? ''}'.trim();
     final drop = '${job['drop_label'] ?? ''}'.trim();
     Widget line(IconData icon, String text, Color color, {required bool bold}) {
@@ -422,7 +439,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
   }
 
   Widget _metaBits(BuildContext context, Map<String, dynamic> job) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final distance = formatDistance(job['distance_m']);
     final pickupRaw = job['pickup_distance_m'];
     final pickupDistance =
@@ -479,7 +496,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
 
   Widget _heldCard(Map<String, dynamic> job) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final id = job['job_id'];
     final busy = id is int && _busy.contains(id);
     final price = job['price'] as num?;
@@ -533,22 +550,21 @@ class _BroadcastTabState extends State<BroadcastTab> {
           const SizedBox(height: 4),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: Button(
               onPressed: () => _openRoute(job),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
-                shape: const StadiumBorder(),
-              ),
-              icon: const Icon(Icons.route_outlined, size: 17),
-              label: Text(
-                UiText.t(context, 'Lihat jalur'),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.route_outlined, size: 17),
+                  const SizedBox(width: 4),
+                  Text(
+                    UiText.t(context, 'Lihat jalur'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -566,10 +582,13 @@ class _BroadcastTabState extends State<BroadcastTab> {
                 child: FilledButton(
                   onPressed: busy ? null : () => _act(job, 'accept'),
                   child: busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: ProgressRing(
+                            strokeWidth: 2,
+                            activeColor: scheme.onPrimary,
+                          ),
                         )
                       : Text(l10n.acceptOffer),
                 ),
@@ -583,127 +602,102 @@ class _BroadcastTabState extends State<BroadcastTab> {
 
   Widget _offerRow(Map<String, dynamic> job) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     final price = job['price'] as num?;
-    final card = Material(
-      color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _showOffer(job),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.55),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _badge(context, _vehicleLabel(job), _vehicleIcon(job)),
-                  if ('${job['kind'] ?? 'ride'}' == 'delivery') ...[
-                    const SizedBox(width: 6),
-                    _badge(context, UiText.t(context, 'Diantar'),
-                        Icons.delivery_dining_outlined,
-                        primary: false),
-                  ],
-                  const Spacer(),
-                  if (price != null)
-                    Text(
-                      formatMoney('${job['currency'] ?? 'IDR'}', price),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: scheme.onSurface,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              _routeLines(context, job),
-              const SizedBox(height: 8),
-              _metaBits(context, job),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(Icons.swipe_right_alt, size: 16, color: scheme.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.swipeToHold,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  TextButton.icon(
-                    onPressed: () => _openRoute(job),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                      shape: const StadiumBorder(),
-                    ),
-                    icon: const Icon(Icons.route_outlined, size: 17),
-                    label: Text(
-                      UiText.t(context, 'Lihat jalur'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return Dismissible(
-      key: ValueKey('offer-${job['job_id']}'),
-      direction: DismissDirection.startToEnd,
-      confirmDismiss: (_) async {
-        await _act(job, 'hold');
-        return false;
-      },
-      background: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    final busy = job['job_id'] is int && _busy.contains(job['job_id']);
+    final card = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showOffer(job),
+      child: Container(
         decoration: BoxDecoration(
-          color: context.sekitar.success,
+          color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.55),
+          ),
         ),
-        alignment: AlignmentDirectional.centerStart,
-        padding: const EdgeInsetsDirectional.only(start: 20),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.pan_tool_alt_outlined, color: Colors.white),
-            const SizedBox(width: 8),
-            Text(
-              l10n.holdOffer,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
+            Row(
+              children: [
+                _badge(context, _vehicleLabel(job), _vehicleIcon(job)),
+                if ('${job['kind'] ?? 'ride'}' == 'delivery') ...[
+                  const SizedBox(width: 6),
+                  _badge(context, UiText.t(context, 'Diantar'),
+                      Icons.delivery_dining_outlined,
+                      primary: false),
+                ],
+                const Spacer(),
+                if (price != null)
+                  Text(
+                    formatMoney('${job['currency'] ?? 'IDR'}', price),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _routeLines(context, job),
+            const SizedBox(height: 8),
+            _metaBits(context, job),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                alignment: WrapAlignment.end,
+                children: [
+                  Button(
+                    onPressed: busy ? null : () => _act(job, 'hold'),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.pan_tool_alt_outlined, size: 17),
+                        const SizedBox(width: 4),
+                        Text(
+                          l10n.holdOffer,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Button(
+                    onPressed: () => _openRoute(job),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.route_outlined, size: 17),
+                        const SizedBox(width: 4),
+                        Text(
+                          UiText.t(context, 'Lihat jalur'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        child: card,
-      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: card,
     );
   }
 
@@ -715,7 +709,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
     final dropLng = (job['drop_lng'] as num?)?.toDouble();
     if (dropLat == null || dropLng == null) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => OfferRouteScreen(
           pickupLat: pickupLat,
           pickupLng: pickupLng,
@@ -730,9 +724,8 @@ class _BroadcastTabState extends State<BroadcastTab> {
 
   Future<void> _showOffer(Map<String, dynamic> job) async {
     final l10n = AppLocalizations.of(context);
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(
@@ -747,13 +740,19 @@ class _BroadcastTabState extends State<BroadcastTab> {
             const SizedBox(height: 6),
             _meta(job),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
+            OutlinedButton(
               onPressed: () {
                 Navigator.of(sheetContext).pop();
                 _openRoute(job);
               },
-              icon: const Icon(Icons.route_outlined, size: 18),
-              label: Text(UiText.t(context, 'Lihat jalur')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.route_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Lihat jalur')),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             FilledButton(
@@ -763,7 +762,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
               },
               child: Text(l10n.holdOffer),
             ),
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(sheetContext).pop(),
               child: Text(l10n.close),
             ),
@@ -785,7 +784,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
       bits.join(' · '),
       style: TextStyle(
         fontSize: 12,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        color: _Scheme(context).onSurfaceVariant,
       ),
     );
   }
@@ -796,4 +795,24 @@ class _BroadcastTabState extends State<BroadcastTab> {
     if (pickup.isNotEmpty && drop.isNotEmpty) return '$pickup → $drop';
     return pickup.isNotEmpty ? pickup : (drop.isNotEmpty ? drop : 'Order');
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Brightness get brightness => theme.brightness;
 }

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +15,8 @@ import '../../config.dart';
 import 'create_order_screen.dart';
 import '../business/booking_form_screen.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
 
 /// Item list + cart for warung/service businesses (non-driver).
 class BusinessCatalogScreen extends StatefulWidget {
@@ -88,7 +91,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .where(
-              (item) => item['is_active'] != false && '${item['kind']}' == kind)
+            (item) => item['is_active'] != false && '${item['kind']}' == kind,
+          )
           .toList();
       if (!mounted) return;
       setState(() {
@@ -206,7 +210,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   Future<void> _openCart() async {
     if (_cartCount == 0) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => CreateOrderScreen(
           account: _account,
           services: _services,
@@ -229,50 +233,82 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final name = '${_account['display_name'] ?? widget.initialName ?? ''}';
-    return Scaffold(
+    return AppScaffold(
       appBar: _searching
           ? null
           : AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+
               title: Text(
                 widget.preview
                     ? l10n.catalogPreview
                     : name.isEmpty
-                        ? l10n.businessServices
-                        : name,
+                    ? l10n.businessServices
+                    : name,
               ),
               actions: [
                 if (!widget.preview && _account['booking_enabled'] == true)
-                  IconButton(
-                    tooltip: UiText.t(context, 'Buat janji'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => BookingFormScreen(
-                          accountId: widget.accountId,
-                          accountName: '${_account['display_name'] ?? widget.initialName ?? ''}',
-                          services: _services,
+                  Tooltip(
+                    message: UiText.t(context, 'Buat janji'),
+                    child: IconButton(
+                      onPressed: () => Navigator.of(context).push(
+                        FluentPageRoute<void>(
+                          builder: (_) => BookingFormScreen(
+                            accountId: widget.accountId,
+                            accountName:
+                                '${_account['display_name'] ?? widget.initialName ?? ''}',
+                            services: _services,
+                          ),
                         ),
                       ),
+                      icon: const Icon(Icons.event_available_outlined),
                     ),
-                    icon: const Icon(Icons.event_available_outlined),
                   ),
                 if (!widget.preview)
-                  IconButton(
-                    tooltip: l10n.cart,
-                    onPressed: _cartCount == 0 ? null : _openCart,
-                    icon: Badge(
-                      isLabelVisible: _cartCount > 0,
-                      backgroundColor: scheme.primary,
-                      textColor: scheme.onPrimary,
-                      label: Text('$_cartCount'),
-                      child: const Icon(Icons.shopping_cart_outlined),
+                  Tooltip(
+                    message: l10n.cart,
+                    child: IconButton(
+                      onPressed: _cartCount == 0 ? null : _openCart,
+                      icon: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          const Icon(Icons.shopping_cart_outlined),
+                          if (_cartCount > 0)
+                            Positioned(
+                              top: -5,
+                              right: -6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.primary,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '$_cartCount',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.onPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
               ],
             ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : Column(
               children: [
                 Padding(
@@ -308,16 +344,17 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                         Padding(
                           padding: const EdgeInsetsDirectional.only(end: 6),
                           child: Center(
-                            child: ChoiceChip(
-                              shape: const StadiumBorder(),
-                              label: Text(l10n.catalogAll),
-                              selected: _kindFilter == 'all',
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              labelStyle: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w700),
-                              onSelected: (_) =>
+                            child: ToggleButton(
+                              checked: _kindFilter == 'all',
+                              onChanged: (_) =>
                                   setState(() => _kindFilter = 'all'),
+                              child: Text(
+                                l10n.catalogAll,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -325,24 +362,31 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                           Padding(
                             padding: const EdgeInsetsDirectional.only(end: 6),
                             child: Center(
-                              child: ChoiceChip(
-                                shape: const StadiumBorder(),
-                                avatar: Icon(
-                                  kind == 'service'
-                                      ? Icons.handyman_outlined
-                                      : Icons.inventory_2_outlined,
-                                  size: 15,
-                                ),
-                                label: Text(kind == 'service'
-                                    ? UiText.t(context, 'Jasa')
-                                    : UiText.t(context, 'Barang')),
-                                selected: _kindFilter == kind,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.padded,
-                                labelStyle: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w700),
-                                onSelected: (_) =>
+                              child: ToggleButton(
+                                checked: _kindFilter == kind,
+                                onChanged: (_) =>
                                     setState(() => _kindFilter = kind),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      kind == 'service'
+                                          ? Icons.handyman_outlined
+                                          : Icons.inventory_2_outlined,
+                                      size: 15,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      kind == 'service'
+                                          ? UiText.t(context, 'Jasa')
+                                          : UiText.t(context, 'Barang'),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -358,23 +402,21 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       itemCount: _categories.length + 1,
                       separatorBuilder: (_, __) => const SizedBox(width: 6),
                       itemBuilder: (context, index) {
-                        final value =
-                            index == 0 ? 'all' : _categories[index - 1];
+                        final value = index == 0
+                            ? 'all'
+                            : _categories[index - 1];
                         return Center(
-                          child: FilterChip(
-                            shape: const StadiumBorder(),
-                            label: Text(index == 0 ? l10n.catalogAll : value),
-                            selected: _categoryFilter == value,
-                            onSelected: (_) =>
+                          child: ToggleButton(
+                            checked: _categoryFilter == value,
+                            onChanged: (_) =>
                                 setState(() => _categoryFilter = value),
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.padded,
-                            labelStyle: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                            child: Text(
+                              index == 0 ? l10n.catalogAll : value,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            showCheckmark: false,
                           ),
                         );
                       },
@@ -389,8 +431,12 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                 ? 4
                                 : (constraints.maxWidth >= 680 ? 3 : 2);
                             final grid = MasonryGridView.count(
-                              padding:
-                                  const EdgeInsets.fromLTRB(10, 4, 10, 130),
+                              padding: const EdgeInsets.fromLTRB(
+                                10,
+                                4,
+                                10,
+                                130,
+                              ),
                               crossAxisCount: columns,
                               mainAxisSpacing: 10,
                               crossAxisSpacing: 10,
@@ -401,8 +447,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                             if (constraints.maxWidth <= 1100) return grid;
                             return Center(
                               child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 1100),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1100,
+                                ),
                                 child: grid,
                               ),
                             );
@@ -435,30 +482,34 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     );
   }
 
-  Widget _productCard(Map<String, dynamic> service, ColorScheme scheme) {
+  Widget _productCard(Map<String, dynamic> service, _LocalScheme scheme) {
     final id = service['service_id'] as int;
     final qty = _qty[id] ?? 0;
     final price = _unitPrice(service);
     final original = (service['price'] as num?) ?? 0;
     final stock = (service['stock_quantity'] as num?)?.toInt();
     final closed = !_openNow(service);
-    final canAdd = !closed &&
+    final canAdd =
+        !closed &&
         (service['track_stock'] != true || stock == null || qty < stock);
     final imageId = service['image_media_id'];
     final isService = '${service['kind'] ?? ''}' == 'service';
     final duration = (service['duration_minutes'] as num?)?.toInt() ?? 0;
     final category = '${service['category'] ?? ''}'.trim();
     final hasDiscount = original > 0 && price < original;
-    final discount =
-        hasDiscount ? (100 - (price / original * 100)).round().clamp(1, 99) : 0;
+    final discount = hasDiscount
+        ? (100 - (price / original * 100)).round().clamp(1, 99)
+        : 0;
     final lowStock = stock != null && stock <= 5;
     final token = context.read<AuthStore>().api.accessToken;
     final icon = isService ? Icons.handyman_outlined : _categoryIcon(category);
-    return Material(
-      color: scheme.surfaceContainerLow.withValues(alpha: 0.78),
-      borderRadius: BorderRadius.circular(12),
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(12),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: GestureDetector(
         onTap: widget.preview ? null : () => _openProductPreview(service),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -491,9 +542,11 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                         ),
                       ),
                       child: Center(
-                        child: Icon(icon,
-                            size: 44,
-                            color: scheme.primary.withValues(alpha: 0.75)),
+                        child: Icon(
+                          icon,
+                          size: 44,
+                          color: scheme.primary.withValues(alpha: 0.75),
+                        ),
                       ),
                     ),
                   if (hasDiscount)
@@ -502,7 +555,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       start: 6,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: context.sekitar.accent,
                           borderRadius: BorderRadius.circular(6),
@@ -522,7 +577,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     start: 6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: scheme.primary,
                         borderRadius: BorderRadius.circular(6),
@@ -567,8 +624,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                 color: scheme.surface.withValues(alpha: 0.94),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: scheme.outlineVariant
-                                      .withValues(alpha: 0.7),
+                                  color: scheme.outlineVariant.withValues(
+                                    alpha: 0.7,
+                                  ),
                                 ),
                               ),
                               child: Row(
@@ -589,7 +647,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                   ),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 2),
+                                      horizontal: 2,
+                                    ),
                                     child: Text(
                                       '$qty',
                                       style: TextStyle(
@@ -603,8 +662,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                     icon: Icons.add,
                                     onTap: canAdd
                                         ? () {
-                                            setState(
-                                                () => _qty[id] = qty + 1);
+                                            setState(() => _qty[id] = qty + 1);
                                             _persistCart();
                                           }
                                         : null,
@@ -620,7 +678,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                         child: Center(
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.7),
                               borderRadius: BorderRadius.circular(6),
@@ -661,8 +721,11 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Icon(Icons.star,
-                            size: 13, color: context.sekitar.warningBright),
+                        Icon(
+                          Icons.star,
+                          size: 13,
+                          color: context.sekitar.warningBright,
+                        ),
                         const SizedBox(width: 2),
                         Text(
                           '${((service['rating_average'] as num?) ?? 0).toStringAsFixed(1)} '
@@ -678,89 +741,86 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                   ],
                   const SizedBox(height: 4),
                   Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              formatMoney(_currency, price),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: hasDiscount
+                                    ? context.sekitar.accent
+                                    : scheme.onSurface,
+                              ),
+                            ),
+                            if (hasDiscount)
                               Text(
-                                formatMoney(_currency, price),
+                                formatMoney(_currency, original),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  color: hasDiscount
-                                      ? context.sekitar.accent
-                                      : scheme.onSurface,
+                                  fontSize: 10.5,
+                                  color: scheme.onSurfaceVariant,
+                                  decoration: TextDecoration.lineThrough,
                                 ),
                               ),
-                              if (hasDiscount)
-                                Text(
-                                  formatMoney(_currency, original),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: scheme.onSurfaceVariant,
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                              const SizedBox(height: 2),
-                              Text(
-                                [
-                                  if (isService && duration > 0)
-                                    UiText.t(context, 'Durasi {0} mnt',
-                                        ['$duration']),
-                                  if (!isService && lowStock)
-                                    '${UiText.t(context, 'stok')} $stock'
-                                  else if (!isService &&
-                                      service['track_stock'] == true &&
-                                      stock != null)
-                                    '${UiText.t(context, 'stok')} $stock',
-                                  if (service['sold_count'] is num &&
-                                      (service['sold_count'] as num) > 0)
-                                    '${service['sold_count']} ${UiText.t(context, 'terjual')}',
-                                ].join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: lowStock
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                  color: lowStock
-                                      ? context.sekitar.warningStrong
-                                      : scheme.onSurfaceVariant,
-                                ),
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                if (isService && duration > 0)
+                                  UiText.t(context, 'Durasi {0} mnt', [
+                                    '$duration',
+                                  ]),
+                                if (!isService && lowStock)
+                                  '${UiText.t(context, 'stok')} $stock'
+                                else if (!isService &&
+                                    service['track_stock'] == true &&
+                                    stock != null)
+                                  '${UiText.t(context, 'stok')} $stock',
+                                if (service['sold_count'] is num &&
+                                    (service['sold_count'] as num) > 0)
+                                  '${service['sold_count']} ${UiText.t(context, 'terjual')}',
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: lowStock
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                                color: lowStock
+                                    ? context.sekitar.warningStrong
+                                    : scheme.onSurfaceVariant,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _addControl({
-    required bool enabled,
-    required VoidCallback onTap,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _addControl({required bool enabled, required VoidCallback onTap}) {
+    final scheme = _schemeOf(context);
     return Opacity(
       opacity: enabled ? 1 : 0.45,
-      child: Material(
+      child: Container(
         color: Colors.transparent,
-        child: InkWell(
-          customBorder: const CircleBorder(),
+        child: GestureDetector(
           onTap: enabled ? onTap : null,
           child: SizedBox(
             width: 44,
@@ -787,11 +847,10 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   }
 
   Widget _qtyButton({required IconData icon, VoidCallback? onTap}) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
+    final scheme = _schemeOf(context);
+    return Container(
       color: Colors.transparent,
-      child: InkWell(
-        customBorder: const CircleBorder(),
+      child: GestureDetector(
         onTap: onTap,
         child: SizedBox(
           width: 44,
@@ -839,12 +898,10 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   Future<void> _openReviews(Map<String, dynamic> service) async {
     final serviceId = service['service_id'];
     if (serviceId is! int) return;
-    final scheme = Theme.of(context).colorScheme;
-    await showModalBottomSheet<void>(
+    final scheme = _schemeOf(context);
+    await showAppSheet(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 520),
       builder: (sheetContext) {
         var loading = true;
         String? error;
@@ -856,8 +913,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           });
           try {
             final result = await context.read<AuthStore>().api.get(
-                  'services/$serviceId/reviews',
-                );
+              'services/$serviceId/reviews',
+            );
             if (!sheetContext.mounted) return;
             setSheetState(() {
               data = result is Map ? Map<String, dynamic>.from(result) : null;
@@ -881,9 +938,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
             }
             final rows = data?['data'] is List
                 ? (data!['data'] as List)
-                    .whereType<Map>()
-                    .map((e) => Map<String, dynamic>.from(e))
-                    .toList()
+                      .whereType<Map>()
+                      .map((e) => Map<String, dynamic>.from(e))
+                      .toList()
                 : <Map<String, dynamic>>[];
             return SafeArea(
               child: SizedBox(
@@ -909,8 +966,11 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.star,
-                                    size: 16, color: context.sekitar.warningBright),
+                                Icon(
+                                  Icons.star,
+                                  size: 16,
+                                  color: context.sekitar.warningBright,
+                                ),
                                 const SizedBox(width: 2),
                                 Text(
                                   '${((data?['rating_average'] as num?) ?? 0).toStringAsFixed(1)} (${data?['rating_count']})',
@@ -926,101 +986,99 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     ),
                     Expanded(
                       child: loading
-                          ? const Center(child: CircularProgressIndicator())
+                          ? const Center(child: ProgressRing())
                           : error != null
-                              ? Center(
-                                  child: TextButton(
-                                    onPressed: () => load(setSheetState),
-                                    child: Text(UiText.t(sheetContext, 'Coba lagi')),
+                          ? Center(
+                              child: Button(
+                                onPressed: () => load(setSheetState),
+                                child: Text(
+                                  UiText.t(sheetContext, 'Coba lagi'),
+                                ),
+                              ),
+                            )
+                          : rows.isEmpty
+                          ? Center(
+                              child: Text(
+                                UiText.t(sheetContext, 'Belum ada ulasan'),
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              itemCount: rows.length,
+                              separatorBuilder: (_, __) => const Divider(),
+                              itemBuilder: (context, index) {
+                                final row = rows[index];
+                                final rating =
+                                    (row['rating'] as num?)?.toInt() ?? 0;
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
                                   ),
-                                )
-                              : rows.isEmpty
-                                  ? Center(
-                                      child: Text(
-                                        UiText.t(
-                                            sheetContext, 'Belum ada ulasan'),
-                                        style: TextStyle(
-                                            color: scheme.onSurfaceVariant),
-                                      ),
-                                    )
-                                  : ListView.separated(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          16, 0, 16, 16),
-                                      itemCount: rows.length,
-                                      separatorBuilder: (_, __) =>
-                                          const Divider(height: 1),
-                                      itemBuilder: (context, index) {
-                                        final row = rows[index];
-                                        final rating =
-                                            (row['rating'] as num?)?.toInt() ?? 0;
-                                        return Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 8),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              '${row['display_name'] ?? ''}',
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      '${row['display_name'] ?? ''}',
-                                                      style: const TextStyle(
-                                                        fontSize: 12.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      for (var i = 1; i <= 5; i++)
-                                                        Icon(
-                                                          i <= rating
-                                                              ? Icons.star
-                                                              : Icons.star_border,
-                                                          size: 13,
-                                                          color: context
-                                                              .sekitar
-                                                              .warningBright,
-                                                        ),
-                                                    ],
-                                                  ),
-                                                ],
-                                              ),
-                                              if ('${row['body'] ?? ''}'
-                                                  .trim()
-                                                  .isNotEmpty)
-                                                Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                          top: 2),
-                                                  child: Text(
-                                                    '${row['body']}',
-                                                    style: const TextStyle(
-                                                        fontSize: 12.5,
-                                                        height: 1.35),
-                                                  ),
+                                              for (var i = 1; i <= 5; i++)
+                                                Icon(
+                                                  i <= rating
+                                                      ? Icons.star
+                                                      : Icons.star_border,
+                                                  size: 13,
+                                                  color: context
+                                                      .sekitar
+                                                      .warningBright,
                                                 ),
-                                              Padding(
-                                                padding:
-                                                    const EdgeInsets.only(top: 2),
-                                                child: Text(
-                                                  timeAgo(
-                                                      '${row['created_at'] ?? ''}'),
-                                                  style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    color: scheme
-                                                        .onSurfaceVariant,
-                                                  ),
-                                                ),
-                                              ),
                                             ],
                                           ),
-                                        );
-                                      },
-                                    ),
+                                        ],
+                                      ),
+                                      if ('${row['body'] ?? ''}'
+                                          .trim()
+                                          .isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 2,
+                                          ),
+                                          child: Text(
+                                            '${row['body']}',
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 2),
+                                        child: Text(
+                                          timeAgo('${row['created_at'] ?? ''}'),
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
                     ),
                   ],
                 ),
@@ -1033,18 +1091,16 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   }
 
   Future<void> _openProductPreview(Map<String, dynamic> service) async {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final imageId = service['image_media_id'];
     final price = _unitPrice(service);
     final original = (service['price'] as num?) ?? 0;
     final stock = (service['stock_quantity'] as num?)?.toInt();
     final closed = !_openNow(service);
     final token = context.read<AuthStore>().api.accessToken;
-    await showModalBottomSheet<void>(
+    await showAppSheet(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 520),
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1071,21 +1127,26 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
               const SizedBox(height: 10),
               Text(
                 '${service['name'] ?? ''}',
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 2),
-              InkWell(
+              GestureDetector(
                 onTap: () => _openReviews(service),
                 child: Row(
                   children: [
-                    Icon(Icons.star,
-                        size: 15, color: context.sekitar.warningBright),
+                    Icon(
+                      Icons.star,
+                      size: 15,
+                      color: context.sekitar.warningBright,
+                    ),
                     const SizedBox(width: 3),
                     Text(
                       (service['rating_count'] as num? ?? 0) > 0
                           ? '${((service['rating_average'] as num?) ?? 0).toStringAsFixed(1)} · '
-                              '${service['rating_count']} ${UiText.t(sheetContext, 'ulasan')}'
+                                '${service['rating_count']} ${UiText.t(sheetContext, 'ulasan')}'
                           : UiText.t(sheetContext, 'Belum ada ulasan'),
                       style: TextStyle(
                         fontSize: 11.5,
@@ -1094,8 +1155,11 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       ),
                     ),
                     const SizedBox(width: 2),
-                    Icon(Icons.chevron_right,
-                        size: 16, color: scheme.onSurfaceVariant),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ],
                 ),
               ),
@@ -1130,16 +1194,19 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     'SKU ${service['sku']}',
                   if ('${service['kind']}' == 'service' &&
                       (service['duration_minutes'] as num? ?? 0) > 0)
-                    UiText.t(sheetContext, 'Durasi {0} mnt',
-                        ['${(service['duration_minutes'] as num).toInt()}']),
+                    UiText.t(sheetContext, 'Durasi {0} mnt', [
+                      '${(service['duration_minutes'] as num).toInt()}',
+                    ]),
                   if ('${service['kind']}' != 'service' && stock != null)
                     '${UiText.t(sheetContext, 'stok')} $stock',
                   if (service['sold_count'] is num &&
                       (service['sold_count'] as num) > 0)
                     '${service['sold_count']} ${UiText.t(sheetContext, 'terjual')}',
                 ].join(' · '),
-                style:
-                    TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
               if (closed) ...[
                 const SizedBox(height: 8),
@@ -1154,8 +1221,9 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
               ],
               const SizedBox(height: 12),
               if (!widget.preview)
-                FilledButton.icon(
-                  onPressed: closed ||
+                FilledButton(
+                  onPressed:
+                      closed ||
                           (service['track_stock'] == true &&
                               stock != null &&
                               (_qty[service['service_id'] as int] ?? 0) >=
@@ -1167,8 +1235,14 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                           _persistCart();
                           Navigator.of(sheetContext).pop();
                         },
-                  icon: const Icon(Icons.add_shopping_cart, size: 18),
-                  label: Text(UiText.t(sheetContext, 'Tambah')),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.add_shopping_cart, size: 18),
+                      const SizedBox(width: 6),
+                      Text(UiText.t(sheetContext, 'Tambah')),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -1177,3 +1251,33 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     );
   }
 }
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,7 +8,11 @@ import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Emergency contacts, SOS sharing, and safe-transaction guide.
 class SafetyScreen extends StatefulWidget {
@@ -55,35 +60,33 @@ class _SafetyScreenState extends State<SafetyScreen> {
     final name = TextEditingController();
     final phone = TextEditingController();
     final relation = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Tambah kontak')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            TextBox(
               controller: name,
               autofocus: true,
-              decoration: InputDecoration(labelText: _t('Nama'), isDense: true),
+              placeholder: _t('Nama'),
             ),
             const SizedBox(height: 8),
-            TextField(
+            TextBox(
               controller: phone,
               keyboardType: TextInputType.phone,
-              decoration:
-                  InputDecoration(labelText: _t('Nomor telepon'), isDense: true),
+              placeholder: _t('Nomor telepon'),
             ),
             const SizedBox(height: 8),
-            TextField(
+            TextBox(
               controller: relation,
-              decoration:
-                  InputDecoration(labelText: _t('Hubungan (opsional)'), isDense: true),
+              placeholder: _t('Hubungan (opsional)'),
             ),
           ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -114,9 +117,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
       });
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('Kontak darurat tersimpan.'))),
-        );
+        showAppToast(context, _t('Kontak darurat tersimpan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -124,13 +125,13 @@ class _SafetyScreenState extends State<SafetyScreen> {
   }
 
   Future<void> _deleteContact(Map<String, dynamic> contact) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Hapus kontak?')),
         content: Text('${contact['name'] ?? ''} · ${contact['phone'] ?? ''}'),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -155,7 +156,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
 
   Future<void> _sendSos() async {
     if (_sosBusy) return;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Kirim sinyal darurat (SOS)')),
@@ -163,7 +164,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
           _t('Sinyal darurat dikirim. Bagikan lokasi Anda ke kontak darurat.'),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -180,6 +181,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
     try {
       sample = await LocationService.quick();
     } catch (_) {}
+    if (!mounted) return;
     try {
       final res = await context.read<AuthStore>().api.post('safety/sos', {
         if (sample != null) 'lat': sample.latitude,
@@ -187,11 +189,11 @@ class _SafetyScreenState extends State<SafetyScreen> {
       });
       if (!mounted) return;
       final mapUrl = '${res['map_url'] ?? ''}';
+      final sentMessage =
+          _t('Sinyal darurat dikirim. Bagikan lokasi Anda ke kontak darurat.');
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Sinyal darurat dikirim. Bagikan lokasi Anda ke kontak darurat.'))),
-      );
+      showAppToast(context, sentMessage);
       await _showSosContacts(mapUrl);
     } catch (error) {
       if (mounted) showErrorSnack(context, _t('Gagal mengirim sinyal darurat.'));
@@ -204,7 +206,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
     final message = mapUrl.isEmpty
         ? 'SOS! ${_t('Sinyal darurat dikirim. Bagikan lokasi Anda ke kontak darurat.')}'
         : 'SOS! ${_t('Sinyal darurat dikirim. Bagikan lokasi Anda ke kontak darurat.')} $mapUrl';
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Darurat')),
@@ -215,7 +217,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
           smsLabel: _t('Kirim SMS'),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => launchUrl(
               Uri.parse('tel:112'),
               mode: LaunchMode.externalApplication,
@@ -240,15 +242,24 @@ class _SafetyScreenState extends State<SafetyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Keselamatan & darurat'))),
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    final accent = theme.accentColor.normal;
+    return AppScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(UiText.t(context, 'Keselamatan & darurat')),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(12),
           children: [
             Card(
-              color: scheme.errorContainer.withValues(alpha: 0.35),
+              backgroundColor: palette.dangerContainer.withValues(alpha: 0.35),
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -256,7 +267,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.sos, color: scheme.error),
+                        Icon(Icons.sos, color: palette.danger),
                         const SizedBox(width: 8),
                         Text(
                           UiText.t(context, 'Darurat'),
@@ -265,20 +276,38 @@ class _SafetyScreenState extends State<SafetyScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: scheme.error,
-                        foregroundColor: scheme.onError,
-                        minimumSize: const Size.fromHeight(46),
+                    SizedBox(
+                      height: 46,
+                      child: FilledButton(
+                        style: ButtonStyle(
+                          backgroundColor:
+                              WidgetStatePropertyAll(palette.danger),
+                          foregroundColor: WidgetStatePropertyAll(
+                            palette.danger.basedOnLuminance(),
+                          ),
+                        ),
+                        onPressed: _sosBusy ? null : _sendSos,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.warning_amber_rounded, size: 18),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                UiText.t(
+                                    context, 'Kirim sinyal darurat (SOS)'),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      onPressed: _sosBusy ? null : _sendSos,
-                      icon: const Icon(Icons.warning_amber_rounded),
-                      label: Text(UiText.t(context, 'Kirim sinyal darurat (SOS)')),
                     ),
                     const SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: TextButton(
+                      child: Button(
                         onPressed: () => launchUrl(
                           Uri.parse('tel:112'),
                           mode: LaunchMode.externalApplication,
@@ -294,29 +323,33 @@ class _SafetyScreenState extends State<SafetyScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(14),
+                color: theme.resources.controlFillColorDefault
+                    .withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     UiText.t(context, 'Panduan transaksi aman'),
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    UiText.t(context, 'Bayar hanya di dalam aplikasi. Jangan transfer ke rekening pribadi.'),
-                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                    UiText.t(context,
+                        'Bayar hanya di dalam aplikasi. Jangan transfer ke rekening pribadi.'),
+                    style: TextStyle(fontSize: 12, color: muted),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    UiText.t(context, 'Hati-hati: jangan bagikan OTP, PIN, atau password kepada siapa pun.'),
-                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                    UiText.t(context,
+                        'Hati-hati: jangan bagikan OTP, PIN, atau password kepada siapa pun.'),
+                    style: TextStyle(fontSize: 12, color: muted),
                   ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: TextButton(
+                    child: Button(
                       onPressed: _openGuide,
                       child: Text(UiText.t(context, 'Panduan transaksi aman')),
                     ),
@@ -330,36 +363,50 @@ class _SafetyScreenState extends State<SafetyScreen> {
                 Expanded(
                   child: Text(
                     UiText.t(context, 'Kontak darurat'),
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                 ),
-                TextButton.icon(
+                Button(
                   onPressed: _addContact,
-                  icon: const Icon(Icons.person_add_alt_1, size: 18),
-                  label: Text(UiText.t(context, 'Tambah kontak')),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.person_add_alt_1, size: 18),
+                      const SizedBox(width: 6),
+                      Text(UiText.t(context, 'Tambah kontak')),
+                    ],
+                  ),
                 ),
               ],
             ),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.all(20),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: ProgressRing()),
               )
             else if (_contacts.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
                 child: Text(
-                  UiText.t(context, 'Belum ada kontak darurat. Tambahkan orang yang bisa dihubungi saat darurat.'),
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  UiText.t(context,
+                      'Belum ada kontak darurat. Tambahkan orang yang bisa dihubungi saat darurat.'),
+                  style: TextStyle(fontSize: 12, color: muted),
                 ),
               )
             else
               ..._contacts.map(
                 (contact) => ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  leading: CircleAvatar(
-                    radius: 16,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 4),
+                  leading: Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: accent.withValues(alpha: 0.14),
+                    ),
                     child: Text(
                       '${contact['name'] ?? ''}'.isEmpty
                           ? '?'
@@ -367,18 +414,23 @@ class _SafetyScreenState extends State<SafetyScreen> {
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
-                  title: Text('${contact['name'] ?? ''}', style: const TextStyle(fontSize: 13)),
+                  title: Text('${contact['name'] ?? ''}',
+                      style: const TextStyle(fontSize: 13)),
                   subtitle: Text(
                     [
                       '${contact['phone'] ?? ''}',
-                      if ('${contact['relation'] ?? ''}'.isNotEmpty) '${contact['relation']}',
+                      if ('${contact['relation'] ?? ''}'.isNotEmpty)
+                        '${contact['relation']}',
                     ].join(' · '),
                     style: const TextStyle(fontSize: 11),
                   ),
-                  trailing: IconButton(
-                    tooltip: UiText.t(context, 'Hapus'),
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    onPressed: () => _deleteContact(contact),
+                  trailing: Tooltip(
+                    message: UiText.t(context, 'Hapus'),
+                    child: IconButton(
+                      iconButtonMode: IconButtonMode.small,
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      onPressed: () => _deleteContact(contact),
+                    ),
                   ),
                 ),
               ),
@@ -420,27 +472,34 @@ class ContactsSosList extends StatelessWidget {
       children: contacts.map((contact) {
         final phone = '${contact['phone'] ?? ''}';
         return ListTile(
-          dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('${contact['name'] ?? ''}', style: const TextStyle(fontSize: 13)),
+          title: Text('${contact['name'] ?? ''}',
+              style: const TextStyle(fontSize: 13)),
           subtitle: Text(phone, style: const TextStyle(fontSize: 11)),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                tooltip: callLabel,
-                icon: const Icon(Icons.call, size: 18),
-                onPressed: () => launchUrl(
-                  Uri.parse('tel:$phone'),
-                  mode: LaunchMode.externalApplication,
+              Tooltip(
+                message: callLabel,
+                child: IconButton(
+                  iconButtonMode: IconButtonMode.small,
+                  icon: const Icon(Icons.call, size: 18),
+                  onPressed: () => launchUrl(
+                    Uri.parse('tel:$phone'),
+                    mode: LaunchMode.externalApplication,
+                  ),
                 ),
               ),
-              IconButton(
-                tooltip: smsLabel,
-                icon: const Icon(Icons.sms_outlined, size: 18),
-                onPressed: () => launchUrl(
-                  Uri.parse('sms:$phone?body=${Uri.encodeComponent(message)}'),
-                  mode: LaunchMode.externalApplication,
+              Tooltip(
+                message: smsLabel,
+                child: IconButton(
+                  iconButtonMode: IconButtonMode.small,
+                  icon: const Icon(Icons.sms_outlined, size: 18),
+                  onPressed: () => launchUrl(
+                    Uri.parse(
+                        'sms:$phone?body=${Uri.encodeComponent(message)}'),
+                    mode: LaunchMode.externalApplication,
+                  ),
                 ),
               ),
             ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
@@ -7,6 +7,9 @@ import 'live_host_preview.dart';
 import 'live_host_screen.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_buttons.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
 import '../theme.dart';
 
 /// Draggable floating mini live window shown after leaving the host screen
@@ -28,7 +31,7 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
     final nav = CallService.navigatorKey.currentState;
     if (nav == null) return;
     await nav.push<void>(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
         builder: (_) => LiveHostScreen(
           account: service.account!,
@@ -41,7 +44,7 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
   Future<void> _endFromMini() async {
     if (_busyEnding) return;
     final navContext = CallService.navigatorKey.currentContext ?? context;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: navContext,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Akhiri live?')),
@@ -49,9 +52,10 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
           UiText.t(dialogContext, 'Siaran akan berhenti untuk semua penonton.'),
         ),
         actions: [
-          TextButton(
+          AppButton(
+            label: UiText.t(dialogContext, 'Batal'),
+            style: AppButtonStyle.subtle,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -70,8 +74,10 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(navContext).showSnackBar(
-          SnackBar(content: Text(UiText.t(navContext, 'Permintaan gagal.'))),
+        showAppToast(
+          navContext,
+          UiText.t(navContext, 'Permintaan gagal.'),
+          error: true,
         );
       }
     } finally {
@@ -118,11 +124,18 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
                         );
                       });
                     },
-                    child: Material(
-                      color: Colors.black,
-                      elevation: 10,
-                      shadowColor: Colors.black54,
-                      borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
                       clipBehavior: Clip.antiAlias,
                       child: SizedBox(
                         width: width,
@@ -142,8 +155,8 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
                                   child: SizedBox(
                                     width: 22,
                                     height: 22,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
+                                    child: ProgressRing(
+                                      activeColor: Colors.white,
                                       strokeWidth: 2,
                                     ),
                                   ),
@@ -211,13 +224,13 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
                                   child: _busyEnding
                                       ? const Padding(
                                           padding: EdgeInsets.all(6),
-                                          child: CircularProgressIndicator(
-                                            color: Colors.white,
+                                          child: ProgressRing(
+                                            activeColor: Colors.white,
                                             strokeWidth: 2,
                                           ),
                                         )
                                       : const Icon(
-                                          Icons.stop_rounded,
+                                          FluentIcons.stop_solid,
                                           color: Colors.white,
                                           size: 17,
                                         ),
@@ -245,24 +258,24 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
                                   Row(
                                     children: [
                                       const Icon(
-                                        Icons.remove_red_eye_outlined,
+                                        FluentIcons.view,
                                         size: 11,
-                                        color: Colors.white70,
+                                        color: Color(0xB3FFFFFF),
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
                                         '${service.viewerCount}',
                                         style: const TextStyle(
-                                          color: Colors.white70,
+                                          color: Color(0xB3FFFFFF),
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                       const Spacer(),
                                       const Icon(
-                                        Icons.open_in_full_rounded,
+                                        FluentIcons.full_screen,
                                         size: 11,
-                                        color: Colors.white70,
+                                        color: Color(0xB3FFFFFF),
                                       ),
                                     ],
                                   ),

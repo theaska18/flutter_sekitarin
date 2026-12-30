@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -12,8 +14,9 @@ import '../../services/location_service.dart';
 import '../../state/auth_store.dart';
 import '../../state/last_location.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
 import '../widgets/theme_map_tile_layer.dart';
-import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Pick the pickup point and destination for a chat order. Points can be set by
 /// tapping the map, searching an address, or using the current location.
@@ -471,11 +474,11 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
 
   Widget _orderMapFab(
     BuildContext context, {
-    required String heroTag,
     required String tooltip,
     required VoidCallback? onPressed,
     required Widget child,
   }) {
+    final scheme = _Scheme(context);
     return Semantics(
       button: true,
       label: tooltip,
@@ -489,10 +492,31 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
             height: 44,
             child: Center(
               child: ExcludeSemantics(
-                child: FloatingActionButton.small(
-                  heroTag: heroTag,
-                  onPressed: onPressed,
-                  child: child,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: onPressed == null
+                        ? scheme.surfaceContainerHigh
+                        : scheme.primary,
+                    shape: BoxShape.circle,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: IconTheme(
+                    data: IconThemeData(
+                      color: onPressed == null
+                          ? scheme.onSurfaceVariant
+                          : scheme.onPrimary,
+                      size: 20,
+                    ),
+                    child: child,
+                  ),
                 ),
               ),
             ),
@@ -534,7 +558,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     return PopScope(
       canPop: !_review,
       onPopInvokedWithResult: (didPop, result) {
@@ -546,14 +570,17 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
           _map.move(_end ?? _start!, 16);
         }
       },
-      child: Scaffold(
+      child: AppScaffold(
         // Keep the bottom panel anchored when the keyboard opens so it does
         // not cover the address search results.
         resizeToAvoidBottomInset: false,
         appBar: AppBar(
-          automaticallyImplyLeading: !_searchFocused,
-          toolbarHeight: 60,
-          titleSpacing: _review ? null : 0,
+          leading: _searchFocused
+              ? null
+              : IconButton(
+                  icon: const Icon(FluentIcons.back),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
           title: _review
               ? Text(
                   UiText.t(context, 'Order'),
@@ -571,72 +598,45 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                   ),
                   child: SizedBox(
                     height: 44,
-                    child: TextField(
+                    child: TextBox(
                       controller: _search,
                       focusNode: _searchFocus,
                       onChanged: _onSearchChanged,
                       textInputAction: TextInputAction.search,
                       style: const TextStyle(fontSize: 14),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: true,
-                        fillColor: scheme.surfaceContainerHighest,
-                        hintText: _pickStart
-                            ? UiText.t(context, 'Cari alamat titik awal…')
-                            : UiText.t(context, 'Cari alamat tujuan…'),
-                        prefixIcon: _searchFocused
-                            ? IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  FocusScope.of(context).unfocus();
-                                  _searchFocus.unfocus();
-                                },
-                                icon: const Icon(Icons.arrow_back, size: 20),
-                              )
-                            : const Icon(Icons.search, size: 20),
-                        prefixIconConstraints: const BoxConstraints(
-                            minWidth: 44, minHeight: 44),
-                        suffixIcon: _searching
-                            ? const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              )
-                            : (_search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () {
-                                      _search.clear();
-                                      setState(() => _results = const []);
-                                    },
-                                    icon: const Icon(Icons.close, size: 18),
-                                  )),
-                        suffixIconConstraints: const BoxConstraints(
-                            minWidth: 44, minHeight: 44),
-                        contentPadding: EdgeInsets.only(
-                          left: _searchFocused ? 12 : 6,
-                          right: 20,
-                          top: 8,
-                          bottom: 8,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide(color: scheme.primary),
-                        ),
-                      ),
+                      placeholder: _pickStart
+                          ? UiText.t(context, 'Cari alamat titik awal…')
+                          : UiText.t(context, 'Cari alamat tujuan…'),
+                      prefix: _searchFocused
+                          ? IconButton(
+                              icon: const Icon(Icons.arrow_back, size: 20),
+                              onPressed: () {
+                                FocusScope.of(context).unfocus();
+                                _searchFocus.unfocus();
+                              },
+                            )
+                          : const Padding(
+                              padding: EdgeInsets.only(left: 10),
+                              child: Icon(Icons.search, size: 20),
+                            ),
+                      suffix: _searching
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: ProgressRing(strokeWidth: 2),
+                              ),
+                            )
+                          : (_search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () {
+                                    _search.clear();
+                                    setState(() => _results = const []);
+                                  },
+                                )),
                     ),
                   ),
                 ),
@@ -717,46 +717,49 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                     itemBuilder: (context, index) {
                       final item = _suggestions[index];
                       final isFavorite = item['type'] == 'favorite';
-                      return Material(
-                        color: scheme.surface,
-                        elevation: 2,
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => _selectResult(item),
-                          child: Container(
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: scheme.outlineVariant),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isFavorite
-                                      ? Icons.star_outline
-                                      : Icons.history,
-                                  size: 15,
-                                  color: scheme.primary,
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _selectResult(item),
+                        child: Container(
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: scheme.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: scheme.outlineVariant),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x22000000),
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isFavorite
+                                    ? Icons.star_outline
+                                    : Icons.history,
+                                size: 15,
+                                color: scheme.primary,
+                              ),
+                              const SizedBox(width: 5),
+                              ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 160),
+                                child: Text(
+                                  '${item['name'] ?? ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600),
                                 ),
-                                const SizedBox(width: 5),
-                                ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 160),
-                                  child: Text(
-                                    '${item['name'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       );
@@ -776,22 +779,28 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 680),
-                    child: Material(
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(16),
-                  color: scheme.surface,
+                    child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: scheme.surface,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 240),
                     child: ListView.separated(
                       shrinkWrap: true,
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       itemCount: _results.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, __) => const Divider(),
                       itemBuilder: (context, index) {
                         final item = _results[index];
                         return ListTile(
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 10),
                           leading: const Icon(Icons.place_outlined, size: 18),
@@ -808,7 +817,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 12),
                           ),
-                          onTap: () => _selectResult(item),
+                          onPressed: () => _selectResult(item),
                         );
                       },
                     ),
@@ -825,7 +834,6 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                   children: [
                     _orderMapFab(
                       context,
-                      heroTag: 'order-zoom-in',
                       tooltip: UiText.t(context, 'Perbesar peta'),
                       onPressed: () => _zoomBy(1),
                       child: const Icon(Icons.add),
@@ -833,7 +841,6 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                     const SizedBox(height: 8),
                     _orderMapFab(
                       context,
-                      heroTag: 'order-zoom-out',
                       tooltip: UiText.t(context, 'Perkecil peta'),
                       onPressed: () => _zoomBy(-1),
                       child: const Icon(Icons.remove),
@@ -884,15 +891,13 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         children: [
                           _orderMapFab(
                             context,
-                            heroTag: 'order-my-location',
                             tooltip: UiText.t(context, 'Lokasi saya'),
                             onPressed: _locating ? null : _useMyLocation,
                             child: _locating
                                 ? const SizedBox(
                                     width: 18,
                                     height: 18,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
+                                    child: ProgressRing(strokeWidth: 2),
                                   )
                                 : const Icon(Icons.my_location, size: 20),
                           ),
@@ -919,10 +924,18 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         ],
                       ),
                     const SizedBox(height: 8),
-                    Material(
-                      elevation: 6,
-                      borderRadius: BorderRadius.circular(18),
-                      color: scheme.surface,
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        color: scheme.surface,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x40000000),
+                            blurRadius: 14,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                         child: Column(
@@ -977,14 +990,12 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                 SizedBox(
                                   width: 44,
                                   height: 44,
-                                  child: IconButton(
-                                    tooltip: UiText.t(context, 'Tukar titik'),
-                                    onPressed: _review ? null : _swapPoints,
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    iconSize: 20,
-                                    icon:
-                                        const Icon(Icons.swap_vert, size: 20),
+                                  child: Tooltip(
+                                    message: UiText.t(context, 'Tukar titik'),
+                                    child: IconButton(
+                                      onPressed: _review ? null : _swapPoints,
+                                      icon: const Icon(Icons.swap_vert, size: 20),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1022,7 +1033,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                               const SizedBox(height: 6),
                               SizedBox(
                                 width: double.infinity,
-                                child: FilledButton.icon(
+                                height: 46,
+                                child: FilledButton(
                                   onPressed:
                                       _start == null || _end == null || _routing
                                           ? null
@@ -1037,12 +1049,14 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                               }
                                               await _estimatePrice(force: true);
                                             },
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(46),
-                                  ),
-                                  icon:
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
                                       const Icon(Icons.arrow_forward, size: 18),
-                                  label: Text(UiText.t(context, 'Berikutnya')),
+                                      const SizedBox(width: 6),
+                                      Text(UiText.t(context, 'Berikutnya')),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ] else ...[
@@ -1061,15 +1075,9 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                       ),
                                     ),
                                   ),
-                                  TextButton(
+                                  Button(
                                     onPressed: () =>
                                         setState(() => _review = false),
-                                    style: TextButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      minimumSize: const Size(0, 44),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8),
-                                    ),
                                     child: Text(
                                       UiText.t(context, 'Ubah titik'),
                                       style: const TextStyle(fontSize: 12),
@@ -1080,61 +1088,56 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                               if (_routing || _estimating)
                                 const Padding(
                                   padding: EdgeInsets.only(bottom: 6),
-                                  child: LinearProgressIndicator(minHeight: 2),
+                                  child: ProgressBar(),
                                 ),
                               Row(
                                 children: [
                                   Expanded(
-                                    child: TextField(
+                                    child: TextBox(
                                       controller: _price,
                                       keyboardType: TextInputType.number,
                                       style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700),
-                                      decoration: InputDecoration(
-                                        isDense: true,
-                                        hintText: UiText.t(
-                                            context, 'Harga awal (opsional)'),
-                                        prefixIcon: const Icon(
-                                            Icons.payments_outlined,
+                                      placeholder: UiText.t(
+                                          context, 'Harga awal (opsional)'),
+                                      prefix: const Padding(
+                                        padding: EdgeInsets.only(left: 8),
+                                        child: Icon(Icons.payments_outlined,
                                             size: 18),
-                                        prefixIconConstraints:
-                                            const BoxConstraints(
-                                                minWidth: 36, minHeight: 36),
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                                horizontal: 10, vertical: 10),
-                                        border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  FilledButton.icon(
-                                    onPressed: _sending || _routing || _estimating
-                                        ? null
-                                        : _submit,
-                                    style: FilledButton.styleFrom(
-                                      minimumSize: const Size(0, 46),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 14),
+                                  SizedBox(
+                                    height: 46,
+                                    child: FilledButton(
+                                      onPressed:
+                                          _sending || _routing || _estimating
+                                              ? null
+                                              : _submit,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (_sending)
+                                            const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: ProgressRing(
+                                                  strokeWidth: 2,
+                                                  activeColor: Colors.white),
+                                            )
+                                          else
+                                            const Icon(Icons.send, size: 18),
+                                          const SizedBox(width: 6),
+                                          Text(UiText.t(
+                                              context,
+                                              widget.broadcast
+                                                  ? 'Cari driver'
+                                                  : 'Pesan driver')),
+                                        ],
+                                      ),
                                     ),
-                                    icon: _sending
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white),
-                                          )
-                                        : const Icon(Icons.send, size: 18),
-                                    label:
-                                        Text(UiText.t(context,
-                                            widget.broadcast
-                                                ? 'Cari driver'
-                                                : 'Pesan driver')),
                                   ),
                                 ],
                               ),
@@ -1211,13 +1214,13 @@ class _PointRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _Scheme(context);
     return Semantics(
       button: editable,
       selected: selected,
       label: '$role: $label',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: editable ? onTap : null,
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
@@ -1272,4 +1275,24 @@ class _PointRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Brightness get brightness => theme.brightness;
 }

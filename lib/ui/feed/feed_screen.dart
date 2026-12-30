@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
@@ -37,6 +37,9 @@ import '../live/live_viewer_screen.dart';
 import '../live/live_widgets.dart';
 import '../contacts/contacts_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import '../theme.dart';
 
 class FeedScreen extends StatefulWidget {
@@ -184,7 +187,7 @@ class _FeedScreenState extends State<FeedScreen> {
     if (account == null) return;
     if (LiveHostService.instance.isActive) {
       await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
+        FluentPageRoute<bool>(
           settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
           builder: (_) => LiveHostScreen(
             account: LiveHostService.instance.account ?? account,
@@ -194,7 +197,7 @@ class _FeedScreenState extends State<FeedScreen> {
       );
     } else {
       await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
+        FluentPageRoute<bool>(
           settings: const RouteSettings(name: LiveHostRouteTracker.routeName),
           builder: (_) => LiveHostScreen(account: account),
         ),
@@ -207,7 +210,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final id = live['live_id'];
     if (id is! int) return;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => LiveViewerScreen(liveId: id, initialLive: live),
       ),
     );
@@ -220,11 +223,11 @@ class _FeedScreenState extends State<FeedScreen> {
     bool highlight = false,
     double size = 52,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _tone(context);
     final decoration = highlight
         ? BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(colors: [scheme.primary, scheme.tertiary]),
+            gradient: LinearGradient(colors: [scheme.primary, context.sekitar.accent]),
           )
         : BoxDecoration(
             shape: BoxShape.circle,
@@ -270,12 +273,12 @@ class _FeedScreenState extends State<FeedScreen> {
     }
     if (imageId == null) {
       return Container(
-        color: Theme.of(context).colorScheme.primaryContainer,
+        color: _tone(context).primaryContainer,
         alignment: Alignment.center,
         child: Icon(
-          Icons.storefront_rounded,
+          FluentIcons.shop,
           size: 22,
-          color: Theme.of(context).colorScheme.primary,
+          color: _tone(context).primary,
         ),
       );
     }
@@ -289,7 +292,7 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _liveStrip(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _tone(context);
     if (_lives.isEmpty && !_livesLoading) {
       return SizedBox(
         height: 44,
@@ -301,36 +304,34 @@ class _FeedScreenState extends State<FeedScreen> {
                 button: true,
                 label: UiText.t(context, 'Mulai Live'),
                 excludeSemantics: true,
-                child: SizedBox(
-                  height: 40,
-                  child: Material(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(20),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: _startLiveFromFeed,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.videocam_outlined,
-                              size: 18,
-                              color: scheme.onPrimary,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              UiText.t(context, 'Mulai Live'),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onPrimary,
-                              ),
-                            ),
-                          ],
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _startLiveFromFeed,
+                  child: Container(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          FluentIcons.video,
+                          size: 18,
+                          color: scheme.onPrimary,
                         ),
-                      ),
+                        const SizedBox(width: 6),
+                        Text(
+                          UiText.t(context, 'Mulai Live'),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onPrimary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -370,8 +371,8 @@ class _FeedScreenState extends State<FeedScreen> {
                 label: UiText.t(context, 'Mulai Live'),
                 excludeSemantics: true,
                 onTap: _startLiveFromFeed,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: _startLiveFromFeed,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -384,7 +385,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           color: scheme.primary,
                           alignment: Alignment.center,
                           child: Icon(
-                            Icons.videocam_outlined,
+                            FluentIcons.video,
                             size: 22,
                             color: scheme.onPrimary,
                           ),
@@ -449,7 +450,9 @@ class _FeedScreenState extends State<FeedScreen> {
             child: Tooltip(
               message: title.isEmpty ? hostName : title,
               excludeFromSemantics: true,
-              waitDuration: const Duration(milliseconds: 500),
+              style: const TooltipThemeData(
+                waitDuration: Duration(milliseconds: 500),
+              ),
               child: Semantics(
                 container: true,
                 button: true,
@@ -458,8 +461,8 @@ class _FeedScreenState extends State<FeedScreen> {
                     : '${UiText.t(context, 'Live sekarang')}: $semanticParts',
                 excludeSemantics: true,
                 onTap: () => _openLiveFromTray(live),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => _openLiveFromTray(live),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -694,9 +697,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _copyLink(Map<String, dynamic> post) async {
     await Clipboard.setData(ClipboardData(text: _postLink(post)));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(UiText.t(context, 'Tautan disalin.'))),
-    );
+    showAppToast(context, UiText.t(context, 'Tautan disalin.'));
   }
 
   Future<void> _hidePost(Map<String, dynamic> post) async {
@@ -712,27 +713,28 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _reportPost(Map<String, dynamic> post) async {
-    final reason = await showDialog<String>(
+    final reason = await showAppDialog<String>(
       context: context,
-      builder: (dialogContext) => SimpleDialog(
-        titlePadding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-        contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Laporkan post')),
-        children: [
-          for (final entry in <String, String>{
-            'spam': UiText.t(dialogContext, 'Spam'),
-            'abuse': UiText.t(dialogContext, 'Pelecehan'),
-            'fraud': UiText.t(dialogContext, 'Penipuan'),
-            'inappropriate': UiText.t(dialogContext, 'Tidak pantas'),
-            'other': UiText.t(dialogContext, 'Lainnya'),
-          }.entries)
-            SimpleDialogOption(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              onPressed: () => Navigator.of(dialogContext).pop(entry.key),
-              child: Text(entry.value),
-            ),
-        ],
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final entry in <String, String>{
+              'spam': UiText.t(dialogContext, 'Spam'),
+              'abuse': UiText.t(dialogContext, 'Pelecehan'),
+              'fraud': UiText.t(dialogContext, 'Penipuan'),
+              'inappropriate': UiText.t(dialogContext, 'Tidak pantas'),
+              'other': UiText.t(dialogContext, 'Lainnya'),
+            }.entries)
+              ListTile(
+                margin: EdgeInsets.zero,
+                shape: const RoundedRectangleBorder(),
+                title: Text(entry.value),
+                onPressed: () => Navigator.of(dialogContext).pop(entry.key),
+              ),
+          ],
+        ),
       ),
     );
     if (reason == null || !mounted) return;
@@ -742,9 +744,7 @@ class _FeedScreenState extends State<FeedScreen> {
           .api
           .post('posts/${post['post_id']}/report', {'category': reason});
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Laporan terkirim.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Laporan terkirim.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -779,10 +779,9 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _openComments(Map<String, dynamic> post) async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => CommentsSheet(post: post),
     );
     if (!mounted) return;
@@ -816,21 +815,29 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _editPost(Map<String, dynamic> post) async {
     final controller = TextEditingController(text: '${post['caption'] ?? ''}');
-    final caption = await showDialog<String>(
+    final caption = await showAppDialog<String>(
       context: context,
       builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Edit post')),
-        content: TextField(
-          controller: controller,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 2200,
-          decoration: InputDecoration(
-            labelText: UiText.t(context, 'Caption'),
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              UiText.t(context, 'Caption'),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            TextBox(
+              controller: controller,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 2200,
+            ),
+          ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(UiText.t(context, 'Batal')),
           ),
@@ -841,6 +848,8 @@ class _FeedScreenState extends State<FeedScreen> {
         ],
       ),
     );
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    controller.dispose();
     if (caption == null || !mounted) return;
     try {
       final data = await context
@@ -862,7 +871,7 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _deletePost(Map<String, dynamic> post) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppAlertDialog(
         title: Text(UiText.t(context, 'Hapus post?')),
@@ -870,7 +879,7 @@ class _FeedScreenState extends State<FeedScreen> {
           UiText.t(context, 'Post akan dihapus dari feed dan profil.'),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(UiText.t(context, 'Batal')),
           ),
@@ -895,7 +904,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _openDetail(Map<String, dynamic> post) async {
     final result = await Navigator.of(context).push<Object?>(
-      MaterialPageRoute<Object?>(
+      FluentPageRoute<Object?>(
         builder: (_) => PostDetailScreen(
           postId: post['post_id'] as int,
           initial: post,
@@ -918,7 +927,7 @@ class _FeedScreenState extends State<FeedScreen> {
       return;
     }
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+      FluentPageRoute(builder: (_) => const CreatePostScreen()),
     );
     if (created == true && mounted) {
       if (_scopeFilter != 'all') {
@@ -928,15 +937,13 @@ class _FeedScreenState extends State<FeedScreen> {
         });
       }
       _load();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(UiText.t(context, 'Post dibagikan.'))),
-      );
+      showAppToast(context, UiText.t(context, 'Post dibagikan.'));
     }
   }
 
   Future<void> _openContacts() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ContactsScreen()),
+      FluentPageRoute<void>(builder: (_) => const ContactsScreen()),
     );
     if (mounted) _load();
   }
@@ -956,18 +963,6 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  ButtonStyle _emptyPrimaryStyle() => FilledButton.styleFrom(
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      );
-
-  ButtonStyle _emptySecondaryStyle() => OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      );
-
   Future<void> _chatAccount(Map<String, dynamic> account) async {
     final accountId = account['account_id'];
     if (accountId is! int) return;
@@ -982,7 +977,7 @@ class _FeedScreenState extends State<FeedScreen> {
       final conversation = data['conversation'];
       if (!mounted || conversation is! Map) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => ChatRoomScreen(
             conversation: Map<String, dynamic>.from(conversation),
           ),
@@ -1005,7 +1000,7 @@ class _FeedScreenState extends State<FeedScreen> {
     );
     final active = DirectionService.instance.active;
     if (active != null && active.accountId != target.accountId) {
-      final replace = await showDialog<bool>(
+      final replace = await showAppDialog<bool>(
         context: context,
         builder: (dialogContext) => AppAlertDialog(
           content: Text(
@@ -1016,7 +1011,7 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
@@ -1031,7 +1026,7 @@ class _FeedScreenState extends State<FeedScreen> {
     }
     DirectionService.instance.start(target);
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FluentPageRoute<void>(
         builder: (_) => DirectionsScreen(target: target),
       ),
     );
@@ -1092,14 +1087,14 @@ class _FeedScreenState extends State<FeedScreen> {
     final subtitle = contactEmpty
         ? UiText.t(context, 'Post dari kontak Anda akan muncul di sini.')
         : UiText.t(context, 'Post dari kontak dan akun dalam radius 2 km.');
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _tone(context);
     return _centeredState(
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
             child: Icon(
-              Icons.photo_library_outlined,
+              FluentIcons.picture_library,
               size: 44,
               color: scheme.onSurfaceVariant,
             ),
@@ -1123,17 +1118,27 @@ class _FeedScreenState extends State<FeedScreen> {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 280),
             child: contactEmpty
-                ? FilledButton.icon(
+                ? FilledButton(
                     onPressed: _openContacts,
-                    style: _emptyPrimaryStyle(),
-                    icon: const Icon(Icons.person_add_alt_1, size: 18),
-                    label: Text(UiText.t(context, 'Tambah kontak')),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.add_friend, size: 18),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Tambah kontak')),
+                      ],
+                    ),
                   )
-                : FilledButton.icon(
+                : FilledButton(
                     onPressed: _createPost,
-                    style: _emptyPrimaryStyle(),
-                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                    label: Text(UiText.t(context, 'Buat post')),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.camera, size: 18),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Buat post')),
+                      ],
+                    ),
                   ),
           ),
           const SizedBox(height: 8),
@@ -1145,23 +1150,30 @@ class _FeedScreenState extends State<FeedScreen> {
               if (filterActive)
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 280),
-                  child: OutlinedButton.icon(
+                  child: OutlinedButton(
                     onPressed: () => _setScope('all'),
-                    style: _emptySecondaryStyle(),
-                    icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-                    label: Text(UiText.t(context, 'Hapus filter')),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.filter_solid, size: 18),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Hapus filter')),
+                      ],
+                    ),
                   ),
                 ),
-              TextButton.icon(
+              Button(
                 onPressed: _load,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 17),
-                label: Text(
-                  UiText.t(context, 'Muat ulang'),
-                  style: const TextStyle(fontSize: 12.5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(FluentIcons.refresh, size: 16),
+                    const SizedBox(width: 6),
+                    Text(
+                      UiText.t(context, 'Muat ulang'),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1188,14 +1200,14 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _errorState() {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _tone(context);
     return _centeredState(
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
             child: Icon(
-              Icons.cloud_off_rounded,
+              FluentIcons.cloud,
               size: 44,
               color: scheme.onSurfaceVariant,
             ),
@@ -1216,11 +1228,16 @@ class _FeedScreenState extends State<FeedScreen> {
           const SizedBox(height: 14),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 280),
-            child: FilledButton.tonalIcon(
+            child: FilledButton(
               onPressed: _load,
-              style: _emptyPrimaryStyle(),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(UiText.t(context, 'Coba lagi')),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.refresh, size: 18),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Coba lagi')),
+                ],
+              ),
             ),
           ),
         ],
@@ -1236,7 +1253,7 @@ class _FeedScreenState extends State<FeedScreen> {
           child: SizedBox(
             width: 20,
             height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: ProgressRing(strokeWidth: 2),
           ),
         ),
       );
@@ -1244,12 +1261,18 @@ class _FeedScreenState extends State<FeedScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Center(
-        child: OutlinedButton.icon(
+        child: OutlinedButton(
           onPressed: _loadMore,
-          icon: const Icon(Icons.refresh_rounded, size: 16),
-          label: Text(
-            UiText.t(context, 'Coba lagi'),
-            style: const TextStyle(fontSize: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(FluentIcons.refresh, size: 16),
+              const SizedBox(width: 6),
+              Text(
+                UiText.t(context, 'Coba lagi'),
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
           ),
         ),
       ),
@@ -1291,49 +1314,74 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  Widget _reelsAction(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _iconAction(
+    BuildContext context, {
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+    required Color background,
+    required Color foreground,
+  }) {
     return Semantics(
       button: true,
-      label: UiText.t(context, 'Reels'),
-      child: IconButton.filledTonal(
-        tooltip: UiText.t(context, 'Reels'),
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ReelsScreen()),
-        ),
-        style: IconButton.styleFrom(
-          backgroundColor: scheme.surfaceContainerHigh,
-          foregroundColor: scheme.onSurface,
-          minimumSize: const Size(44, 44),
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: IconButton(
+            onPressed: onPressed,
+            style: ButtonStyle(
+              backgroundColor: WidgetStatePropertyAll(background),
+              foregroundColor: WidgetStatePropertyAll(foreground),
+              padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+            icon: Icon(icon, size: 20),
           ),
         ),
-        icon: const Icon(Icons.movie_creation_outlined, size: 20),
       ),
     );
   }
 
-  Widget _createPostAction(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: UiText.t(context, 'Buat post'),
-      child: IconButton.filledTonal(
-        tooltip: UiText.t(context, 'Buat post'),
-        onPressed: _createPost,
-        style: IconButton.styleFrom(
-          backgroundColor: scheme.primaryContainer,
-          foregroundColor: scheme.onPrimaryContainer,
-          minimumSize: const Size(44, 44),
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-        ),
-        icon: const Icon(Icons.edit_outlined, size: 20),
+  Widget _reelsAction(BuildContext context) {
+    final scheme = _tone(context);
+    return _iconAction(
+      context,
+      icon: FluentIcons.video,
+      tooltip: UiText.t(context, 'Reels'),
+      onPressed: () => Navigator.of(context).push(
+        FluentPageRoute<void>(builder: (_) => const ReelsScreen()),
       ),
+      background: scheme.surfaceContainerHigh,
+      foreground: scheme.onSurface,
+    );
+  }
+
+  Widget _refreshAction(BuildContext context) {
+    final scheme = _tone(context);
+    return _iconAction(
+      context,
+      icon: FluentIcons.refresh,
+      tooltip: UiText.t(context, 'Muat ulang'),
+      onPressed: _load,
+      background: scheme.surfaceContainerHigh,
+      foreground: scheme.onSurface,
+    );
+  }
+
+  Widget _createPostAction(BuildContext context) {
+    final scheme = _tone(context);
+    return _iconAction(
+      context,
+      icon: FluentIcons.edit,
+      tooltip: UiText.t(context, 'Buat post'),
+      onPressed: _createPost,
+      background: scheme.primaryContainer,
+      foreground: scheme.onPrimaryContainer,
     );
   }
 
@@ -1352,7 +1400,7 @@ class _FeedScreenState extends State<FeedScreen> {
     _measureFilter();
     final posts = _visiblePosts;
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: Colors.transparent,
       body: Semantics(
         container: true,
@@ -1373,9 +1421,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     child: SizedBox(
                       width: contentWidth,
                       height: constraints.maxHeight,
-                      child: RefreshIndicator(
-                        onRefresh: _load,
-                        child: CustomScrollView(
+                      child: CustomScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             SliverPadding(
@@ -1396,7 +1442,6 @@ class _FeedScreenState extends State<FeedScreen> {
                             ),
                           ],
                         ),
-                      ),
                     ),
                   );
                 }
@@ -1405,9 +1450,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     child: SizedBox(
                       width: contentWidth,
                       height: constraints.maxHeight,
-                      child: RefreshIndicator(
-                        onRefresh: _load,
-                        child: CustomScrollView(
+                      child: CustomScrollView(
                           controller: _scroll,
                           dragStartBehavior: DragStartBehavior.down,
                           physics: const AlwaysScrollableScrollPhysics(),
@@ -1440,9 +1483,9 @@ class _FeedScreenState extends State<FeedScreen> {
                                   if ((index + 1) % (_adEveryPosts + 1) == 0) {
                                     return Column(
                                       children: [
-                                        const Divider(height: 1, thickness: 0.5),
+                                        const Divider(),
                                         _feedAdSlot(),
-                                        const Divider(height: 1, thickness: 0.5),
+                                        const Divider(),
                                       ],
                                     );
                                   }
@@ -1454,10 +1497,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                   return Column(
                                     children: [
                                       if (postIndex > 0)
-                                        const Divider(
-                                          height: 1,
-                                          thickness: 0.5,
-                                        ),
+                                        const Divider(),
                                       _buildPostCard(
                                         posts[postIndex],
                                         fullBleed: true,
@@ -1469,7 +1509,6 @@ class _FeedScreenState extends State<FeedScreen> {
                             ),
                           ],
                         ),
-                      ),
                     ),
                   );
                 }
@@ -1478,9 +1517,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: SizedBox(
                     width: contentWidth,
                     height: constraints.maxHeight,
-                    child: RefreshIndicator(
-                      onRefresh: _load,
-                      child: CustomScrollView(
+                    child: CustomScrollView(
                         controller: _scroll,
                         dragStartBehavior: DragStartBehavior.down,
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -1536,7 +1573,6 @@ class _FeedScreenState extends State<FeedScreen> {
                           ),
                         ],
                       ),
-                    ),
                   ),
                 );
               },
@@ -1556,16 +1592,13 @@ class _FeedScreenState extends State<FeedScreen> {
                       end: Alignment.bottomCenter,
                       stops: const [0, 0.55, 1],
                       colors: [
-                        Theme.of(context)
-                            .colorScheme
+                        _tone(context)
                             .surface
                             .withValues(alpha: 0),
-                        Theme.of(context)
-                            .colorScheme
+                        _tone(context)
                             .surface
                             .withValues(alpha: 0.35),
-                        Theme.of(context)
-                            .colorScheme
+                        _tone(context)
                             .surface
                             .withValues(alpha: 0.55),
                       ],
@@ -1592,16 +1625,13 @@ class _FeedScreenState extends State<FeedScreen> {
                       end: Alignment.bottomCenter,
                       stops: const [0, 0.72, 1],
                       colors: [
-                        Theme.of(context)
-                            .colorScheme
+                        _tone(context)
                             .surface
                             .withValues(alpha: 0.38),
-                        Theme.of(context)
-                            .colorScheme
+                        _tone(context)
                             .surface
                             .withValues(alpha: 0.24),
-                        Theme.of(context)
-                            .colorScheme
+                        _tone(context)
                             .surface
                             .withValues(alpha: 0),
                       ],
@@ -1618,43 +1648,33 @@ class _FeedScreenState extends State<FeedScreen> {
               right: 0,
               top: _filterHeight + 4,
               child: Center(
-                child: Material(
-                  color: Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(20),
-                  elevation: 3,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: _showNewPosts,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 7,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.arrow_upward,
-                              size: 15,
-                              color: Theme.of(context).colorScheme.onPrimary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              UiText.t(context, '{0} post baru', [
-                                '${_newPosts.length}',
-                              ]),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
+                child: FilledButton(
+                  onPressed: _showNewPosts,
+                  style: ButtonStyle(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
                       ),
                     ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(FluentIcons.up, size: 15),
+                      const SizedBox(width: 4),
+                      Text(
+                        UiText.t(context, '{0} post baru', [
+                          '${_newPosts.length}',
+                        ]),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1709,6 +1729,8 @@ class _FeedScreenState extends State<FeedScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  _refreshAction(context),
+                                  const SizedBox(width: 6),
                                   _reelsAction(context),
                                   const SizedBox(width: 6),
                                   _createPostAction(context),
@@ -1730,7 +1752,7 @@ class _FeedScreenState extends State<FeedScreen> {
               top: 0,
               child: Container(
                 key: _filterKey,
-                padding: const EdgeInsets.fromLTRB(12, 4, 112, 4),
+                padding: const EdgeInsets.fromLTRB(12, 4, 164, 4),
                 decoration: const BoxDecoration(color: Colors.transparent),
                 child: ValueListenableBuilder<bool>(
                   valueListenable: _filterElevated,
@@ -1754,6 +1776,11 @@ class _FeedScreenState extends State<FeedScreen> {
               top: 4,
               child: _reelsAction(context),
             ),
+            Positioned(
+              right: 112,
+              top: 4,
+              child: _refreshAction(context),
+            ),
           ],
         ],
         ),
@@ -1771,9 +1798,9 @@ String visibilityLabel(BuildContext context, Object? visibility) {
 
 IconData visibilityIcon(Object? visibility) {
   final value = '${visibility ?? 'nearby'}';
-  if (value == 'public') return Icons.public;
-  if (value == 'contacts') return Icons.people_outline;
-  return Icons.radar;
+  if (value == 'public') return FluentIcons.globe;
+  if (value == 'contacts') return FluentIcons.people;
+  return FluentIcons.location;
 }
 
 class _MetaChip extends StatelessWidget {
@@ -1784,7 +1811,7 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _tone(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
@@ -1930,7 +1957,7 @@ class _PostCard extends StatelessWidget {
                                 (type == null || type == 'personal')) ...[
                               const SizedBox(width: 4),
                               Icon(
-                                Icons.verified,
+                                FluentIcons.check_mark,
                                 size: 14,
                                 color: context.sekitar.success,
                               ),
@@ -1951,9 +1978,7 @@ class _PostCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                                  color: _tone(context).onSurfaceVariant,
                                 ),
                               ),
                               _MetaChip(
@@ -1963,7 +1988,7 @@ class _PostCard extends StatelessWidget {
                               ),
                               if (showDistance && distanceLabel.isNotEmpty)
                                 _MetaChip(
-                                  icon: Icons.near_me_outlined,
+                                  icon: FluentIcons.location,
                                   label: distanceLabel,
                                 ),
                               if (post['is_promo'] == true) ...[
@@ -1996,7 +2021,7 @@ class _PostCard extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Theme.of(context).brightness ==
+                                        color: FluentTheme.of(context).brightness ==
                                                 Brightness.dark
                                             ? context.sekitar.warningContainer
                                             : context.sekitar.onWarningContainer,
@@ -2013,78 +2038,45 @@ class _PostCard extends StatelessWidget {
                 ),
                 Transform.translate(
                   offset: const Offset(6, 0),
-                  child: PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    iconSize: 18,
+                  child: _MenuIconButton(
+                    icon: FluentIcons.more,
                     tooltip: UiText.t(context, 'Aksi post'),
-                    onSelected: (value) {
-                      switch (value) {
-                        case 'edit':
-                          onEdit?.call();
-                        case 'delete':
-                          onDelete?.call();
-                        case 'save':
-                          onSave?.call();
-                        case 'share':
-                          onShare?.call();
-                        case 'copy':
-                          onCopyLink?.call();
-                        case 'report':
-                          onReport?.call();
-                        case 'hide':
-                          onHide?.call();
-                      }
-                    },
-                    itemBuilder: (context) => [
+                    items: [
                       if (onEdit != null)
-                        PopupMenuItem(
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          value: 'edit',
-                          child: Text(UiText.t(context, 'Edit caption')),
+                        MenuFlyoutItem(
+                          text: Text(UiText.t(context, 'Edit caption')),
+                          onPressed: onEdit,
                         ),
                       if (onDelete != null)
-                        PopupMenuItem(
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          value: 'delete',
-                          child: Text(UiText.t(context, 'Hapus post')),
+                        MenuFlyoutItem(
+                          text: Text(UiText.t(context, 'Hapus post')),
+                          onPressed: onDelete,
                         ),
                       if (onEdit != null || onDelete != null)
-                        const PopupMenuDivider(),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'save',
-                        child: Text(
+                        const MenuFlyoutSeparator(),
+                      MenuFlyoutItem(
+                        text: Text(
                           UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
                         ),
+                        onPressed: onSave,
                       ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'share',
-                        child: Text(UiText.t(context, 'Bagikan')),
+                      MenuFlyoutItem(
+                        text: Text(UiText.t(context, 'Bagikan')),
+                        onPressed: onShare,
                       ),
-                      PopupMenuItem(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        value: 'copy',
-                        child: Text(UiText.t(context, 'Salin tautan')),
+                      MenuFlyoutItem(
+                        text: Text(UiText.t(context, 'Salin tautan')),
+                        onPressed: onCopyLink,
                       ),
                       if (onReport != null)
-                        PopupMenuItem(
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          value: 'report',
-                          child: Text(UiText.t(context, 'Laporkan post')),
+                        MenuFlyoutItem(
+                          text: Text(UiText.t(context, 'Laporkan post')),
+                          onPressed: onReport,
                         ),
                       if (onHide != null)
-                        PopupMenuItem(
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          value: 'hide',
-                          child: Text(UiText.t(context, 'Sembunyikan post')),
+                        MenuFlyoutItem(
+                          text: Text(UiText.t(context, 'Sembunyikan post')),
+                          onPressed: onHide,
                         ),
                     ],
                   ),
@@ -2121,14 +2113,15 @@ class _PostCard extends StatelessWidget {
                       if (overflows)
                         Padding(
                           padding: EdgeInsets.only(left: bleed ? 0 : 0),
-                          child: TextButton(
+                          child: HyperlinkButton(
                             onPressed: onOpen,
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
+                            style: ButtonStyle(
+                              padding: const WidgetStatePropertyAll(
+                                EdgeInsets.symmetric(horizontal: 4),
                               ),
-                              minimumSize: const Size(0, 40),
+                              foregroundColor: WidgetStatePropertyAll(
+                                _tone(context).primary,
+                              ),
                             ),
                             child: Text(
                               UiText.t(context, 'Selengkapnya'),
@@ -2163,55 +2156,45 @@ class _PostCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _ActionButton(
-                  icon: liked ? Icons.favorite : Icons.favorite_border,
+                  icon: liked ? FluentIcons.heart_fill : FluentIcons.heart,
                   color: liked ? context.sekitar.danger : null,
                   count: '${post['like_count'] ?? 0}',
                   onTap: onLike,
                   label: UiText.t(context, 'Suka'),
                 ),
                 _ActionButton(
-                  icon: Icons.mode_comment_outlined,
+                  icon: FluentIcons.comment,
                   count: '${post['comment_count'] ?? 0}',
                   onTap: onComments,
                   label: UiText.t(context, 'Komentar'),
                 ),
                 _IconButton(
-                  icon: saved ? Icons.bookmark : Icons.bookmark_border,
-                  color: saved ? Theme.of(context).colorScheme.primary : null,
+                  icon: saved
+                      ? FluentIcons.bookmark_report
+                      : FluentIcons.add_bookmark,
+                  color: saved ? _tone(context).primary : null,
                   onTap: onSave,
                   tooltip: UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
                 ),
                 _IconButton(
-                  icon: Icons.share_outlined,
+                  icon: FluentIcons.share,
                   onTap: onShare,
                   tooltip: UiText.t(context, 'Bagikan'),
                 ),
                 if (!own && type != null && type != 'personal') ...[
                   if (onChat != null)
-                    TextButton.icon(
-                      onPressed: onChat,
-                      icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                      label: Text(UiText.t(context, 'Chat'),
-                          style: const TextStyle(fontSize: 12)),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
+                    _InlineAction(
+                      onPressed: onChat!,
+                      icon: FluentIcons.chat,
+                      label: UiText.t(context, 'Chat'),
                     ),
                   if (onRoute != null &&
                       account['lat'] is num &&
                       account['lng'] is num)
-                    TextButton.icon(
-                      onPressed: onRoute,
-                      icon: const Icon(Icons.directions, size: 16),
-                      label: Text(UiText.t(context, 'Rute'),
-                          style: const TextStyle(fontSize: 12)),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
+                    _InlineAction(
+                      onPressed: onRoute!,
+                      icon: FluentIcons.map_pin,
+                      label: UiText.t(context, 'Rute'),
                     ),
                 ],
               ],
@@ -2221,25 +2204,101 @@ class _PostCard extends StatelessWidget {
       ),
     );
     if (grid) {
-      final scheme = Theme.of(context).colorScheme;
+      final scheme = _tone(context);
       return Card(
-        elevation: 3,
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.78),
-        shadowColor: Colors.black.withValues(alpha: 0.28),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: scheme.outlineVariant, width: 0.8),
-        ),
+        margin: EdgeInsets.zero,
+        padding: EdgeInsets.zero,
+        backgroundColor: scheme.surfaceContainerHigh.withValues(alpha: 0.78),
+        borderColor: scheme.outlineVariant,
+        borderRadius: BorderRadius.circular(8),
         child: content,
       );
     }
     return fullBleed
-        ? Material(
-            color: Colors.transparent,
+        ? content
+        : Card(
+            margin: EdgeInsets.zero,
+            padding: EdgeInsets.zero,
             child: content,
-          )
-        : Card(child: content);
+          );
+  }
+}
+
+class _InlineAction extends StatelessWidget {
+  const _InlineAction({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Button(
+      onPressed: onPressed,
+      style: ButtonStyle(
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 4),
+          Text(label, style: const TextStyle(fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuIconButton extends StatefulWidget {
+  const _MenuIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.items,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final List<MenuFlyoutItemBase> items;
+
+  @override
+  State<_MenuIconButton> createState() => _MenuIconButtonState();
+}
+
+class _MenuIconButtonState extends State<_MenuIconButton> {
+  final FlyoutController _controller = FlyoutController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FlyoutTarget(
+      controller: _controller,
+      child: Tooltip(
+        message: widget.tooltip,
+        child: IconButton(
+          icon: Icon(widget.icon, size: 18),
+          onPressed: () => _controller.showFlyout<void>(
+            placementMode: FlyoutPlacementMode.bottomRight,
+            builder: (_) => MenuFlyout(items: widget.items),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -2379,7 +2438,7 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
               // Static neutral backdrop: no duplicate image request and no
               // animated spinner while scrolling (keeps the list smooth).
               ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: _tone(context).surfaceContainerHighest,
               ),
               const ColoredBox(color: Color(0x44000000)),
               if (media.length == 1)
@@ -2432,8 +2491,11 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
                                 ? Colors.white
                                 : Colors.white.withValues(alpha: 0.6),
                             shape: BoxShape.circle,
-                            boxShadow: const [
-                              BoxShadow(color: Colors.black38, blurRadius: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.38),
+                                blurRadius: 2,
+                              ),
                             ],
                           ),
                         ),
@@ -2473,7 +2535,11 @@ class _FeedSkeleton extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(radius: 15, backgroundColor: color),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -2511,10 +2577,10 @@ class _FeedSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _tone(context);
     final color = scheme.surfaceContainerHighest;
     final wide = MediaQuery.sizeOf(context).width >= 700;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: Colors.transparent,
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -2532,7 +2598,7 @@ class _FeedSkeleton extends StatelessWidget {
                 children: [
                   if (columns == 1)
                     for (var i = 0; i < 3; i++) ...[
-                      if (i > 0) const Divider(height: 1, thickness: 0.5),
+                      if (i > 0) const Divider(),
                       _card(context, color),
                     ]
                   else
@@ -2672,16 +2738,16 @@ class _IconButton extends StatelessWidget {
       label: tooltip,
       child: Tooltip(
         message: tooltip ?? '',
-        child: InkWell(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
           child: SizedBox(
             width: 44,
             height: 44,
             child: Icon(
               icon,
               size: 20,
-              color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+              color: color ?? _tone(context).onSurfaceVariant,
             ),
           ),
         ),
@@ -2707,13 +2773,13 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    final tint = color ?? _tone(context).onSurfaceVariant;
     return Semantics(
       button: true,
       label: '$label $count',
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           child: Padding(
@@ -2748,3 +2814,27 @@ class _ActionButton extends StatelessWidget {
     );
   }
 }
+
+
+class _Tone {
+  const _Tone(this.context);
+  final BuildContext context;
+
+  FluentThemeData get _t => FluentTheme.of(context);
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainerLow => _t.cardColor;
+  Color get surfaceContainerHigh =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorDefault;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get primary => _t.accentColor.defaultBrushFor(_t.brightness);
+  Color get onPrimary => _t.resources.textOnAccentFillColorPrimary;
+  Color get primaryContainer =>
+      _t.accentColor.defaultBrushFor(_t.brightness).withValues(alpha: 0.14);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _t.resources.systemFillColorCritical;
+}
+
+_Tone _tone(BuildContext context) => _Tone(context);

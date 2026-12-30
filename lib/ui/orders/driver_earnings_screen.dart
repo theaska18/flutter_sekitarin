@@ -1,6 +1,8 @@
+// ignore_for_file: unused_element_parameter
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +13,10 @@ import '../common.dart';
 import '../widgets/app_dialog.dart';
 import 'order_payment_screen.dart';
 import '../theme.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import 'package:flutter/services.dart';
 
 /// Driver/courier earnings and payout requests.
 class DriverEarningsScreen extends StatefulWidget {
@@ -65,10 +71,12 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         final bankData = await api.get('payout-banks');
         banks = (bankData['data'] as List? ?? [])
             .whereType<Map>()
-            .map((row) => {
-                  'code': '${row['code'] ?? ''}',
-                  'name': '${row['name'] ?? row['code'] ?? ''}',
-                })
+            .map(
+              (row) => {
+                'code': '${row['code'] ?? ''}',
+                'name': '${row['name'] ?? row['code'] ?? ''}',
+              },
+            )
             .where((row) => row['code']!.isNotEmpty)
             .toList();
       } catch (_) {
@@ -98,7 +106,11 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             .map((row) => Map<String, dynamic>.from(row))
             .toList();
         _banks = banks;
-        _coolingUntil = data['cooling_until'] is String && '${data['cooling_until']}'.isNotEmpty ? '${data['cooling_until']}' : null;
+        _coolingUntil =
+            data['cooling_until'] is String &&
+                '${data['cooling_until']}'.isNotEmpty
+            ? '${data['cooling_until']}'
+            : null;
         if (bank is Map) {
           final code = '${bank['bank_code'] ?? ''}';
           _bankCode = banks.any((row) => row['code'] == code) ? code : null;
@@ -123,7 +135,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     setState(() => _busy = true);
     try {
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        FluentPageRoute<void>(
           builder: (_) => OrderPaymentScreen(
             order: {
               'order_id': 0,
@@ -149,7 +161,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       final masked = '${sent['masked_email'] ?? ''}';
       if (!mounted) return null;
       final controller = TextEditingController();
-      final code = await showDialog<String>(
+      final code = await showAppDialog(
         context: context,
         builder: (dialogContext) => AppAlertDialog(
           title: Text(title),
@@ -160,26 +172,31 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
               Text(
                 masked.isEmpty
                     ? _t('Kode 6 digit dikirim ke email Anda.')
-                    : UiText.t(dialogContext, 'Kode 6 digit dikirim ke email Anda.', [masked]).replaceAll('{0}', masked),
+                    : UiText.t(
+                        dialogContext,
+                        'Kode 6 digit dikirim ke email Anda.',
+                        [masked],
+                      ).replaceAll('{0}', masked),
                 style: const TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 8),
-              TextField(
+              _TField(
                 controller: controller,
                 autofocus: true,
-                keyboardType: TextInputType.number,
                 maxLength: 6,
-                decoration: const InputDecoration(labelText: 'OTP', counterText: ''),
+                keyboardType: TextInputType.number,
+                label: 'OTP',
               ),
             ],
           ),
           actions: [
-            TextButton(
+            Button(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(UiText.t(dialogContext, 'Batal')),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
               child: Text(UiText.t(dialogContext, 'Ya')),
             ),
           ],
@@ -198,7 +215,9 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   Future<void> _requestPayout() async {
     if (_debt > 0) {
       showErrorSnack(
-          context, _t('Lunasi hutang terlebih dahulu sebelum mencairkan saldo.'));
+        context,
+        _t('Lunasi hutang terlebih dahulu sebelum mencairkan saldo.'),
+      );
       return;
     }
     if (_available < 10000) {
@@ -213,27 +232,28 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       return;
     }
     String money(num value) => formatMoney(_currency, value);
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     Widget row(String label, String value, {bool bold = false}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(label,
-                    style: TextStyle(
-                        fontSize: 12, color: scheme.onSurfaceVariant)),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: bold ? 14 : 12,
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
           ),
-        );
-    final ok = await showDialog<bool>(
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: bold ? 14 : 12,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+    final ok = await showAppDialog(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Tarik saldo')),
@@ -242,18 +262,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
           children: [
             row(_t('Jumlah'), money(_available)),
             row(_t('Biaya admin'), money(0)),
-            const Divider(height: 12),
+            const SizedBox(height: 12),
             row(_t('Diterima'), money(_available), bold: true),
             const SizedBox(height: 6),
             Text(
               '${_t('Estimasi')}: ${_t('1–3 hari kerja')}',
-              style: TextStyle(
-                  fontSize: 11, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -277,9 +296,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         'otp': otp,
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Permintaan pencairan dikirim.'))),
-      );
+      showAppToast(context, _t('Permintaan pencairan dikirim.'));
       await _load();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -295,20 +312,20 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     if (userId == null || !await auth.hasPinFor(userId)) return true;
     if (!mounted) return false;
     final controller = TextEditingController();
-    final pin = await showDialog<String>(
+    final pin = await showAppDialog(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Konfirmasi PIN')),
-        content: TextField(
+        content: _TField(
           controller: controller,
           autofocus: true,
           obscureText: true,
           maxLength: 6,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'PIN'),
+          label: 'PIN',
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -336,23 +353,27 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
       return;
     }
-    final otp = await _securityOtp('payout_account', _t('Verifikasi perubahan rekening'));
+    final otp = await _securityOtp(
+      'payout_account',
+      _t('Verifikasi perubahan rekening'),
+    );
     if (otp == null) return;
     setState(() => _busy = true);
     try {
-      final saved = await context.read<AuthStore>().api.post('me/payout-account', {
-        'bank_code': _bankCode,
-        'account_number': _accountNumber.text.trim(),
-        'account_name': _accountName.text.trim(),
-        'otp': otp,
-      });
+      final saved = await context
+          .read<AuthStore>()
+          .api
+          .post('me/payout-account', {
+            'bank_code': _bankCode,
+            'account_number': _accountNumber.text.trim(),
+            'account_name': _accountName.text.trim(),
+            'otp': otp,
+          });
       if (!mounted) return;
       if (saved['cooling_until'] is String) {
         setState(() => _coolingUntil = '${saved['cooling_until']}');
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Rekening tersimpan.'))),
-      );
+      showAppToast(context, _t('Rekening tersimpan.'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     } finally {
@@ -363,15 +384,13 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   Future<void> _cancelPayout(Map<String, dynamic> payout) async {
     final id = payout['payout_id'];
     if (id is! int) return;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Batalkan pencairan?')),
-        content: Text(
-          formatMoney('IDR', (payout['amount'] as num?) ?? 0),
-        ),
+        content: Text(formatMoney('IDR', (payout['amount'] as num?) ?? 0)),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -387,9 +406,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     try {
       await context.read<AuthStore>().api.post('me/payouts/$id/cancel', {});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Pencairan dibatalkan.'))),
-      );
+      showAppToast(context, _t('Pencairan dibatalkan.'));
       await _load();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -401,32 +418,45 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   Future<void> _exportStatement() async {
     String esc(String value) => '"${value.replaceAll('"', '""')}"';
     final buffer = StringBuffer();
-    buffer.writeln(['Tipe', 'Tanggal', 'Keterangan', 'Akun', 'Kotor', 'Komisi', 'Net', 'Status']
-        .map(esc)
-        .join(','));
+    buffer.writeln(
+      [
+        'Tipe',
+        'Tanggal',
+        'Keterangan',
+        'Akun',
+        'Kotor',
+        'Komisi',
+        'Net',
+        'Status',
+      ].map(esc).join(','),
+    );
     for (final order in _orders) {
-      buffer.writeln([
-        'Order',
-        '${chatDateLabel(order['finished_at'])} ${chatMessageTime(order['finished_at'])}',
-        '${order['label'] ?? ''}',
-        '${order['account_name'] ?? ''}',
-        '${order['amount'] ?? 0}',
-        '${order['platform_fee'] ?? 0}',
-        '${order['net'] ?? 0}',
-        '${order['payout_status'] ?? ''}',
-      ].map(esc).join(','));
+      buffer.writeln(
+        [
+          'Order',
+          '${chatDateLabel(order['finished_at'])} ${chatMessageTime(order['finished_at'])}',
+          '${order['label'] ?? ''}',
+          '${order['account_name'] ?? ''}',
+          '${order['amount'] ?? 0}',
+          '${order['platform_fee'] ?? 0}',
+          '${order['net'] ?? 0}',
+          '${order['payout_status'] ?? ''}',
+        ].map(esc).join(','),
+      );
     }
     for (final payout in _payouts) {
-      buffer.writeln([
-        'Payout',
-        '${chatDateLabel(payout['requested_at'])} ${chatMessageTime(payout['requested_at'])}',
-        '${payout['bank_name'] ?? ''} ${payout['account_number'] ?? ''}',
-        '${payout['account_name'] ?? ''}',
-        '${payout['amount'] ?? 0}',
-        '${payout['fee'] ?? 0}',
-        '${(payout['amount'] as num? ?? 0) - (payout['fee'] as num? ?? 0)}',
-        '${payout['status'] ?? ''}',
-      ].map(esc).join(','));
+      buffer.writeln(
+        [
+          'Payout',
+          '${chatDateLabel(payout['requested_at'])} ${chatMessageTime(payout['requested_at'])}',
+          '${payout['bank_name'] ?? ''} ${payout['account_number'] ?? ''}',
+          '${payout['account_name'] ?? ''}',
+          '${payout['amount'] ?? 0}',
+          '${payout['fee'] ?? 0}',
+          '${(payout['amount'] as num? ?? 0) - (payout['fee'] as num? ?? 0)}',
+          '${payout['status'] ?? ''}',
+        ].map(esc).join(','),
+      );
     }
     try {
       final dir = await getTemporaryDirectory();
@@ -434,19 +464,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
         '${dir.path}/pendapatan-${DateTime.now().millisecondsSinceEpoch}.csv',
       );
       await file.writeAsString(buffer.toString(), flush: true);
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'text/csv')],
-        subject: _t('Saldo & pencairan'),
-      );
+      await Share.shareXFiles([
+        XFile(file.path, mimeType: 'text/csv'),
+      ], subject: _t('Saldo & pencairan'));
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
   }
 
   void _showOrderDetail(Map<String, dynamic> order) {
-    showModalBottomSheet<void>(
+    showAppSheet(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) {
         String row(String label, String value) => '$label: $value';
         return SafeArea(
@@ -459,22 +487,43 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 Text(
                   _t('Detail pendapatan'),
                   style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w800),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 10),
-                Text(row(_t('Tanggal'),
-                    formatWhen(order['finished_at']))),
+                Text(row(_t('Tanggal'), formatWhen(order['finished_at']))),
                 Text(row(_t('Akun'), '${order['account_name'] ?? ''}')),
-                Text(row(_t('Jarak'),
-                    '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km')),
-                Text(row(_t('Kotor'),
-                    formatMoney('IDR', (order['amount'] as num?) ?? 0))),
-                Text(row(_t('Komisi'),
-                    formatMoney('IDR', (order['platform_fee'] as num?) ?? 0))),
-                Text(row(_t('Bersih'),
-                    formatMoney('IDR', (order['net'] as num?) ?? 0))),
-                Text(row(_t('Status'),
-                    _orderPayoutLabel('${order['payout_status'] ?? ''}'))),
+                Text(
+                  row(
+                    _t('Jarak'),
+                    '${((order['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
+                  ),
+                ),
+                Text(
+                  row(
+                    _t('Kotor'),
+                    formatMoney('IDR', (order['amount'] as num?) ?? 0),
+                  ),
+                ),
+                Text(
+                  row(
+                    _t('Komisi'),
+                    formatMoney('IDR', (order['platform_fee'] as num?) ?? 0),
+                  ),
+                ),
+                Text(
+                  row(
+                    _t('Bersih'),
+                    formatMoney('IDR', (order['net'] as num?) ?? 0),
+                  ),
+                ),
+                Text(
+                  row(
+                    _t('Status'),
+                    _orderPayoutLabel('${order['payout_status'] ?? ''}'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -506,29 +555,30 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     return '•••• ${number.substring(number.length - 4)}';
   }
 
-  Widget _balanceCard(ColorScheme scheme) {
+  Widget _balanceCard(_LocalScheme scheme) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_t('Gabungan semua akun bisnis'),
-                style: TextStyle(
-                    fontSize: 12, color: scheme.onSurfaceVariant)),
+            Text(
+              _t('Gabungan semua akun bisnis'),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
             const SizedBox(height: 4),
-            Text(_t('Saldo siap cair'),
-                style: const TextStyle(fontSize: 12)),
+            Text(_t('Saldo siap cair'), style: const TextStyle(fontSize: 12)),
             Text(
               formatMoney(_currency, _available),
               style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: _available < 0
-                      ? (Theme.of(context).brightness == Brightness.dark
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: _available < 0
+                    ? (FluentTheme.of(context).brightness == Brightness.dark
                           ? context.sekitar.danger
                           : context.sekitar.danger)
-                      : null),
+                    : null,
+              ),
             ),
             if (_debt > 0) ...[
               const SizedBox(height: 6),
@@ -537,26 +587,28 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Theme.of(context).brightness == Brightness.dark
+                  color: FluentTheme.of(context).brightness == Brightness.dark
                       ? context.sekitar.danger
                       : context.sekitar.danger,
                 ),
               ),
               Text(
-                _t('Batas hutang: {0}')
-                    .replaceAll('{0}', formatMoney(_currency, _debtLimit)),
-                style: TextStyle(
-                    fontSize: 11, color: scheme.onSurfaceVariant),
+                _t(
+                  'Batas hutang: {0}',
+                ).replaceAll('{0}', formatMoney(_currency, _debtLimit)),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  shape: const StadiumBorder(),
-                ),
+              FilledButton(
                 onPressed: _busy ? null : _payDebt,
-                icon: const Icon(Icons.payments_outlined, size: 18),
-                label: Text(_t('Bayar hutang')),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.payments_outlined, size: 18),
+                    const SizedBox(width: 6),
+                    Text(_t('Bayar hutang')),
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 8),
@@ -567,14 +619,18 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     '${_t('Sedang diproses')}: '
                     '${formatMoney(_currency, (_summary['processing'] as num?) ?? 0)}',
                     style: TextStyle(
-                        fontSize: 11, color: scheme.onSurfaceVariant),
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 Text(
                   '${_t('Sudah dicairkan')}: '
                   '${formatMoney(_currency, (_summary['paid'] as num?) ?? 0)}',
                   style: TextStyle(
-                      fontSize: 11, color: scheme.onSurfaceVariant),
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -586,19 +642,23 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('${account['display_name'] ?? ''}',
-                            style: const TextStyle(fontSize: 12)),
+                        child: Text(
+                          '${account['display_name'] ?? ''}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
                       Text(
                         formatMoney(
-                            '${account['currency_code'] ?? _currency}',
-                            (account['available'] as num?) ?? 0),
+                          '${account['currency_code'] ?? _currency}',
+                          (account['available'] as num?) ?? 0,
+                        ),
                         style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ((account['available'] as num?) ?? 0) < 0
-                                ? scheme.error
-                                : null),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ((account['available'] as num?) ?? 0) < 0
+                              ? scheme.error
+                              : null,
+                        ),
                       ),
                     ],
                   ),
@@ -610,58 +670,67 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     );
   }
 
-  Widget _bankCard(ColorScheme scheme) {
+  Widget _bankCard(_LocalScheme scheme) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_t('Rekening bank'),
-                style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              value: _bankCode,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: _t('Bank / e-wallet'),
-                isDense: true,
-              ),
-              items: _banks
-                  .map((bank) => DropdownMenuItem<String>(
-                        value: bank['code'],
-                        child: Text(bank['name'] ?? '',
-                            overflow: TextOverflow.ellipsis),
-                      ))
-                  .toList(),
-              onChanged:
-                  _busy ? null : (value) => setState(() => _bankCode = value),
+            Text(
+              _t('Rekening bank'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
-            TextField(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _t('Bank / e-wallet'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+                const SizedBox(height: 4),
+                ComboBox<String>(
+                  value: _bankCode,
+                  isExpanded: true,
+                  items: _banks
+                      .map(
+                        (bank) => ComboBoxItem<String>(
+                          value: '${bank['code']}',
+                          child: Text(
+                            '${bank['name'] ?? ''}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _bankCode = value),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _TField(
               controller: _accountNumber,
-              keyboardType: TextInputType.number,
               obscureText: _hideAccount,
-              decoration: InputDecoration(
-                labelText: _t('Nomor rekening / e-wallet'),
-                isDense: true,
-                suffixIcon: IconButton(
-                  tooltip: _t('Tampilkan'),
+              keyboardType: TextInputType.number,
+              label: _t('Nomor rekening / e-wallet'),
+              suffixIcon: Tooltip(
+                message: _t('Tampilkan'),
+                child: IconButton(
                   icon: Icon(
-                      _hideAccount ? Icons.visibility : Icons.visibility_off,
-                      size: 18),
-                  onPressed: () =>
-                      setState(() => _hideAccount = !_hideAccount),
+                    _hideAccount ? Icons.visibility : Icons.visibility_off,
+                    size: 18,
+                  ),
+                  onPressed: () => setState(() => _hideAccount = !_hideAccount),
                 ),
               ),
             ),
             const SizedBox(height: 8),
-            TextField(
+            _TField(
               controller: _accountName,
-              decoration: InputDecoration(
-                labelText: _t('Nama pemilik rekening'),
-                isDense: true,
-              ),
+              label: _t('Nama pemilik rekening'),
             ),
             const SizedBox(height: 12),
             Row(
@@ -669,8 +738,10 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _busy ? null : _saveBank,
-                    child: Text(_t('Simpan rekening'),
-                        style: const TextStyle(fontSize: 12)),
+                    child: Text(
+                      _t('Simpan rekening'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -683,10 +754,12 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: ProgressRing(strokeWidth: 2),
                           )
-                        : Text(_t('Tarik saldo'),
-                            style: const TextStyle(fontSize: 12)),
+                        : Text(
+                            _t('Tarik saldo'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
                   ),
                 ),
               ],
@@ -694,13 +767,14 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             const SizedBox(height: 6),
             Text(
               _t('Minimal pencairan Rp10.000.'),
-              style:
-                  TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
             if (_coolingUntil != null) ...[
               const SizedBox(height: 4),
               Text(
-                _t('Rekening baru diubah. Pencairan dapat dilakukan 24 jam setelah perubahan terakhir.'),
+                _t(
+                  'Rekening baru diubah. Pencairan dapat dilakukan 24 jam setelah perubahan terakhir.',
+                ),
                 style: TextStyle(fontSize: 11, color: scheme.error),
               ),
             ],
@@ -710,7 +784,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     );
   }
 
-  Widget _payoutCard(Map<String, dynamic> payout, ColorScheme scheme) {
+  Widget _payoutCard(Map<String, dynamic> payout, _LocalScheme scheme) {
     final status = '${payout['status'] ?? ''}';
     final amount = (payout['amount'] as num?) ?? 0;
     final fee = (payout['fee'] as num?) ?? 0;
@@ -730,15 +804,18 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                       Text(
                         formatMoney('IDR', amount),
                         style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w800),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       if (fee > 0) ...[
                         const SizedBox(width: 6),
                         Text(
                           '· ${_t('Biaya admin')} ${formatMoney('IDR', fee)}',
                           style: TextStyle(
-                              fontSize: 9.5,
-                              color: scheme.onSurfaceVariant),
+                            fontSize: 9.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ],
@@ -750,20 +827,26 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 10.5, color: scheme.onSurfaceVariant),
+                      fontSize: 10.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   if (status == 'pending')
                     Text(
                       '${_t('Estimasi')}: ${_t('1–3 hari kerja')}',
                       style: TextStyle(
-                          fontSize: 9.5, color: scheme.onSurfaceVariant),
+                        fontSize: 9.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   if ('${payout['processed_at'] ?? ''}'.isNotEmpty &&
                       status != 'pending')
                     Text(
                       _dateText(payout['processed_at']),
                       style: TextStyle(
-                          fontSize: 9.5, color: scheme.onSurfaceVariant),
+                        fontSize: 9.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),
@@ -774,13 +857,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
               children: [
                 _statusChip(status),
                 if (status == 'pending')
-                  TextButton(
+                  Button(
                     onPressed: _busy ? null : () => _cancelPayout(payout),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(64, 44),
-                      tapTargetSize: MaterialTapTargetSize.padded,
-                    ),
                     child: Text(
                       UiText.t(context, 'Batal'),
                       style: TextStyle(
@@ -798,14 +876,13 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     );
   }
 
-  Widget _orderCard(Map<String, dynamic> order, ColorScheme scheme) {
+  Widget _orderCard(Map<String, dynamic> order, _LocalScheme scheme) {
     final net = (order['net'] as num?) ?? 0;
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
-        dense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        onTap: () => _showOrderDetail(order),
+        onPressed: () => _showOrderDetail(order),
         title: Text(
           '${order['label'] ?? ''}',
           maxLines: 1,
@@ -825,13 +902,11 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
           children: [
             Text(
               formatMoney('IDR', net),
-              style:
-                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
             ),
             Text(
               _orderPayoutLabel('${order['payout_status'] ?? ''}'),
-              style: TextStyle(
-                  fontSize: 9, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 9, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -841,7 +916,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final payouts = _payouts.where((payout) {
       if (_payoutFilter == 'all') return true;
       return '${payout['status']}' == _payoutFilter;
@@ -849,13 +924,11 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final left = <Widget>[
       if (_error != null)
         Card(
-          color: scheme.errorContainer,
+          backgroundColor: scheme.errorContainer,
           child: ListTile(
-            leading:
-                Icon(Icons.error_outline, color: scheme.onErrorContainer),
+            leading: Icon(Icons.error_outline, color: scheme.onErrorContainer),
             title: Text(_error!),
-            trailing: TextButton(
-                onPressed: _load, child: Text(_t('Coba lagi'))),
+            trailing: Button(onPressed: _load, child: Text(_t('Coba lagi'))),
           ),
         ),
       if (_error != null) const SizedBox(height: 10),
@@ -867,15 +940,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       Row(
         children: [
           Expanded(
-            child: Text(_t('Riwayat pencairan'),
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700)),
+            child: Text(
+              _t('Riwayat pencairan'),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
           ),
-          IconButton(
-            tooltip: _t('Segarkan'),
-            visualDensity: VisualDensity.compact,
-            onPressed: _load,
-            icon: const Icon(Icons.refresh, size: 18),
+          Tooltip(
+            message: _t('Segarkan'),
+            child: IconButton(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh, size: 18),
+            ),
           ),
         ],
       ),
@@ -889,15 +964,10 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             ('paid', _t('Dibayar')),
             ('cancelled', _t('Dibatalkan')),
           ])
-            ChoiceChip(
-              label: Text(entry.$2, style: const TextStyle(fontSize: 12)),
-              selected: _payoutFilter == entry.$1,
-              showCheckmark: false,
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              onSelected: (_) =>
-                  setState(() => _payoutFilter = entry.$1),
+            ToggleButton(
+              checked: _payoutFilter == entry.$1,
+              onChanged: (_) => setState(() => _payoutFilter = entry.$1),
+              child: Text(entry.$2, style: const TextStyle(fontSize: 12)),
             ),
         ],
       ),
@@ -913,29 +983,39 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       else
         for (final payout in payouts) _payoutCard(payout, scheme),
       const SizedBox(height: 14),
-      Text(_t('Pendapatan order'),
-          style: const TextStyle(
-              fontSize: 13, fontWeight: FontWeight.w700)),
+      Text(
+        _t('Pendapatan order'),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
       const SizedBox(height: 6),
       if (_orders.isEmpty)
-        Text(_t('Belum ada pendapatan.'),
-            style: TextStyle(color: scheme.onSurfaceVariant))
+        Text(
+          _t('Belum ada pendapatan.'),
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        )
       else
         for (final order in _orders) _orderCard(order, scheme),
     ];
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+
         title: Text(_t('Saldo & pencairan')),
         actions: [
-          IconButton(
-            tooltip: _t('Ekspor'),
-            onPressed: _loading ? null : _exportStatement,
-            icon: const Icon(Icons.ios_share),
+          Tooltip(
+            message: _t('Ekspor'),
+            child: IconButton(
+              onPressed: _loading ? null : _exportStatement,
+              icon: const Icon(Icons.ios_share),
+            ),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : LayoutBuilder(
               builder: (context, constraints) {
                 if (constraints.maxWidth >= 900) {
@@ -944,8 +1024,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     children: [
                       Center(
                         child: ConstrainedBox(
-                          constraints:
-                              const BoxConstraints(maxWidth: 1100),
+                          constraints: const BoxConstraints(maxWidth: 1100),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -974,11 +1053,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 }
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                  children: [
-                    ...left,
-                    const SizedBox(height: 14),
-                    ...right,
-                  ],
+                  children: [...left, const SizedBox(height: 14), ...right],
                 );
               },
             ),
@@ -986,24 +1061,24 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   }
 
   Widget _statusChip(String status) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final (label, color) = switch (status) {
       'paid' => (
-          _t('Dibayar'),
-          dark ? context.sekitar.success : context.sekitar.success
-        ),
+        _t('Dibayar'),
+        dark ? context.sekitar.success : context.sekitar.success,
+      ),
       'failed' => (
-          _t('Gagal'),
-          dark ? context.sekitar.danger : context.sekitar.danger
-        ),
+        _t('Gagal'),
+        dark ? context.sekitar.danger : context.sekitar.danger,
+      ),
       'cancelled' => (
-          _t('Dibatalkan'),
-          dark ? context.sekitar.muted : context.sekitar.muted
-        ),
+        _t('Dibatalkan'),
+        dark ? context.sekitar.muted : context.sekitar.muted,
+      ),
       _ => (
-          _t('Menunggu'),
-          dark ? context.sekitar.warningBright : context.sekitar.warning
-        ),
+        _t('Menunggu'),
+        dark ? context.sekitar.warningBright : context.sekitar.warning,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1019,6 +1094,168 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
           color: color,
         ),
       ),
+    );
+  }
+}
+
+class _LocalScheme {
+  _LocalScheme(this.context);
+  final BuildContext context;
+  FluentThemeData get _t => FluentTheme.of(context);
+
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => context.sekitar.accent;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow =>
+      _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => context.sekitar.danger;
+  Color get errorContainer => context.sekitar.dangerContainer;
+  Color get onErrorContainer => context.sekitar.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+}
+
+_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+
+class _TField extends StatelessWidget {
+  const _TField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.placeholder,
+    this.prefixText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.helperText,
+    this.errorText,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.onChanged,
+    this.onSubmitted,
+    this.onTap,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.scrollPadding,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? placeholder;
+  final String? prefixText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? helperText;
+  final String? errorText;
+  final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool obscureText;
+  final bool readOnly;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final EdgeInsetsGeometry? scrollPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = FluentTheme.of(context).resources;
+    final field = TextBox(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      prefix: prefixText == null && prefixIcon == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (prefixIcon != null) prefixIcon!,
+                if (prefixText != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(prefixText!),
+                  ),
+              ],
+            ),
+      suffix: suffixIcon,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onTap: onTap,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      autofocus: autofocus,
+      enabled: enabled,
+      autocorrect: autocorrect,
+      style: style,
+      textAlign: textAlign,
+      scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
+    );
+    if (label == null && helperText == null && errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 4),
+        ],
+        field,
+        if (helperText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: resources.textFillColorSecondary,
+            ),
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText!,
+            style: TextStyle(
+              fontSize: 11,
+              color: FluentTheme.of(context).resources.systemFillColorCritical,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

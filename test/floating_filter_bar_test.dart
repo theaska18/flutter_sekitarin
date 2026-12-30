@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sekitar_app/ui/widgets/floating_filter_bar.dart';
 
@@ -10,9 +10,9 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     String? changed;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
+      FluentApp(
+        home: ScaffoldPage(
+          content: Center(
             child: FloatingFilterBar(
               items: const {
                 'all': 'Semua',
@@ -32,7 +32,7 @@ void main() {
     final barSize = tester.getSize(find.byType(FloatingFilterBar));
     expect(barSize.width, lessThan(320));
     expect(barSize.height, lessThanOrEqualTo(50));
-    final itemRect = tester.getRect(find.byType(InkWell).first);
+    final itemRect = tester.getRect(find.byType(HoverButton).first);
     expect(itemRect.height, greaterThanOrEqualTo(44));
     final textRect = tester.getRect(find.text('Semua'));
     expect(
@@ -40,6 +40,7 @@ void main() {
       lessThanOrEqualTo(1.0),
     );
     await tester.tap(find.text('Kontak'));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(changed, 'contact');
   });
 }

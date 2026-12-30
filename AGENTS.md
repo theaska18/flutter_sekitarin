@@ -816,6 +816,30 @@ the manifest and downloads/installs the APK.
 | 2026-11-24 | 0.10.0+13 | Chat + WebSocket, contacts/blocks, group create/manage, profile photo, usernames, feed. |
 | 2026-11-23 | 0.9.0+12 | MVP auth, chat list, map, feed, profile, settings. |
 
+## UI framework: Fluent 2 (`fluent_ui`)
+
+- Aplikasi memakai `fluent_ui` (Fluent 2/WinUI 3) di seluruh layar; root adalah
+  `FluentApp` di `lib/app.dart`, tema di `lib/ui/fluent/theme.dart`
+  (`buildSekitarFluentTheme`, `SekitarPaletteScope`, `context.sekitar`).
+- `lib/ui/theme.dart` hanya me-re-export `fluent/theme.dart`.
+- Kontrol Fluent/adaptor ada di `lib/ui/widgets/fluent/` (`AppScaffold`,
+  `AppBar`, `AppDialog`/`showAppDialog`, `showAppSheet`, `showAppToast`,
+  `AppButton`, `AppTextField`, `AppBottomNav`, `AppIcon`).
+- Jangan memakai widget Material baru. Import `package:flutter/material.dart`
+  hanya boleh untuk fallback ikon (`show Icons`) atau tipe transisi yang
+  sempit; utamakan `FluentIcons`/`WindowsIcons`.
+- Warna semantik lewat `context.sekitar` (harmonisasi dengan aksen dinamis);
+  overlay gelap panggilan/live, struk termal monokrom, label/marker peta, dan
+  viewer foto hitam tetap fixed demi kontras.
+- Pola Material tanpa padanan Fluent memakai padanan Fluent (mis. refresh
+  command, `InfoBar` banner/toast, `ContentDialog`, sheet modal Fluent,
+  `NavigationView`/command bar, `ToggleButton`, `DatePicker`/`TimePicker`).
+- Default ukuran/layout Fluent menang saat berbenturan dengan aturan compact
+  lama; tetap jaga safe area, keyboard inset, RTL, dan target sentuh wajar.
+- Surface native: splash Android light `#F3F3F3`/dark `#202020`, aksen
+  `#1D4ED8`, CallKit accept `#107C10`/decline `#C42B1C`, notifikasi Android
+  memakai ikon/warna ByDerr; desktop memakai window/tray/notifikasi native.
+
 ## Compact UI / Space Efficiency Rule
 
 When designing, reviewing, or modifying UI, prioritize compact and space-efficient layouts.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:livekit_client/livekit_client.dart';
 
 import '../../services/live_guest_room.dart';
@@ -27,8 +27,8 @@ class HostLivePreview extends StatelessWidget {
         child: SizedBox(
           width: 24,
           height: 24,
-          child: CircularProgressIndicator(
-            color: Colors.white,
+          child: ProgressRing(
+            activeColor: Colors.white,
             strokeWidth: 2,
           ),
         ),

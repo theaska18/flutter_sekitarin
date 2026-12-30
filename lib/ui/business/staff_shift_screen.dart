@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../services/location_service.dart';
 import '../common.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Staff attendance: clock in/out and monthly shift list.
 class StaffShiftScreen extends StatefulWidget {
@@ -95,14 +98,11 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
           );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              UiText.t(
-                context,
-                action == 'in' ? 'Absen masuk tercatat.' : 'Absen pulang tercatat.',
-              ),
-            ),
+        showAppToast(
+          context,
+          UiText.t(
+            context,
+            action == 'in' ? 'Absen masuk tercatat.' : 'Absen pulang tercatat.',
           ),
         );
       }
@@ -147,8 +147,8 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -156,16 +156,24 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
               : '${UiText.t(context, 'Absensi & shift')} · ${widget.accountName}',
           overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: _load,
+            ),
+          ),
+        ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
+          ? const Center(child: ProgressRing())
+          : ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
                   Card(
                     margin: EdgeInsets.zero,
+                    padding: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(
@@ -205,23 +213,29 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
                           const SizedBox(height: 10),
                           SizedBox(
                             height: 44,
-                            child: FilledButton.icon(
+                            child: FilledButton(
                               onPressed: _busy
                                   ? null
                                   : () => _clock(_open != null ? 'out' : 'in'),
-                              icon: Icon(
-                                _open != null
-                                    ? Icons.logout
-                                    : Icons.login,
-                                size: 18,
-                              ),
-                              label: Text(
-                                UiText.t(
-                                  context,
-                                  _open != null
-                                      ? 'Absen pulang'
-                                      : 'Absen masuk',
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _open != null
+                                        ? Icons.logout
+                                        : Icons.login,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    UiText.t(
+                                      context,
+                                      _open != null
+                                          ? 'Absen pulang'
+                                          : 'Absen masuk',
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -251,11 +265,11 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
                   else
                     Card(
                       margin: EdgeInsets.zero,
+                      padding: EdgeInsets.zero,
                       child: Column(
                         children: [
                           for (final shift in _shifts)
                             ListTile(
-                              dense: true,
                               title: Text(
                                 '${shift['display_name'] ?? ''}',
                                 style: const TextStyle(
@@ -293,11 +307,11 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
                     const SizedBox(height: 6),
                     Card(
                       margin: EdgeInsets.zero,
+                      padding: EdgeInsets.zero,
                       child: Column(
                         children: [
                           for (final item in _activity)
                             ListTile(
-                              dense: true,
                               leading: Icon(
                                 switch ('${item['action']}') {
                                   'clock_in' => Icons.login,
@@ -324,7 +338,15 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
                   ],
                 ],
               ),
-            ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
 }

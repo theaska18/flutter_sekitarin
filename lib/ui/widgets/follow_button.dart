@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -44,6 +44,44 @@ class _FollowButtonState extends State<FollowButton> {
     }
   }
 
+  void _showUndoToast(BuildContext context) {
+    final message = UiText.t(context, 'Berhenti mengikuti.');
+    final undoLabel = UiText.t(context, 'Urungkan');
+    late final OverlayEntry entry;
+    var removed = false;
+    void remove() {
+      if (removed) return;
+      removed = true;
+      if (entry.mounted) entry.remove();
+    }
+
+    entry = OverlayEntry(
+      builder: (overlayContext) => Positioned(
+        left: 16,
+        right: 16,
+        bottom: 24,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: InfoBar(
+              title: Text(message),
+              onClose: remove,
+              action: Button(
+                onPressed: () {
+                  remove();
+                  if (mounted) _toggle();
+                },
+                child: Text(undoLabel),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Overlay.of(context, rootOverlay: true).insert(entry);
+    Future<void>.delayed(const Duration(seconds: 4), remove);
+  }
+
   Future<void> _toggle() async {
     if (_busy) return;
     final target = !_following;
@@ -64,25 +102,11 @@ class _FollowButtonState extends State<FollowButton> {
         // Follow succeeded; refreshing own counters is best effort.
       }
       if (!target && widget.showUndo && mounted) {
-        final messenger = ScaffoldMessenger.of(context);
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(UiText.t(context, 'Berhenti mengikuti.')),
-            action: SnackBarAction(
-              label: UiText.t(context, 'Urungkan'),
-              onPressed: () {
-                if (mounted) _toggle();
-              },
-            ),
-          ),
-        );
+        _showUndoToast(context);
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(context, error))),
-        );
+        showErrorSnack(context, error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -91,30 +115,50 @@ class _FollowButtonState extends State<FollowButton> {
 
   @override
   Widget build(BuildContext context) {
-    const style = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(0, 44)),
-      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
-    );
     final spinner = _busy
         ? const SizedBox(
             width: 16,
             height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: ProgressRing(strokeWidth: 2),
           )
         : null;
     if (_following) {
-      return OutlinedButton.icon(
-        onPressed: _busy ? null : _toggle,
-        style: style,
-        icon: spinner ?? const Icon(Icons.check, size: 18),
-        label: Text(UiText.t(context, 'Diikuti')),
+      return SizedBox(
+        height: 44,
+        child: OutlinedButton(
+          onPressed: _busy ? null : _toggle,
+          style: const ButtonStyle(
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 10),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              spinner ?? const Icon(FluentIcons.check_mark, size: 18),
+              const SizedBox(width: 6),
+              Text(UiText.t(context, 'Diikuti')),
+            ],
+          ),
+        ),
       );
     }
-    return FilledButton.tonalIcon(
-      onPressed: _busy ? null : _toggle,
-      style: style,
-      icon: spinner ?? const Icon(Icons.person_add_alt_1, size: 18),
-      label: Text(UiText.t(context, 'Ikuti')),
+    return SizedBox(
+      height: 44,
+      child: FilledButton(
+        onPressed: _busy ? null : _toggle,
+        style: const ButtonStyle(
+          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            spinner ?? const Icon(FluentIcons.add_friend, size: 18),
+            const SizedBox(width: 6),
+            Text(UiText.t(context, 'Ikuti')),
+          ],
+        ),
+      ),
     );
   }
 }

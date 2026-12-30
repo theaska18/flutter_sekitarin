@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -95,10 +95,7 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
         }
       }
       final created = CacheCipher.generateKey();
-      await storage.write(
-        key: _keyStorageName,
-        value: base64.encode(created),
-      );
+      await storage.write(key: _keyStorageName, value: base64.encode(created));
       _mediaKey = created;
     } catch (_) {
       // No secure key: display images but never persist plaintext to disk.
@@ -124,7 +121,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   @override
   void didUpdateWidget(covariant AppNetworkImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final changed = oldWidget.url != widget.url ||
+    final changed =
+        oldWidget.url != widget.url ||
         oldWidget.persist != widget.persist ||
         !_sameHeaders(oldWidget.headers, widget.headers);
     if (!changed) return;
@@ -278,7 +276,10 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       try {
         final key = await _ensureMediaKey();
         if (key != null) {
-          await file.writeAsBytes(CacheCipher.encrypt(key, bytes), flush: false);
+          await file.writeAsBytes(
+            CacheCipher.encrypt(key, bytes),
+            flush: false,
+          );
           _writes++;
           if (_writes % 40 == 0) {
             unawaited(_trim(file.parent));
@@ -319,12 +320,12 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       width: widget.width,
       height: widget.height,
       child: const ColoredBox(
-        color: Colors.black12,
+        color: Color(0x1F000000),
         child: Center(
           child: SizedBox(
             width: 22,
             height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: ProgressRing(strokeWidth: 2),
           ),
         ),
       ),
@@ -334,8 +335,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   Widget _broken() {
     return widget.errorWidget ??
         const ColoredBox(
-          color: Colors.black12,
-          child: Center(child: Icon(Icons.broken_image)),
+          color: Color(0x1F000000),
+          child: Center(child: Icon(FluentIcons.photo_error)),
         );
   }
 
@@ -347,27 +348,28 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       height: widget.height,
       fit: widget.fit,
       cacheWidth: widget.lowQuality ? widget.thumbnailWidth : null,
-      filterQuality:
-          widget.lowQuality ? FilterQuality.low : FilterQuality.medium,
+      filterQuality: widget.lowQuality
+          ? FilterQuality.low
+          : FilterQuality.medium,
       loadingBuilder: widget.showProgress
           ? (context, child, progress) {
               if (progress == null) return child;
               final value = progress.expectedTotalBytes != null
                   ? progress.cumulativeBytesLoaded /
-                      progress.expectedTotalBytes!
+                        progress.expectedTotalBytes!
                   : null;
               return SizedBox(
                 width: widget.width,
                 height: widget.height,
                 child: ColoredBox(
-                  color: Colors.black12,
+                  color: Color(0x1F000000),
                   child: Center(
                     child: SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(
+                      child: ProgressRing(
                         strokeWidth: 2,
-                        value: value,
+                        value: value == null ? null : value * 100,
                       ),
                     ),
                   ),
@@ -390,8 +392,9 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
         height: widget.height,
         fit: widget.fit,
         cacheWidth: widget.lowQuality ? widget.thumbnailWidth : null,
-        filterQuality:
-            widget.lowQuality ? FilterQuality.low : FilterQuality.medium,
+        filterQuality: widget.lowQuality
+            ? FilterQuality.low
+            : FilterQuality.medium,
         errorBuilder: (_, __, ___) => _broken(),
       );
     }

@@ -2,11 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
-import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 import '../../l10n/ui_text.dart';
 import '../theme.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 
 /// Chat attachment picker: a compact action grid followed by the device
 /// gallery, which loads progressively as the sheet is dragged up/scrolled.
@@ -140,7 +141,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
   }
 
   Widget _buildBody(BuildContext context, double actionsFactor) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = _schemeOf(context);
     final actions = <(String, IconData, Color, String)>[
       ('photo', Icons.photo_library_outlined, context.sekitar.info,
           UiText.t(context, 'Foto')),
@@ -193,29 +194,22 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
               padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
               child: Row(
                 children: [
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
+                  OutlinedButton(style: _buttonStyle(
                       minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       visualDensity: VisualDensity.compact,
                       side: BorderSide(color: scheme.outlineVariant),
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 17),
-                    label: Text(
+                    ), onPressed: () => Navigator.of(context).pop(), child: _btnChild(const Icon(Icons.close, size: 17), Text(
                       UiText.t(context, 'Tutup'),
                       style: const TextStyle(fontSize: 12.5),
-                    ),
-                  ),
+                    ))),
                   const Spacer(),
                   if (_selected.isNotEmpty)
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
+                    FilledButton(style: _buttonStyle(
                         minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () {
+                      ), onPressed: () {
                         final assets = _photos
                             .where((a) => _selected.contains(a.id))
                             .toList();
@@ -223,13 +217,10 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                           'action': 'photos',
                           'assets': assets,
                         });
-                      },
-                      icon: const Icon(Icons.send, size: 16),
-                      label: Text(
+                      }, child: _btnChild(const Icon(Icons.send, size: 16), Text(
                         '${UiText.t(context, 'Kirim')} (${_selected.length})',
                         style: const TextStyle(fontSize: 12.5),
-                      ),
-                    ),
+                      ))),
                 ],
               ),
             ),
@@ -256,10 +247,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                 childAspectRatio: 1.15,
                 children: [
                   for (final action in actions)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _pick(action.$1),
-                      child: Column(
+                    GestureDetector(onTap: () => _pick(action.$1), child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
@@ -279,8 +267,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                             style: const TextStyle(fontSize: 10.5),
                           ),
                         ],
-                      ),
-                    ),
+                      )),
                 ],
               ),
             ),
@@ -309,7 +296,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                     const SizedBox(
                       width: 12,
                       height: 12,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ProgressRing(strokeWidth: 2),
                     ),
                 ],
               ),
@@ -324,7 +311,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                   child: SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ProgressRing(strokeWidth: 2),
                   ),
                 ),
               ),
@@ -340,8 +327,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                 (context, index) {
                   final asset = _photos[index];
                   final isSelected = _selected.contains(asset.id);
-                  return InkWell(
-                    onTap: () {
+                  return GestureDetector(onTap: () {
                       setState(() {
                         if (isSelected) {
                           _selected.remove(asset.id);
@@ -349,8 +335,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                           _selected.add(asset.id);
                         }
                       });
-                    },
-                    child: Stack(
+                    }, child: Stack(
                       fit: StackFit.expand,
                       children: [
                         ClipRRect(
@@ -403,8 +388,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                           ),
                         ),
                       ],
-                    ),
-                  );
+                    ));
                 },
                 childCount: _photos.length,
               ),
@@ -417,7 +401,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                   child: SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ProgressRing(strokeWidth: 2),
                   ),
                 ),
               ),
@@ -430,4 +414,61 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
       ),
     );
   }
+}
+
+class _Cs {
+  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
+    _p = context.sekitar;
+  }
+  final FluentThemeData _t;
+  late final SekitarColors _p;
+  Color get primary => _t.accentColor.normal;
+  Color get onPrimary => _t.accentColor.basedOnLuminance();
+  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
+  Color get secondary => _t.accentColor.normal;
+  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
+  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
+  Color get tertiary => _p.accent;
+  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
+  Color get surface => _t.micaBackgroundColor;
+  Color get onSurface => _t.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
+  Color get surfaceContainer => _t.cardColor;
+  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
+  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
+  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get outline => _t.resources.controlStrokeColorDefault;
+  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
+  Color get error => _p.danger;
+  Color get onError => Colors.white;
+  Color get errorContainer => _p.dangerContainer;
+  Color get onErrorContainer => _p.onDangerContainer;
+  Color get shadow => _t.shadowColor;
+  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
+  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+}
+
+_Cs _schemeOf(BuildContext context) => _Cs(context);
+
+
+ButtonStyle _buttonStyle({
+  Size? minimumSize, EdgeInsetsGeometry? padding, BorderSide? side, VisualDensity? visualDensity,
+}) {
+  return ButtonStyle(
+    padding: padding != null ? WidgetStatePropertyAll(padding) : null,
+    shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(4), side: side!)),
+  );
+}
+
+Widget _btnChild(Widget? icon, Widget? label) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (icon != null) icon,
+      if (icon != null && label != null) const SizedBox(width: 6),
+      if (label != null) Flexible(child: label),
+    ],
+  );
 }

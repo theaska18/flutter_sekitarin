@@ -1,9 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/ui_text.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/fluent/app_dialogs.dart';
 
 /// In-app WebView for the Duitku hosted payment page.
 ///
@@ -46,48 +49,53 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.white)
-      ..setNavigationDelegate(NavigationDelegate(
-        onProgress: (progress) {
-          if (mounted) setState(() => _progress = progress);
-        },
-        onPageStarted: (url) {
-          if (!mounted) return;
-          setState(() {
-            _failed = false;
-            _host = Uri.tryParse(url)?.host;
-          });
-        },
-        onPageFinished: (url) {
-          if (_isReturnUrl(url) && mounted) {
-            Navigator.of(context).pop(true);
-          }
-        },
-        onWebResourceError: (error) {
-          if (mounted) setState(() => _failed = true);
-        },
-        onNavigationRequest: (request) {
-          final uri = Uri.tryParse(request.url);
-          if (uri == null) return NavigationDecision.prevent;
-          if (uri.scheme == 'http' || uri.scheme == 'https') {
-            return NavigationDecision.navigate;
-          }
-          // ovo://, dana://, shopee:// — open the payment app instead.
-          launchUrl(uri, mode: LaunchMode.externalApplication);
-          return NavigationDecision.prevent;
-        },
-      ))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onProgress: (progress) {
+            if (mounted) setState(() => _progress = progress);
+          },
+          onPageStarted: (url) {
+            if (!mounted) return;
+            setState(() {
+              _failed = false;
+              _host = Uri.tryParse(url)?.host;
+            });
+          },
+          onPageFinished: (url) {
+            if (_isReturnUrl(url) && mounted) {
+              Navigator.of(context).pop(true);
+            }
+          },
+          onWebResourceError: (error) {
+            if (mounted) setState(() => _failed = true);
+          },
+          onNavigationRequest: (request) {
+            final uri = Uri.tryParse(request.url);
+            if (uri == null) return NavigationDecision.prevent;
+            if (uri.scheme == 'http' || uri.scheme == 'https') {
+              return NavigationDecision.navigate;
+            }
+            // ovo://, dana://, shopee:// — open the payment app instead.
+            launchUrl(uri, mode: LaunchMode.externalApplication);
+            return NavigationDecision.prevent;
+          },
+        ),
+      )
       ..loadRequest(Uri.parse(widget.url));
   }
 
   Future<void> _confirmClose() async {
-    final leave = await showDialog<bool>(
+    final leave = await showAppDialog(
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Tutup pembayaran?')),
-        content: Text(_t(
-            'Pembayaran belum tentu selesai. Anda dapat membuka halaman ini lagi dari detail pembayaran.')),
+        content: Text(
+          _t(
+            'Pembayaran belum tentu selesai. Anda dapat membuka halaman ini lagi dari detail pembayaran.',
+          ),
+        ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Tetap di sini')),
           ),
@@ -108,7 +116,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _confirmClose();
       },
-      child: Scaffold(
+      child: AppScaffold(
         appBar: AppBar(
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,30 +128,35 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w400),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
             ],
           ),
-          leading: IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: _t('Tutup'),
-            onPressed: _confirmClose,
+          leading: Tooltip(
+            message: _t('Tutup'),
+            child: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: _confirmClose,
+            ),
           ),
           actions: [
-            IconButton(
-              tooltip: _t('Buka di browser'),
-              icon: const Icon(Icons.open_in_new),
-              onPressed: () => launchUrl(
-                Uri.parse(widget.url),
-                mode: LaunchMode.externalApplication,
+            Tooltip(
+              message: _t('Buka di browser'),
+              child: IconButton(
+                icon: const Icon(Icons.open_in_new),
+                onPressed: () => launchUrl(
+                  Uri.parse(widget.url),
+                  mode: LaunchMode.externalApplication,
+                ),
               ),
             ),
           ],
         ),
         body: Column(
           children: [
-            if (_progress < 100)
-              LinearProgressIndicator(value: _progress / 100),
+            if (_progress < 100) ProgressBar(value: _progress.toDouble()),
             Expanded(
               child: _failed
                   ? Center(

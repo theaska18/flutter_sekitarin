@@ -1,9 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../fluent/theme.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Loyalty/points configuration for a business account plus top customers.
 class LoyaltyScreen extends StatefulWidget {
@@ -38,8 +44,9 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
   }
 
   Future<void> _load() async {
+    final api = context.read<AuthStore>().api;
     try {
-      final data = await context.read<AuthStore>().api.get(
+      final data = await api.get(
             'accounts/${widget.accountId}/loyalty',
             accountId: '${widget.accountId}',
           );
@@ -62,7 +69,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
       List<Map<String, dynamic>> rewards = [];
       List<Map<String, dynamic>> redemptions = [];
       try {
-        final rData = await context.read<AuthStore>().api.get(
+        final rData = await api.get(
               'accounts/${widget.accountId}/loyalty/rewards',
               accountId: '${widget.accountId}',
             );
@@ -72,7 +79,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
               .map((e) => Map<String, dynamic>.from(e))
               .toList();
         }
-        final redData = await context.read<AuthStore>().api.get(
+        final redData = await api.get(
               'accounts/${widget.accountId}/loyalty/redemptions',
               accountId: '${widget.accountId}',
             );
@@ -120,9 +127,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
             '${widget.accountId}',
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(UiText.t(context, 'Pengaturan loyalty disimpan.'))),
-        );
+        showAppToast(context, UiText.t(context, 'Pengaturan loyalty disimpan.'));
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -137,52 +142,40 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
     final desc = TextEditingController();
     final cost = TextEditingController(text: '100');
     final stock = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Tambah hadiah')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                controller: name,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Nama hadiah'),
-                  isDense: true,
-                ),
+              _labeledField(
+                UiText.t(dialogContext, 'Nama hadiah'),
+                name,
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: desc,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Deskripsi (opsional)'),
-                  isDense: true,
-                ),
+              _labeledField(
+                UiText.t(dialogContext, 'Deskripsi (opsional)'),
+                desc,
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: cost,
+              _labeledField(
+                UiText.t(dialogContext, 'Poin dibutuhkan'),
+                cost,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Poin dibutuhkan'),
-                  isDense: true,
-                ),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: stock,
+              _labeledField(
+                UiText.t(dialogContext, 'Stok (opsional)'),
+                stock,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: UiText.t(dialogContext, 'Stok (opsional)'),
-                  isDense: true,
-                ),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(
+          Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(UiText.t(dialogContext, 'Batal')),
           ),
@@ -231,8 +224,8 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scheme = _Scheme(context);
+    return AppScaffold(
       appBar: AppBar(
         title: Text(
           widget.accountName.isEmpty
@@ -242,20 +235,20 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ProgressRing())
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [
                 Card(
                   margin: EdgeInsets.zero,
+                  padding: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SwitchListTile(
+                        ListTile(
                           contentPadding: EdgeInsets.zero,
-                          dense: true,
                           title: Text(
                             UiText.t(context, 'Aktifkan poin loyalty'),
                             style: const TextStyle(
@@ -270,12 +263,17 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                             ),
                             style: const TextStyle(fontSize: 11.5),
                           ),
-                          value: _enabled,
-                          onChanged: _busy
+                          trailing: ToggleSwitch(
+                            checked: _enabled,
+                            onChanged: _busy
+                                ? null
+                                : (value) => _save(enabled: value),
+                          ),
+                          onPressed: _busy
                               ? null
-                              : (value) => _save(enabled: value),
+                              : () => _save(enabled: !_enabled),
                         ),
-                        const Divider(height: 14),
+                        const Divider(),
                         Row(
                           children: [
                             Expanded(
@@ -285,7 +283,6 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               ),
                             ),
                             IconButton(
-                              visualDensity: VisualDensity.compact,
                               onPressed: _busy || _rate <= 0
                                   ? null
                                   : () => _save(rate: _rate - 1),
@@ -300,7 +297,6 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               ),
                             ),
                             IconButton(
-                              visualDensity: VisualDensity.compact,
                               onPressed:
                                   _busy || _rate >= 100 ? null : () => _save(rate: _rate + 1),
                               icon: const Icon(Icons.add_circle_outline),
@@ -317,7 +313,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
-                        const Divider(height: 16),
+                        const Divider(),
                         Row(
                           children: [
                             Expanded(
@@ -327,7 +323,6 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               ),
                             ),
                             IconButton(
-                              visualDensity: VisualDensity.compact,
                               onPressed: _busy || _cashback <= 0
                                   ? null
                                   : () => _save(cashback: _cashback - 1),
@@ -342,7 +337,6 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               ),
                             ),
                             IconButton(
-                              visualDensity: VisualDensity.compact,
                               onPressed: _busy || _cashback >= 50
                                   ? null
                                   : () => _save(cashback: _cashback + 1),
@@ -357,9 +351,15 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                             runSpacing: 6,
                             children: [
                               for (final tier in _tiers)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  label: Text(
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: scheme.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: scheme.outline),
+                                  ),
+                                  child: Text(
                                     '${tier['name']} · ${tier['min_points']}+ · +${tier['bonus_percent']}%',
                                     style: const TextStyle(fontSize: 11),
                                   ),
@@ -383,10 +383,16 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                         ),
                       ),
                     ),
-                    TextButton.icon(
+                    Button(
                       onPressed: _addReward,
-                      icon: const Icon(Icons.add, size: 17),
-                      label: Text(UiText.t(context, 'Tambah hadiah')),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.add, size: 17),
+                          const SizedBox(width: 6),
+                          Text(UiText.t(context, 'Tambah hadiah')),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -404,11 +410,11 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                 else
                   Card(
                     margin: EdgeInsets.zero,
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
                         for (final reward in _rewards)
                           ListTile(
-                            dense: true,
                             title: Text(
                               '${reward['name'] ?? ''}',
                               style: const TextStyle(fontSize: 13),
@@ -426,7 +432,6 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               style: const TextStyle(fontSize: 11),
                             ),
                             trailing: IconButton(
-                              visualDensity: VisualDensity.compact,
                               onPressed: () => _deleteReward(reward),
                               icon: Icon(
                                 Icons.delete_outline,
@@ -450,11 +455,11 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                   const SizedBox(height: 4),
                   Card(
                     margin: EdgeInsets.zero,
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
                         for (final item in _redemptions)
                           ListTile(
-                            dense: true,
                             title: Text(
                               '${item['reward_name'] ?? ''}',
                               style: const TextStyle(fontSize: 12.5),
@@ -494,14 +499,19 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                 else
                   Card(
                     margin: EdgeInsets.zero,
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
                         for (final customer in _customers)
                           ListTile(
-                            dense: true,
-                            leading: CircleAvatar(
-                              radius: 15,
-                              backgroundColor: scheme.primaryContainer,
+                            leading: Container(
+                              width: 30,
+                              height: 30,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                shape: BoxShape.circle,
+                              ),
                               child: Text(
                                 '${customer['display_name'] ?? '?'}'
                                     .characters
@@ -536,4 +546,60 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
             ),
     );
   }
+}
+
+Widget _labeledField(
+  String label,
+  TextEditingController controller, {
+  String? hint,
+  TextInputType? keyboardType,
+}) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      TextBox(
+        controller: controller,
+        placeholder: hint,
+        keyboardType: keyboardType,
+      ),
+    ],
+  );
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }

@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -11,10 +12,11 @@ import 'package:provider/provider.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/pulse_builder.dart';
 import '../widgets/side_vehicle_icon.dart';
 import '../widgets/theme_map_tile_layer.dart';
-import '../theme.dart';
+import '../fluent/theme.dart';
 
 /// Live order tracking: driver position, pickup point and destination with the
 /// road route between them. Read-only (no Start button).
@@ -285,8 +287,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = _Scheme(context);
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final blueText =
         dark ? context.sekitar.info : context.sekitar.info;
     final delivering = _isDelivering;
@@ -301,7 +303,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
     final driverNearStart = _driver != null &&
         _start != null &&
         _distanceMeters(_driver!, _start!) < 300;
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(title: Text(UiText.t(context, 'Lacak order'))),
       body: Stack(
         children: [
@@ -359,7 +361,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                             ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Colors.black26,
+                                color: Color(0x42000000),
                                 blurRadius: 5,
                                 offset: Offset(0, 1),
                               ),
@@ -391,7 +393,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                             size: 28,
                             shadows: [
                               Shadow(color: Colors.white, blurRadius: 3),
-                              Shadow(color: Colors.black38, blurRadius: 4),
+                              Shadow(
+                                  color: Color(0x61000000), blurRadius: 4),
                             ],
                           ),
                         ),
@@ -408,7 +411,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                           size: 40,
                           shadows: [
                             Shadow(color: Colors.white, blurRadius: 3),
-                            Shadow(color: Colors.black38, blurRadius: 4),
+                            Shadow(
+                                color: Color(0x61000000), blurRadius: 4),
                           ]),
                     ),
                 ],
@@ -420,7 +424,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
               top: 12,
               left: 0,
               right: 0,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: ProgressRing()),
             ),
           if (!_loading && (_error != null || _driver == null))
             Positioned(
@@ -430,10 +434,18 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Material(
-                    elevation: 3,
-                    borderRadius: BorderRadius.circular(14),
-                    color: scheme.surface,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
                       child: Row(
@@ -449,13 +461,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                               style: const TextStyle(fontSize: 12.5),
                             ),
                           ),
-                          TextButton(
+                          Button(
                             onPressed: _retry,
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 44),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
-                            ),
                             child: Text(UiText.t(context, 'Coba lagi')),
                           ),
                         ],
@@ -512,8 +519,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                 height: 44,
                                 child: Center(
                                   child: ExcludeSemantics(
-                                    child: FloatingActionButton.small(
-                                      heroTag: 'track-fit',
+                                    child: FilledButton(
                                       onPressed: () => _fit(force: true),
                                       child: const Icon(Icons.zoom_out_map),
                                     ),
@@ -524,9 +530,18 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Material(
-                          elevation: 4,
-                          borderRadius: BorderRadius.circular(16),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x33000000),
+                                blurRadius: 10,
+                                offset: Offset(0, 3),
+                              ),
+                            ],
+                          ),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Row(
@@ -554,10 +569,12 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                         Text(
                                           '${UiText.t(context, 'Waktu order')}: '
                                           '${formatWhen(widget.order['created_at'])}',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(fontSize: 12),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: FluentTheme.of(context)
+                                                .resources
+                                                .textFillColorSecondary,
+                                          ),
                                         ),
                                       if (phaseVisible)
                                       Row(
@@ -664,4 +681,39 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
       ),
     );
   }
+}
+
+class _Scheme {
+  _Scheme(BuildContext context)
+      : theme = FluentTheme.of(context),
+        palette = context.sekitar;
+  final FluentThemeData theme;
+  final SekitarColors palette;
+  Color get primary => theme.accentColor.normal;
+  Color get onPrimary => theme.accentColor.basedOnLuminance();
+  Color get primaryContainer => theme.accentColor.lightest;
+  Color get onPrimaryContainer => theme.accentColor.darkest;
+  Color get secondary => theme.accentColor.normal;
+  Color get onSecondary => theme.accentColor.basedOnLuminance();
+  Color get secondaryContainer => theme.accentColor.lighter;
+  Color get onSecondaryContainer => theme.accentColor.darkest;
+  Color get tertiary => palette.accent;
+  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
+  Color get onTertiaryContainer => palette.accent;
+  Color get surface => theme.micaBackgroundColor;
+  Color get onSurface => theme.resources.textFillColorPrimary;
+  Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
+  Color get surfaceContainerLowest => theme.micaBackgroundColor;
+  Color get surfaceContainerLow => theme.cardColor;
+  Color get surfaceContainer => theme.cardColor;
+  Color get surfaceContainerHigh => theme.cardColor;
+  Color get surfaceContainerHighest => theme.cardColor;
+  Color get outline => theme.resources.controlStrokeColorDefault;
+  Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
+  Color get error => palette.danger;
+  Color get onError => palette.danger.basedOnLuminance();
+  Color get errorContainer => palette.dangerContainer;
+  Color get onErrorContainer => palette.onDangerContainer;
+  Color get shadow => Colors.black;
+  Brightness get brightness => theme.brightness;
 }
