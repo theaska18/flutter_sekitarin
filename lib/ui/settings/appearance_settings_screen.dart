@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart' hide ThemeMode;
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:provider/provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -6,6 +7,8 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
+import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_scaffold.dart';
 
 /// Appearance settings (theme, region and language) live on their own page so
 /// the Settings list stays short.
@@ -20,10 +23,9 @@ class AppearanceSettingsScreen extends StatefulWidget {
 class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
   Future<void> _pickLanguage() async {
     final l10n = AppLocalizations.of(context);
-    final selected = await showModalBottomSheet<String>(
+    final selected = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) {
         final current = LocaleController.instance.code;
         return SafeArea(
@@ -31,7 +33,7 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
             shrinkWrap: true,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                 child: Text(
                   l10n.language,
                   style: const TextStyle(
@@ -41,21 +43,21 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.phone_android),
+                leading: const Icon(FluentIcons.phone),
                 title: Text(l10n.languageSystem),
                 trailing: current == LocaleController.systemCode
-                    ? const Icon(Icons.check)
+                    ? const Icon(FluentIcons.check_mark)
                     : null,
-                onTap: () => Navigator.of(sheetContext)
+                onPressed: () => Navigator.of(sheetContext)
                     .pop(LocaleController.systemCode),
               ),
-              const Divider(height: 1),
+              const Divider(),
               for (final entry in LocaleController.languages)
                 ListTile(
                   title: Text(entry.$2),
                   trailing:
-                      current == entry.$1 ? const Icon(Icons.check) : null,
-                  onTap: () => Navigator.of(sheetContext).pop(entry.$1),
+                      current == entry.$1 ? const Icon(FluentIcons.check_mark) : null,
+                  onPressed: () => Navigator.of(sheetContext).pop(entry.$1),
                 ),
             ],
           ),
@@ -75,15 +77,14 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
   }
 
   Future<void> _pickRegion() async {
-    final selected = await showModalBottomSheet<String>(
+    final selected = await showAppSheet<String>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: Text(
                 UiText.t(sheetContext, 'Negara / format angka'),
                 style: const TextStyle(
@@ -95,9 +96,9 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                 title: Text(UiText.t(sheetContext,
                     LocaleController.instance.regionName(region))),
                 trailing: LocaleController.instance.region == region
-                    ? const Icon(Icons.check)
+                    ? const Icon(FluentIcons.check_mark)
                     : null,
-                onTap: () => Navigator.of(sheetContext).pop(region),
+                onPressed: () => Navigator.of(sheetContext).pop(region),
               ),
           ],
         ),
@@ -111,47 +112,49 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(title: Text(l10n.sectionDisplay)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 36),
         children: [
           Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.theme, style: const TextStyle(fontSize: 13)),
-                  const SizedBox(height: 8),
-                  AnimatedBuilder(
-                    animation: ThemeController.instance,
-                    builder: (context, _) => SegmentedButton<ThemeMode>(
-                      showSelectedIcon: false,
-                      style: SegmentedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.theme, style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 8),
+                AnimatedBuilder(
+                  animation: ThemeController.instance,
+                  builder: (context, _) => ComboBox<ThemeMode>(
+                    isExpanded: true,
+                    value: ThemeController.instance.mode,
+                    selectedItemBuilder: (context) => [
+                      Text(l10n.themeSystem),
+                      Text(l10n.themeLight),
+                      Text(l10n.themeDark),
+                    ],
+                    items: [
+                      ComboBoxItem(
+                        value: ThemeMode.system,
+                        child: Text(l10n.themeSystem),
                       ),
-                      segments: [
-                        ButtonSegment(
-                          value: ThemeMode.system,
-                          label: Text(l10n.themeSystem),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.light,
-                          label: Text(l10n.themeLight),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.dark,
-                          label: Text(l10n.themeDark),
-                        ),
-                      ],
-                      selected: {ThemeController.instance.mode},
-                      onSelectionChanged: (values) =>
-                          ThemeController.instance.setMode(values.first),
-                    ),
+                      ComboBoxItem(
+                        value: ThemeMode.light,
+                        child: Text(l10n.themeLight),
+                      ),
+                      ComboBoxItem(
+                        value: ThemeMode.dark,
+                        child: Text(l10n.themeDark),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        ThemeController.instance.setMode(value);
+                      }
+                    },
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),
@@ -161,14 +164,14 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
               builder: (context, _) {
                 final controller = LocaleController.instance;
                 return ListTile(
-                  leading: const Icon(Icons.public),
+                  leading: const Icon(FluentIcons.globe),
                   title: Text(
                       UiText.t(context, 'Negara / format angka')),
                   subtitle: Text(UiText.t(
                       context,
                       controller.regionName(controller.region))),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _pickRegion,
+                  trailing: const Icon(FluentIcons.chevron_right),
+                  onPressed: _pickRegion,
                 );
               },
             ),
@@ -183,11 +186,11 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                     ? l10n.languageSystem
                     : LocaleController.nativeName(controller.code);
                 return ListTile(
-                  leading: const Icon(Icons.language),
+                  leading: const Icon(FluentIcons.locale_language),
                   title: Text(l10n.language),
                   subtitle: Text(label),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _pickLanguage,
+                  trailing: const Icon(FluentIcons.chevron_right),
+                  onPressed: _pickLanguage,
                 );
               },
             ),
