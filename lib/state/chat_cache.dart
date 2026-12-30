@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -105,12 +106,47 @@ class ChatCache {
       _present.add(conversationId);
       if (migratedPlaintext) {
         if (_key != null) {
-          _writeEncrypted(file, messages);
+          unawaited(_writeEncryptedAsync(file, messages));
         } else {
           try {
             file.deleteSync();
           } catch (_) {}
         }
+      }
+    } catch (_) {
+      // Corrupt cache: ignore and let the API fill it.
+    }
+  }
+
+  /// Background version of [hydrate]: decrypts and parses the cache file in a
+  /// worker isolate so opening a chat never blocks the UI thread.
+  static Future<void> hydrateAsync(int conversationId) async {
+    if (kIsWeb || _present.contains(conversationId)) return;
+    final file = _file(conversationId);
+    if (file == null || !file.existsSync()) return;
+    final key = _key;
+    try {
+      final result = await Isolate.run(
+        () => _decodeCacheFile(file.path, key),
+      );
+      if (result == null) {
+        try {
+          file.deleteSync();
+        } catch (_) {}
+        return;
+      }
+      final messages = (result['messages'] as List)
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+      _messages[conversationId] = messages;
+      _lastIds[conversationId] = messages.fold<int>(
+        0,
+        (value, item) => math.max(value, (item['message_id'] as int?) ?? 0),
+      );
+      _present.add(conversationId);
+      if (result['migrated'] == true && key != null) {
+        unawaited(_writeEncryptedAsync(file, messages));
       }
     } catch (_) {
       // Corrupt cache: ignore and let the API fill it.
@@ -187,13 +223,18 @@ class ChatCache {
     _persist(conversationId);
   }
 
-  static void _writeEncrypted(File file, List<Map<String, dynamic>> messages) {
+  static Future<void> _writeEncryptedAsync(
+    File file,
+    List<Map<String, dynamic>> messages,
+  ) async {
     final key = _key;
     if (key == null) return;
     try {
-      final plain = utf8.encode(jsonEncode(messages));
-      final encrypted = CacheCipher.encrypt(key, plain);
-      file.writeAsBytesSync(encrypted, flush: true);
+      final plain = Uint8List.fromList(utf8.encode(jsonEncode(messages)));
+      final encrypted = await Isolate.run(
+        () => CacheCipher.encrypt(key, plain),
+      );
+      await file.writeAsBytes(encrypted, flush: true);
     } catch (_) {
       // Ignore disk errors; the in-memory cache still works.
     }
@@ -207,7 +248,10 @@ class ChatCache {
       _writeTimers.remove(conversationId);
       final file = _file(conversationId);
       if (file == null) return;
-      _writeEncrypted(file, _messages[conversationId] ?? []);
+      final snapshot = (_messages[conversationId] ?? const [])
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+      unawaited(_writeEncryptedAsync(file, snapshot));
     });
   }
 
@@ -275,5 +319,33 @@ class ChatDrafts {
     if (_drafts.isEmpty) return;
     _drafts.clear();
     revision.value++;
+  }
+}
+
+
+Map<String, dynamic>? _decodeCacheFile(String path, Uint8List? key) {
+  try {
+    final raw = File(path).readAsBytesSync();
+    dynamic decoded;
+    var migrated = false;
+    if (CacheCipher.hasMagic(raw)) {
+      if (key == null) return null;
+      final plain = CacheCipher.decrypt(key, raw);
+      if (plain == null) return null;
+      decoded = jsonDecode(utf8.decode(plain));
+    } else {
+      decoded = jsonDecode(utf8.decode(raw));
+      migrated = true;
+    }
+    if (decoded is! List) return null;
+    return {
+      'messages': decoded
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(),
+      'migrated': migrated,
+    };
+  } catch (_) {
+    return null;
   }
 }

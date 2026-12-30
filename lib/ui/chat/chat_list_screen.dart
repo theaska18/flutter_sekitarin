@@ -13,6 +13,7 @@ import '../contacts/contacts_screen.dart';
 import '../../state/chat_cache.dart';
 import '../../state/chat_presence.dart';
 import '../../state/order_navigation.dart';
+import '../../state/web_nav_memory.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
@@ -22,14 +23,15 @@ import '../widgets/app_search_field.dart';
 import '../widgets/block_account_action.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
+import '../widgets/message_ticks.dart';
 import '../widgets/highlight_text.dart';
 import '../widgets/inline_message.dart';
 import 'chat_room_screen.dart';
-import '../feed/discover_search_screen.dart';
 import 'new_chat_sheet.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 
@@ -738,6 +740,8 @@ class _ChatListScreenState extends State<ChatListScreen>
 
   Future<void> _openConversation(Map<String, dynamic> conversation) async {
     final embedded = widget.onOpenConversation;
+    final userId = context.read<AuthStore>().user?['user_id'];
+    unawaited(WebNavMemory.saveChat(userId, conversation));
     if (embedded != null) {
       embedded(conversation);
       return;
@@ -747,6 +751,7 @@ class _ChatListScreenState extends State<ChatListScreen>
         builder: (_) => ChatRoomScreen(conversation: conversation),
       ),
     );
+    unawaited(WebNavMemory.clearChat(userId));
     if (mounted) await _load();
   }
 
@@ -940,17 +945,26 @@ class _ChatListScreenState extends State<ChatListScreen>
     Widget? badgeChild,
   }) {
     final scheme = _schemeOf(context);
-    return Tooltip(message: tooltip, child: _Surface(color: scheme.surfaceContainerHigh, shape: CircleBorder(
-          side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.65),
-          ),
-        ), clipBehavior: Clip.antiAlias, child: GestureDetector(onTap: onPressed, child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(
-              child: badgeChild ?? Icon(icon, size: 20),
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 36,
+        height: 38,
+        child: Button(
+          onPressed: onPressed,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             ),
-          ))));
+            foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+          ),
+          child: Center(
+            child: badgeChild ?? Icon(icon, size: 18),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _filterBar({bool showChips = true, bool showActions = true}) {
@@ -962,188 +976,213 @@ class _ChatListScreenState extends State<ChatListScreen>
       ('group', 'Grup', FluentIcons.group),
       ('business', 'Bisnis', FluentIcons.shop),
     ];
+    final actionButtons = <Widget>[
+      ValueListenableBuilder<int>(
+        valueListenable: callLogMissed,
+        builder: (context, missed, _) => _filterActionButton(
+          icon: FluentIcons.phone,
+          tooltip: UiText.t(context, 'Log Telepon'),
+          onPressed: _openCallLog,
+          badgeChild: _AppBadge(
+            visible: missed > 0,
+            label: Text(missed > 9 ? '9+' : '$missed'),
+            child: const Icon(FluentIcons.phone, size: 18),
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      _filterActionButton(
+        icon: FluentIcons.contact,
+        tooltip: UiText.t(context, 'Kontak'),
+        onPressed: _openContacts,
+      ),
+      const SizedBox(width: 6),
+      _filterActionButton(
+        icon: FluentIcons.add,
+        tooltip: UiText.t(context, 'Chat baru'),
+        onPressed: _newChat,
+      ),
+    ];
+
+    Widget actionRow() => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: actionButtons,
+        );
+
+    Widget searchField() => AppSearchField(
+          controller: _filterController,
+          hint: UiText.t(context, 'Cari nama atau isi pesan…'),
+          onChanged: (value) => setState(() => _query = value),
+          onFocusChange: (focused) => searchFocusMode.value = focused,
+          showClear: _query.isNotEmpty,
+          onClear: () {
+            _filterController.clear();
+            setState(() => _query = '');
+          },
+        );
+
     return Container(
       key: _filterKey,
-      padding: const EdgeInsets.fromLTRB(0, 6, 0, 0),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
       decoration: BoxDecoration(
         // Light scrim only: the global ChatWallpaper motif must stay visible
         // behind the search field, action buttons and filter chips.
         color: scheme.surface.withValues(alpha: 0.28),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: [
-                Expanded(
-                  child: AppSearchField(
-                    controller: _filterController,
-                    hint: UiText.t(context, 'Cari nama atau isi pesan…'),
-                    onChanged: (value) => setState(() => _query = value),
-                    onFocusChange: (focused) =>
-                        searchFocusMode.value = focused,
-                    showClear: _query.isNotEmpty,
-                    onClear: () {
-                      _filterController.clear();
-                      setState(() => _query = '');
-                    },
-                  ),
-                ),
+                // Always keep the search field in the same slot so focusing it
+                // (which hides the action buttons) never recreates the TextBox
+                // and drops the cursor/keyboard focus.
+                Expanded(child: searchField()),
                 if (showActions) ...[
-                  const SizedBox(width: 6),
-                  _filterActionButton(
-                    icon: FluentIcons.search,
-                    tooltip: UiText.t(context, 'Cari'),
-                    onPressed: () => Navigator.of(context).push(
-                      FluentPageRoute<void>(
-                        builder: (_) => const DiscoverSearchScreen(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  ValueListenableBuilder<int>(
-                    valueListenable: callLogMissed,
-                    builder: (context, missed, _) => _filterActionButton(
-                      icon: FluentIcons.phone,
-                      tooltip: UiText.t(context, 'Log Telepon'),
-                      onPressed: _openCallLog,
-                      badgeChild: _AppBadge(
-                        visible: missed > 0,
-                        label: Text(missed > 9 ? '9+' : '$missed'),
-                        child: const Icon(
-                          FluentIcons.phone,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  _filterActionButton(
-                    icon: FluentIcons.contact,
-                    tooltip: UiText.t(context, 'Kontak'),
-                    onPressed: _openContacts,
-                  ),
-                  const SizedBox(width: 4),
-                  _filterActionButton(
-                    icon: FluentIcons.add,
-                    tooltip: UiText.t(context, 'Chat baru'),
-                    onPressed: _newChat,
-                  ),
+                  const SizedBox(width: 8),
+                  actionRow(),
                 ],
               ],
             ),
           ),
           if (showChips) ...[
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final scope in scopes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 0),
-                    child: ToggleButton(
-        checked: _scope == scope.$1,
-        onChanged: (_) => setState(() {
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final scope in scopes)
+                    ToggleButton(
+                      checked: _scope == scope.$1,
+                      onChanged: (_) => setState(() {
                         _scope = scope.$1;
                       }),
-        style: ToggleButtonThemeData(
-          checkedButtonStyle: _buttonStyle(
-            backgroundColor: scheme.primary,
-            foregroundColor: _schemeOf(context).onPrimary,
-            padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 2),
-            shape: StadiumBorder(side: BorderSide(
-                        color: _scope == scope.$1
-                            ? scheme.primary
-                            : scheme.outlineVariant,
-                      )),
-          ),
-          uncheckedButtonStyle: _buttonStyle(
-            backgroundColor: Colors.transparent,
-            foregroundColor: _scope == scope.$1
-                            ? scheme.onPrimary
-                            : scheme.onSurfaceVariant,
-            padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 2),
-            shape: StadiumBorder(side: BorderSide(
-                        color: _scope == scope.$1
-                            ? scheme.primary
-                            : scheme.outlineVariant,
-                      )),
-          ),
-        ),
-        child: Row(
+                      style: ToggleButtonThemeData(
+                        checkedButtonStyle: _buttonStyle(
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                            side: BorderSide(color: scheme.primary),
+                          ),
+                        ),
+                        uncheckedButtonStyle: _buttonStyle(
+                          backgroundColor: scheme.surfaceContainerLow
+                              .withValues(alpha: 0.55),
+                          foregroundColor: scheme.onSurfaceVariant,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                            side: BorderSide(
+                              color: scheme.outlineVariant
+                                  .withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
                             scope.$3,
-                            size: 13,
+                            size: 14,
                             color: _scope == scope.$1
                                 ? scheme.onPrimary
                                 : scheme.onSurfaceVariant,
                           ),
-                          const SizedBox(width: 4),
-                          Text(UiText.t(context, scope.$2)),
+                          const SizedBox(width: 5),
+                          Text(
+                            UiText.t(context, scope.$2),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: _scope == scope.$1
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: _scope == scope.$1
+                                  ? scheme.onPrimary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ],
                       ),
-      ),
-                  ),
-                if (_archived.isNotEmpty)
-                  ToggleButton(
-        checked: _showArchived,
-        onChanged: (_) => setState(() {
-                      _showArchived = !_showArchived;
-                    }),
-        style: ToggleButtonThemeData(
-          checkedButtonStyle: _buttonStyle(
-            backgroundColor: scheme.primary,
-            foregroundColor: _schemeOf(context).onPrimary,
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-            shape: StadiumBorder(side: BorderSide(
-                      color: _showArchived
-                          ? scheme.primary
-                          : scheme.outlineVariant,
-                    )),
-          ),
-          uncheckedButtonStyle: _buttonStyle(
-            backgroundColor: Colors.transparent,
-            foregroundColor: _showArchived
-                          ? scheme.onPrimary
-                          : scheme.onSurfaceVariant,
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-            shape: StadiumBorder(side: BorderSide(
-                      color: _showArchived
-                          ? scheme.primary
-                          : scheme.outlineVariant,
-                    )),
-          ),
-        ),
-        child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _showArchived
-                              ? FluentIcons.package
-                              : FluentIcons.package,
-                          size: 13,
-                          color: _showArchived
-                              ? scheme.onPrimary
-                              : scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Text('${UiText.t(context, 'Arsip')} (${_archived.length})'),
-                      ],
                     ),
-      ),
-              ],
+                  if (_archived.isNotEmpty)
+                    ToggleButton(
+                      checked: _showArchived,
+                      onChanged: (_) => setState(() {
+                        _showArchived = !_showArchived;
+                      }),
+                      style: ToggleButtonThemeData(
+                        checkedButtonStyle: _buttonStyle(
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                            side: BorderSide(color: scheme.primary),
+                          ),
+                        ),
+                        uncheckedButtonStyle: _buttonStyle(
+                          backgroundColor: scheme.surfaceContainerLow
+                              .withValues(alpha: 0.55),
+                          foregroundColor: scheme.onSurfaceVariant,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                            side: BorderSide(
+                              color: scheme.outlineVariant
+                                  .withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            FluentIcons.package,
+                            size: 14,
+                            color: _showArchived
+                                ? scheme.onPrimary
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${UiText.t(context, 'Arsip')} (${_archived.length})',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: _showArchived
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: _showArchived
+                                  ? scheme.onPrimary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
           ],
         ],
       ),
@@ -1370,7 +1409,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                             item['conversation_id'] ==
                                                 widget.selectedConversationId
                                         ? scheme.primary.withValues(alpha: 0.08)
-                                        : Colors.transparent), child: GestureDetector(onTap: () => _openConversation(item), child: Padding(
+                                        : Colors.transparent), child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _openConversation(item), child: Padding(
                                     padding: EdgeInsets.fromLTRB(12, 8, 4, 8),
                                     child: Row(
                                       crossAxisAlignment:
@@ -1540,17 +1579,13 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         padding:
                                                             const EdgeInsets
                                                                 .only(right: 4),
-                                                        child: Icon(
-                                                          lastRead ||
-                                                                  lastDelivered
-                                                              ? FluentIcons.check_mark
-                                                              : FluentIcons.check_mark,
+                                                        child: MessageTicks(
+                                                          delivered:
+                                                              lastDelivered,
+                                                          read: lastRead,
                                                           size: 13,
-                                                          color: lastRead
-                                                              ? const Color(
-                                                                  0xFF38BDF8)
-                                                              : scheme
-                                                                  .onSurfaceVariant,
+                                                          color: scheme
+                                                              .onSurfaceVariant,
                                                         ),
                                                       ),
                                                     if (typingLabel == null &&
@@ -1834,7 +1869,7 @@ class _ChatMenuButtonState extends State<_ChatMenuButton> {
           icon: const Icon(FluentIcons.more_vertical, size: 18),
           onPressed: () {
             _controller.showFlyout<void>(
-              builder: (flyoutContext) => MenuFlyout(
+              builder: (flyoutContext) => appMenuFlyout(
                 items: [
                   for (final item in widget.items)
                     MenuFlyoutItem(
@@ -1917,31 +1952,14 @@ Widget _iconBtn({
 }
 
 class _Surface extends StatelessWidget {
-  const _Surface({this.child, this.clipBehavior = Clip.none, this.color, this.shape});
+  const _Surface({this.child, this.color});
   final Widget? child;
-  final Clip clipBehavior;
   final Color? color;
-  final ShapeBorder? shape;
   @override
   Widget build(BuildContext context) {
-    final bg = color ?? Colors.transparent;
-    BoxDecoration dec;
-    if (shape is CircleBorder) {
-      dec = BoxDecoration(color: bg, shape: BoxShape.circle);
-    } else if (shape is RoundedRectangleBorder) {
-      final rr = shape as RoundedRectangleBorder;
-      dec = BoxDecoration(
-        color: bg,
-        borderRadius: rr.borderRadius,
-        border: rr.side.width > 0 ? Border.fromBorderSide(rr.side) : null,
-      );
-    } else {
-      dec = BoxDecoration(color: bg);
-    }
-    return Container(
-      clipBehavior: clipBehavior,
+    return ColoredBox(
+      color: color ?? Colors.transparent,
       child: child,
-      decoration: dec,
     );
   }
 }

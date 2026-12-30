@@ -285,7 +285,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
             TextBox(controller: _search, style: const TextStyle(fontSize: 13), onChanged: _onQueryChanged, onSubmitted: (value) {
                 FocusScope.of(context).unfocus();
                 if (value.trim().startsWith('@')) _lookupExact();
-              }, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(FluentIcons.search, size: 18)),
+              }, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 18))),
             const SizedBox(height: 6),
             if (_loading || _searching)
               const Center(child: ProgressRing())

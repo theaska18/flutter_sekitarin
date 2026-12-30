@@ -39,7 +39,7 @@ Future<void> main() async {
   final ws = WsClient();
   final auth = AuthStore(api, store, ws);
   final network = NetworkStatus()..start();
-  await auth.bootstrap();
+  unawaited(auth.bootstrap());
   CallService.instance.attach(auth);
   if (!isDesktopClient) {
     FlutterCallkitIncoming.onEvent.listen((event) {

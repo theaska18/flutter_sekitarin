@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
@@ -2322,7 +2323,7 @@ class _MenuIconButtonState extends State<_MenuIconButton> {
           icon: Icon(widget.icon, size: 18),
           onPressed: () => _controller.showFlyout<void>(
             placementMode: FlyoutPlacementMode.bottomRight,
-            builder: (_) => MenuFlyout(items: widget.items),
+            builder: (_) => appMenuFlyout(items: widget.items),
           ),
         ),
       ),

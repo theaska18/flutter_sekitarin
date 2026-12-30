@@ -1085,7 +1085,7 @@ class _TimezoneSheetState extends State<_TimezoneSheet> {
               controller: _search,
               onChanged: (value) => setState(() => _query = value),
               placeholder: UiText.t(context, 'Cari zona waktu…'),
-              prefixIcon: const Icon(FluentIcons.search, size: 20),
+              prefixIcon: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 20)),
             ),
           ),
           Expanded(

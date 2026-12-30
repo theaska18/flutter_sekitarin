@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'web_nav_memory.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -980,6 +981,8 @@ class AuthStore extends ChangeNotifier {
   }
 
   Future<void> _clearSession() async {
+    final clearedUserId = user?['user_id'];
+    await WebNavMemory.clearForUser(clearedUserId);
     ChatCache.clearAll();
     ChatDrafts.clearAll();
     await LocalMediaCache.clear();

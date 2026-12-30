@@ -138,5 +138,8 @@ FluentThemeData buildSekitarFluentTheme(
     brightness: brightness,
     accentColor: accent.toAccentColor(),
     visualDensity: VisualDensity.compact,
+    // Keep every page transparent so the global ChatWallpaper motif shows
+    // through; opaque surfaces (map, calls, live, receipts) paint their own.
+    scaffoldBackgroundColor: Colors.transparent,
   );
 }

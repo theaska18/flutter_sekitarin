@@ -1300,11 +1300,14 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     return Row(
       children: [
         if (showBack)
-          Tooltip(
-            message: UiText.t(context, 'Kembali'),
-            child: IconButton(
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(FluentIcons.back, color: Colors.white),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 4, 0),
+            child: Tooltip(
+              message: UiText.t(context, 'Kembali'),
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(FluentIcons.back, color: Colors.white),
+              ),
             ),
           ),
         LiveAvatar(host: host, radius: 18),
@@ -1730,7 +1733,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     return Stack(
         children: [
           Positioned(
-            left: 4,
+            left: 8,
             top: topPad + 4,
             child: Tooltip(
               message: UiText.t(context, 'Kembali'),

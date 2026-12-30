@@ -18,6 +18,7 @@ import '../feed/feed_screen.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/order_navigation.dart';
+import '../../state/web_nav_memory.dart';
 import '../../state/search_focus.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
@@ -26,6 +27,7 @@ import '../orders/broadcast_status_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/byderr_logo.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_navigation.dart';
@@ -91,6 +93,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // Defer initial network work until after the first frame (staggered) so
     // opening the app does not fire every tab's requests at once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _restoreWebNavigation();
       _loadRequesterOrders();
       _loadBusinessOrders();
       _loadPersistedAlerts();
@@ -106,9 +109,70 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
+  String? _tabKeyForIndex(int index) {
+    if (index == 0) return 'chat';
+    if (index == 1) return 'map';
+    if (_businessActive && index == 2) return 'business';
+    if (index == _feedIndex) return 'post';
+    if (index == _profileIndex) return 'profile';
+    return null;
+  }
+
+  int? _indexForTabKey(String? key) {
+    switch (key) {
+      case 'chat':
+        return 0;
+      case 'map':
+        return 1;
+      case 'business':
+        return _businessActive ? 2 : null;
+      case 'post':
+        return _feedIndex;
+      case 'profile':
+        return _profileIndex;
+    }
+    return null;
+  }
+
+  Object? get _webUserId => context.read<AuthStore>().user?['user_id'];
+
+  void _saveTab() {
+    final key = _tabKeyForIndex(_index);
+    if (key != null) unawaited(WebNavMemory.saveTab(_webUserId, key));
+  }
+
+  Future<void> _restoreWebNavigation() async {
+    if (!mounted) return;
+    final userId = _webUserId;
+    final savedTab = await WebNavMemory.loadTab(userId);
+    final savedChat = await WebNavMemory.loadChat(userId);
+    if (!mounted) return;
+    final savedIndex = _indexForTabKey(savedTab);
+    if (savedTab != 'chat') {
+      if (savedIndex != null && savedIndex != _index) {
+        setState(() => _index = savedIndex);
+      }
+      if (savedChat != null) unawaited(WebNavMemory.clearChat(userId));
+      return;
+    }
+    if (_index != 0) setState(() => _index = 0);
+    if (savedChat == null) return;
+    if (MediaQuery.sizeOf(context).width >= 980) {
+      setState(() => _selectedConversation = savedChat);
+      return;
+    }
+    await Navigator.of(context).push(
+      FluentPageRoute<void>(
+        builder: (_) => ChatRoomScreen(conversation: savedChat),
+      ),
+    );
+    if (mounted) unawaited(WebNavMemory.clearChat(userId));
+  }
+
   void _onProfileTabRequest() {
     if (!mounted) return;
     setState(() => _index = _profileIndex);
+    _saveTab();
   }
 
   Future<void> _openPushedMarketplaceOrder() async {
@@ -465,6 +529,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final target = openConversationRequest.value;
     if (!mounted || target == null) return;
     openConversationRequest.value = null;
+    final userId = _webUserId;
+    unawaited(WebNavMemory.saveTab(userId, 'chat'));
+    unawaited(WebNavMemory.saveChat(userId, target));
     if (MediaQuery.sizeOf(context).width >= 980) {
       setState(() {
         _index = 0;
@@ -477,6 +544,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           builder: (_) => ChatRoomScreen(conversation: target),
         ),
       );
+      unawaited(WebNavMemory.clearChat(userId));
     }
     if (!mounted) return;
     chatListRefreshTick.value++;
@@ -1051,6 +1119,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       context.read<AuthStore>().markChatNotificationsRead(force: true);
     }
     setState(() => _index = value);
+    _saveTab();
+    if (value != 0 || _selectedConversation == null) {
+      unawaited(WebNavMemory.clearChat(_webUserId));
+    } else {
+      unawaited(WebNavMemory.saveChat(
+        _webUserId,
+        _selectedConversation!,
+      ));
+    }
     if (value == 0) _openChatTab();
   }
 
@@ -1066,25 +1143,46 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   List<NavigationPaneItem> _paneItems(AuthStore auth, AppLocalizations l10n) {
     final chatBadge = _index == 0 ? 0 : auth.unreadChatNotifications;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final tile = WidgetStateProperty.resolveWith<Color?>((states) {
+      return states.contains(WidgetState.hovered)
+          ? theme.resources.subtleFillColorSecondary
+          : Colors.transparent;
+    });
+    final selectedTile = WidgetStatePropertyAll(
+      accent.withValues(alpha: 0.14),
+    );
+    PaneItem item({
+      required Widget icon,
+      required Widget title,
+      InfoBadge? infoBadge,
+    }) =>
+        PaneItem(
+          icon: icon,
+          title: title,
+          infoBadge: infoBadge,
+          tileColor: tile,
+          selectedTileColor: selectedTile,
+          body: const SizedBox.shrink(),
+        );
     return [
-      PaneItem(
-        icon: const Icon(FluentIcons.chat),
+      item(
+        icon: const Icon(FluentIcons.chat, size: 19),
         title: Text(l10n.navChat),
         infoBadge: chatBadge > 0
             ? InfoBadge.critical(
                 source: Text(chatBadge > 9 ? '9+' : '$chatBadge'),
               )
             : null,
-        body: const SizedBox.shrink(),
       ),
-      PaneItem(
-        icon: const Icon(FluentIcons.map_pin),
+      item(
+        icon: const Icon(FluentIcons.map_pin, size: 19),
         title: Text(l10n.navMap),
-        body: const SizedBox.shrink(),
       ),
       if (_businessActive)
-        PaneItem(
-          icon: const Icon(FluentIcons.shop),
+        item(
+          icon: const Icon(FluentIcons.shop, size: 19),
           title: Text(UiText.t(context, 'Bisnis')),
           infoBadge: _businessActiveOrders > 0
               ? InfoBadge.critical(
@@ -1095,20 +1193,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   ),
                 )
               : null,
-          body: const SizedBox.shrink(),
         ),
-      PaneItem(
-        icon: const Icon(FluentIcons.photo),
+      item(
+        icon: const Icon(FluentIcons.photo, size: 19),
         title: Text(l10n.navPost),
-        body: const SizedBox.shrink(),
       ),
-      PaneItem(
+      item(
         icon: _badgeWrap(
-          _navProfileAvatar(radius: 13),
+          _navProfileAvatar(radius: 14),
           auth.unreadNotifications,
         ),
         title: Text(UiText.t(context, 'Profil')),
-        body: const SizedBox.shrink(),
       ),
     ];
   }
@@ -1229,6 +1324,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               final selected = _selectedConversation?['conversation_id'];
               if (selected != conversationId) return;
               setState(() => _selectedConversation = null);
+              unawaited(WebNavMemory.clearChat(_webUserId));
             },
           ),
         ),
@@ -1248,6 +1344,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   active: _index == 0,
                   onClosed: () {
                     setState(() => _selectedConversation = null);
+                    unawaited(WebNavMemory.clearChat(_webUserId));
                     chatListRefreshTick.value++;
                   },
                 ),
@@ -1341,17 +1438,52 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           bottom: false,
           child: FluentTheme(
             data: theme.copyWith(scaffoldBackgroundColor: Colors.transparent),
-            child: NavigationView(
+            child: NavigationPaneTheme(
+              data: NavigationPaneThemeData(
+                backgroundColor: theme.micaBackgroundColor,
+                selectedTextStyle: WidgetStatePropertyAll(
+                  TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: theme.accentColor.normal,
+                  ),
+                ),
+                unselectedTextStyle: WidgetStatePropertyAll(
+                  TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: theme.resources.textFillColorSecondary,
+                  ),
+                ),
+                selectedIconColor: WidgetStatePropertyAll(
+                  theme.accentColor.normal,
+                ),
+                unselectedIconColor: WidgetStatePropertyAll(
+                  theme.resources.textFillColorSecondary,
+                ),
+                labelPadding: const EdgeInsetsDirectional.only(start: 10),
+                iconPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 12,
+                ),
+              ),
+              child: NavigationView(
               pane: NavigationPane(
                 selected: _index,
                 onChanged: _selectTab,
                 displayMode: _railCompact
                     ? PaneDisplayMode.compact
                     : PaneDisplayMode.expanded,
+                header: _railCompact
+                    ? null
+                    : const Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(10, 0, 8, 0),
+                        child: ByderrLogo(height: 24),
+                      ),
                 size: const NavigationPaneSize(
                   compactWidth: 64,
-                  openWidth: 112,
-                  headerHeight: 0,
+                  openWidth: 232,
+                  headerHeight: 56,
                 ),
                 toggleable: false,
                 items: _paneItems(auth, l10n),
@@ -1360,6 +1492,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               paneBodyBuilder: (item, body) {
                 return _buildContent(auth, shellWidth);
               },
+            ),
             ),
           ),
         );

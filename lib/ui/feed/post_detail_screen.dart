@@ -1,4 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
@@ -404,7 +405,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   void _openMenu(BuildContext buttonContext) {
     _menu.showFlyout<void>(
       placementMode: FlyoutPlacementMode.bottomRight,
-      builder: (flyoutContext) => MenuFlyout(
+      builder: (flyoutContext) => appMenuFlyout(
         items: [
           MenuFlyoutItem(
             leading: const Icon(FluentIcons.edit, size: 16),

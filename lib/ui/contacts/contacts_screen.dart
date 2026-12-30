@@ -22,6 +22,7 @@ import 'blocked_accounts_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 
@@ -551,7 +552,7 @@ class _ContactMenuButtonState extends State<_ContactMenuButton> {
           icon: const Icon(FluentIcons.more_vertical, size: 20),
           onPressed: () {
             _controller.showFlyout<void>(
-              builder: (flyoutContext) => MenuFlyout(
+              builder: (flyoutContext) => appMenuFlyout(
                 items: [
                   MenuFlyoutItem(
                     leading: const Icon(FluentIcons.blocked, size: 16),

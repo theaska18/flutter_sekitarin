@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/update_service.dart';
@@ -1134,7 +1135,7 @@ class _AccountMenuButtonState extends State<_AccountMenuButton> {
           icon: const Icon(FluentIcons.more_vertical, size: 19),
           onPressed: () => _controller.showFlyout<void>(
             placementMode: FlyoutPlacementMode.bottomRight,
-            builder: (context) => MenuFlyout(
+            builder: (context) => appMenuFlyout(
               items: [
                 for (final entry in widget.items)
                   MenuFlyoutItem(

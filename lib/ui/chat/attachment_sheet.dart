@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 
 import 'package:photo_manager/photo_manager.dart';
 
@@ -31,8 +31,10 @@ class AttachmentSheet extends StatefulWidget {
   State<AttachmentSheet> createState() => _AttachmentSheetState();
 }
 
-class _AttachmentSheetState extends State<AttachmentSheet> {
+class _AttachmentSheetState extends State<AttachmentSheet>
+    with WidgetsBindingObserver {
   static const int _pageSize = 60;
+  bool? _wasWide;
 
   final List<AssetEntity> _photos = [];
   AssetPathEntity? _album;
@@ -46,12 +48,41 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.scrollController?.addListener(_onScroll);
-    _loadMore();
+    if (kIsWeb) {
+      _loading = false;
+      _hasMore = false;
+    } else {
+      _loadMore();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final media = MediaQuery.sizeOf(context);
+    _wasWide ??= media.width > media.height && media.width >= 520;
+  }
+
+  @override
+  void didChangeMetrics() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final media = MediaQuery.sizeOf(context);
+      final wide = media.width > media.height && media.width >= 520;
+      if (_wasWide == wide) return;
+      _wasWide = wide;
+      final controller = widget.sheetController;
+      if (controller != null && controller.isAttached) {
+        controller.jumpTo(wide ? 0.92 : 0.42);
+      }
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.scrollController?.removeListener(_onScroll);
     super.dispose();
   }
@@ -121,26 +152,118 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
   }
 
   void _pick(String action) {
-    Navigator.of(context).pop({'action': action});
+    Navigator.of(context).pop({
+      'action': kIsWeb && action == 'photo' ? 'web_photos' : action,
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.sizeOf(context);
+    final wide = media.width > media.height && media.width >= 520;
     final size = widget.sheetSize;
-    if (size != null) {
+    if (size != null && !wide) {
       return ValueListenableBuilder<double>(
         valueListenable: size,
         builder: (context, value, _) => _buildBody(
           context,
           ((0.62 - value) / 0.20).clamp(0.0, 1.0),
+          wide: false,
         ),
       );
     }
-    return _buildBody(context, 1);
+    return _buildBody(context, 1, wide: wide);
   }
 
-  Widget _buildBody(BuildContext context, double actionsFactor) {
-    final scheme = _schemeOf(context);
+  Widget _dragHandle(BuildContext context, _Cs scheme) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (details) {
+        final controller = widget.sheetController;
+        if (controller == null || !controller.isAttached) return;
+        final height = MediaQuery.sizeOf(context).height;
+        final next = (controller.size - details.delta.dy / height)
+            .clamp(0.30, 0.94);
+        controller.jumpTo(next);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _actionTile(
+    BuildContext context,
+    _Cs scheme,
+    (String, IconData, Color, String) action, {
+    bool compact = false,
+  }) {
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final tint = action.$3;
+    final circleSize = compact ? 32.0 : 38.0;
+    return HoverButton(
+      onPressed: () => _pick(action.$1),
+      builder: (context, states) {
+        final active = states.isHovered || states.isPressed;
+        return Container(
+          decoration: BoxDecoration(
+            color: active
+                ? scheme.surfaceContainerHighest.withValues(alpha: 0.65)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: circleSize,
+                height: circleSize,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: dark ? 0.24 : 0.13),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  action.$2,
+                  size: compact ? 17 : 20,
+                  color: tint,
+                ),
+              ),
+              SizedBox(height: compact ? 3 : 5),
+              Text(
+                action.$4,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: compact ? 11.0 : 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _actionGrid(
+    BuildContext context,
+    _Cs scheme, {
+    required int columns,
+    required double aspect,
+    bool compact = false,
+  }) {
     final actions = <(String, IconData, Color, String)>[
       ('photo', FluentIcons.picture_library, context.sekitar.info,
           UiText.t(context, 'Foto')),
@@ -158,259 +281,344 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
           UiText.t(context, 'Stiker')),
       ('gif', FluentIcons.gif, context.sekitar.accent, 'GIF'),
     ];
-    final expanded = actionsFactor <= 0.01;
-    final showBar = expanded || _selected.isNotEmpty;
-    return SafeArea(
-      top: false,
-      child: Column(
+    return GridView.count(
+      crossAxisCount: columns,
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 4,
+      childAspectRatio: aspect,
+      children: [
+        for (final action in actions)
+          _actionTile(context, scheme, action, compact: compact),
+      ],
+    );
+  }
+
+  Widget _recentHeader(BuildContext context, _Cs scheme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+      child: Row(
         children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragUpdate: (details) {
-              final controller = widget.sheetController;
-              if (controller == null || !controller.isAttached) return;
-              final height = MediaQuery.sizeOf(context).height;
-              final next = (controller.size - details.delta.dy / height)
-                  .clamp(0.30, 0.94);
-              controller.jumpTo(next);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+          Text(
+            UiText.t(context, 'Foto terbaru'),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          if (showBar)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
-              child: Row(
-                children: [
-                  OutlinedButton(style: _buttonStyle(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      visualDensity: VisualDensity.compact,
-                      side: BorderSide(color: scheme.outlineVariant),
-                    ), onPressed: () => Navigator.of(context).pop(), child: _btnChild(const Icon(FluentIcons.cancel, size: 17), Text(
-                      UiText.t(context, 'Tutup'),
-                      style: const TextStyle(fontSize: 12.5),
-                    ))),
-                  const Spacer(),
-                  if (_selected.isNotEmpty)
-                    FilledButton(style: _buttonStyle(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        visualDensity: VisualDensity.compact,
-                      ), onPressed: () {
-                        final assets = _photos
-                            .where((a) => _selected.contains(a.id))
-                            .toList();
-                        Navigator.of(context).pop({
-                          'action': 'photos',
-                          'assets': assets,
-                        });
-                      }, child: _btnChild(const Icon(FluentIcons.send, size: 16), Text(
-                        '${UiText.t(context, 'Kirim')} (${_selected.length})',
-                        style: const TextStyle(fontSize: 12.5),
-                      ))),
-                ],
-              ),
-            ),
-          Expanded(
-            child: CustomScrollView(
-        controller: widget.scrollController,
-        slivers: [
-          if (actionsFactor > 0.01)
-            SliverToBoxAdapter(
-              child: ClipRect(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: actionsFactor,
-                  child: Opacity(
-                    opacity: actionsFactor,
-                    child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
-              child: GridView.count(
-                crossAxisCount: 4,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 2,
-                crossAxisSpacing: 2,
-                childAspectRatio: 1.15,
-                children: [
-                  for (final action in actions)
-                    GestureDetector(onTap: () => _pick(action.$1), child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: action.$3.withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(action.$2, size: 21, color: action.$3),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            action.$4,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10.5),
-                          ),
-                        ],
-                      )),
-                ],
-              ),
-            ),
-                  ),
-                ),
-              ),
-            ),
-          if (actionsFactor > 0.01)
-          SliverToBoxAdapter(
-            child: Opacity(
-              opacity: actionsFactor,
-              child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-              child: Row(
-                children: [
-                  Text(
-                    UiText.t(context, 'Foto terbaru'),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (_loadingMore)
-                    const SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: ProgressRing(strokeWidth: 2),
-                    ),
-                ],
-              ),
-            ),
-            ),
-          ),
-          if (_loading && _photos.isEmpty)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: ProgressRing(strokeWidth: 2),
-                  ),
-                ),
-              ),
-            )
-          else
-            SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisSpacing: 3,
-                crossAxisSpacing: 3,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final asset = _photos[index];
-                  final isSelected = _selected.contains(asset.id);
-                  return GestureDetector(onTap: () {
-                      setState(() {
-                        if (isSelected) {
-                          _selected.remove(asset.id);
-                        } else {
-                          _selected.add(asset.id);
-                        }
-                      });
-                    }, child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(5),
-                          child: FutureBuilder<Uint8List?>(
-                            future: _thumb(asset),
-                            builder: (context, snapshot) {
-                              final data = snapshot.data;
-                              if (data == null) {
-                                return ColoredBox(
-                                    color: scheme.surfaceContainerHighest);
-                              }
-                              return Image.memory(
-                                data,
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.low,
-                                gaplessPlayback: true,
-                              );
-                            },
-                          ),
-                        ),
-                        if (isSelected)
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(5),
-                              color: scheme.primary.withValues(alpha: 0.25),
-                              border: Border.all(
-                                color: scheme.primary,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                        Positioned(
-                          top: 3,
-                          right: 3,
-                          child: Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? scheme.primary
-                                  : Colors.black.withValues(alpha: 0.25),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1),
-                            ),
-                            child: isSelected
-                                ? Icon(FluentIcons.check_mark,
-                                    size: 12, color: scheme.onPrimary)
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ));
-                },
-                childCount: _photos.length,
-              ),
-            ),
+          const Spacer(),
           if (_loadingMore)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: ProgressRing(strokeWidth: 2),
-                  ),
-                ),
-              ),
+            const SizedBox(
+              width: 12,
+              height: 12,
+              child: ProgressRing(strokeWidth: 2),
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 8)),
-        ],
-            ),
-          ),
         ],
       ),
+    );
+  }
+
+  Widget _selectionBar(BuildContext context, _Cs scheme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      child: Row(
+        children: [
+          SizedBox(
+            height: 34,
+            child: Button(
+              style: _buttonStyle(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: _btnChild(
+                const Icon(FluentIcons.cancel, size: 15),
+                Text(
+                  UiText.t(context, 'Tutup'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+          ),
+          const Spacer(),
+          if (_selected.isNotEmpty)
+            SizedBox(
+              height: 34,
+              child: FilledButton(
+                style: _buttonStyle(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                ),
+                onPressed: () {
+                  final assets = _photos
+                      .where((a) => _selected.contains(a.id))
+                      .toList();
+                  Navigator.of(context).pop({
+                    'action': 'photos',
+                    'assets': assets,
+                  });
+                },
+                child: _btnChild(
+                  const Icon(FluentIcons.send, size: 14),
+                  Text(
+                    '${UiText.t(context, 'Kirim')} (${_selected.length})',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _webGallerySliver(
+    BuildContext context,
+    _Cs scheme,
+    double bottomInset,
+  ) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottomInset),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  FluentIcons.picture_library,
+                  size: 24,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                UiText.t(context, 'Pilih dari galeri'),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.of(context).pop({'action': 'web_photos'}),
+                child: _btnChild(
+                  const Icon(FluentIcons.picture_library, size: 16),
+                  Text(UiText.t(context, 'Pilih dari galeri')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _gallerySlivers(
+    BuildContext context,
+    _Cs scheme,
+    double bottomInset,
+  ) {
+    if (kIsWeb) return [_webGallerySliver(context, scheme, bottomInset)];
+    return [
+      SliverToBoxAdapter(child: _recentHeader(context, scheme)),
+      if (_loading && _photos.isEmpty)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: ProgressRing(strokeWidth: 2),
+              ),
+            ),
+          ),
+        )
+      else
+        SliverGrid(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisSpacing: 3,
+            crossAxisSpacing: 3,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final asset = _photos[index];
+              final isSelected = _selected.contains(asset.id);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  setState(() {
+                    if (isSelected) {
+                      _selected.remove(asset.id);
+                    } else {
+                      _selected.add(asset.id);
+                    }
+                  });
+                },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: FutureBuilder<Uint8List?>(
+                        future: _thumb(asset),
+                        builder: (context, snapshot) {
+                          final data = snapshot.data;
+                          if (data == null) {
+                            return ColoredBox(
+                                color: scheme.surfaceContainerHighest);
+                          }
+                          return Image.memory(
+                            data,
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.low,
+                            gaplessPlayback: true,
+                          );
+                        },
+                      ),
+                    ),
+                    if (isSelected)
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          color: scheme.primary.withValues(alpha: 0.25),
+                          border: Border.all(
+                            color: scheme.primary,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Container(
+                        width: 19,
+                        height: 19,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? scheme.primary
+                              : Colors.black.withValues(alpha: 0.25),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1),
+                        ),
+                        child: isSelected
+                            ? Icon(FluentIcons.check_mark,
+                                size: 12, color: scheme.onPrimary)
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+            childCount: _photos.length,
+          ),
+        ),
+      if (_loadingMore)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Center(
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: ProgressRing(strokeWidth: 2),
+              ),
+            ),
+          ),
+        ),
+      SliverToBoxAdapter(child: SizedBox(height: 6 + bottomInset)),
+    ];
+  }
+
+  Widget _buildBody(BuildContext context, double actionsFactor,
+      {bool wide = false}) {
+    final scheme = _schemeOf(context);
+    final expanded = !wide && actionsFactor <= 0.01;
+    final showBar = _selected.isNotEmpty || expanded;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    final body = wide
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 240,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(10, 2, 10, 10 + bottomInset),
+                  child: _actionGrid(
+                    context,
+                    scheme,
+                    columns: 2,
+                    aspect: 2.16,
+                    compact: true,
+                  ),
+                ),
+              ),
+              Container(
+                width: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.65),
+              ),
+              Expanded(
+                child: CustomScrollView(
+                  controller: widget.scrollController,
+                  slivers: _gallerySlivers(context, scheme, bottomInset),
+                ),
+              ),
+            ],
+          )
+        : CustomScrollView(
+            controller: widget.scrollController,
+            slivers: [
+              if (actionsFactor > 0.01)
+                SliverToBoxAdapter(
+                  child: ClipRect(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      heightFactor: actionsFactor,
+                      child: Opacity(
+                        opacity: actionsFactor,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
+                          child: _actionGrid(
+                            context,
+                            scheme,
+                            columns: 4,
+                            aspect: 1.25,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ..._gallerySlivers(context, scheme, bottomInset),
+            ],
+          );
+
+    return Column(
+      children: [
+        _dragHandle(context, scheme),
+        if (showBar) _selectionBar(context, scheme),
+        Expanded(child: body),
+      ],
     );
   }
 }
@@ -453,7 +661,7 @@ _Cs _schemeOf(BuildContext context) => _Cs(context);
 
 
 ButtonStyle _buttonStyle({
-  Size? minimumSize, EdgeInsetsGeometry? padding, BorderSide? side, VisualDensity? visualDensity,
+  EdgeInsetsGeometry? padding, BorderSide? side,
 }) {
   return ButtonStyle(
     padding: padding != null ? WidgetStatePropertyAll(padding) : null,

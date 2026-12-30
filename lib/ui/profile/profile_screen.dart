@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -940,7 +941,7 @@ class _ProfileMenuButtonState extends State<_ProfileMenuButton> {
           icon: const Icon(FluentIcons.more_vertical, size: 20),
           onPressed: () => _controller.showFlyout<void>(
             placementMode: FlyoutPlacementMode.bottomRight,
-            builder: (context) => MenuFlyout(
+            builder: (context) => appMenuFlyout(
               items: [
                 for (final entry in widget.entries)
                   MenuFlyoutItem(

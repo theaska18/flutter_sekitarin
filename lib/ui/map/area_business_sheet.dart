@@ -253,7 +253,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextBox(controller: _search, onChanged: _onSearchChanged, textInputAction: TextInputAction.search, placeholder: UiText.t(context, 'Cari bisnis di area ini'), prefix: const Icon(FluentIcons.search, size: 20), suffix: _search.text.isEmpty
+              child: TextBox(controller: _search, onChanged: _onSearchChanged, textInputAction: TextInputAction.search, placeholder: UiText.t(context, 'Cari bisnis di area ini'), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 20)), suffix: _search.text.isEmpty
                       ? null
                       : _iconBtn(icon: const Icon(FluentIcons.cancel, size: 18), onPressed: () {
                             _search.clear();

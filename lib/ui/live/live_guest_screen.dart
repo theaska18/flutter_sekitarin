@@ -337,11 +337,14 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
       ),
       child: Row(
         children: [
-          Tooltip(
-            message: UiText.t(context, 'Kembali'),
-            child: IconButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(FluentIcons.back, color: Colors.white),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 4, 0),
+            child: Tooltip(
+              message: UiText.t(context, 'Kembali'),
+              child: IconButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(FluentIcons.back, color: Colors.white),
+              ),
             ),
           ),
           const LiveBadge(compact: true),

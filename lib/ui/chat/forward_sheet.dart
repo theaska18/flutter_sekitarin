@@ -278,7 +278,7 @@ class _ForwardSheetState extends State<ForwardSheet> {
             TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(
                   context,
                   'Cari chat, kontak, atau username…',
-                ), prefix: const Icon(FluentIcons.search)),
+                ), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search))),
             const SizedBox(height: 8),
             if (_loading || _searching)
               const Padding(

@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
-import '../widgets/floating_filter_bar.dart';
 import '../chat/chat_room_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../../state/search_focus.dart';
@@ -36,8 +36,6 @@ class CallLogScreen extends StatefulWidget {
 }
 
 class _CallLogScreenState extends State<CallLogScreen> {
-  final GlobalKey _filterKey = GlobalKey();
-  double _filterHeight = 60;
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
@@ -47,7 +45,6 @@ class _CallLogScreenState extends State<CallLogScreen> {
   bool _searchOpen = false;
   final _search = TextEditingController();
   final ScrollController _scroll = ScrollController();
-  bool _filterElevated = false;
   Timer? _poll;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
 
@@ -58,7 +55,6 @@ class _CallLogScreenState extends State<CallLogScreen> {
     CallLogScreen.searchRequests.addListener(_onSearchRequest);
     _load();
     _restartPolling();
-    _scroll.addListener(_onScroll);
     _wsSub = context.read<AuthStore>().ws.events.listen(_onRealtime);
   }
 
@@ -67,14 +63,6 @@ class _CallLogScreenState extends State<CallLogScreen> {
     final name = '${event['event']}';
     if (name.startsWith('call.') || name == 'reconnected') {
       if (!_loading) _load(silent: true);
-    }
-  }
-
-  void _onScroll() {
-    if (!_scroll.hasClients) return;
-    final elevated = _scroll.position.pixels > 4;
-    if (elevated != _filterElevated) {
-      setState(() => _filterElevated = elevated);
     }
   }
 
@@ -299,24 +287,15 @@ class _CallLogScreenState extends State<CallLogScreen> {
             : chatDateLabel(day.toIso8601String());
     final scheme = _Cs(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 12, 1),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 4),
+      child: Center(
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+            color: scheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -381,35 +360,331 @@ class _CallLogScreenState extends State<CallLogScreen> {
     }
   }
 
-  void _measureFilter() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final box = _filterKey.currentContext?.findRenderObject() as RenderBox?;
-      if (!mounted || box == null) return;
-      final height = box.size.height;
-      if ((height - _filterHeight).abs() > 0.5) {
-        setState(() => _filterHeight = height);
-      }
-    });
+  List<({String key, String label, IconData icon})> _filterItems(
+    BuildContext context,
+  ) =>
+      [
+        (key: 'all', label: UiText.t(context, 'Semua'), icon: FluentIcons.history),
+        (
+          key: 'missed',
+          label: UiText.t(context, 'Tidak dijawab'),
+          icon: FluentIcons.unknown_call,
+        ),
+        (
+          key: 'incoming',
+          label: UiText.t(context, 'Panggilan masuk'),
+          icon: FluentIcons.incoming_call,
+        ),
+        (
+          key: 'outgoing',
+          label: UiText.t(context, 'Panggilan keluar'),
+          icon: FluentIcons.phone,
+        ),
+      ];
+
+  int _filterCount(String key) {
+    if (key == 'all') return _items.length;
+    if (key == 'missed') {
+      return _items
+          .where((item) =>
+              item['status'] == 'missed' || item['status'] == 'declined')
+          .length;
+    }
+    return _items.where((item) => '${item['direction']}' == key).length;
   }
 
-  Widget _filters(BuildContext context) {
-    return FloatingFilterBar(
-      items: {
-        'all': UiText.t(context, 'Semua'),
-        'missed': UiText.t(context, 'Tidak dijawab'),
-        'incoming': UiText.t(context, 'Panggilan masuk'),
-        'outgoing': UiText.t(context, 'Panggilan keluar'),
+  Widget _refreshButton(BuildContext context) {
+    return Tooltip(
+      message: UiText.t(context, 'Muat ulang'),
+      child: IconButton(
+        icon: const Icon(FluentIcons.refresh, size: 18),
+        onPressed: _load,
+      ),
+    );
+  }
+
+  Widget _narrowFilterStrip(BuildContext context, _Cs scheme) {
+    final theme = FluentTheme.of(context);
+    final items = _filterItems(context);
+    Widget itemRow(({String key, String label, IconData icon}) item,
+        {required bool selected}) {
+      final fg = selected ? scheme.primary : scheme.onSurface;
+      return Row(
+        children: [
+          Icon(item.icon, size: 18, color: fg),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            '${_filterCount(item.key)}',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.cardColor.withValues(alpha: 0.55),
+        border: Border(
+          bottom: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+            width: 0.5,
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 40,
+                child: ComboBox<String>(
+                  value: _filter,
+                  isExpanded: true,
+                  items: [
+                    for (final item in items)
+                      ComboBoxItem<String>(
+                        value: item.key,
+                        child: itemRow(item, selected: false),
+                      ),
+                  ],
+                  selectedItemBuilder: (context) => [
+                    for (final item in items)
+                      itemRow(item, selected: item.key == _filter),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _filter = value);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _refreshButton(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _wideFilterPanel(BuildContext context, _Cs scheme) {
+    final theme = FluentTheme.of(context);
+    return Container(
+      width: 248,
+      color: theme.cardColor.withValues(alpha: 0.55),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              children: [
+                for (final item in _filterItems(context)) ...[
+                  _wideFilterButton(item, scheme),
+                  const SizedBox(height: 6),
+                ],
+              ],
+            ),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 6, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    UiText.t(context, 'Filter'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                _refreshButton(context),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _wideFilterButton(
+    ({String key, String label, IconData icon}) item,
+    _Cs scheme,
+  ) {
+    final selected = _filter == item.key;
+    final fg = selected ? scheme.primary : scheme.onSurfaceVariant;
+    final count = _filterCount(item.key);
+    return SizedBox(
+      width: double.infinity,
+      child: Button(
+        onPressed: () => setState(() => _filter = item.key),
+        style: ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            selected ? scheme.primary.withValues(alpha: 0.14) : Colors.transparent,
+          ),
+          foregroundColor: WidgetStatePropertyAll(fg),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          ),
+        ),
+        child: SizedBox(
+          width: double.maxFinite,
+          child: Row(
+            children: [
+              Icon(item.icon, size: 18, color: fg),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: fg,
+                  ),
+                ),
+              ),
+              if (count > 0)
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _searchRow(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: AppSearchField(
+        controller: _search,
+        autofocus: true,
+        hint: UiText.t(context, 'Cari nama…'),
+        onChanged: (value) => setState(() => _query = value),
+        onFocusChange: (focused) {
+          searchFocusMode.value = focused;
+          if (!focused) _closeSearch();
+        },
+        showClear: _query.isNotEmpty,
+        onClear: () {
+          _search.clear();
+          setState(() => _query = '');
+        },
+      ),
+    );
+  }
+
+  Widget _emptyOrList(BuildContext context, _Cs scheme) {
+    if (_items.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(height: MediaQuery.of(context).size.height * 0.22),
+          Icon(FluentIcons.phone, size: 44, color: scheme.outline),
+          const SizedBox(height: 10),
+          Center(
+            child: Text(
+              UiText.t(context, 'Belum ada log panggilan'),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Text(
+                UiText.t(context,
+                    'Panggilan suara dan video akan muncul di sini.'),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Center(child: _refreshButton(context)),
+        ],
+      );
+    }
+    if (_filteredItems.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(FluentIcons.clear_filter, size: 40, color: scheme.outline),
+              const SizedBox(height: 8),
+              Text(
+                UiText.t(context, 'Tidak ada panggilan yang cocok'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Button(
+                onPressed: _showAllCalls,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(FluentIcons.list, size: 16),
+                    const SizedBox(width: 6),
+                    Text(UiText.t(context, 'Tampilkan semua')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return ListView.separated(
+      controller: _scroll,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(top: 6, bottom: 24),
+      itemCount: _displayRows.length,
+      separatorBuilder: (_, index) => _displayRows[index] is DateTime
+          ? const SizedBox.shrink()
+          : const Padding(
+              padding: EdgeInsetsDirectional.only(start: 62),
+              child: Divider(),
+            ),
+      itemBuilder: (context, index) {
+        final row = _displayRows[index];
+        if (row is DateTime) return _dayHeader(context, row);
+        return _callTile(context, row as Map<String, dynamic>, scheme);
       },
-      icons: const {
-        'all': FluentIcons.history,
-        'missed': FluentIcons.unknown_call,
-        'incoming': FluentIcons.incoming_call,
-        'outgoing': FluentIcons.phone,
-      },
-      selected: _filter,
-      elevated: _filterElevated,
-      fontSize: 12,
-      onChanged: (value) => setState(() => _filter = value),
     );
   }
 
@@ -471,183 +746,45 @@ class _CallLogScreenState extends State<CallLogScreen> {
         ),
       );
     }
-    if (_items.isEmpty) {
-      return _page(
-        context,
-        ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              SizedBox(height: MediaQuery.of(context).size.height * 0.3),
-              Icon(FluentIcons.phone,
-                  size: 48, color: scheme.outline),
-              const SizedBox(height: 12),
-              Center(
-                child: Text(
-                  UiText.t(context, 'Belum ada log panggilan'),
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: Text(
-                    UiText.t(context,
-                        'Panggilan suara dan video akan muncul di sini.'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Center(
-                child: IconButton(
-                  icon: const Icon(FluentIcons.refresh),
-                  onPressed: _load,
-                ),
-              ),
-            ],
-          ),
-      );
-    }
-    _measureFilter();
     return _page(
       context,
-      ReadableWidth(
-        maxWidth: 720,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: _filteredItems.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              FluentIcons.clear_filter,
-                              size: 44,
-                              color: scheme.outline,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              UiText.t(
-                                context,
-                                'Tidak ada panggilan yang cocok',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Button(
-                              onPressed: _showAllCalls,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(FluentIcons.list, size: 18),
-                                  const SizedBox(width: 6),
-                                  Text(UiText.t(context, 'Tampilkan semua')),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      controller: _scroll,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.only(
-                          top: _filterHeight + 6, bottom: 20),
-                      itemCount: _displayRows.length,
-                      separatorBuilder: (_, index) =>
-                          _displayRows[index] is DateTime
-                              ? const SizedBox.shrink()
-                              : const Padding(
-                                  padding: EdgeInsetsDirectional.only(start: 62),
-                                  child: Divider(),
-                                ),
-                      itemBuilder: (context, index) {
-                        final row = _displayRows[index];
-                        if (row is DateTime) {
-                          return _dayHeader(context, row);
-                        }
-                        return _callTile(
-                          context,
-                          row as Map<String, dynamic>,
-                          scheme,
-                        );
-                      },
-                    ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: Container(
-                key: _filterKey,
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-                decoration: const BoxDecoration(color: Colors.transparent),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 700;
+          final body = wide
+              ? Row(
                   children: [
-                    if (_searchOpen) ...[
-                      Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          boxShadow: _filterElevated
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.black
-                                        .withValues(alpha: 0.30),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: AppSearchField(
-                          controller: _search,
-                          autofocus: true,
-                          hint: UiText.t(context, 'Cari nama…'),
-                          onChanged: (value) => setState(() => _query = value),
-                          onFocusChange: (focused) {
-                            searchFocusMode.value = focused;
-                            if (!focused) _closeSearch();
-                          },
-                          showClear: _query.isNotEmpty,
-                          onClear: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
+                    _wideFilterPanel(context, scheme),
+                    Container(
+                      width: 1,
+                      color: scheme.outlineVariant.withValues(alpha: 0.7),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: SizedBox(
+                          height: double.infinity,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 920),
+                            child: _emptyOrList(context, scheme),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                    ],
-                    Row(
-                      children: [
-                        Expanded(child: _filters(context)),
-                        IconButton(
-                          icon: const Icon(FluentIcons.refresh, size: 18),
-                          onPressed: _load,
-                        ),
-                      ],
                     ),
                   ],
-                ),
-              ),
-            ),
-          ],
-        ),
+                )
+              : Column(
+                  children: [
+                    _narrowFilterStrip(context, scheme),
+                    Expanded(child: _emptyOrList(context, scheme)),
+                  ],
+                );
+          return Column(
+            children: [
+              if (_searchOpen) _searchRow(context),
+              Expanded(child: body),
+            ],
+          );
+        },
       ),
     );
   }
@@ -682,12 +819,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
       ),
       onDismissed: (_) => _deleteCall(item),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 8, 10, 8),
         margin: EdgeInsets.zero,
         shape: const RoundedRectangleBorder(),
         leading: AccountTypeAvatar(
           account: peer,
-          radius: 20,
+          radius: 18,
           showStatusDot: true,
         ),
         title: Row(
@@ -886,7 +1023,7 @@ class _CallMenuButtonState extends State<_CallMenuButton> {
               ),
             ];
             _controller.showFlyout<void>(
-              builder: (flyoutContext) => MenuFlyout(
+              builder: (flyoutContext) => appMenuFlyout(
                 items: [
                   for (final entry in entries) ...[
                     if (entry.$1 == 'delete') const MenuFlyoutSeparator(),

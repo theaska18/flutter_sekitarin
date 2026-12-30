@@ -2601,11 +2601,14 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final title = '${live['title'] ?? ''}';
     return Row(
       children: [
-        Tooltip(
-          message: UiText.t(context, 'Kembali'),
-          child: IconButton(
-            onPressed: _minimizeLive,
-            icon: const Icon(FluentIcons.back, color: Colors.white),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 4, 0),
+          child: Tooltip(
+            message: UiText.t(context, 'Kembali'),
+            child: IconButton(
+              onPressed: _minimizeLive,
+              icon: const Icon(FluentIcons.back, color: Colors.white),
+            ),
           ),
         ),
         const LiveBadge(),

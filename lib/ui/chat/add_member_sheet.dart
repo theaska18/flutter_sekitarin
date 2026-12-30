@@ -221,7 +221,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(FluentIcons.search)),
+              child: TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search))),
             ),
             const SizedBox(height: 4),
             if (_loading || _searching)

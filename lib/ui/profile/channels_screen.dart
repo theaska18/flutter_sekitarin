@@ -203,7 +203,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                 _load();
               },
               placeholder: UiText.t(context, 'Cari saluran'),
-              prefixIcon: const Icon(FluentIcons.search, size: 18),
+              prefixIcon: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 18)),
             ),
           ),
           Expanded(

@@ -87,7 +87,10 @@ class _AppSearchFieldState extends State<AppSearchField> {
                   child: const Icon(FluentIcons.back, size: 17),
                 ),
               )
-            : const Icon(FluentIcons.search, size: 16),
+            : const Padding(
+                padding: EdgeInsetsDirectional.only(start: 10),
+                child: Icon(FluentIcons.search, size: 16),
+              ),
         suffix: widget.showClear
             ? IconButton(
                 onPressed: widget.onClear,

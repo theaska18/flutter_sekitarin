@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -65,6 +66,15 @@ class AppNetworkImage extends StatefulWidget {
     } catch (_) {}
   }
 
+  /// Seeds the in-memory + encrypted disk cache with locally available bytes
+  /// (for example a photo that was just sent from this device).
+  static Future<void> preload(
+    String url,
+    Uint8List bytes, {
+    required int userId,
+  }) =>
+      _AppNetworkImageState.preload(url, bytes, userId: userId);
+
   @override
   State<AppNetworkImage> createState() => _AppNetworkImageState();
 }
@@ -102,6 +112,33 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       _mediaKey = null;
     }
     return _mediaKey;
+  }
+
+  static Future<void> preload(
+    String url,
+    Uint8List bytes, {
+    required int userId,
+  }) async {
+    if (bytes.isEmpty) return;
+    final key = sha256.convert(utf8.encode('$url|$userId')).toString();
+    _memoryCache[key] = bytes;
+    if (_memoryCache.length > 160) {
+      _memoryCache.remove(_memoryCache.keys.first);
+    }
+    if (kIsWeb) return;
+    try {
+      final base = await getApplicationSupportDirectory();
+      final dir = Directory('${base.path}${Platform.pathSeparator}img_cache');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      final file = File('${dir.path}${Platform.pathSeparator}$key');
+      final mediaKey = await _ensureMediaKey();
+      if (mediaKey != null) {
+        final encrypted = await Isolate.run(
+          () => CacheCipher.encrypt(mediaKey, bytes),
+        );
+        await file.writeAsBytes(encrypted, flush: false);
+      }
+    } catch (_) {}
   }
 
   Uint8List? _bytes;
@@ -192,7 +229,9 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
           if (raw.isNotEmpty) {
             if (CacheCipher.hasMagic(raw)) {
               final key = await _ensureMediaKey();
-              bytes = key == null ? null : CacheCipher.decrypt(key, raw);
+              bytes = key == null
+                  ? null
+                  : await Isolate.run(() => CacheCipher.decrypt(key, raw));
               if (bytes == null) {
                 // Corrupt/tampered or missing key: drop and redownload.
                 try {
@@ -206,10 +245,10 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
               final key = await _ensureMediaKey();
               if (key != null) {
                 try {
-                  await file.writeAsBytes(
-                    CacheCipher.encrypt(key, raw),
-                    flush: false,
+                  final encrypted = await Isolate.run(
+                    () => CacheCipher.encrypt(key, raw),
                   );
+                  await file.writeAsBytes(encrypted, flush: false);
                 } catch (_) {}
               } else {
                 try {
@@ -276,10 +315,10 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       try {
         final key = await _ensureMediaKey();
         if (key != null) {
-          await file.writeAsBytes(
-            CacheCipher.encrypt(key, bytes),
-            flush: false,
+          final encrypted = await Isolate.run(
+            () => CacheCipher.encrypt(key, bytes),
           );
+          await file.writeAsBytes(encrypted, flush: false);
           _writes++;
           if (_writes % 40 == 0) {
             unawaited(_trim(file.parent));
@@ -316,9 +355,13 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   }
 
   Widget _placeholder() {
+    final placeholderWidth =
+        widget.width ?? widget.height ?? 120;
+    final placeholderHeight =
+        widget.height ?? widget.width ?? 120;
     return SizedBox(
-      width: widget.width,
-      height: widget.height,
+      width: placeholderWidth,
+      height: placeholderHeight,
       child: const ColoredBox(
         color: Color(0x1F000000),
         child: Center(

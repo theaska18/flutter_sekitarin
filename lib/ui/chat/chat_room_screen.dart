@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -34,6 +35,8 @@ import '../../state/auth_store.dart';
 import '../../state/chat_cache.dart';
 import 'attachment_sheet.dart';
 import 'create_poll_screen.dart';
+import 'voice_waveform_bar.dart';
+import 'message_reaction_bar.dart';
 import '../../services/e2ee_service.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
@@ -47,6 +50,7 @@ import '../widgets/photo_viewer.dart';
 import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
 import '../widgets/price_offer_dialog.dart';
+import '../widgets/message_ticks.dart';
 import '../widgets/block_account_action.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
@@ -61,6 +65,7 @@ import 'forward_sheet.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
@@ -111,6 +116,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   final AudioRecorder _recorder = AudioRecorder();
   StreamSubscription<Amplitude>? _ampSub;
   List<double> _ampSamples = [];
+  final ValueNotifier<List<double>> _recordWave = ValueNotifier(const []);
   bool _recording = false;
   String _galleryTab = 'photo';
   List<Map<String, dynamic>> _pinnedMessages = [];
@@ -142,6 +148,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _initialScrollDone = false;
   bool _userInteracted = false;
   bool _autoStickBottom = true;
+  bool _showScrollDown = false;
   String? _liveMineExpiresAt;
   bool _e2ee = false;
   bool _hasRemoteE2eeBackup = false;
@@ -187,14 +194,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (draft != null) _message.text = draft;
     CallService.instance.setGroupCallFromConversation(widget.conversation);
     _ws.subscribe(_conversationId);
-    _loadE2ee();
-    _loadScheduled();
-    _loadCallSchedules();
     _networkStatus = context.read<NetworkStatus>();
     _networkStatus?.addListener(_onNetworkChanged);
-    _flushQueue();
-    _loadActiveOrder();
-    _loadLiveLocations();
     _livePoll = Timer.periodic(
       const Duration(seconds: 30),
       (_) => _loadLiveLocations(),
@@ -420,30 +421,59 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final auth = context.read<AuthStore>();
     auth.markChatNotificationsRead(conversationId: _conversationId);
     _scroll.addListener(_onScroll);
-    // Paint cached messages immediately on the first frame (also across app
-    // restarts) instead of waiting for the API + spinner.
-    ChatCache.hydrate(_conversationId);
+    // Paint cached messages immediately when they are already in memory.
+    // On first open after a restart, hydrate the cache off the UI thread and
+    // defer non-essential network work until after the first frame.
     final cached = ChatCache.messages(_conversationId);
     if (ChatCache.has(_conversationId) && cached.isNotEmpty) {
       _messages.addAll(cached);
       _lastId = ChatCache.lastId(_conversationId);
       _loading = false;
-      // Optimistically allow loading older pages; a short page disables it.
       _hasMore = true;
       _scrollToBottom();
       _markRead(_messages.last);
       _pollNew();
-    } else {
-      // No usable cache (first open, or every cached message was deleted):
-      // always fetch from the server so the room and polling are alive.
+    } else if (ChatCache.has(_conversationId)) {
       _load();
-    }
-    if (widget.conversation['type'] == 'group') {
-      _loadConversation();
     } else {
-      _loadContactState();
+      _hydrateCacheThenLoad();
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadE2ee();
+      _loadScheduled();
+      _loadCallSchedules();
+      _flushQueue();
+      _loadActiveOrder();
+      _loadLiveLocations();
+      if (widget.conversation['type'] == 'group') {
+        _loadConversation();
+      } else {
+        _loadContactState();
+      }
+    });
     _startPoll();
+  }
+
+  Future<void> _hydrateCacheThenLoad() async {
+    await ChatCache.hydrateAsync(_conversationId);
+    if (!mounted) return;
+    final cached = ChatCache.messages(_conversationId);
+    if (ChatCache.has(_conversationId) && cached.isNotEmpty) {
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(cached);
+        _lastId = ChatCache.lastId(_conversationId);
+        _hasMore = true;
+        _loading = false;
+      });
+      _scrollToBottom();
+      _markRead(_messages.last);
+      _pollNew();
+    } else {
+      await _load();
+    }
   }
 
   void _onInputFocus() {
@@ -518,6 +548,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _disappearTimer?.cancel();
     _ampSub?.cancel();
     _recordTimer?.cancel();
+    _recordWave.dispose();
     _recorder.dispose();
     super.dispose();
   }
@@ -1074,12 +1105,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       );
       _ampSub?.cancel();
       _ampSamples = [];
+      _recordWave.value = const [];
       try {
         _ampSub = _recorder
             .onAmplitudeChanged(const Duration(milliseconds: 120))
             .listen((amp) {
           final db = amp.current.isFinite ? amp.current : -55.0;
           _ampSamples.add(((db + 55) / 55).clamp(0.0, 1.0));
+          final recent = _ampSamples.length > 48
+              ? _ampSamples.sublist(_ampSamples.length - 48)
+              : _ampSamples;
+          _recordWave.value = List<double>.of(recent);
         }, onError: (_) {});
       } catch (_) {}
       _recordTimer?.cancel();
@@ -1107,6 +1143,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _cancelVoiceRecording() async {
     _ampSub?.cancel();
     _ampSamples = [];
+    _recordWave.value = const [];
     _recordTimer?.cancel();
     try {
       await _recorder.stop();
@@ -1132,6 +1169,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _ampSub?.cancel();
     final waveform = encodeVoiceWaveform(_ampSamples, bars: 28);
     _ampSamples = [];
+    _recordWave.value = const [];
     _recordTimer?.cancel();
     String? path;
     try {
@@ -1675,99 +1713,370 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _configureE2ee() async {
     final passphrase = TextEditingController();
     final repeat = TextEditingController();
-    final enable = await showAppDialog(context: context, builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AppAlertDialog(title: Row(
-            children: [
-              const Icon(FluentIcons.lock, size: 20),
-              const SizedBox(width: 8),
-              Expanded(child: Text(UiText.t(dialogContext, 'Chat rahasia'))),
-            ],
-          ), content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                UiText.t(
-                  dialogContext,
-                  'Pesan teks, voice note, gambar, dan file dienkripsi end-to-end dengan kode rahasia. Kedua pihak harus memakai kode yang sama. Lokasi, panggilan, dan kartu order tidak ikut dienkripsi.',
-                ),
-                style: const TextStyle(fontSize: 12),
-              ),
-              if (_e2ee) ...[
-                const SizedBox(height: 10),
+    var showPass = false;
+    var showRepeat = false;
+    String? errorText;
+    final enable = await showAppDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final scheme = _schemeOf(dialogContext);
+          final landscape = MediaQuery.sizeOf(dialogContext).width >
+              MediaQuery.sizeOf(dialogContext).height;
+
+          Widget field({
+            required String label,
+            required TextEditingController controller,
+            required bool obscure,
+            required VoidCallback onToggle,
+          }) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  UiText.t(dialogContext, 'Sidik jari kunci'),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 2),
-                SelectableText(
-                  E2eeService.fingerprint(_conversationId),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'monospace',
-                    letterSpacing: 0.8,
+                const SizedBox(height: 4),
+                TextBox(
+                  controller: controller,
+                  obscureText: obscure,
+                  style: const TextStyle(fontSize: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  prefix: const Padding(
+                    padding: EdgeInsetsDirectional.only(start: 10),
+                    child: Icon(FluentIcons.lock, size: 15),
+                  ),
+                  suffix: IconButton(
+                    icon: Icon(
+                      obscure ? FluentIcons.red_eye : FluentIcons.hide,
+                      size: 16,
+                    ),
+                    onPressed: onToggle,
+                  ),
+                  onChanged: (_) {
+                    if (errorText != null) {
+                      setDialogState(() => errorText = null);
+                    }
+                  },
+                ),
+              ],
+            );
+          }
+
+          final passField = field(
+            label: UiText.t(dialogContext, 'Kode rahasia'),
+            controller: passphrase,
+            obscure: !showPass,
+            onToggle: () => setDialogState(() => showPass = !showPass),
+          );
+          final repeatField = field(
+            label: UiText.t(dialogContext, 'Ulangi kode rahasia'),
+            controller: repeat,
+            obscure: !showRepeat,
+            onToggle: () => setDialogState(() => showRepeat = !showRepeat),
+          );
+
+          return AppAlertDialog(
+            title: Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    FluentIcons.lock,
+                    size: 16,
+                    color: scheme.primary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    UiText.t(dialogContext, 'Chat rahasia'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
                   UiText.t(
                     dialogContext,
-                    'Cocokkan sidik jari ini dengan lawan bicara untuk memastikan kunci sama.',
+                    'Pesan teks, voice note, gambar, dan file dienkripsi end-to-end dengan kode rahasia. Kedua pihak harus memakai kode yang sama. Lokasi, panggilan, dan kartu order tidak ikut dienkripsi.',
                   ),
                   style: TextStyle(
-                    fontSize: 10.5,
-                    color: _schemeOf(dialogContext).onSurfaceVariant,
+                    fontSize: 12.5,
+                    height: 1.35,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Button(onPressed: () =>
-                      Navigator.of(dialogContext).pop('recovery'), child: _btnChild(const Icon(FluentIcons.password_field, size: 17), Text(UiText.t(dialogContext, 'Kunci pemulihan')))),
-              ],
-              if (!_e2ee) ...[
-                const SizedBox(height: 10),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Kode rahasia'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: passphrase, obscureText: true)]),
-                const SizedBox(height: 8),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Ulangi kode rahasia'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: repeat, obscureText: true)]),
-                const SizedBox(height: 6),
-                Button(onPressed: () =>
-                      Navigator.of(dialogContext).pop('restore'), child: _btnChild(const Icon(FluentIcons.history, size: 17), Text(
-                    UiText.t(dialogContext, 'Pulihkan dari kunci pemulihan'),
-                  ))),
-              ],
-            ],
-          ), actions: [
-            if (_e2ee)
-              Button(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(
-                  UiText.t(dialogContext, 'Matikan mode rahasia'),
-                  style: TextStyle(
-                    color: _schemeOf(dialogContext).error,
+                if (_e2ee) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.55),
+                        width: 0.7,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          UiText.t(dialogContext, 'Sidik jari kunci'),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        SelectableText(
+                          E2eeService.fingerprint(_conversationId),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'monospace',
+                            letterSpacing: 0.8,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          UiText.t(
+                            dialogContext,
+                            'Cocokkan sidik jari ini dengan lawan bicara untuk memastikan kunci sama.',
+                          ),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.3,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-            Button(
-              onPressed: () => Navigator.of(dialogContext).pop(null),
-              child: Text(UiText.t(dialogContext, 'Batal')),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 36,
+                    child: Button(
+                      style: _buttonStyle(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      onPressed: () =>
+                          Navigator.of(dialogContext).pop('recovery'),
+                      child: _btnChild(
+                        const Icon(FluentIcons.password_field, size: 16),
+                        Text(
+                          UiText.t(dialogContext, 'Kunci pemulihan'),
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (!_e2ee) ...[
+                  const SizedBox(height: 12),
+                  if (landscape)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: passField),
+                        const SizedBox(width: 8),
+                        Expanded(child: repeatField),
+                      ],
+                    )
+                  else ...[
+                    passField,
+                    const SizedBox(height: 8),
+                    repeatField,
+                  ],
+                  if (errorText != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.error.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: scheme.error.withValues(alpha: 0.35),
+                          width: 0.7,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            FluentIcons.error_badge,
+                            size: 15,
+                            color: scheme.error,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              errorText!,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.error,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 36,
+                    child: Button(
+                      style: _buttonStyle(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      onPressed: () =>
+                          Navigator.of(dialogContext).pop('restore'),
+                      child: _btnChild(
+                        const Icon(FluentIcons.history, size: 16),
+                        Flexible(
+                          child: Text(
+                            UiText.t(
+                              dialogContext,
+                              'Pulihkan dari kunci pemulihan',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-            if (!_e2ee)
-              FilledButton(
-                onPressed: () {
-                  if (passphrase.text.length < 4 ||
-                      passphrase.text != repeat.text) {
-                    setDialogState(() {});
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop(true);
-                },
-                child: Text(UiText.t(dialogContext, 'Aktifkan')),
+            actions: [
+              if (_e2ee)
+                SizedBox(
+                  height: 36,
+                  child: Button(
+                    style: _buttonStyle(
+                      foregroundColor: scheme.error,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                    ),
+                    onPressed: () =>
+                        Navigator.of(dialogContext).pop(false),
+                    child: Text(
+                      UiText.t(dialogContext, 'Matikan mode rahasia'),
+                      style: TextStyle(fontSize: 12.5, color: scheme.error),
+                    ),
+                  ),
+                ),
+              SizedBox(
+                height: 36,
+                child: Button(
+                  style: _buttonStyle(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(null),
+                  child: Text(
+                    UiText.t(dialogContext, 'Batal'),
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
               ),
-          ]),
-      ));
+              if (!_e2ee)
+                SizedBox(
+                  height: 36,
+                  child: FilledButton(
+                    style: _buttonStyle(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                    ),
+                    onPressed: () {
+                      final p = passphrase.text;
+                      final r = repeat.text;
+                      String? error;
+                      if (p.length < 4) {
+                        error = UiText.t(
+                          dialogContext,
+                          'Kode rahasia minimal 4 karakter.',
+                        );
+                      } else if (p != r) {
+                        error = UiText.t(
+                          dialogContext,
+                          'Kode rahasia tidak sama.',
+                        );
+                      }
+                      if (error != null) {
+                        setDialogState(() => errorText = error);
+                        return;
+                      }
+                      Navigator.of(dialogContext).pop(true);
+                    },
+                    child: Text(
+                      UiText.t(dialogContext, 'Aktifkan'),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
     final enteredPassphrase = passphrase.text;
     passphrase.dispose();
     repeat.dispose();
@@ -1899,36 +2208,164 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
-  Future<void> _chooseDisappear() async {
-    final selected = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  UiText.t(sheetContext, 'Pesan sementara'),
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700),
-                ),
+  Widget _buildDisappearSheet(BuildContext sheetContext) {
+    final scheme = _schemeOf(sheetContext);
+    final media = MediaQuery.sizeOf(sheetContext);
+    final wide = media.width > media.height && media.width >= 520;
+    final options = [
+      (0, FluentIcons.timer),
+      (3600, FluentIcons.clock),
+      (86400, FluentIcons.history),
+      (604800, FluentIcons.calendar),
+    ];
+
+    Widget optionCard(int seconds, IconData icon, {bool compact = false}) {
+      final selected = _disappearSeconds == seconds;
+      final label = _disappearLabel(seconds);
+      return HoverButton(
+        onPressed: () => Navigator.of(sheetContext).pop(seconds),
+        builder: (context, states) {
+          final active = states.isHovered || states.isPressed;
+          return Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? scheme.primary.withValues(alpha: 0.12)
+                  : active
+                      ? scheme.surfaceContainerHighest
+                      : scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: selected
+                    ? scheme.primary.withValues(alpha: 0.5)
+                    : scheme.outlineVariant.withValues(alpha: 0.55),
+                width: 0.8,
               ),
             ),
-            for (final option in const [0, 3600, 86400, 604800])
-              ListTile(leading: Icon(
-                  _disappearSeconds == option
+            child: Row(
+              children: [
+                Container(
+                  width: compact ? 26 : 30,
+                  height: compact ? 26 : 30,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: compact ? 14 : 16,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: compact ? 12.5 : 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? scheme.primary : scheme.onSurface,
+                    ),
+                  ),
+                ),
+                Icon(
+                  selected
                       ? FluentIcons.radio_btn_on
                       : FluentIcons.radio_btn_off,
-                  color: _disappearSeconds == option
-                      ? _schemeOf(sheetContext).primary
-                      : null,
-                ), title: Text(_disappearLabel(option)), onPressed: () => Navigator.of(sheetContext).pop(option)),
-            const SizedBox(height: 4),
-          ],
-        ),
-      ));
+                  size: 18,
+                  color: selected
+                      ? scheme.primary
+                      : scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  FluentIcons.timer,
+                  size: 17,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  UiText.t(sheetContext, 'Pesan sementara'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: _iconBtn(
+                  tooltip: UiText.t(sheetContext, 'Tutup'),
+                  padding: EdgeInsets.zero,
+                  iconSize: 18,
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  icon: const Icon(FluentIcons.chrome_close),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (wide) ...[
+            Row(
+              children: [
+                Expanded(child: optionCard(0, options[0].$2, compact: true)),
+                const SizedBox(width: 6),
+                Expanded(child: optionCard(3600, options[1].$2, compact: true)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(child: optionCard(86400, options[2].$2, compact: true)),
+                const SizedBox(width: 6),
+                Expanded(child: optionCard(604800, options[3].$2, compact: true)),
+              ],
+            ),
+          ] else
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0) const SizedBox(height: 6),
+              optionCard(options[i].$1, options[i].$2),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _chooseDisappear() async {
+    final selected = await showAppSheet(
+      context: context,
+      builder: (sheetContext) => _buildDisappearSheet(sheetContext),
+    );
     if (selected == null || !mounted) return;
     try {
       final data = await context.read<AuthStore>().api.post(
@@ -2108,7 +2545,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final sender = '${m['sender_name'] ?? ''}';
     final preview = messagePreview(m);
     final count = _pinnedMessages.length;
-    return _Surface(color: scheme.surfaceContainerHigh, child: GestureDetector(onTap: _showPinnedList, child: Padding(
+    return _Surface(color: scheme.surfaceContainerHigh, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _showPinnedList, child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
           child: Row(
             children: [
@@ -2183,20 +2620,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  for (final emoji in reactions)
-                    GestureDetector(onTap: () =>
-                          Navigator.of(sheetContext).pop('react:$emoji'), child: Padding(
-                        padding: const EdgeInsets.all(5),
-                        child:
-                            Text(emoji, style: const TextStyle(fontSize: 22)),
-                      )),
-                ],
-              ),
+            ReactionPickerRow(
+              emojis: reactions,
+              selected: '${message['my_reaction'] ?? ''}',
+              onSelected: (emoji) =>
+                  Navigator.of(sheetContext).pop('react:$emoji'),
             ),
             if (message['deleted_at'] == null)
               _menuTile(
@@ -2804,75 +3232,265 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (go == true) await _openRealtimeSettings();
   }
 
-  Future<void> _showLocationSheet() async {
-    final l10n = AppLocalizations.of(context);
-    final auth = context.read<AuthStore>();
-    final realtimeOn = auth.backgroundLocation && auth.locationConsent;
-    final choice = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  l10n.location,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+  Widget _buildLocationSheet(
+    BuildContext sheetContext,
+    AppLocalizations l10n,
+    bool realtimeOn,
+  ) {
+    final scheme = _schemeOf(sheetContext);
+    final theme = FluentTheme.of(sheetContext);
+    final dark = theme.brightness == Brightness.dark;
+    final media = MediaQuery.sizeOf(sheetContext);
+    final wide = media.width > media.height && media.width >= 520;
+    final warning = warningTone(sheetContext);
+
+    Widget option({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required String value,
+      required Color accent,
+      bool enabled = true,
+    }) {
+      return HoverButton(
+        onPressed: enabled
+            ? () => Navigator.of(sheetContext).pop(value)
+            : null,
+        builder: (context, states) {
+          final hovered =
+              enabled && (states.isHovered || states.isPressed);
+          final fg = enabled
+              ? scheme.onSurface
+              : scheme.onSurfaceVariant.withValues(alpha: 0.55);
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: hovered
+                  ? scheme.surfaceContainerHighest.withValues(alpha: 0.65)
+                  : scheme.surfaceContainerLow.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.65),
+                width: 0.8,
               ),
             ),
-            ListTile(leading: const Icon(FluentIcons.location), title: Text(l10n.currentLocation), subtitle: Text(l10n.sendCurrentLocationBody), onPressed: () => Navigator.of(sheetContext).pop('current')),
-            const Divider(size: 1),
-              ListTile(leading: const Icon(FluentIcons.location), title: Text(l10n.shareLiveOneHour), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
-                    ? () => Navigator.of(sheetContext).pop('live1')
-                    : null),
-              ListTile(leading: const Icon(FluentIcons.location), title: Text(l10n.shareLiveEightHours), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
-                    ? () => Navigator.of(sheetContext).pop('live8')
-                    : null),
-              if (!realtimeOn)
+            child: Row(
+              children: [
                 Container(
-                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: warningTone(sheetContext).bg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: warningTone(sheetContext).border),
+                    color: accent.withValues(alpha: dark ? 0.24 : 0.13),
+                    shape: BoxShape.circle,
                   ),
+                  child: Icon(
+                    icon,
+                    size: 18,
+                    color: enabled
+                        ? accent
+                        : scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.liveNeedsRealtime,
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: warningTone(sheetContext).title,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
                         ),
                       ),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Button(
-                          onPressed: () =>
-                              Navigator.of(sheetContext).pop('settings'),
-                          child: Text(l10n.openSettings),
-                          style: _buttonStyle(
-                            foregroundColor: warningTone(sheetContext).icon,
-                            minimumSize: const Size(0, 44),
-                          ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.25,
+                          color: enabled
+                              ? scheme.onSurfaceVariant
+                              : scheme.onSurfaceVariant
+                                  .withValues(alpha: 0.55),
                         ),
                       ),
                     ],
                   ),
                 ),
-            const SizedBox(height: 6),
+                if (enabled)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 6),
+                    child: Icon(
+                      FluentIcons.chevron_right,
+                      size: 14,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+
+    Widget warningCard() {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: warning.bg,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: warning.border),
+        ),
+        child: Row(
+          children: [
+            Icon(FluentIcons.info, size: 17, color: warning.icon),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.liveNeedsRealtime,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.35,
+                  color: warning.title,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 34,
+              child: Button(
+                style: _buttonStyle(
+                  foregroundColor: warning.icon,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                ),
+                onPressed: () =>
+                    Navigator.of(sheetContext).pop('settings'),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(FluentIcons.settings, size: 14),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.openSettings,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
-      ));
+      );
+    }
+
+    final currentOption = option(
+      icon: FluentIcons.location,
+      title: l10n.currentLocation,
+      subtitle: l10n.sendCurrentLocationBody,
+      value: 'current',
+      accent: scheme.primary,
+    );
+    final liveOneOption = option(
+      icon: FluentIcons.clock,
+      title: l10n.shareLiveOneHour,
+      subtitle: l10n.liveLocation,
+      value: 'live1',
+      accent: context.sekitar.success,
+      enabled: realtimeOn,
+    );
+    final liveEightOption = option(
+      icon: FluentIcons.history,
+      title: l10n.shareLiveEightHours,
+      subtitle: l10n.liveLocation,
+      value: 'live8',
+      accent: context.sekitar.info,
+      enabled: realtimeOn,
+    );
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: dark ? 0.24 : 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      FluentIcons.location,
+                      size: 17,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    l10n.location,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: currentOption),
+                  const SizedBox(width: 8),
+                  Expanded(child: liveOneOption),
+                  const SizedBox(width: 8),
+                  Expanded(child: liveEightOption),
+                ],
+              )
+            else ...[
+              currentOption,
+              const SizedBox(height: 6),
+              liveOneOption,
+              const SizedBox(height: 6),
+              liveEightOption,
+            ],
+            if (!realtimeOn) ...[
+              const SizedBox(height: 10),
+              warningCard(),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showLocationSheet() async {
+    final l10n = AppLocalizations.of(context);
+    final auth = context.read<AuthStore>();
+    final realtimeOn = auth.backgroundLocation && auth.locationConsent;
+    final choice = await showAppSheet(
+      context: context,
+      builder: (sheetContext) =>
+          _buildLocationSheet(sheetContext, l10n, realtimeOn),
+    );
     if (!mounted || choice == null) return;
     if (choice == 'current') {
       await _sendCurrentLocation();
@@ -3001,99 +3619,185 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (mounted) _loadLiveLocations();
   }
 
+  Widget _buildLocationPreview(
+    BuildContext sheetContext, {
+    required String label,
+    required double lat,
+    required double lng,
+    required bool mine,
+    required LatLng point,
+  }) {
+    final scheme = _schemeOf(sheetContext);
+    final media = MediaQuery.sizeOf(sheetContext);
+    final wide = media.width > media.height && media.width >= 520;
+    final mapHeight = wide
+        ? (media.height * 0.5).clamp(170.0, 220.0)
+        : (media.height * 0.28).clamp(180.0, 250.0);
+
+    final map = ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Stack(
+        children: [
+          SizedBox(
+            height: mapHeight,
+            width: double.infinity,
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: point,
+                initialZoom: 16,
+              ),
+              children: [
+                const ThemeMapTileLayer(),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: point,
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.topCenter,
+                      child: Icon(
+                        FluentIcons.location,
+                        size: 42,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.6),
+                    width: 0.8,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final info = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(
+                FluentIcons.location,
+                size: 18,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 26),
+          child: Text(
+            '$lat, $lng',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        if (!mine) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 38,
+            width: wide ? null : double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                _directionsToLocation(label, lat, lng);
+              },
+              child: _btnChild(
+                const Icon(FluentIcons.map_directions, size: 16),
+                Text(AppLocalizations.of(sheetContext).directions),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      child: wide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: map),
+                const SizedBox(width: 14),
+                SizedBox(
+                  width: 210,
+                  height: mapHeight,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: info,
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                map,
+                const SizedBox(height: 10),
+                info,
+              ],
+            ),
+    );
+  }
+
   void _showLocationPreview(Map location, bool mine) {
     final lat = (location['lat'] as num?)?.toDouble();
     final lng = (location['lng'] as num?)?.toDouble();
     if (lat == null || lng == null) return;
     final point = LatLng(lat, lng);
-    final label = '${location['label'] ?? '$lat, $lng'}';
-    showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewPaddingOf(sheetContext).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox(
-                  height: 260,
-                  child: FlutterMap(
-                    options: MapOptions(
-                      initialCenter: point,
-                      initialZoom: 16,
-                    ),
-                    children: [
-                      const ThemeMapTileLayer(),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: point,
-                            width: 46,
-                            height: 46,
-                            alignment: Alignment.topCenter,
-                            child: Icon(
-                              FluentIcons.location,
-                              size: 46,
-                              color: context.sekitar.accent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$lat, $lng',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _schemeOf(sheetContext)
-                          .onSurfaceVariant,
-                    ),
-                  ),
-                  if (!mine) ...[
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          _directionsToLocation(label, lat, lng);
-                        }, child: _btnChild(const Icon(FluentIcons.map_directions), Text(AppLocalizations.of(context).directions))),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-          ],
-        ),
-      ));
+    final label = _localizedLocationLabel(context, location);
+    showAppSheet(
+      context: context,
+      builder: (sheetContext) => _buildLocationPreview(
+        sheetContext,
+        label: label,
+        lat: lat,
+        lng: lng,
+        mine: mine,
+        point: point,
+      ),
+    );
   }
 
   void _directionsFromLocation(Map location) {
     final lat = (location['lat'] as num?)?.toDouble();
     final lng = (location['lng'] as num?)?.toDouble();
     if (lat == null || lng == null) return;
-    final label = '${location['label'] ?? AppLocalizations.of(context).location}';
+    final label = _localizedLocationLabel(context, location);
     _directionsToLocation(label, lat, lng);
   }
 
@@ -3146,10 +3850,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
 
     draggable.addListener(onSheetResize);
-    final result = await showAppSheet(context: context, isScrollControlled: true, builder: (_) => DraggableScrollableSheet(
+    final media = MediaQuery.sizeOf(context);
+    final landscapeSheet = media.width > media.height;
+    final result = await showAppSheet(context: context, isScrollControlled: true, safeArea: false, builder: (_) => DraggableScrollableSheet(
         expand: false,
         controller: draggable,
-        initialChildSize: 0.42,
+        initialChildSize: landscapeSheet ? 0.92 : 0.42,
         minChildSize: 0.3,
         maxChildSize: 0.94,
         builder: (context, controller) => AttachmentSheet(
@@ -3189,6 +3895,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           );
         }
       }
+    } else if (action == 'web_photos') {
+      await _sendWebPhotos();
     } else if (action == 'camera') {
       await _sendCameraPhoto();
     } else if (action == 'file') {
@@ -3203,6 +3911,23 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       await _sendSticker();
     } else if (action == 'gif') {
       await _sendGif();
+    }
+  }
+
+  Future<void> _sendWebPhotos() async {
+    if (_sending) return;
+    final picked = await ImagePicker().pickMultiImage(
+      imageQuality: 85,
+      maxWidth: 1800,
+    );
+    if (picked.isEmpty || !mounted) return;
+    for (final file in picked) {
+      if (!mounted) return;
+      await _sendAttachment(
+        path: file.path,
+        name: file.name,
+        type: 'image',
+      );
     }
   }
 
@@ -3366,6 +4091,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     required String name,
     required String type,
   }) async {
+    List<int>? webBytes;
+    if (kIsWeb) {
+      try {
+        webBytes = await XFile(path).readAsBytes();
+      } catch (_) {}
+    }
+    Uint8List? localImageBytes;
+    if (type == 'image') {
+      try {
+        localImageBytes = Uint8List.fromList(
+          webBytes ?? await XFile(path).readAsBytes(),
+        );
+      } catch (_) {}
+    }
     if (_sending) return;
     _typingStop?.cancel();
     _sendTyping(false);
@@ -3393,6 +4132,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           purpose: 'chat',
         );
         messageBody = '${E2eeService.mediaPrefix}$name';
+      } else if (webBytes != null) {
+        media = await api.uploadBytes(
+          'media',
+          bytes: webBytes,
+          filename: name,
+          purpose: 'chat',
+        );
       } else {
         media = await api.uploadFile(
           'media',
@@ -3403,6 +4149,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       final payload = media['media'];
       if (payload is! Map || payload['media_id'] is! int) {
         throw Exception(uploadFailed);
+      }
+      if (type == 'image' && localImageBytes != null) {
+        final mediaUrl =
+            AppConfig.absoluteUrl('/api/v1/media/${payload['media_id']}');
+        final userId =
+            context.read<AuthStore>().user?['user_id'] as int? ?? 0;
+        unawaited(AppNetworkImage.preload(
+          mediaUrl,
+          localImageBytes,
+          userId: userId,
+        ));
       }
       final data = await api.post(
         'conversations/$_conversationId/messages',
@@ -3438,7 +4195,23 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   /// our own new message and the keyboard). The first positioning uses a
   /// jump, not an animation, so opening a chat no longer slides downwards.
   void _scrollToBottom({bool force = false, bool animate = true}) {
+    if (_showScrollDown && mounted) {
+      setState(() => _showScrollDown = false);
+    }
+    if (force) {
+      _userInteracted = false;
+      _autoStickBottom = true;
+    }
     _scrollAttempt(force: force, animate: animate, attempt: 0);
+  }
+
+  void _jumpToBottom() {
+    if (_showScrollDown && mounted) {
+      setState(() => _showScrollDown = false);
+    }
+    _userInteracted = false;
+    _autoStickBottom = true;
+    _scrollToBottom(force: true);
   }
 
   void _scrollAttempt({
@@ -3480,7 +4253,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   void _onScroll() {
     _updateStickyDay();
-    if (_scroll.hasClients) _autoStickBottom = _nearBottom;
+    if (_scroll.hasClients) {
+      _autoStickBottom = _nearBottom;
+      final showDown =
+          _scroll.position.maxScrollExtent - _scroll.position.pixels > 24;
+      if (showDown != _showScrollDown && mounted) {
+        setState(() => _showScrollDown = showDown);
+      }
+    }
     if (!_initialScrollDone) return;
     if (!_hasMore || _loadingOlder) return;
     if (!_scroll.hasClients) return;
@@ -3754,7 +4534,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       child: Row(
         children: [
           Expanded(
-            child: TextBox(controller: _chatSearch, autofocus: true, onChanged: (value) => setState(() => _chatSearchQuery = value), style: const TextStyle(fontSize: 13.5), placeholder: UiText.t(context, 'Cari dalam percakapan…'), prefix: const Icon(FluentIcons.search, size: 18)),
+            child: TextBox(controller: _chatSearch, autofocus: true, onChanged: (value) => setState(() => _chatSearchQuery = value), style: const TextStyle(fontSize: 13.5), placeholder: UiText.t(context, 'Cari dalam percakapan…'), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 18))),
           ),
           if (_chatSearchQuery.trim().isNotEmpty && !hasResults)
             Padding(
@@ -3793,51 +4573,187 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         .reversed
         .toList();
 
-    await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => StatefulBuilder(
+    await showAppSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
-          var tab = _galleryTab;
+          final tab = _galleryTab;
           final scheme = _schemeOf(sheetContext);
+          final media = MediaQuery.sizeOf(sheetContext);
+          final wide = media.width > media.height && media.width >= 520;
+          final sheetWidth = media.width < 620 ? media.width : 620.0;
+          final columns = wide ? 5 : 3;
+          final gridTile =
+              (sheetWidth - 16 - (columns - 1) * 4) / columns;
+          final imageRows = images.isEmpty
+              ? 0
+              : (images.length + columns - 1) ~/ columns;
+          final contentHeight = switch (tab) {
+            'file' => files.isEmpty ? 88.0 : files.length * 58.0,
+            'audio' => audios.isEmpty ? 88.0 : audios.length * 76.0,
+            _ => images.isEmpty
+                ? 88.0
+                : imageRows * gridTile + (imageRows - 1) * 4 + 14,
+          };
+          final maxHeight = media.height * (wide ? 0.84 : 0.68);
+          final sheetHeight = (94.0 + contentHeight).clamp(150.0, maxHeight);
+
+          final total = images.length + files.length + audios.length;
+          final tabs = [
+            ('photo', 'Foto', images.length, FluentIcons.photo),
+            ('file', 'File', files.length, FluentIcons.document),
+            ('audio', 'Audio', audios.length, FluentIcons.equalizer),
+          ];
+
           Widget empty() => Center(
-                child: Text(UiText.t(sheetContext, 'Belum ada media.')),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      FluentIcons.folder,
+                      size: 26,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      UiText.t(sheetContext, 'Belum ada media.'),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               );
+
           Widget content() {
             switch (tab) {
               case 'file':
                 if (files.isEmpty) return empty();
                 return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
                   itemCount: files.length,
-                  separatorBuilder: (_, __) => const Divider(size: 1),
+                  separatorBuilder: (_, __) => const SizedBox(height: 4),
                   itemBuilder: (context, index) {
                     final file = files[index];
                     final mediaId = file['media_id'] as int;
                     final name = '${file['body'] ?? ''}'.trim();
-                    return ListTile(leading: const Icon(FluentIcons.document), title: Text(
-                        name.isEmpty ? UiText.t(context, 'File') : name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ), subtitle: Text(timeAgoShort(file['created_at']),
-                          style: const TextStyle(fontSize: 11.5)), onPressed: () => openChatMedia(
+                    return HoverButton(
+                      onPressed: () => openChatMedia(
                         context,
                         mediaId,
                         token,
                         filename: name.isEmpty ? null : name,
-                      ));
+                      ),
+                      builder: (context, states) {
+                        final active =
+                            states.isHovered || states.isPressed;
+                        return Container(
+                          height: 54,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? scheme.surfaceContainerHighest
+                                : scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: scheme.outlineVariant
+                                  .withValues(alpha: 0.55),
+                              width: 0.7,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color:
+                                      scheme.primary.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: Icon(
+                                  FluentIcons.document,
+                                  size: 16,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name.isEmpty
+                                          ? UiText.t(context, 'File')
+                                          : name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: scheme.onSurface,
+                                      ),
+                                    ),
+                                    Text(
+                                      timeAgoShort(file['created_at']),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                FluentIcons.chevron_right,
+                                size: 15,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    );
                   },
                 );
               case 'audio':
                 if (audios.isEmpty) return empty();
                 return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
                   itemCount: audios.length,
-                  separatorBuilder: (_, __) => const Divider(size: 1),
+                  separatorBuilder: (_, __) => const SizedBox(height: 4),
                   itemBuilder: (context, index) {
                     final audio = audios[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
+                    return Container(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color:
+                              scheme.outlineVariant.withValues(alpha: 0.55),
+                          width: 0.7,
+                        ),
+                      ),
                       child: Row(
                         children: [
-                          Icon(FluentIcons.equalizer, color: scheme.primary),
-                          const SizedBox(width: 12),
+                          Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Icon(
+                              FluentIcons.equalizer,
+                              size: 16,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3845,7 +4761,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                 Text(
                                   timeAgoShort(audio['created_at']),
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 11,
                                     color: scheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -3866,10 +4782,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               default:
                 if (images.isEmpty) return empty();
                 return GridView.builder(
-                  padding: const EdgeInsets.all(4),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
                     mainAxisSpacing: 4,
                     crossAxisSpacing: 4,
                   ),
@@ -3878,12 +4793,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     final mediaId = images[index]['media_id'] as int;
                     final url = AppConfig.absoluteUrl('/api/v1/media/$mediaId');
                     return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () {
                         Navigator.of(sheetContext).pop();
                         showPhotoViewer(context, url: url, headers: headers);
                       },
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                         child: AppNetworkImage(
                           url: url,
                           headers: headers,
@@ -3899,70 +4815,144 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             }
           }
 
-          return SafeArea(
-            top: false,
-            child: SizedBox(
-              height: MediaQuery.sizeOf(sheetContext).height * 0.7,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            UiText.t(sheetContext, 'Galeri media'),
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w800),
+          return SizedBox(
+            height: sheetHeight,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          UiText.t(sheetContext, 'Galeri media'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
                           ),
                         ),
-                        Text(
-                          '${images.length + files.length + audios.length}',
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '$total',
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
                             color: scheme.primary,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 4),
+                      SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: _iconBtn(
+                          tooltip: UiText.t(sheetContext, 'Tutup'),
+                          padding: EdgeInsets.zero,
+                          iconSize: 18,
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(FluentIcons.chrome_close),
+                        ),
+                      ),
+                    ],
                   ),
-                  Padding(
+                ),
+                SizedBox(
+                  height: 34,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
-                        for (final entry in [
-                          ('photo', 'Foto', images.length),
-                          ('file', 'File', files.length),
-                          ('audio', 'Audio', audios.length),
-                        ])
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 6),
-                            child: ToggleButton(
-                              checked: tab == entry.$1,
-                              onChanged: (_) {
-                                _galleryTab = entry.$1;
-                                setSheetState(() {});
-                              },
-                              child: Text(
-                                '${UiText.t(sheetContext, entry.$2)} '
-                                '${entry.$3}',
-                                style: const TextStyle(fontSize: 11),
+                        for (final entry in tabs) ...[
+                          ToggleButton(
+                            checked: tab == entry.$1,
+                            onChanged: (_) {
+                              _galleryTab = entry.$1;
+                              setSheetState(() {});
+                            },
+                            style: ToggleButtonThemeData(
+                              checkedButtonStyle: _buttonStyle(
+                                backgroundColor: scheme.primary,
+                                foregroundColor: scheme.onPrimary,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 5,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                  side: BorderSide(color: scheme.primary),
+                                ),
+                              ),
+                              uncheckedButtonStyle: _buttonStyle(
+                                backgroundColor:
+                                    scheme.surfaceContainerLow
+                                        .withValues(alpha: 0.55),
+                                foregroundColor: scheme.onSurfaceVariant,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 5,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                  side: BorderSide(
+                                    color: scheme.outlineVariant
+                                        .withValues(alpha: 0.75),
+                                  ),
+                                ),
                               ),
                             ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  entry.$4,
+                                  size: 14,
+                                  color: tab == entry.$1
+                                      ? scheme.onPrimary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${UiText.t(sheetContext, entry.$2)} ${entry.$3}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: tab == entry.$1
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: tab == entry.$1
+                                        ? scheme.onPrimary
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 6),
+                        ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  const Divider(size: 1),
-                  Expanded(child: content()),
-                ],
-              ),
+                ),
+                const SizedBox(height: 6),
+                Expanded(child: SafeArea(top: false, child: content())),
+              ],
             ),
           );
         },
-      ));
+      ),
+    );
   }
 
   Future<void> _chatMenuAction(String action) async {
@@ -4211,7 +5201,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ? ''
                 : '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')} '
                     '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-            return _Surface(color: scheme.tertiaryContainer.withValues(alpha: 0.7), child: Padding(
+            return _Surface(color: scheme.tertiaryContainer, child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Row(
                   children: [
@@ -4827,8 +5817,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
               decoration: BoxDecoration(
-                color: scheme.tertiaryContainer
-                    .withValues(alpha: dark ? 0.65 : 0.85),
+                color: scheme.tertiaryContainer,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -5864,6 +6853,166 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
   }
 
+  List<double> _recordWaveValues(List<double> wave, int count) {
+    final source = wave.length > count
+        ? wave.sublist(wave.length - count)
+        : wave;
+    return [
+      ...source,
+      ...List<double>.filled(count - source.length, 0),
+    ];
+  }
+
+  Widget _recordingPanel(BuildContext context) {
+    final scheme = _schemeOf(context);
+    final danger = context.sekitar.danger;
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final iconBadge = Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: danger.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(FluentIcons.record2, color: danger, size: 14),
+    );
+    final timeChip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: danger.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        _formatVoiceDuration(_recordElapsed),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: danger,
+        ),
+      ),
+    );
+    final cancel = SizedBox(
+      height: 32,
+      child: Button(
+        style: _buttonStyle(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+        onPressed: _cancelVoiceRecording,
+        child: Text(
+          UiText.t(context, 'Batal'),
+          style: const TextStyle(fontSize: 12),
+        ),
+      ),
+    );
+    final send = SizedBox(
+      height: 32,
+      child: FilledButton(
+        style: _buttonStyle(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
+        onPressed: _finishVoiceRecording,
+        child: Text(
+          UiText.t(context, 'Kirim sekarang'),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        iconBadge,
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            UiText.t(context, 'Merekam…'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        timeChip,
+      ],
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: danger.withValues(alpha: dark ? 0.42 : 0.30),
+          width: 0.8,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 560;
+          if (wide) {
+            return Row(
+              children: [
+                Expanded(flex: 2, child: label),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 5,
+                  child: ValueListenableBuilder<List<double>>(
+                    valueListenable: _recordWave,
+                    builder: (context, wave, _) => VoiceWaveformBar(
+                      values: _recordWaveValues(wave, 48),
+                      activeColor: danger,
+                      inactiveColor: danger.withValues(
+                        alpha: dark ? 0.28 : 0.22,
+                      ),
+                      progress: 1,
+                      height: 32,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                cancel,
+                const SizedBox(width: 4),
+                send,
+              ],
+            );
+          }
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: label),
+                  const SizedBox(width: 6),
+                  cancel,
+                  const SizedBox(width: 4),
+                  send,
+                ],
+              ),
+              const SizedBox(height: 6),
+              ValueListenableBuilder<List<double>>(
+                valueListenable: _recordWave,
+                builder: (context, wave, _) => VoiceWaveformBar(
+                  values: _recordWaveValues(wave, 28),
+                  activeColor: danger,
+                  inactiveColor: danger.withValues(
+                    alpha: dark ? 0.28 : 0.22,
+                  ),
+                  progress: 1,
+                  height: 34,
+                  width: double.infinity,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_stickyDayLabel == null && _dateKeys.isNotEmpty) {
@@ -5946,9 +7095,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               const SizedBox(width: 6),
               Flexible(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Flexible(
                           child: Text(
@@ -5956,8 +7107,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -5989,20 +7140,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           // Groups only support video calls, so the voice button is hidden.
           if (!isGroup)
             SizedBox(
-              width: 44,
-              height: 44,
-              child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 22, onPressed: () => _startDirectCall('voice'), icon: const Icon(FluentIcons.phone), tooltip: UiText.t(context, 'Panggilan suara')),
+              width: 40,
+              height: 40,
+              child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 18, onPressed: () => _startDirectCall('voice'), icon: const Icon(FluentIcons.phone), tooltip: UiText.t(context, 'Panggilan suara')),
             ),
           SizedBox(
-            width: 44,
-            height: 44,
-            child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 22, onPressed: () => isGroup
+            width: 40,
+            height: 40,
+            child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 18, onPressed: () => isGroup
                   ? _startGroupCall('video')
                   : _startDirectCall('video'), icon: const Icon(FluentIcons.video), tooltip: UiText.t(context, 'Panggilan video')),
           ),
           SizedBox(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             child: _ChatRoomMenuButton(
             tooltip: UiText.t(context, 'Menu percakapan'),
             onSelected: _chatMenuAction,
@@ -6094,7 +7245,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           ),
         ]), body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
+          constraints: const BoxConstraints(maxWidth: 720),
           child: Column(
         children: [
           if (isGroup) _GroupCallBanner(conversationId: _conversationId),
@@ -6283,16 +7434,90 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                     ),
                                   ),
                                 ),
+                              if (_showScrollDown)
+                                Positioned(
+                                  right: 14,
+                                  bottom: 12,
+                                  child: Tooltip(
+                                    message: UiText.t(
+                                      context,
+                                      'Kembali ke bawah',
+                                    ),
+                                    child: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: FluentTheme.of(context).cardColor,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: _schemeOf(context)
+                                              .outlineVariant
+                                              .withValues(alpha: 0.7),
+                                          width: 0.8,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha:
+                                                  FluentTheme.of(context)
+                                                              .brightness ==
+                                                          Brightness.dark
+                                                      ? 0.4
+                                                      : 0.14,
+                                            ),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: IconButton(
+                                        style: ButtonStyle(
+                                          padding: const WidgetStatePropertyAll(
+                                            EdgeInsets.zero,
+                                          ),
+                                          backgroundColor:
+                                              const WidgetStatePropertyAll(
+                                            Colors.transparent,
+                                          ),
+                                          foregroundColor:
+                                              WidgetStatePropertyAll(
+                                            _schemeOf(context).onSurface,
+                                          ),
+                                          shape: const WidgetStatePropertyAll(
+                                            CircleBorder(),
+                                          ),
+                                        ),
+                                        icon: const Icon(
+                                          FluentIcons.chevron_down,
+                                          size: 18,
+                                        ),
+                                        onPressed: _jumpToBottom,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
                       ),
               ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: _schemeOf(context).surface.withValues(alpha: 0.88),
+              border: Border(
+                top: BorderSide(
+                  color: _schemeOf(context)
+                      .outlineVariant
+                      .withValues(alpha: 0.6),
+                  width: 0.5,
+                ),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -6349,110 +7574,97 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         ),
                       ),
                     ),
-                  if (_recording)
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-                      color: _schemeOf(context)
-                          .errorContainer
-                          .withValues(alpha: 0.35),
-                      child: Row(
-                        children: [
-                          Icon(FluentIcons.record2,
-                              color: context.sekitar.danger, size: 12),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              '${UiText.t(context, 'Merekam…')} '
-                              '${_formatVoiceDuration(_recordElapsed)}',
-                              style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Button(
-                            style: _buttonStyle(
-                              visualDensity: VisualDensity.compact,
-                              minimumSize: const Size(0, 44),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            onPressed: _cancelVoiceRecording,
-                            child: Text(UiText.t(context, 'Batal')),
-                          ),
-                          const SizedBox(width: 4),
-                          FilledButton(
-                            style: _buttonStyle(
-                              visualDensity: VisualDensity.compact,
-                              minimumSize: const Size(0, 44),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                            ),
-                            onPressed: _finishVoiceRecording,
-                            child: Text(
-                                UiText.t(context, 'Kirim sekarang')),
-                          ),
-                        ],
-                      ),
-                    ),
+                  if (_recording) _recordingPanel(context),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (_peerBusiness &&
-                      MediaQuery.viewInsetsOf(context).bottom == 0)
-                    SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _openBusinessMenu, icon: const Icon(FluentIcons.shop), tooltip: UiText.t(context, 'Bisnis')),
-                    ),
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _sending ? null : _pickAttachment, icon: const Icon(FluentIcons.add), tooltip: UiText.t(context, 'Kirim foto atau file')),
-                  ),
-                  const SizedBox(width: 2),
-                  Expanded(
-                    child: TextBox(controller: _message, focusNode: _inputFocus, minLines: 1, maxLines: 4, textCapitalization: TextCapitalization.sentences, style: const TextStyle(fontSize: 14), onChanged: _onTypingChanged, onSubmitted: (_) => _send(), placeholder: UiText.t(context, 'Tulis pesan…')),
-                  ),
-                  const SizedBox(width: 2),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _message,
-                    builder: (context, value, _) {
-                      final canSend = value.text.trim().isNotEmpty && !_sending;
-                      if (!canSend) {
-                        return SizedBox(
-                          width: 44,
-                          height: 44,
+                    children: [
+                      if (_peerBusiness &&
+                          MediaQuery.viewInsetsOf(context).bottom == 0)
+                        SizedBox(
+                          width: 36,
+                          height: 36,
                           child: _iconBtn(
+                            visualDensity: VisualDensity.compact,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            visualDensity: VisualDensity.compact,
-                            iconSize: 20,
-                            tooltip: UiText.t(context, 'Rekam suara'),
-                            onPressed: _sending || _recording
-                                ? null
-                                : _startVoiceRecording,
-                            icon: const Icon(FluentIcons.microphone),
+                            iconSize: 18,
+                            onPressed: _openBusinessMenu,
+                            icon: const Icon(FluentIcons.shop),
+                            tooltip: UiText.t(context, 'Bisnis'),
                           ),
-                        );
-                      }
-                      return SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: _iconBtnFilled(
+                        ),
+                      SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: _iconBtn(
+                          visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
-                          visualDensity: VisualDensity.compact,
                           iconSize: 18,
-                          onPressed: _send,
-                          icon: const Icon(FluentIcons.send),
+                          onPressed: _sending ? null : _pickAttachment,
+                          icon: const Icon(FluentIcons.add),
+                          tooltip: UiText.t(context, 'Kirim foto atau file'),
                         ),
-                      );
-                    },
-                  ),
-                ],
+                      ),
+                      const SizedBox(width: 1),
+                      Expanded(
+                        child: Transform.translate(
+                          offset: const Offset(0, -3),
+                          child: TextBox(
+                            controller: _message,
+                            focusNode: _inputFocus,
+                            minLines: 1,
+                            maxLines: 4,
+                            textCapitalization: TextCapitalization.sentences,
+                            style: const TextStyle(fontSize: 14),
+                            onChanged: _onTypingChanged,
+                            onSubmitted: (_) => _send(),
+                            placeholder: UiText.t(context, 'Tulis pesan…'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 1),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _message,
+                        builder: (context, value, _) {
+                          final canSend =
+                              value.text.trim().isNotEmpty && !_sending;
+                          if (!canSend) {
+                            return SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: _iconBtn(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                visualDensity: VisualDensity.compact,
+                                iconSize: 18,
+                                tooltip: UiText.t(context, 'Rekam suara'),
+                                onPressed: _sending || _recording
+                                    ? null
+                                    : _startVoiceRecording,
+                                icon: const Icon(FluentIcons.microphone),
+                              ),
+                            );
+                          }
+                          return SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: _iconBtnFilled(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 17,
+                              onPressed: _send,
+                              icon: const Icon(FluentIcons.send),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ],
@@ -6482,9 +7694,7 @@ class _OrderActionBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
     final time = chatMessageTime(message['created_at']);
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
-    final bg = scheme.tertiaryContainer
-        .withValues(alpha: dark ? 0.6 : 0.8);
+    final bg = scheme.tertiaryContainer;
     final fg = scheme.onTertiaryContainer;
     final bubble = ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),
@@ -6578,8 +7788,7 @@ class _OrderFallbackBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
-    final bg = scheme.tertiaryContainer.withValues(alpha: dark ? 0.6 : 0.8);
+    final bg = scheme.tertiaryContainer;
     final fg = scheme.onTertiaryContainer;
     final time = chatMessageTime(message['created_at']);
     return Padding(
@@ -6869,6 +8078,8 @@ class _MessageBubble extends StatelessWidget {
     }
 
     Widget content;
+    var metaBelow = false;
+    var tightMedia = false;
     if (deleted) {
       content = Text(
         UiText.t(context, 'Pesan ini dihapus'),
@@ -6895,6 +8106,7 @@ class _MessageBubble extends StatelessWidget {
         ),
       );
     } else if (type == 'audio') {
+      metaBelow = true;
       final rawAudioBody = '${message['body'] ?? ''}';
       final encryptedAudio = E2eeService.isEncryptedMedia(rawAudioBody);
       content = mediaId is int
@@ -6959,65 +8171,105 @@ class _MessageBubble extends StatelessWidget {
           ],
         ));
     } else if (type == 'location' && location is Map) {
-      final label =
-          '${location['label'] ?? '${location['lat']}, ${location['lng']}'}';
-      content = GestureDetector(onTap: onLocationTap == null
-            ? null
-            : () => onLocationTap!(location, mine), child: Container(
-          padding: const EdgeInsets.fromLTRB(8, 7, 4, 7),
-          decoration: BoxDecoration(
-            color: bubbleTextColor.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(12),
+      metaBelow = true;
+      final l10n = AppLocalizations.of(context);
+      final label = _localizedLocationLabel(context, location);
+      final accent = mine ? bubbleTextColor : scheme.primary;
+      content = Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          color: bubbleTextColor.withValues(alpha: mine ? 0.09 : 0.045),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: bubbleTextColor.withValues(alpha: 0.12),
+            width: 0.8,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: bubbleTextColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(FluentIcons.location,
-                    size: 18, color: bubbleTextColor),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Flexible(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onLocationTap == null
+                    ? null
+                    : () => onLocationTap!(location, mine),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: bubbleTextColor,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(
+                        FluentIcons.location,
+                        size: 18,
+                        color: accent,
                       ),
                     ),
-                    Text(
-                      AppLocalizations.of(context).tapToViewMap,
-                      style: TextStyle(
-                        color: bubbleTextColor.withValues(alpha: 0.78),
-                        fontSize: 11.5,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: bubbleTextColor,
+                              fontSize: 13.5,
+                              height: 1.2,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.tapToViewMap,
+                            style: TextStyle(
+                              color: bubbleTextColor.withValues(alpha: 0.72),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              if (!mine && onLocationDirections != null) ...[
-                const SizedBox(width: 4),
-                _iconBtn(tooltip: AppLocalizations.of(context).directions, visualDensity: VisualDensity.compact, onPressed: () => onLocationDirections!(location), style: _buttonStyle(
-                    backgroundColor: bubbleTextColor.withValues(alpha: 0.12),
-                    foregroundColor: bubbleTextColor,
-                  ), icon: const Icon(FluentIcons.map_directions, size: 18)),
-              ],
+            ),
+            if (!mine && onLocationDirections != null) ...[
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 34,
+                child: FilledButton(
+                  style: _buttonStyle(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                  ),
+                  onPressed: () => onLocationDirections!(location),
+                  child: _btnChild(
+                    const Icon(FluentIcons.map_directions, size: 14),
+                    Text(
+                      l10n.directions,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+              ),
             ],
-          ),
-        ));
+          ],
+        ),
+      );
     } else {
       final rawBody = '${message['body'] ?? ''}';
       String? effective;
@@ -7046,24 +8298,33 @@ class _MessageBubble extends StatelessWidget {
           ],
         );
       } else if (effective.startsWith('sticker:')) {
+        metaBelow = true;
         content = Text(
           effective.substring(8),
           style: const TextStyle(fontSize: 52, height: 1.1),
         );
       } else if (effective.startsWith('gif:')) {
-        content = ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.network(
-            effective.substring(4),
-            height: 170,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(FluentIcons.gif, size: 16, color: bubbleTextColor),
-                const SizedBox(width: 5),
-                Text('GIF', style: TextStyle(color: bubbleTextColor)),
-              ],
+        metaBelow = true;
+        tightMedia = true;
+        content = ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 220, maxHeight: 170),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: AppNetworkImage(
+              url: effective.substring(4),
+              height: 170,
+              fit: BoxFit.contain,
+              lowQuality: true,
+              thumbnailWidth: 440,
+              persist: true,
+              errorWidget: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(FluentIcons.gif, size: 16, color: bubbleTextColor),
+                  const SizedBox(width: 5),
+                  Text('GIF', style: TextStyle(color: bubbleTextColor)),
+                ],
+              ),
             ),
           ),
         );
@@ -7088,7 +8349,11 @@ class _MessageBubble extends StatelessWidget {
               (MediaQuery.sizeOf(context).width * 0.76).clamp(240.0, 560.0),
         ),
         margin: EdgeInsets.only(bottom: reactions.isNotEmpty ? 0 : 8),
-        padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+        padding: tightMedia
+            ? const EdgeInsets.fromLTRB(6, 6, 6, 8)
+            : type == 'audio' && !deleted
+                ? const EdgeInsets.fromLTRB(9, 6, 9, 7)
+                : const EdgeInsets.fromLTRB(13, 9, 13, 9),
         decoration: BoxDecoration(
           color: bubbleColor,
           border: mine
@@ -7158,13 +8423,9 @@ class _MessageBubble extends StatelessWidget {
               ),
               const SizedBox(height: 2),
             ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: content),
-                const SizedBox(width: 6),
-                Row(
+            Builder(
+              builder: (context) {
+                final meta = Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (message['edited_at'] != null)
@@ -7188,101 +8449,68 @@ class _MessageBubble extends StatelessWidget {
                     ),
                     if (mine) ...[
                       const SizedBox(width: 3),
-                      Icon(
-                        failed
-                            ? FluentIcons.error_badge
-                            : pending
-                                ? FluentIcons.clock
-                                : read || delivered
-                                    ? FluentIcons.check_mark
-                                    : FluentIcons.check_mark,
+                      MessageTicks(
+                        pending: pending,
+                        failed: failed,
+                        delivered: delivered,
+                        read: read,
                         size: 12,
-                        color: failed
-                            ? _schemeOf(context).error
-                            : read
-                                ? context.sekitar.info
-                                : bubbleMetaColor,
+                        color: bubbleMetaColor,
+                        errorColor: _schemeOf(context).error,
                       ),
                     ],
                   ],
-                ),
-              ],
+                );
+                if (metaBelow) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      content,
+                      const SizedBox(height: 3),
+                      meta,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: content),
+                    const SizedBox(width: 6),
+                    meta,
+                  ],
+                );
+              },
             ),
           ],
         ),
       ),
     );
     if (reactions.isNotEmpty) {
-      final reactionBar = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        color: Colors.transparent,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final entry in reactions.entries)
-                  if ((entry.value as num? ?? 0) > 0)
-                    GestureDetector(onTap: onReact == null ? null : () => onReact!(entry.key), child: ConstrainedBox(
-                        constraints:
-                            const BoxConstraints(minWidth: 40, minHeight: 36),
-                        child: Center(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(11),
-                              border: Border.all(
-                                color: scheme.primary.withValues(alpha: 0.45),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${entry.key}',
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  '${entry.value}',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onPrimaryContainer,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      )),
-              ],
-            ),
-          ),
-        ),
+      final landscape =
+          MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+      final reactionBar = MessageReactionBar(
+        reactions: reactions,
+        myReaction: '${message['my_reaction'] ?? ''}'.isEmpty
+            ? null
+            : '${message['my_reaction']}',
+        onReact: onReact,
+        maxWidth: landscape ? 300 : 230,
       );
-      // Keep the reaction bar in the message flow so it never overlaps the
-      // next bubble.
+      // Sit the reaction pill on the bubble's lower edge while keeping it in
+      // the layout flow so it never overlaps the next message.
       body = Column(
         crossAxisAlignment:
             mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           body,
           Transform.translate(
-            offset: const Offset(0, -6),
+            offset: const Offset(0, -10),
             child: Padding(
               padding: EdgeInsets.only(
-                left: mine ? 0 : 6,
-                right: mine ? 6 : 0,
-                bottom: 2,
+                left: mine ? 0 : 3,
+                right: mine ? 3 : 0,
               ),
               child: reactionBar,
             ),
@@ -7292,7 +8520,7 @@ class _MessageBubble extends StatelessWidget {
     }
     final interactive = onLongPress == null
         ? body
-        : GestureDetector(onLongPress: onLongPress, child: body);
+        : GestureDetector(behavior: HitTestBehavior.opaque, onLongPress: onLongPress, child: body);
     if (!animate) return interactive;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -7308,6 +8536,37 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+const Set<String> _genericLocationLabels = {
+  'Lokasi saat ini',
+  'Current location',
+  'Lokasi semasa',
+  'ตำแหน่งปัจจุบัน',
+  'Ubicación actual',
+  '当前位置',
+  'الموقع الحالي',
+  '現在地',
+  '현재 위치',
+  'वर्तमान स्थान',
+  'Vị trí hiện tại',
+  'Aktueller Standort',
+  'Position actuelle',
+  'Localização atual',
+  'Huidige locatie',
+  'Kasalukuyang lokasyon',
+};
+
+String _localizedLocationLabel(BuildContext context, Map location) {
+  final raw = '${location['label'] ?? ''}'.trim();
+  final l10n = AppLocalizations.of(context);
+  if (raw.isEmpty) {
+    final lat = location['lat'];
+    final lng = location['lng'];
+    return lat != null && lng != null ? '$lat, $lng' : l10n.currentLocation;
+  }
+  if (_genericLocationLabels.contains(raw)) return l10n.currentLocation;
+  return raw;
 }
 
 String _wallClock(dynamic iso) {
@@ -7343,20 +8602,14 @@ Widget _imageMetaOverlay(
           ),
           if (mine) ...[
             const SizedBox(width: 3),
-            Icon(
-              failed
-                  ? FluentIcons.error_badge
-                  : pending
-                      ? FluentIcons.clock
-                      : read || delivered
-                          ? FluentIcons.check_mark
-                          : FluentIcons.check_mark,
+            MessageTicks(
+              pending: pending,
+              failed: failed,
+              delivered: delivered,
+              read: read,
               size: 11,
-              color: failed
-                  ? context.sekitar.danger
-                  : read
-                      ? context.sekitar.info
-                      : Colors.white,
+              color: Colors.white,
+              errorColor: context.sekitar.danger,
             ),
           ],
         ],
@@ -7437,9 +8690,29 @@ class _ImageMessageBubble extends StatelessWidget {
         ),
       ),
     );
-    return onLongPress == null
-        ? body
-        : GestureDetector(onLongPress: onLongPress, child: body);
+    final encrypted = E2eeService.isEncryptedMedia('${message['body'] ?? ''}');
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (encrypted) {
+          openChatMedia(
+            context,
+            mediaId,
+            headers?['Authorization']?.replaceFirst('Bearer ', ''),
+            filename: E2eeService.mediaName('${message['body'] ?? ''}'),
+            e2eeConversationId: conversationId,
+          );
+        } else {
+          showPhotoViewer(
+            context,
+            url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+            headers: headers,
+          );
+        }
+      },
+      onLongPress: onLongPress,
+      child: body,
+    );
   }
 }
 
@@ -7473,17 +8746,26 @@ class _ImageGridBubble extends StatelessWidget {
     Widget tile(Map<String, dynamic> message, int index) {
       final mediaId = message['media_id'] as int;
       final isLast = index == shown.length - 1;
+      final encrypted = E2eeService.isEncryptedMedia('${message['body'] ?? ''}');
       return GestureDetector(
-        onTap: () => openChatMedia(
-          context,
-          mediaId,
-          headers?['Authorization']?.replaceFirst('Bearer ', ''),
-          filename: E2eeService.mediaName('${message['body'] ?? ''}'),
-          e2eeConversationId:
-              E2eeService.isEncryptedMedia('${message['body'] ?? ''}')
-                  ? conversationId
-                  : null,
-        ),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (encrypted) {
+            openChatMedia(
+              context,
+              mediaId,
+              headers?['Authorization']?.replaceFirst('Bearer ', ''),
+              filename: E2eeService.mediaName('${message['body'] ?? ''}'),
+              e2eeConversationId: conversationId,
+            );
+          } else {
+            showPhotoViewer(
+              context,
+              url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+              headers: headers,
+            );
+          }
+        },
         child: SizedBox(
           width: cell,
           height: cell,
@@ -7567,7 +8849,7 @@ class _ImageGridBubble extends StatelessWidget {
     );
     return onLongPress == null
         ? body
-        : GestureDetector(onLongPress: onLongPress, child: body);
+        : GestureDetector(behavior: HitTestBehavior.opaque, onLongPress: onLongPress, child: body);
   }
 }
 
@@ -7602,9 +8884,188 @@ class _PollBubble extends StatelessWidget {
   final VoidCallback? onLongPress;
   final ValueChanged<int>? onVote;
 
+  Widget _chip(
+    BuildContext context,
+    _Cs scheme, {
+    required IconData icon,
+    required String label,
+    Color? color,
+    bool dark = false,
+  }) {
+    final fg = color ?? scheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: fg),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            height: 1.1,
+            color: fg,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _option(
+    BuildContext context,
+    _Cs scheme, {
+    required int index,
+    required String label,
+    required int count,
+    required int total,
+    required bool voted,
+    required bool multiple,
+    required bool closed,
+    required bool dark,
+    required ValueChanged<int>? onVote,
+  }) {
+    final canVote = onVote != null && !closed;
+    final pct = total > 0 ? (count * 100 / total).round() : 0;
+    return Semantics(
+      button: canVote,
+      selected: voted,
+      label: '$label $count',
+      child: ExcludeSemantics(
+        child: HoverButton(
+          onPressed: canVote ? () => onVote(index) : null,
+          builder: (context, states) {
+            final hovered = states.isHovered || states.isFocused;
+            final pressed = states.isPressed;
+            final background = voted
+                ? scheme.primary.withValues(
+                    alpha: dark ? (pressed ? 0.24 : 0.16) : (pressed ? 0.15 : 0.10),
+                  )
+                : (pressed || hovered
+                    ? scheme.surfaceContainerHighest
+                    : Colors.transparent);
+            final border = voted
+                ? scheme.primary.withValues(alpha: 0.42)
+                : (hovered
+                    ? scheme.primary.withValues(alpha: 0.30)
+                    : scheme.outlineVariant);
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOut,
+              constraints: const BoxConstraints(minHeight: 34),
+              padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: border,
+                  width: voted ? 0.9 : 0.7,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        multiple
+                            ? (voted
+                                ? FluentIcons.checkbox_fill
+                                : FluentIcons.checkbox)
+                            : (voted
+                                ? FluentIcons.radio_btn_on
+                                : FluentIcons.radio_btn_off),
+                        size: 16,
+                        color: voted
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.15,
+                            fontWeight:
+                                voted ? FontWeight.w600 : FontWeight.w400,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$pct%',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: voted
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '· $count',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  SizedBox(
+                    height: 3,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => Stack(
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(
+                                alpha: dark ? 0.18 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          FractionallySizedBox(
+                            widthFactor: pct / 100,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: voted
+                                    ? scheme.primary
+                                    : scheme.primary.withValues(
+                                        alpha: dark ? 0.72 : 0.55,
+                                      ),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
+    final maxWidth = landscape
+        ? 500.0
+        : (size.width * 0.76).clamp(230.0, 380.0).toDouble();
     final poll = Map<String, dynamic>.from(message['poll'] as Map);
     final question = '${poll['question'] ?? ''}';
     final options =
@@ -7622,181 +9083,238 @@ class _PollBubble extends StatelessWidget {
     final closed = poll['closed'] == true || deadlinePassed;
     final total = (poll['total_votes'] as num?)?.toInt() ??
         counts.fold<int>(0, (a, b) => a + b);
+    final deadlineLabel = closesAt == null
+        ? ''
+        : '${closesAt.day}/${closesAt.month} '
+            '${_wallClock(closesAt.toIso8601String())}';
 
-    Widget body = Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        constraints: BoxConstraints(
-          maxWidth: (MediaQuery.sizeOf(context).width * 0.76).clamp(240.0, 420.0),
-        ),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    question,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        multiple ? FluentIcons.checkbox_fill : FluentIcons.radio_btn_on,
-                        size: 14,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          closed
-                              ? UiText.t(context, 'Poll ditutup')
-                              : multiple
-                                  ? UiText.t(context, 'Pilih satu atau lebih')
-                                  : UiText.t(context, 'Pilih satu'),
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      if (anonymous)
-                        Icon(
-                          FluentIcons.hide,
-                          size: 13,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      if (closesAt != null) ...[
-                        const SizedBox(width: 4),
-                        Icon(
-                          FluentIcons.timer,
-                          size: 13,
-                          color: scheduleColor(scheme, closesAt),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+    final header = Container(
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 6),
+      color: scheme.primary.withValues(alpha: dark ? 0.09 : 0.055),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: dark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(
+                  FluentIcons.bar_chart_vertical,
+                  size: 13,
+                  color: scheme.primary,
+                ),
               ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  UiText.t(context, 'Poll'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+              if (closed)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    UiText.t(context, 'Poll ditutup'),
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            question,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              height: 1.22,
+              color: scheme.onSurface,
             ),
-            for (var i = 0; i < options.length; i++)
-              GestureDetector(onTap: onVote == null || closed ? null : () => onVote!(i), child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 8,
+            runSpacing: 3,
+            children: [
+              _chip(
+                context,
+                scheme,
+                icon: multiple
+                    ? FluentIcons.checkbox_fill
+                    : FluentIcons.radio_btn_on,
+                label: multiple
+                    ? UiText.t(context, 'Pilih satu atau lebih')
+                    : UiText.t(context, 'Pilih satu'),
+                color: scheme.primary,
+                dark: dark,
+              ),
+              if (anonymous)
+                _chip(
+                  context,
+                  scheme,
+                  icon: FluentIcons.hide,
+                  label: UiText.t(context, 'Poll anonim'),
+                  dark: dark,
+                ),
+              if (closesAt != null)
+                _chip(
+                  context,
+                  scheme,
+                  icon: FluentIcons.timer,
+                  label: deadlineLabel,
+                  color: scheduleColor(scheme, closesAt),
+                  dark: dark,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final card = Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: mine
+              ? scheme.primary.withValues(alpha: dark ? 0.38 : 0.28)
+              : scheme.outlineVariant,
+          width: 0.8,
+        ),
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          header,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 1),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final twoColumns = constraints.maxWidth >= 380;
+                Widget item(int i) => _option(
+                      context,
+                      scheme,
+                      index: i,
+                      label: options[i],
+                      count: i < counts.length ? counts[i] : 0,
+                      total: total,
+                      voted: myVotes.contains(i),
+                      multiple: multiple,
+                      closed: closed,
+                      dark: dark,
+                      onVote: onVote,
+                    );
+                if (twoColumns) {
+                  final itemWidth = (constraints.maxWidth - 4) / 2;
+                  return Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            multiple
-                                ? (myVotes.contains(i)
-                                    ? FluentIcons.checkbox_fill
-                                    : FluentIcons.checkbox)
-                                : (myVotes.contains(i)
-                                    ? FluentIcons.radio_btn_on
-                                    : FluentIcons.radio_btn_off),
-                            size: 19,
-                            color: myVotes.contains(i)
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              options[i],
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: myVotes.contains(i)
-                                    ? FontWeight.w700
-                                    : FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            i < counts.length ? '${counts[i]}' : '0',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: ProgressBar(value: total == 0
-                              ? 0
-                              : (((i < counts.length ? counts[i] : 0) / total)
-                                  .clamp(0.0, 1.0) * 100), backgroundColor:
-                              scheme.surfaceContainerHighest),
-                      ),
+                      for (var i = 0; i < options.length; i++)
+                        SizedBox(width: itemWidth, child: item(i)),
                     ],
-                  ),
-                )),
-            const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 5, 8, 5),
-              child: Row(
-                children: [
-                  Text(
-                    '$total ${UiText.t(context, 'suara')}',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    _wallClock(message['created_at']),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (mine) ...[
-                    const SizedBox(width: 3),
-                    Icon(
-                      failed
-                          ? FluentIcons.error_badge
-                          : pending
-                              ? FluentIcons.clock
-                              : read || delivered
-                                  ? FluentIcons.check_mark
-                                  : FluentIcons.check_mark,
-                      size: 12,
-                      color: failed
-                          ? scheme.error
-                          : read
-                              ? context.sekitar.info
-                              : scheme.onSurfaceVariant,
-                    ),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < options.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 4),
+                      item(i),
+                    ],
                   ],
-                ],
-              ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 2, 7, 4),
+            child: Row(
+              children: [
+                Text(
+                  '$total ${UiText.t(context, 'suara')}',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  chatMessageTime(message['created_at']),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                if (mine) ...[
+                  const SizedBox(width: 3),
+                  MessageTicks(
+                    pending: pending,
+                    failed: failed,
+                    delivered: delivered,
+                    read: read,
+                    size: 11,
+                    color: scheme.onSurfaceVariant,
+                    errorColor: scheme.error,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final bubble = Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: card,
       ),
     );
     return onLongPress == null
-        ? body
-        : GestureDetector(onLongPress: onLongPress, child: body);
+        ? bubble
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: onLongPress,
+            child: bubble,
+          );
   }
 }
 
@@ -7886,6 +9404,13 @@ class _GroupCallBanner extends StatelessWidget {
 /// account, mirroring the driver broadcast order card.
 /// Chat order card for an automatic driver job; refreshes its status while the
 /// conversation stays open so it does not show the status at creation time.
+const List<double> _fallbackVoiceBars = [
+  0.35, 0.55, 0.42, 0.68, 0.5, 0.3, 0.62, 0.48,
+  0.7, 0.38, 0.56, 0.44, 0.64, 0.33, 0.58, 0.46,
+  0.72, 0.4, 0.52, 0.36, 0.6, 0.45, 0.66, 0.34,
+  0.5, 0.42, 0.58, 0.38,
+];
+
 final ValueNotifier<int?> _activeVoiceMediaId = ValueNotifier<int?>(null);
 
 class _VoiceNoteBubble extends StatefulWidget {
@@ -8032,11 +9557,11 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
     }
   }
 
-  void _seekTo(double dx) {
+  void _seekTo(double ratio) {
     final total = _duration.inMilliseconds;
     if (total <= 0) return;
-    final ratio = (dx / 120.0).clamp(0.0, 1.0);
-    final target = Duration(milliseconds: (total * ratio).round());
+    final clamped = ratio.clamp(0.0, 1.0);
+    final target = Duration(milliseconds: (total * clamped).round());
     setState(() => _position = target);
     _player.seek(target);
   }
@@ -8050,143 +9575,110 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
   @override
   Widget build(BuildContext context) {
     final color = widget.color;
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final size = MediaQuery.sizeOf(context);
+    final wide = size.width > size.height;
+    final waveWidth = wide ? 168.0 : 120.0;
     final total = _duration.inMilliseconds;
     final progress = total > 0
         ? (_position.inMilliseconds / total).clamp(0.0, 1.0)
         : 0.0;
-    return GestureDetector(onTap: _toggle, child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                child: _loading
-                    ? ProgressRing(strokeWidth: 2, activeColor: color)
-                    : Icon(
-                        _playing
-                            ? FluentIcons.pause
-                            : FluentIcons.play_solid,
-                        size: 30,
-                        color: color,
-                      ),
+    final bars = widget.waveform.isEmpty
+        ? _fallbackVoiceBars
+        : widget.waveform.map((value) => value / 9.0).toList();
+    final timeLabel = () {
+      if (total > 0) return '${_fmt(_position)} / ${_fmt(_duration)}';
+      if (_duration > Duration.zero) return _fmt(_duration);
+      return UiText.t(context, 'Pesan suara');
+    }();
+    final playTooltip = _playing
+        ? UiText.t(context, 'Jeda')
+        : UiText.t(context, 'Putar');
+    final interactive = color.withValues(alpha: dark ? 0.16 : 0.14);
+
+    Widget playControl = _loading
+        ? SizedBox(
+            width: 34,
+            height: 34,
+            child: Center(
+              child: ProgressRing(strokeWidth: 2, activeColor: color),
+            ),
+          )
+        : Tooltip(
+            message: playTooltip,
+            child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              onPressed: _toggle,
+              style: ButtonStyle(
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                backgroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (states.isPressed) {
+                    return color.withValues(alpha: dark ? 0.26 : 0.22);
+                  }
+                  if (states.isHovered || states.isFocused) {
+                    return interactive;
+                  }
+                  return Colors.transparent;
+                }),
+                foregroundColor: WidgetStatePropertyAll(color),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              icon: Icon(
+                _playing ? FluentIcons.pause : FluentIcons.play_solid,
+                size: 22,
               ),
             ),
-            const SizedBox(width: 4),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  () {
-                    if (_playing || _position > Duration.zero) {
-                      return '${_fmt(_position)} / ${_fmt(_duration)}';
-                    }
-                    if (_duration > Duration.zero) {
-                      return _fmt(_duration);
-                    }
-                    return UiText.t(context, 'Pesan suara');
-                  }(),
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+          );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(width: 34, height: 34, child: Center(child: playControl)),
+          const SizedBox(width: 4),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                timeLabel,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.15,
                 ),
-                const SizedBox(height: 2),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) => _seekTo(details.localPosition.dx),
-                  onHorizontalDragUpdate: (details) =>
-                      _seekTo(details.localPosition.dx),
-                  child: SizedBox(
-                    width: 120,
-                    height: 44,
-                    child: Center(
-                      child: SizedBox(
-                        width: 120,
-                        height: 24,
-                        child: Stack(
-                          alignment: Alignment.centerLeft,
-                          children: [
-                            if (widget.waveform.isEmpty)
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(2),
-                                child: SizedBox(
-                                  width: 120,
-                                  height: 3,
-                                  child: Stack(
-                                    children: [
-                                      Container(
-                                        color: color.withValues(alpha: 0.25),
-                                      ),
-                                      FractionallySizedBox(
-                                        widthFactor: progress,
-                                        child: Container(color: color),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            else
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  for (var i = 0;
-                                      i < widget.waveform.length;
-                                      i++)
-                                    Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 0.8),
-                                        child: Container(
-                                          height: 4 +
-                                              (widget.waveform[i] / 9) * 20,
-                                          decoration: BoxDecoration(
-                                            color:
-                                                (i / widget.waveform.length) <=
-                                                        progress
-                                                    ? color
-                                                    : color
-                                                        .withValues(alpha: 0.4),
-                                            borderRadius:
-                                                BorderRadius.circular(1.5),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            Positioned(
-                              left: (progress * 114).clamp(0.0, 114.0),
-                              child: Container(
-                                width: 6,
-                                height: 14,
-                                decoration: BoxDecoration(
-                                  color: color,
-                                  borderRadius: BorderRadius.circular(3),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.2),
-                                      blurRadius: 2,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+              ),
+              const SizedBox(height: 2),
+              Semantics(
+                slider: true,
+                label: UiText.t(context, 'Pesan suara'),
+                value: total > 0 ? timeLabel : null,
+                child: SizedBox(
+                  width: waveWidth,
+                  child: VoiceWaveformBar(
+                    values: bars,
+                    activeColor: color,
+                    inactiveColor: color.withValues(
+                      alpha: dark ? 0.34 : 0.3,
                     ),
+                    progress: progress,
+                    height: 26,
+                    showPlayhead: _playing || _position > Duration.zero,
+                    onSeek: _seekTo,
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
-      ));
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -8349,7 +9841,7 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                 }, onSubmitted: (value) {
                   _debounce?.cancel();
                   _load(value);
-                }, placeholder: UiText.t(context, 'Cari GIF'), prefix: const Icon(FluentIcons.search, size: 18)),
+                }, placeholder: UiText.t(context, 'Cari GIF'), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 18))),
             ),
             if (_loading)
               const Expanded(
@@ -8434,7 +9926,7 @@ class _ChatRoomMenuButtonState extends State<_ChatRoomMenuButton> {
           icon: const Icon(FluentIcons.more_vertical, size: 20),
           onPressed: () {
             _controller.showFlyout<void>(
-              builder: (flyoutContext) => MenuFlyout(
+              builder: (flyoutContext) => appMenuFlyout(
                 items: [
                   for (final item in widget.items)
                     MenuFlyoutItem(
@@ -8550,8 +10042,9 @@ class _Cs {
   Color get secondary => _t.accentColor.normal;
   Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
   Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => _p.accent;
-  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
+  Color get tertiary => _t.accentColor.normal;
+  Color get tertiaryContainer => _t.accentColor.normal
+      .withValues(alpha: _t.brightness == Brightness.dark ? 0.22 : 0.12);
   Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
   Color get surface => _t.micaBackgroundColor;
   Color get onSurface => _t.resources.textFillColorPrimary;
@@ -8575,12 +10068,13 @@ _Cs _schemeOf(BuildContext context) => _Cs(context);
 
 
 ButtonStyle _buttonStyle({
-  Color? backgroundColor, Color? disabledBackgroundColor, Color? disabledForegroundColor, Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, VisualDensity? visualDensity,
+  Color? backgroundColor, Color? disabledBackgroundColor, Color? disabledForegroundColor, Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, VisualDensity? visualDensity, OutlinedBorder? shape,
 }) {
   return ButtonStyle(
     foregroundColor: WidgetStateProperty.resolveWith((states) => states.isDisabled ? disabledForegroundColor : foregroundColor),
     backgroundColor: WidgetStateProperty.resolveWith((states) => states.isDisabled ? disabledBackgroundColor : backgroundColor),
     padding: padding != null ? WidgetStatePropertyAll(padding) : null,
+    shape: shape != null ? WidgetStatePropertyAll(shape) : null,
   );
 }
 

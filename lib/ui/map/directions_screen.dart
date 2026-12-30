@@ -2069,60 +2069,162 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   void _showStepsSheet() {
     final scheme = _schemeOf(context);
-    showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => SafeArea(
-        top: false,
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.75,
+    showAppSheet(
+      context: context,
+      builder: (sheetContext) {
+        final media = MediaQuery.sizeOf(sheetContext);
+        final wide = media.width > media.height && media.width >= 520;
+        final rowHeight = wide ? 66.0 : 56.0;
+        final columns = wide ? 2 : 1;
+        final rows = _steps.isEmpty
+            ? 1
+            : ((_steps.length + columns - 1) ~/ columns);
+        final desiredHeight = 58.0 +
+            rows * rowHeight +
+            (rows > 1 ? (rows - 1) * 6 : 0) +
+            14;
+        final sheetHeight = desiredHeight.clamp(
+          120.0,
+          media.height * 0.72,
+        );
+
+        return SizedBox(
+          height: sheetHeight,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         UiText.t(sheetContext, 'Langkah rute'),
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
                       ),
                     ),
-                    Text(
-                      '${_distanceLabel} · ${_etaLabel}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${_distanceLabel} · ${_etaLabel}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: _iconBtn(
+                        tooltip: UiText.t(sheetContext, 'Tutup'),
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        icon: const Icon(FluentIcons.chrome_close),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(size: 1),
               Expanded(
-                child: ListView.separated(
-                  itemCount: _steps.length,
-                  separatorBuilder: (_, __) =>
-                      const Divider(size: 1),
-                  itemBuilder: (context, index) {
-                    final step = _steps[index];
-                    return ListTile(leading: Icon(step.icon, size: 20, color: scheme.primary), title: Text(
-                        _displayInstruction(step),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600),
-                      ), trailing: Text(
-                        _shortDistance(_stepDistance(step)),
-                        style: TextStyle(
-                            fontSize: 11, color: scheme.onSurfaceVariant),
-                      ));
-                  },
-                ),
+                child: _steps.isEmpty
+                    ? Center(
+                        child: Icon(
+                          FluentIcons.list,
+                          size: 28,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        itemCount: _steps.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisExtent: rowHeight,
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 6,
+                        ),
+                        itemBuilder: (context, index) {
+                          final step = _steps[index];
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: scheme.outlineVariant
+                                    .withValues(alpha: 0.55),
+                                width: 0.7,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: scheme.primary
+                                        .withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Icon(
+                                    step.icon,
+                                    size: 16,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _displayInstruction(step),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w500,
+                                      color: scheme.onSurface,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _shortDistance(_stepDistance(step)),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
-        ),
-      ));
+        );
+      },
+    );
   }
 
   void _recenter() {
@@ -2173,6 +2275,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     final scheme = _schemeOf(context);
     final step = _nextStep;
     final bottomPad = MediaQuery.paddingOf(context).bottom;
+    final landscape = MediaQuery.sizeOf(context).width >
+        MediaQuery.sizeOf(context).height;
     return AppScaffold(backgroundColor: scheme.surface, body: Stack(
         children: [
           FlutterMap(
@@ -2284,9 +2388,26 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               top: MediaQuery.of(context).padding.top + 8,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: _Surface(elevation: 4, borderRadius: BorderRadius.circular(16), color: scheme.surface, child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+                  constraints: BoxConstraints(
+                    maxWidth: landscape ? 460 : 560,
+                  ),
+                  child: _Surface(
+                    elevation: landscape ? 2 : 3,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: scheme.outlineVariant.withValues(alpha: 0.55),
+                        width: 0.7,
+                      ),
+                    ),
+                    color: scheme.surface,
+                    child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    10,
+                    8,
+                    10,
+                    landscape ? 8 : 10,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2294,7 +2415,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       Row(
                         children: [
                           _iconBtn(tooltip: UiText.t(context, 'Kembali'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: () => Navigator.of(context).pop(), icon: const Icon(FluentIcons.back)),
+                                width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: () => Navigator.of(context).pop(), icon: const Icon(FluentIcons.back)),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2303,9 +2425,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                   _currentTarget.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
                                     fontSize: 15,
+                                    color: scheme.onSurface,
                                   ),
                                 ),
                                 Text(
@@ -2347,10 +2470,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           ),
                           if (_routeChoices.length > 1)
                             _iconBtn(tooltip: UiText.t(context, 'Rute alternatif'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _showRouteChoices, icon: const Icon(FluentIcons.branch_fork)),
+                                  width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: _showRouteChoices, icon: const Icon(FluentIcons.branch_fork)),
                           if (_navigating)
                             _iconBtn(tooltip: UiText.t(context, 'Suara'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: () {
+                                  width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: () {
                                 setState(() => _voiceOn = !_voiceOn);
                                 if (!_voiceOn) _tts.stop();
                               }, icon: Icon(
@@ -2383,7 +2506,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                             ),
                           if (!_navigating && _steps.isNotEmpty)
                             _iconBtn(tooltip: UiText.t(context, 'Langkah rute'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _showStepsSheet, icon: const Icon(FluentIcons.list)),
+                                  width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: _showStepsSheet, icon: const Icon(FluentIcons.list)),
                           _iconBtn(tooltip: UiText.t(context, 'Fokus rute'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
                                 width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _recenter, icon: const Icon(FluentIcons.focus)),
                         ],
@@ -2418,12 +2541,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
                         children: [
                           _trafficBadge(context, scheme),
+                          const SizedBox(width: 8),
                           Text(
                             UiText.t(context, 'Mampir'),
                             style: TextStyle(
@@ -2432,16 +2553,50 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                          for (final category in _poiCategories)
-                            Button(onPressed: () => _openStopBy(
-                                UiText.t(context, category.$1),
-                                category.$2,
-                                category.$3,
-                              ), style: _buttonStyle(backgroundColor: Colors.transparent, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), shape: const StadiumBorder()), child: _btnChild(Icon(category.$2,
-                                  size: 14, color: scheme.primary), Text(
-                                UiText.t(context, category.$1),
-                                style: const TextStyle(fontSize: 10.5),
-                              ))),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: SizedBox(
+                              height: 30,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                itemCount: _poiCategories.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 2),
+                                itemBuilder: (context, index) {
+                                  final category = _poiCategories[index];
+                                  return Button(
+                                    onPressed: () => _openStopBy(
+                                      UiText.t(context, category.$1),
+                                      category.$2,
+                                      category.$3,
+                                    ),
+                                    style: _buttonStyle(
+                                      backgroundColor: Colors.transparent,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3,
+                                      ),
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    child: _btnChild(
+                                      Icon(
+                                        category.$2,
+                                        size: 14,
+                                        color: scheme.primary,
+                                      ),
+                                      Text(
+                                        UiText.t(context, category.$1),
+                                        style: const TextStyle(fontSize: 10.5),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                       if (_stops.isNotEmpty)
@@ -2606,10 +2761,33 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               bottom: 20 + bottomPad,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: FilledButton(onPressed: _loading ? null : _startNavigation, style: _buttonStyle(
-                      minimumSize: const Size.fromHeight(52),
-                    ), child: _btnChild(const Icon(FluentIcons.navigation_flipper), Text(UiText.t(context, 'Mulai')))),
+                  constraints: BoxConstraints(maxWidth: landscape ? 360 : 560),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: landscape ? 50 : 54,
+                    child: FilledButton(
+                      onPressed: _loading ? null : _startNavigation,
+                      style: _buttonStyle(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      child: _btnChild(
+                        const Icon(FluentIcons.navigation_flipper, size: 18),
+                        Text(
+                          UiText.t(context, 'Mulai'),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -2640,16 +2818,38 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               bottom: (_navigating ? 150 : 82) + bottomPad,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: FilledButton(onPressed: _loading
-                    ? null
-                    : () async {
-                        await _switchToNext();
-                        if (!_navigating) await _startNavigation();
-                      }, style: _buttonStyle(
-                  minimumSize: const Size.fromHeight(44),
-                  shape: const StadiumBorder(),
-                ), child: _btnChild(const Icon(FluentIcons.flag, size: 18), Text(UiText.t(context, 'Lanjut antar ke tujuan')))),
+                  constraints: BoxConstraints(maxWidth: landscape ? 360 : 560),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: FilledButton(
+                      onPressed: _loading
+                          ? null
+                          : () async {
+                              await _switchToNext();
+                              if (!_navigating) await _startNavigation();
+                            },
+                      style: _buttonStyle(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      child: _btnChild(
+                        const Icon(FluentIcons.flag, size: 17),
+                        Text(
+                          UiText.t(context, 'Lanjut antar ke tujuan'),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -2759,111 +2959,259 @@ class _StopBySheetState extends State<_StopBySheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
-    return SafeArea(
-      top: false,
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.62,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
-              child: Row(
+    return FutureBuilder<List<_StopByPlace>>(
+      future: _future,
+      builder: (context, snapshot) {
+        final media = MediaQuery.sizeOf(context);
+        final wide = media.width > media.height && media.width >= 520;
+        final loading = snapshot.connectionState == ConnectionState.waiting;
+        final failed = snapshot.hasError;
+        final places = snapshot.data ?? const <_StopByPlace>[];
+        final columns = wide && places.length > 1 ? 2 : 1;
+        final rows = places.isEmpty
+            ? 1
+            : ((places.length + columns - 1) ~/ columns);
+        final itemHeight = wide ? 78.0 : 74.0;
+        final contentHeight = loading
+            ? 80.0
+            : failed
+                ? 150.0
+                : places.isEmpty
+                    ? 110.0
+                    : rows * itemHeight + (rows - 1) * 6 + 12;
+        final sheetHeight = (56.0 + contentHeight).clamp(
+          130.0,
+          media.height * (wide ? 0.85 : 0.62),
+        );
+
+        Widget content;
+        if (loading) {
+          content = const Center(child: ProgressRing());
+        } else if (failed) {
+          content = Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(widget.icon, size: 20, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${UiText.t(context, 'Mampir')} · ${widget.label}',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800),
+                  Icon(FluentIcons.cloud_not_synced,
+                      size: 30, color: scheme.outline),
+                  const SizedBox(height: 6),
+                  Text(
+                    UiText.t(context, 'Gagal memuat tempat mampir.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  _iconBtn(tooltip: UiText.t(context, 'Muat ulang'), onPressed: _retry, icon: const Icon(FluentIcons.refresh, size: 20)),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 34,
+                    child: Button(
+                      onPressed: _retry,
+                      style: _buttonStyle(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                      ),
+                      child: Text(
+                        UiText.t(context, 'Coba lagi'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const Divider(size: 1),
-            Expanded(
-              child: FutureBuilder<List<_StopByPlace>>(
-                future: _future,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: ProgressRing());
-                  }
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(FluentIcons.cloud_not_synced, size: 34, color: scheme.outline),
-                          const SizedBox(height: 8),
-                          Text(
-                            UiText.t(
-                                context, 'Gagal memuat tempat mampir.'),
-                            textAlign: TextAlign.center,
-                          ),
-                          Button(
-                            onPressed: _retry,
-                            child: Text(UiText.t(context, 'Coba lagi')),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                  final places = snapshot.data ?? const <_StopByPlace>[];
-                  if (places.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: Text(
-                          UiText.t(
-                            context,
-                            'Tidak ada {0} di sepanjang rute.',
-                            [widget.label],
-                          ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: scheme.onSurfaceVariant),
-                        ),
-                      ),
-                    );
-                  }
-                  return ListView.separated(
-                    itemCount: places.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(size: 1),
-                    itemBuilder: (context, index) {
-                      final place = places[index];
-                      final minutes = math.max(
-                        1,
-                        ((place.distanceMeters * 2 / 1000) / 20 * 60).ceil(),
-                      );
-                      return ListTile(leading: _CircleAvatar(radius: 15, backgroundColor:
-                              scheme.primary.withValues(alpha: 0.14), child:
-                              Icon(widget.icon, size: 16, color: scheme.primary)), title: Text(
-                          place.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w600),
-                        ), subtitle: Text(
-                          [
-                            if (place.area.isNotEmpty) place.area,
-                            UiText.t(context, '{0} dari rute',
-                                [formatDistance(place.distanceMeters.round())]),
-                            '+$minutes ${UiText.t(context, 'mnt')}',
-                          ].join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11),
-                        ), trailing: const Icon(FluentIcons.chevron_right, size: 18), onPressed: () => widget.onPick(place));
-                    },
-                  );
-                },
+          );
+        } else if (places.isEmpty) {
+          content = Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(widget.icon, size: 26, color: scheme.outline),
+                  const SizedBox(height: 6),
+                  Text(
+                    UiText.t(
+                      context,
+                      'Tidak ada {0} di sepanjang rute.',
+                      [widget.label],
+                    ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
+          );
+        } else {
+          content = GridView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            itemCount: places.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisExtent: itemHeight,
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 6,
+            ),
+            itemBuilder: (context, index) {
+              final place = places[index];
+              final minutes = math.max(
+                1,
+                ((place.distanceMeters * 2 / 1000) / 20 * 60).ceil(),
+              );
+              final details = [
+                if (place.area.isNotEmpty) place.area,
+                UiText.t(context, '{0} dari rute',
+                    [formatDistance(place.distanceMeters.round())]),
+                '+$minutes ${UiText.t(context, 'mnt')}',
+              ].join(' · ');
+              return HoverButton(
+                onPressed: () => widget.onPick(place),
+                builder: (context, states) {
+                  final active = states.isHovered || states.isPressed;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? scheme.surfaceContainerHighest
+                          : scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.55),
+                        width: 0.7,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            widget.icon,
+                            size: 16,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                place.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                details,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.2,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          FluentIcons.chevron_right,
+                          size: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        }
+
+        return SizedBox(
+          height: sheetHeight,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(widget.icon, size: 17, color: scheme.primary),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${UiText.t(context, 'Mampir')} · ${widget.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: _iconBtn(
+                        tooltip: UiText.t(context, 'Muat ulang'),
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        onPressed: _retry,
+                        icon: const Icon(FluentIcons.refresh),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: _iconBtn(
+                        tooltip: UiText.t(context, 'Tutup'),
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(FluentIcons.chrome_close),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: SafeArea(top: false, child: content)),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -2906,7 +3254,7 @@ _Cs _schemeOf(BuildContext context) => _Cs(context);
 
 
 ButtonStyle _buttonStyle({
-  Color? backgroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, OutlinedBorder? shape,
+  Color? backgroundColor, EdgeInsetsGeometry? padding, OutlinedBorder? shape,
 }) {
   return ButtonStyle(
     backgroundColor: WidgetStatePropertyAll(backgroundColor),
@@ -2988,23 +3336,3 @@ class _Surface extends StatelessWidget {
   }
 }
 
-class _CircleAvatar extends StatelessWidget {
-  const _CircleAvatar({this.radius = 20, this.backgroundColor, this.child});
-  final double radius;
-  final Color? backgroundColor;
-  final Widget? child;
-  @override
-  Widget build(BuildContext context) {
-    final size = radius * 2;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: backgroundColor ?? context.sekitar.muted.withValues(alpha: 0.15),
-      ),
-      child: child,
-    );
-  }
-}

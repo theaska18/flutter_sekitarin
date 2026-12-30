@@ -1451,7 +1451,7 @@ class _PosScreenState extends State<PosScreen> {
                     onChanged: (value) => setState(() => _query = value),
                     style: const TextStyle(fontSize: 13),
                     placeholder: UiText.t(context, 'Cari produk'),
-                    prefixIcon: const Icon(FluentIcons.search, size: 17),
+                    prefixIcon: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 17)),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(

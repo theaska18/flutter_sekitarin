@@ -34,6 +34,7 @@ import 'directions_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 
@@ -3176,7 +3177,7 @@ class _SheetMenuButtonState extends State<_SheetMenuButton> {
           icon: const Icon(FluentIcons.more, size: 20),
           onPressed: () {
             _controller.showFlyout<void>(
-              builder: (flyoutContext) => MenuFlyout(
+              builder: (flyoutContext) => appMenuFlyout(
                 items: [
                   for (final item in widget.items)
                     MenuFlyoutItem(

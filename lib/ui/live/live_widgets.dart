@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import '../widgets/fluent/app_menu.dart';
 import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:flutter/services.dart';
 import 'package:native_device_orientation/native_device_orientation.dart';
@@ -2493,7 +2494,7 @@ class _LiveMenuButtonState extends State<LiveMenuButton> {
       icon: Icon(widget.icon, size: widget.size),
       onPressed: () {
         _controller.showFlyout<void>(
-          builder: (flyoutContext) => MenuFlyout(
+          builder: (flyoutContext) => appMenuFlyout(
             items: [
               for (final entry in widget.entries)
                 MenuFlyoutItem(

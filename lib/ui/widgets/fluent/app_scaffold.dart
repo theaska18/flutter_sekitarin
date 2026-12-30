@@ -48,7 +48,7 @@ class AppScaffold extends StatelessWidget {
       footer: bottomNavigationBar == null
           ? null
           : SafeArea(top: false, child: bottomNavigationBar!),
-      backgroundColor: backgroundColor,
+      backgroundColor: backgroundColor ?? Colors.transparent,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
     );
     if (drawer == null) return page;
@@ -130,7 +130,7 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 if (effectiveLeading != null)
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 2, end: 2),
+                    padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
                     child: effectiveLeading,
                   )
                 else
