@@ -11599,31 +11599,255 @@ Future<DateTime?> _showFluentDatePicker({
   required DateTime firstDate,
   required DateTime lastDate,
 }) async {
-  var selected = initialDate;
+  final firstDayLimit = DateTime(firstDate.year, firstDate.month, firstDate.day);
+  final lastDayLimit = DateTime(lastDate.year, lastDate.month, lastDate.day);
+  var selected = DateTime(initialDate.year, initialDate.month, initialDate.day);
+  if (selected.isBefore(firstDayLimit)) selected = firstDayLimit;
+  if (selected.isAfter(lastDayLimit)) selected = lastDayLimit;
+  var shown = DateTime(selected.year, selected.month, 1);
+
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setDialogState) => AppDialog(
-        content: SizedBox(
-          width: 320,
-          child: DatePicker(
-            selected: selected,
-            startDate: firstDate,
-            endDate: lastDate,
-            onChanged: (value) => setDialogState(() => selected = value),
+      builder: (dialogContext, setDialogState) {
+        final scheme = _schemeOf(dialogContext);
+        final locale = Localizations.localeOf(dialogContext).toLanguageTag();
+        final monthLabel = DateFormat.yMMMM(locale).format(shown);
+        final monday = DateTime(2024, 1, 1);
+        final weekdays = [
+          for (var i = 0; i < 7; i++)
+            DateFormat.E(locale).format(monday.add(Duration(days: i))),
+        ];
+        final firstDay = DateTime(shown.year, shown.month, 1);
+        final leading = (firstDay.weekday - 1) % 7;
+        final daysInMonth = DateTime(shown.year, shown.month + 1, 0).day;
+        final rows = ((leading + daysInMonth + 6) ~/ 7);
+        final today = DateTime.now();
+        final todayDate = DateTime(today.year, today.month, today.day);
+        final canPrev = DateTime(shown.year, shown.month, 1)
+            .isAfter(DateTime(firstDayLimit.year, firstDayLimit.month, 1));
+        final canNext = DateTime(shown.year, shown.month, 1)
+            .isBefore(DateTime(lastDayLimit.year, lastDayLimit.month, 1));
+        final compact = MediaQuery.sizeOf(dialogContext).height < 520;
+        final cellHeight = compact ? 24.0 : 32.0;
+        final circleSize = compact ? 22.0 : 28.0;
+        final dayFont = compact ? 11.5 : 12.5;
+
+        Widget navButton(IconData icon, VoidCallback? onPressed) {
+          return SizedBox(
+            width: compact ? 26 : 30,
+            height: compact ? 26 : 30,
+            child: IconButton(
+              onPressed: onPressed,
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll(EdgeInsets.zero),
+              ),
+              icon: Icon(
+                icon,
+                size: 16,
+                color: onPressed == null
+                    ? scheme.onSurfaceVariant.withValues(alpha: 0.35)
+                    : scheme.onSurfaceVariant,
+              ),
+            ),
+          );
+        }
+
+        Widget dayCell(int index) {
+          final day = index - leading + 1;
+          if (day < 1 || day > daysInMonth) {
+            return Expanded(child: SizedBox(height: cellHeight));
+          }
+          final date = DateTime(shown.year, shown.month, day);
+          final enabled =
+              !date.isBefore(firstDayLimit) && !date.isAfter(lastDayLimit);
+          final selectedDay = date == selected;
+          final isToday = date == todayDate;
+          return Expanded(
+            child: SizedBox(
+              height: cellHeight,
+              child: HoverButton(
+                onPressed: enabled
+                    ? () => setDialogState(() => selected = date)
+                    : null,
+                builder: (context, states) {
+                  final hovered =
+                      enabled && (states.isHovered || states.isFocused);
+                  final pressed = enabled && states.isPressed;
+                  return Center(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 110),
+                      width: circleSize,
+                      height: circleSize,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selectedDay
+                            ? scheme.primary
+                            : pressed
+                                ? scheme.primary.withValues(alpha: 0.22)
+                                : hovered
+                                    ? scheme.surfaceContainerHighest
+                                    : Colors.transparent,
+                        border: isToday && !selectedDay
+                            ? Border.all(color: scheme.primary, width: 1)
+                            : null,
+                      ),
+                      child: Text(
+                        '$day',
+                        style: TextStyle(
+                          fontSize: dayFont,
+                          fontWeight:
+                              selectedDay || isToday ? FontWeight.w600 : FontWeight.w400,
+                          color: selectedDay
+                              ? scheme.onPrimary
+                              : enabled
+                                  ? scheme.onSurface
+                                  : scheme.onSurfaceVariant
+                                      .withValues(alpha: 0.35),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        }
+
+        return AppAlertDialog(
+          title: Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  FluentIcons.calendar,
+                  size: 16,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  UiText.t(dialogContext, 'Pilih tanggal'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        actions: [
-          Button(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Batal')),
+          content: SizedBox(
+            width: 300,
+            child: SingleChildScrollView(
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    navButton(
+                      FluentIcons.chevron_left,
+                      canPrev
+                          ? () => setDialogState(() {
+                                shown = DateTime(shown.year, shown.month - 1, 1);
+                              })
+                          : null,
+                    ),
+                    Expanded(
+                      child: Text(
+                        monthLabel,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    navButton(
+                      FluentIcons.chevron_right,
+                      canNext
+                          ? () => setDialogState(() {
+                                shown = DateTime(shown.year, shown.month + 1, 1);
+                              })
+                          : null,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    for (final weekday in weekdays)
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            weekday,
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                for (var row = 0; row < rows; row++)
+                  Row(
+                    children: [
+                      for (var col = 0; col < 7; col++)
+                        dayCell(row * 7 + col),
+                    ],
+                  ),
+              ],
+            ),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(UiText.t(dialogContext, 'OK')),
-          ),
-        ],
-      ),
+          actions: [
+            SizedBox(
+              height: 34,
+              child: Button(
+                style: _buttonStyle(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  UiText.t(dialogContext, 'Batal'),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 34,
+              child: FilledButton(
+                style: _buttonStyle(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(
+                  UiText.t(dialogContext, 'OK'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
   return ok == true ? selected : null;
@@ -11633,33 +11857,161 @@ Future<_TimeValue?> _showFluentTimePicker({
   required BuildContext context,
   required _TimeValue initialTime,
 }) async {
-  var selected = DateTime(2000, 1, 1, initialTime.hour, initialTime.minute);
+  var hour = initialTime.hour;
+  var minute = initialTime.minute;
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setDialogState) => AppDialog(
-        content: SizedBox(
-          width: 320,
-          child: TimePicker(
-            selected: selected,
-            hourFormat: HourFormat.HH,
-            onChanged: (value) => setDialogState(() => selected = value),
+      builder: (dialogContext, setDialogState) {
+        final scheme = _schemeOf(dialogContext);
+        final preview =
+            '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+        return AppAlertDialog(
+          title: Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  FluentIcons.clock,
+                  size: 16,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  UiText.t(dialogContext, 'Pilih jam'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        actions: [
-          Button(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Batal')),
+          content: SizedBox(
+            width: 240,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  preview,
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 38,
+                        child: ComboBox<int>(
+                          value: hour,
+                          items: [
+                            for (var h = 0; h < 24; h++)
+                              ComboBoxItem(
+                                value: h,
+                                child: Text(
+                                  h.toString().padLeft(2, '0'),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setDialogState(() => hour = value);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        ':',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: SizedBox(
+                        height: 38,
+                        child: ComboBox<int>(
+                          value: minute,
+                          items: [
+                            for (var m = 0; m < 60; m++)
+                              ComboBoxItem(
+                                value: m,
+                                child: Text(
+                                  m.toString().padLeft(2, '0'),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setDialogState(() => minute = value);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(UiText.t(dialogContext, 'OK')),
-          ),
-        ],
-      ),
+          actions: [
+            SizedBox(
+              height: 34,
+              child: Button(
+                style: _buttonStyle(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  UiText.t(dialogContext, 'Batal'),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 34,
+              child: FilledButton(
+                style: _buttonStyle(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(
+                  UiText.t(dialogContext, 'OK'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
-  return ok == true ? _TimeValue(selected.hour, selected.minute) : null;
+  return ok == true ? _TimeValue(hour, minute) : null;
 }
 
 class _Cs {
