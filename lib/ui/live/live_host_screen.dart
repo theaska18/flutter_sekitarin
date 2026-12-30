@@ -1390,8 +1390,11 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     String? notReadyLabel,
   }) {
     final scheme = LiveScheme(context);
+    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final statusColor =
+        ok ? (dark ? context.sekitar.success : context.sekitar.successText) : context.sekitar.danger;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
           Icon(icon, size: 15, color: scheme.onSurfaceVariant),
@@ -1400,25 +1403,37 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          Icon(
-            ok ? FluentIcons.completed : FluentIcons.error_badge,
-            size: 15,
-            color: ok ? context.sekitar.success : context.sekitar.danger,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            ok
-                ? UiText.t(context, 'Siap')
-                : (notReadyLabel ?? UiText.t(context, 'Belum diizinkan')),
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: ok ? context.sekitar.success : context.sekitar.danger,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: dark ? 0.20 : 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  ok ? FluentIcons.completed : FluentIcons.error_badge,
+                  size: 12,
+                  color: statusColor,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  ok
+                      ? UiText.t(context, 'Siap')
+                      : (notReadyLabel ?? UiText.t(context, 'Belum diizinkan')),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: statusColor,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1430,47 +1445,79 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final scheme = LiveScheme(context);
     final needsPermission = !_cameraGranted || !_micGranted;
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.42),
-        borderRadius: BorderRadius.circular(14),
+        color: scheme.surfaceContainerLow.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.6),
+        ),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              Icon(FluentIcons.check_list, size: 17, color: scheme.primary),
+              Icon(FluentIcons.check_list, size: 16, color: scheme.primary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   UiText.t(context, 'Periksa sebelum siaran'),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: scheme.primary,
+                    color: scheme.onSurface,
                   ),
                 ),
               ),
-              Button(
-                onPressed: needsPermission
-                    ? _requestPreflightPermissions
-                    : _refreshPreflight,
-                style: ButtonStyle(
-                  backgroundColor:
-                      const WidgetStatePropertyAll(Colors.transparent),
-                  padding: const WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              SizedBox(
+                height: 30,
+                child: Button(
+                  onPressed: needsPermission
+                      ? _requestPreflightPermissions
+                      : _refreshPreflight,
+                  style: ButtonStyle(
+                    backgroundColor:
+                        const WidgetStatePropertyAll(Colors.transparent),
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                        side: BorderSide(
+                          color: scheme.outlineVariant.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                child: Text(
-                  needsPermission
-                      ? UiText.t(context, 'Izinkan')
-                      : UiText.t(context, 'Periksa ulang'),
-                  style: const TextStyle(fontSize: 11.5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        needsPermission
+                            ? FluentIcons.permissions
+                            : FluentIcons.refresh,
+                        size: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        needsPermission
+                            ? UiText.t(context, 'Izinkan')
+                            : UiText.t(context, 'Periksa ulang'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 2),
           _preflightRow(
             context,
             FluentIcons.video,
@@ -2007,105 +2054,174 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   Widget _personalSetupBody(BuildContext context) {
     final scheme = LiveScheme(context);
     final name = '${widget.account['display_name'] ?? ''}';
-    final submitButton = FilledButton(
-      onPressed: _canSubmit ? _startLive : null,
-      style: const ButtonStyle(
-        padding: WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    final submitButton = SizedBox(
+      height: 46,
+      child: FilledButton(
+        onPressed: _canSubmit ? _startLive : null,
+        style: const ButtonStyle(
+          padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 16),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_starting)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: ProgressRing(strokeWidth: 2),
+              )
+            else
+              const Icon(FluentIcons.video, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              UiText.t(context, 'Mulai siaran'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+    final accountRow = Row(
+      children: [
+        LiveAvatar(host: widget.account, radius: 18),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                UiText.t(context, 'Siaran langsung'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final infoBox = Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_starting)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: ProgressRing(strokeWidth: 2),
-            )
-          else
-            const Icon(FluentIcons.video),
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              FluentIcons.lightning_bolt,
+              size: 14,
+              color: scheme.primary,
+            ),
+          ),
           const SizedBox(width: 8),
-          Text(UiText.t(context, 'Mulai siaran')),
+          Expanded(
+            child: Text(
+              UiText.t(
+                context,
+                'Tidak perlu mengisi apa pun. Siaran langsung tayang ke kontak, akun yang diikuti, dan sekitar 2 km.',
+              ),
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.3,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         ],
       ),
     );
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    LiveAvatar(host: widget.account, radius: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            UiText.t(context, 'Siaran langsung'),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _preflightCard(context),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 540 &&
+            constraints.maxWidth > constraints.maxHeight;
+        final bottomPad =
+            16.0 + MediaQuery.viewPaddingOf(context).bottom;
+        if (wide) {
+          return ListView(
+            padding: EdgeInsets.fromLTRB(14, 8, 14, bottomPad),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(FluentIcons.lightning_bolt, size: 16, color: scheme.primary),
-                      const SizedBox(width: 6),
                       Expanded(
-                        child: Text(
-                          UiText.t(
-                            context,
-                            'Tidak perlu mengisi apa pun. Siaran langsung tayang ke kontak, akun yang diikuti, dan sekitar 2 km.',
-                          ),
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.3,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            accountRow,
+                            const SizedBox(height: 6),
+                            _preflightCard(context),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            infoBox,
+                            const SizedBox(height: 8),
+                            submitButton,
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                submitButton,
-              ],
+              ),
+            ],
+          );
+        }
+        return ListView(
+          padding: EdgeInsets.fromLTRB(14, 8, 14, bottomPad),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    accountRow,
+                    const SizedBox(height: 8),
+                    _preflightCard(context),
+                    const SizedBox(height: 8),
+                    infoBox,
+                    const SizedBox(height: 10),
+                    submitButton,
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 
