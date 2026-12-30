@@ -137,7 +137,13 @@ class _FollowButtonState extends State<FollowButton> {
             children: [
               spinner ?? const Icon(FluentIcons.check_mark, size: 18),
               const SizedBox(width: 6),
-              Text(UiText.t(context, 'Diikuti')),
+              Flexible(
+                child: Text(
+                  UiText.t(context, 'Diikuti'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
         ),
@@ -155,7 +161,13 @@ class _FollowButtonState extends State<FollowButton> {
           children: [
             spinner ?? const Icon(FluentIcons.add_friend, size: 18),
             const SizedBox(width: 6),
-            Text(UiText.t(context, 'Ikuti')),
+            Flexible(
+              child: Text(
+                UiText.t(context, 'Ikuti'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
