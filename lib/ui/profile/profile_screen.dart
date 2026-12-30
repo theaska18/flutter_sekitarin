@@ -1093,56 +1093,129 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final account = auth.activeAccount;
     final type = account?['type_code'] as String?;
     final token = auth.api.accessToken;
+    final theme = FluentTheme.of(context);
+    final handle = '${account?['handle'] ?? ''}'.trim();
+    final headerSubtitle = handle.isNotEmpty
+        ? '@$handle'
+        : accountName(account);
+    final unread = auth.unreadNotifications;
+    final unreadLabel = unread > 9 ? '9+' : '$unread';
+    final danger = context.sekitar.danger;
     return AppScaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context).profileTitle),
-        actions: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Tooltip(
-                message: UiText.t(context, 'Notifikasi'),
-                child: IconButton(
-                  icon: const Icon(FluentIcons.ringer),
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      FluentPageRoute<void>(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    );
-                    if (context.mounted) {
-                      await context.read<AuthStore>().refresh();
-                    }
-                  },
-                ),
+        title: Row(
+          children: [
+            AccountTypeAvatar(
+              account: account,
+              radius: 15,
+              token: token,
+              showBadge: false,
+              showStatusDot: true,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocalizations.of(context).profileTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.15,
+                    ),
+                  ),
+                  Text(
+                    headerSubtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      color: theme.resources.textFillColorSecondary,
+                    ),
+                  ),
+                ],
               ),
-              if (auth.unreadNotifications > 0)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.sekitar.danger,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      auth.unreadNotifications > 9
-                          ? '9+'
-                          : '${auth.unreadNotifications}',
-                      style: TextStyle(
-                        color: context.sekitar.danger.basedOnLuminance(),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+            ),
+          ],
+        ),
+        actions: [
+          SizedBox(
+            width: 38,
+            height: 38,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 4, end: 4),
+                    child: Tooltip(
+                      message: unread > 0
+                          ? '${UiText.t(context, 'Notifikasi')} ($unreadLabel)'
+                          : UiText.t(context, 'Notifikasi'),
+                      child: IconButton(
+                        iconButtonMode: IconButtonMode.small,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                        ),
+                        icon: const Icon(FluentIcons.ringer, size: 18),
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            FluentPageRoute<void>(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
+                          );
+                          if (context.mounted) {
+                            await context.read<AuthStore>().refresh();
+                          }
+                        },
                       ),
                     ),
                   ),
                 ),
-            ],
+                if (unread > 0)
+                  PositionedDirectional(
+                    top: 0,
+                    end: -2,
+                    child: IgnorePointer(
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 17,
+                          minHeight: 14,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: danger,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: theme.micaBackgroundColor,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Text(
+                          unreadLabel,
+                          style: TextStyle(
+                            color: danger.basedOnLuminance(),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
+          const SizedBox(width: 2),
           _ProfileMenuButton(
             tooltip: UiText.t(context, 'Menu profil'),
             entries: [
@@ -1399,7 +1472,10 @@ class _ProfileMenuButtonState extends State<_ProfileMenuButton> {
         controller: _controller,
         child: IconButton(
           iconButtonMode: IconButtonMode.small,
-          icon: const Icon(FluentIcons.more_vertical, size: 20),
+          style: const ButtonStyle(
+            padding: WidgetStatePropertyAll(EdgeInsets.zero),
+          ),
+          icon: const Icon(FluentIcons.more_vertical, size: 18),
           onPressed: () => _controller.showFlyout<void>(
             placementMode: FlyoutPlacementMode.bottomRight,
             builder: (context) => appMenuFlyout(
