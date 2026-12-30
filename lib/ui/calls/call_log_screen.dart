@@ -396,9 +396,9 @@ class _CallLogScreenState extends State<CallLogScreen> {
     return FloatingFilterBar(
       items: {
         'all': UiText.t(context, 'Semua'),
-        'missed': UiText.t(context, 'Terlewat'),
-        'incoming': UiText.t(context, 'Masuk'),
-        'outgoing': UiText.t(context, 'Keluar'),
+        'missed': UiText.t(context, 'Tidak dijawab'),
+        'incoming': UiText.t(context, 'Panggilan masuk'),
+        'outgoing': UiText.t(context, 'Panggilan keluar'),
       },
       icons: const {
         'all': FluentIcons.history,
@@ -424,7 +424,6 @@ class _CallLogScreenState extends State<CallLogScreen> {
   }
 
   Widget _page(BuildContext context, Widget body) => AppScaffold(
-        appBar: AppBar(title: Text(UiText.t(context, 'Log Telepon'))),
         backgroundColor: Colors.transparent,
         body: body,
       );

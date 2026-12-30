@@ -1,11 +1,16 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.733+749** (APK rilis terbaru 0.12.733 build 2749) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.735+751** (APK rilis terbaru 0.12.735 build 2751) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
 
+- **Fitur utama rilis 0.12.735**:
+  - **Label filter Log Telepon**: `Missed / Incoming / Outgoing` memakai kunci terlokalisasi `Tidak dijawab / Panggilan masuk / Panggilan keluar` (sebelumnya label keluar memakai string “Sign out”).
+- **Fitur utama rilis 0.12.734**:
+  - **Perbaikan back button & header ganda**: hapus AppBar ganda di Log Telepon (header + back dari ChatList + body CallLog), tombol back otomatis `AppBar` untuk halaman pushed, pemulihan back di detail order saat loading dan status panggilan; halaman Appearance & Settings terverifikasi punya tombol Back di perangkat.
+  - **Verifikasi perangkat**: APK release dipasang di HP TECNO LF7n dan dicek langsung (Chat, Settings, Appearance, Log Telepon, menu docked).
 - **Fitur utama rilis 0.12.733**:
   - **Menu docked (tidak floating)** + audit desain paralel seluruh layar Fluent 2: pencarian/header/overflow, spacing, radius 4/8, sheet/dialog scroll-safe, padding bawah untuk bottom bar docked.
   - **Back button otomatis** di shared `AppBar` untuk semua halaman pushed, plus perbaikan tombol back/close yang hilang (Log Telepon, detail order loading, status panggilan, dll).
