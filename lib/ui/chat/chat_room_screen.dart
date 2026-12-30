@@ -9770,6 +9770,8 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
   Timer? _debounce;
   int _loadSeq = 0;
   bool _loading = true;
+  bool _failed = false;
+  String _query = '';
   List<Map<String, String>> _gifs = [];
 
   @override
@@ -9790,10 +9792,12 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
     if (mounted) {
       setState(() {
         _loading = true;
+        _failed = false;
         _gifs = [];
       });
     }
     var out = <Map<String, String>>[];
+    var failed = false;
     try {
       final data = await context.read<AuthStore>().api.get(
             'gifs/search',
@@ -9814,80 +9818,302 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
         }
       }
     } catch (_) {
-      out = [];
+      failed = true;
     }
     if (!mounted || seq != _loadSeq) return;
     setState(() {
       _gifs = out;
+      _failed = failed;
       _loading = false;
     });
   }
 
+  void _onQueryChanged(String value) {
+    setState(() => _query = value);
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _load(value);
+    });
+  }
+
+  Widget _stateMessage(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    Color? accent,
+    Widget? action,
+  }) {
+    final scheme = _schemeOf(context);
+    final fg = accent ?? scheme.primary;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: fg.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 26, color: fg),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: 10),
+              action,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  int _columnsFor(double width) {
+    if (width >= 860) return 6;
+    if (width >= 680) return 5;
+    if (width >= 500) return 4;
+    return 3;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = _schemeOf(context);
+    final media = MediaQuery.sizeOf(context);
+    final landscape = media.width > media.height;
+    final sheetHeight = media.height * (landscape ? 0.84 : 0.72);
     return SafeArea(
       top: false,
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.62,
+        width: double.infinity,
+        height: sheetHeight,
         child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: TextBox(controller: _controller, textInputAction: TextInputAction.search, onChanged: (value) {
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 350), () {
-                    if (mounted) _load(value);
-                  });
-                }, onSubmitted: (value) {
-                  _debounce?.cancel();
-                  _load(value);
-                }, placeholder: UiText.t(context, 'Cari GIF'), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 18))),
-            ),
-            if (_loading)
-              const Expanded(
-                child: Center(child: ProgressRing()),
-              )
-            else if (_gifs.isEmpty)
-              Expanded(
-                child: Center(
-                  child: Text(
-                    UiText.t(context, 'Belum ada GIF.'),
-                    style: TextStyle(
-                      color: _schemeOf(context).onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              )
-            else
-              Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 4,
-                    crossAxisSpacing: 4,
-                    childAspectRatio: 0.85,
-                  ),
-                  itemCount: _gifs.length,
-                  itemBuilder: (context, index) {
-                    final gif = _gifs[index];
-                    return GestureDetector(onTap: () => Navigator.of(context).pop(gif['url']), child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          gif['preview'] ?? '',
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => ColoredBox(
-                            color: _schemeOf(context)
-                                .surfaceContainerHigh,
-                            child: const Icon(FluentIcons.gif, size: 28),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 38,
+                          child: TextBox(
+                            controller: _controller,
+                            textInputAction: TextInputAction.search,
+                            style: const TextStyle(fontSize: 13),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            placeholder: UiText.t(context, 'Cari GIF'),
+                            placeholderStyle: TextStyle(
+                              fontSize: 13,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            prefix: const Padding(
+                              padding: EdgeInsetsDirectional.only(start: 10),
+                              child: Icon(FluentIcons.search, size: 16),
+                            ),
+                            suffix: _query.isEmpty
+                                ? null
+                                : IconButton(
+                                    onPressed: () {
+                                      _controller.clear();
+                                      _debounce?.cancel();
+                                      setState(() => _query = '');
+                                      _load('');
+                                    },
+                                    icon: Tooltip(
+                                      message: UiText.t(context, 'Hapus'),
+                                      child: Icon(
+                                        FluentIcons.clear,
+                                        size: 15,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                            onChanged: _onQueryChanged,
+                            onSubmitted: (value) {
+                              _debounce?.cancel();
+                              _load(value);
+                            },
                           ),
                         ),
-                      ));
-                  },
+                      ),
+                      const SizedBox(width: 4),
+                      SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Tooltip(
+                          message: UiText.t(context, 'Tutup'),
+                          child: IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: const ButtonStyle(
+                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                            ),
+                            icon: Icon(
+                              FluentIcons.chrome_close,
+                              size: 17,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = _columnsFor(constraints.maxWidth);
+                      if (_loading) {
+                        return Stack(
+                          children: [
+                            GridView.builder(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                mainAxisSpacing: 6,
+                                crossAxisSpacing: 6,
+                              ),
+                              itemCount: columns * 3,
+                              itemBuilder: (_, __) => Container(
+                                decoration: BoxDecoration(
+                                  color: scheme.primary.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            ),
+                            const Center(child: ProgressRing()),
+                          ],
+                        );
+                      }
+                      if (_failed) {
+                        return _stateMessage(
+                          context,
+                          icon: FluentIcons.error_badge,
+                          title: UiText.t(context, 'Gagal memuat GIF.'),
+                          accent: scheme.error,
+                          action: SizedBox(
+                            height: 34,
+                            child: Button(
+                              style: _buttonStyle(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                              ),
+                              onPressed: () => _load(_query),
+                              child: Text(
+                                UiText.t(context, 'Coba lagi'),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      if (_gifs.isEmpty) {
+                        return _stateMessage(
+                          context,
+                          icon: FluentIcons.gif,
+                          title: UiText.t(context, 'Belum ada GIF.'),
+                          subtitle: UiText.t(context, 'Coba kata kunci lain.'),
+                        );
+                      }
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 6,
+                        ),
+                        itemCount: _gifs.length,
+                        itemBuilder: (context, index) {
+                          final gif = _gifs[index];
+                          return Semantics(
+                            button: true,
+                            label: 'GIF',
+                            child: ExcludeSemantics(
+                              child: HoverButton(
+                                onPressed: () =>
+                                    Navigator.of(context).pop(gif['url']),
+                                builder: (context, states) {
+                                  final hovered =
+                                      states.isHovered || states.isFocused;
+                                  return AnimatedScale(
+                                    scale: states.isPressed ? 0.97 : 1,
+                                    duration: const Duration(milliseconds: 100),
+                                    curve: Curves.easeOut,
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 120),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: hovered
+                                              ? scheme.primary
+                                                  .withValues(alpha: 0.55)
+                                              : Colors.transparent,
+                                          width: 1.2,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.all(1),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: AppNetworkImage(
+                                          url: gif['preview'] ?? '',
+                                          fit: BoxFit.cover,
+                                          lowQuality: true,
+                                          thumbnailWidth: 300,
+                                          errorWidget: ColoredBox(
+                                            color: scheme.surfaceContainerHigh,
+                                            child: Center(
+                                              child: Icon(
+                                                FluentIcons.gif,
+                                                size: 26,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
       ),
     );
   }
