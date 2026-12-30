@@ -1474,29 +1474,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
-                    PositionedDirectional(
-                      top: 0,
-                      end: 0,
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: Tooltip(
-                          message: UiText.t(sheetContext, 'Tutup'),
-                          child: IconButton(
-                            iconButtonMode: IconButtonMode.small,
-                            style: const ButtonStyle(
-                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                            ),
-                            onPressed: () => Navigator.of(sheetContext).pop(),
-                            icon: Icon(
-                              FluentIcons.chrome_close,
-                              size: 17,
-                              color: sheetScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -3207,25 +3184,6 @@ class _NearbyPlacesSheetState extends State<_NearbyPlacesSheet> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: Tooltip(
-                      message: UiText.t(context, 'Tutup'),
-                      child: IconButton(
-                        iconButtonMode: IconButtonMode.small,
-                        style: const ButtonStyle(
-                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: Icon(
-                          FluentIcons.chrome_close,
-                          size: 17,
-                          color: secondary,
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -3524,26 +3482,6 @@ class _FavoritesSheetState extends State<_FavoritesSheet> {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: Tooltip(
-                      message: UiText.t(context, 'Tutup'),
-                      child: IconButton(
-                        iconButtonMode: IconButtonMode.small,
-                        style: const ButtonStyle(
-                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: Icon(
-                          FluentIcons.chrome_close,
-                          size: 17,
-                          color: secondary,
-                        ),
-                      ),
                     ),
                   ),
                 ],
