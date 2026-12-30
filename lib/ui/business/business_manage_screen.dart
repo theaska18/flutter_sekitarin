@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -3344,10 +3345,13 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           }
         },
         child: ContentDialog(
-          constraints: BoxConstraints(
-            maxWidth: wide ? 760 : double.infinity,
-            maxHeight: screen.height - 48,
+          constraints: appDialogConstraints(
+            context,
+            maxWidthOverride: wide
+                ? math.min(760.0, screen.width - 48)
+                : null,
           ),
+          style: appDialogThemeData(context),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -3358,9 +3362,12 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: FluentTheme.of(context)
+                              .resources
+                              .textFillColorPrimary,
                         ),
                       ),
                     ),

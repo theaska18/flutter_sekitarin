@@ -9964,18 +9964,6 @@ class _PollBubble extends StatelessWidget {
             spacing: 8,
             runSpacing: 3,
             children: [
-              _chip(
-                context,
-                scheme,
-                icon: multiple
-                    ? FluentIcons.checkbox_fill
-                    : FluentIcons.radio_btn_on,
-                label: multiple
-                    ? UiText.t(context, 'Pilih satu atau lebih')
-                    : UiText.t(context, 'Pilih satu'),
-                color: scheme.primary,
-                dark: dark,
-              ),
               if (anonymous)
                 _chip(
                   context,

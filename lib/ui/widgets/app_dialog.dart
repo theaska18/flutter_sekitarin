@@ -30,18 +30,21 @@ class AppAlertDialog extends StatelessWidget {
               padding: contentPadding ?? const EdgeInsets.only(bottom: 4),
               child: content,
             ),
-      actions: [
-        if (actions != null)
-          Padding(
-            padding: actionsPadding ?? EdgeInsets.zero,
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 6,
-              children: actions!,
-            ),
-          ),
-      ],
+      actions: actions == null
+          ? const []
+          : actionsPadding == null
+              ? actions!
+              : [
+                  Padding(
+                    padding: actionsPadding!,
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: actions!,
+                    ),
+                  ),
+                ],
     );
   }
 }

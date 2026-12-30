@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fluent_ui/fluent_ui.dart';
 
 /// Fluent content dialog helper with the app's barrier/back behavior.
@@ -13,7 +15,73 @@ Future<T?> showAppDialog<T>({
   );
 }
 
-/// Standard Fluent content dialog wrapper.
+/// Shared responsive constraints for every app dialog (portrait/landscape).
+BoxConstraints appDialogConstraints(
+  BuildContext context, {
+  double? maxWidthOverride,
+}) {
+  final size = MediaQuery.sizeOf(context);
+  final landscape = size.width > size.height;
+  final width = maxWidthOverride ??
+      (landscape
+          ? math.min(460.0, size.width - 48)
+          : math.min(400.0, size.width - 32));
+  final maxHeight = math.max(180.0, size.height - (landscape ? 24 : 40));
+  return BoxConstraints(maxWidth: width, maxHeight: maxHeight);
+}
+
+/// Shared Fluent 2 dialog theme: compact padding, typography, rounded corners
+/// and a subtle action strip that works in light and dark mode.
+ContentDialogThemeData appDialogThemeData(BuildContext context) {
+  final theme = FluentTheme.of(context);
+  final size = MediaQuery.sizeOf(context);
+  final compact = size.height < 520;
+  final divider = theme.resources.dividerStrokeColorDefault;
+  return ContentDialogThemeData(
+    decoration: BoxDecoration(
+      color: theme.menuColor,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: divider.withValues(alpha: 0.55),
+        width: 0.5,
+      ),
+      boxShadow: kElevationToShadow[6],
+    ),
+    padding: EdgeInsets.all(compact ? 14 : 16),
+    titlePadding: EdgeInsets.only(bottom: compact ? 8 : 10),
+    bodyPadding: EdgeInsets.zero,
+    actionsSpacing: 8,
+    actionsDecoration: BoxDecoration(
+      color: theme.micaBackgroundColor.withValues(alpha: 0.55),
+      border: Border(
+        top: BorderSide(
+          color: divider.withValues(alpha: 0.5),
+          width: 0.5,
+        ),
+      ),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+    ),
+    actionsPadding: EdgeInsets.fromLTRB(
+      compact ? 12 : 16,
+      compact ? 8 : 10,
+      compact ? 12 : 16,
+      compact ? 10 : 14,
+    ),
+    titleStyle: TextStyle(
+      fontSize: 15.5,
+      fontWeight: FontWeight.w600,
+      height: 1.25,
+      color: theme.resources.textFillColorPrimary,
+    ),
+    bodyStyle: TextStyle(
+      fontSize: 13,
+      height: 1.35,
+      color: theme.resources.textFillColorPrimary,
+    ),
+  );
+}
+
+/// Standard Fluent content dialog wrapper used by every app dialog.
 class AppDialog extends StatelessWidget {
   const AppDialog({
     super.key,
@@ -28,10 +96,34 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget? body = content;
+    if (body != null &&
+        body is! SingleChildScrollView &&
+        body is! ListView &&
+        body is! GridView) {
+      body = SingleChildScrollView(
+        primary: false,
+        child: body,
+      );
+    }
     return ContentDialog(
+      constraints: appDialogConstraints(context),
+      style: appDialogThemeData(context),
       title: title,
-      content: content,
-      actions: actions.isEmpty ? null : actions,
+      content: body,
+      actions: actions.isEmpty
+          ? null
+          : [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: actions,
+                ),
+              ),
+            ],
     );
   }
 }
