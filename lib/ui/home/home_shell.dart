@@ -1149,8 +1149,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       AppNavDestination(icon: FluentIcons.photo, label: l10n.navPost),
       AppNavDestination(
         icon: FluentIcons.contact,
+        customIcon: _navProfileAvatar(radius: 10),
         label: UiText.t(context, 'Profil'),
-        badge: auth.unreadNotifications > 0 ? auth.unreadNotifications : null,
+        dot: auth.unreadNotifications > 0,
       ),
     ];
   }
@@ -1314,32 +1315,38 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         // Scrolling content in those tabs simply stays behind the keyboard.
         final resizeForKeyboard = _index != 0 && _index != 1;
         if (!wide) {
-          final theme = FluentTheme.of(context);
+          final padding = MediaQuery.paddingOf(context);
           return ScaffoldPage(
             padding: EdgeInsets.zero,
             backgroundColor: Colors.transparent,
             resizeToAvoidBottomInset: resizeForKeyboard,
-            content: SafeArea(
-              top: true,
-              bottom: false,
-              child: _buildContent(auth, shellWidth),
-            ),
-            footer: _searchFocus
-                ? null
-                : DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: theme.resources.dividerStrokeColorDefault,
-                        ),
+            content: Stack(
+              children: [
+                Positioned.fill(
+                  child: SafeArea(
+                    top: true,
+                    bottom: false,
+                    child: MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        padding: padding.copyWith(bottom: padding.bottom + 78),
                       ),
+                      child: _buildContent(auth, shellWidth),
                     ),
+                  ),
+                ),
+                if (!_searchFocus)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: padding.bottom + 10,
                     child: AppBottomNav(
                       currentIndex: _index,
                       onSelected: _selectTab,
                       destinations: _phoneDestinations(auth, l10n),
                     ),
                   ),
+              ],
+            ),
           );
         }
         // Tablets and wide screens get a Fluent navigation pane on the left

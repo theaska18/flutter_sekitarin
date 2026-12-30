@@ -137,5 +137,6 @@ FluentThemeData buildSekitarFluentTheme(
   return FluentThemeData(
     brightness: brightness,
     accentColor: accent.toAccentColor(),
+    visualDensity: VisualDensity.compact,
   );
 }

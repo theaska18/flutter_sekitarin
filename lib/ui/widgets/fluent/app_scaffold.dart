@@ -11,6 +11,7 @@ class AppScaffold extends StatelessWidget {
     this.drawer,
     this.resizeToAvoidBottomInset = true,
     this.backgroundColor,
+    this.padding = EdgeInsets.zero,
   });
 
   final PreferredSizeWidget? appBar;
@@ -20,6 +21,7 @@ class AppScaffold extends StatelessWidget {
   final Widget? drawer;
   final bool resizeToAvoidBottomInset;
   final Color? backgroundColor;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +38,16 @@ class AppScaffold extends StatelessWidget {
         ],
       );
     }
+    final header = appBar == null
+        ? null
+        : SafeArea(bottom: false, child: appBar!);
     final page = ScaffoldPage(
-      header: appBar,
+      padding: padding,
+      header: header,
       content: content,
-      footer: bottomNavigationBar,
+      footer: bottomNavigationBar == null
+          ? null
+          : SafeArea(top: false, child: bottomNavigationBar!),
       backgroundColor: backgroundColor,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
     );
@@ -59,7 +67,7 @@ class AppScaffold extends StatelessWidget {
   }
 }
 
-/// Compact Fluent title bar that keeps the existing app bar layout contract.
+/// Fluent title bar that keeps the existing app bar layout contract.
 class AppBar extends StatelessWidget implements PreferredSizeWidget {
   const AppBar({
     super.key,
@@ -83,15 +91,26 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool centerTitle;
 
   @override
-  Size get preferredSize =>
-      Size.fromHeight(kDefaultPageHeaderHeight + (bottom?.preferredSize.height ?? 0));
+  Size get preferredSize => Size.fromHeight(
+        kDefaultPageHeaderHeight + (bottom?.preferredSize.height ?? 0),
+      );
 
   @override
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
     final fg = foregroundColor ?? theme.resources.textFillColorPrimary;
-    return Container(
-      color: backgroundColor ?? theme.micaBackgroundColor,
+    final bg = backgroundColor ?? theme.micaBackgroundColor.withValues(alpha: 0.94);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(
+          bottom: BorderSide(
+            color: theme.resources.dividerStrokeColorDefault
+                .withValues(alpha: 0.6),
+            width: 0.5,
+          ),
+        ),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -99,13 +118,20 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
             height: kDefaultPageHeaderHeight,
             child: Row(
               children: [
-                if (leading != null) leading!,
+                if (leading != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 2, end: 2),
+                    child: leading!,
+                  )
+                else
+                  const SizedBox(width: 12),
                 Expanded(
                   child: DefaultTextStyle.merge(
                     style: TextStyle(
                       color: fg,
-                      fontSize: 18,
+                      fontSize: 17,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
                     ),
                     child: Align(
                       alignment: centerTitle
@@ -115,7 +141,11 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                   ),
                 ),
-                ...actions,
+                if (actions.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 4),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+                  ),
               ],
             ),
           ),
