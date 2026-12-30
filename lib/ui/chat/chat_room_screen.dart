@@ -3987,17 +3987,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       showErrorSnack(context, UiText.t(context, 'Belum ada kontak'));
       return;
     }
-    final selected = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
-        top: false,
-        child: ListView(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          children: [
-            for (final account in contacts)
-              ListTile(leading: const Icon(FluentIcons.contact), title: Text('${account['display_name'] ?? ''}'), subtitle: Text('@${account['handle'] ?? ''}'), onPressed: () => Navigator.of(sheetContext).pop(account)),
-          ],
-        ),
-      ));
+    final selected = await showAppSheet<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _ContactPickerSheet(contacts: contacts),
+    );
     if (selected == null || !mounted) return;
     _message.text =
         '👤 ${selected['display_name'] ?? ''}\n@${selected['handle'] ?? ''}';
@@ -9781,6 +9774,346 @@ class _E2eeImageState extends State<_E2eeImage> {
   }
 }
 
+
+class _ContactPickerSheet extends StatefulWidget {
+  const _ContactPickerSheet({required this.contacts});
+
+  final List<Map<String, dynamic>> contacts;
+
+  @override
+  State<_ContactPickerSheet> createState() => _ContactPickerSheetState();
+}
+
+class _ContactPickerSheetState extends State<_ContactPickerSheet> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<Map<String, dynamic>> get _filtered {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return widget.contacts;
+    return widget.contacts.where((account) {
+      final name = '${account['display_name'] ?? ''}'.toLowerCase();
+      final handle = '${account['handle'] ?? ''}'.toLowerCase();
+      return name.contains(q) || handle.contains(q);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = _schemeOf(context);
+    final media = MediaQuery.sizeOf(context);
+    final landscape = media.width > media.height;
+    final token = context.read<AuthStore>().api.accessToken;
+    final filtered = _filtered;
+    final maxHeight = media.height * (landscape ? 0.84 : 0.72);
+    final showSearch = widget.contacts.length > 4;
+
+    Widget contactTile(Map<String, dynamic> account, {required bool card}) {
+      final name = '${account['display_name'] ?? ''}';
+      final handle = '${account['handle'] ?? ''}';
+      return Semantics(
+        button: true,
+        label: name.isEmpty ? '@$handle' : '$name, @$handle',
+        child: ExcludeSemantics(
+          child: HoverButton(
+            onPressed: () => Navigator.of(context).pop(account),
+            builder: (context, states) {
+              final hovered = states.isHovered || states.isFocused;
+              final pressed = states.isPressed;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: pressed
+                      ? scheme.surfaceContainerHighest
+                      : hovered
+                          ? scheme.surfaceContainerHighest
+                          : card
+                              ? scheme.surfaceContainerLow
+                              : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  border: card
+                      ? Border.all(
+                          color: hovered
+                              ? scheme.primary.withValues(alpha: 0.35)
+                              : scheme.outlineVariant,
+                          width: 0.7,
+                        )
+                      : null,
+                ),
+                child: Row(
+                  children: [
+                    AccountTypeAvatar(
+                      account: account,
+                      radius: 19,
+                      token: token,
+                      showStatusDot: true,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          Text(
+                            '@$handle',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.25,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      FluentIcons.send,
+                      size: 15,
+                      color: hovered
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      FluentIcons.contact,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, 'Kirim Kontak'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '${filtered.length}',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Tooltip(
+                      message: UiText.t(context, 'Tutup'),
+                      child: IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                        ),
+                        icon: Icon(
+                          FluentIcons.chrome_close,
+                          size: 17,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (showSearch)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                child: SizedBox(
+                  height: 36,
+                  child: TextBox(
+                    controller: _search,
+                    textInputAction: TextInputAction.search,
+                    style: const TextStyle(fontSize: 12.5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    placeholder: UiText.t(context, 'Cari nama atau username…'),
+                    placeholderStyle: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    prefix: const Padding(
+                      padding: EdgeInsetsDirectional.only(start: 10),
+                      child: Icon(FluentIcons.search, size: 15),
+                    ),
+                    suffix: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            onPressed: () {
+                              _search.clear();
+                              setState(() => _query = '');
+                            },
+                            icon: Tooltip(
+                              message: UiText.t(context, 'Hapus'),
+                              child: Icon(
+                                FluentIcons.clear,
+                                size: 14,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                ),
+              ),
+            Flexible(
+              child: filtered.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 20,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: 0.10),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              FluentIcons.contact,
+                              size: 24,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            UiText.t(
+                              context,
+                              'Tidak ada kontak yang cocok',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final twoColumns = constraints.maxWidth >= 420 &&
+                              filtered.length >= 4;
+                          if (twoColumns) {
+                            return GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: EdgeInsets.zero,
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 6,
+                                crossAxisSpacing: 6,
+                                mainAxisExtent: 54,
+                              ),
+                              itemCount: filtered.length,
+                              itemBuilder: (context, index) => contactTile(
+                                filtered[index],
+                                card: true,
+                              ),
+                            );
+                          }
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (var i = 0; i < filtered.length; i++) ...[
+                                contactTile(filtered[i], card: false),
+                                if (i < filtered.length - 1)
+                                  Container(
+                                    height: 0.5,
+                                    margin: const EdgeInsetsDirectional.only(
+                                      start: 50,
+                                    ),
+                                    color: scheme.outlineVariant,
+                                  ),
+                              ],
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _GifPickResult {
   const _GifPickResult.giphy(this.url) : local = null;
