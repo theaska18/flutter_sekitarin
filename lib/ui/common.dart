@@ -1,13 +1,15 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:intl/intl.dart';
 
 import '../core/api_exception.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/ui_text.dart';
 import './theme.dart';
+import './widgets/fluent/app_messenger.dart';
 
 String accountName(Map<String, dynamic>? account) {
   if (account == null) return 'Akun';
@@ -815,9 +817,7 @@ String apiErrorMessage(BuildContext context, Object error) {
 }
 
 void showErrorSnack(BuildContext context, Object error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(apiErrorMessage(context, error))),
-  );
+  showAppToast(context, apiErrorMessage(context, error), error: true);
 }
 
 /// Centers page content and caps its width on tablets so lists keep a
@@ -880,16 +880,6 @@ String broadcastStatusLabel(
 ({Color bg, Color border, Color icon, Color title, Color body}) warningTone(
   BuildContext context,
 ) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  if (dark) {
-    return (
-      bg: context.sekitar.warningContainer,
-      border: context.sekitar.warningBorder,
-      icon: context.sekitar.warning,
-      title: context.sekitar.onWarningContainer,
-      body: context.sekitar.warningBody,
-    );
-  }
   return (
     bg: context.sekitar.warningContainer,
     border: context.sekitar.warningBorder,
