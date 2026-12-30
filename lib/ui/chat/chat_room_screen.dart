@@ -8346,14 +8346,24 @@ class _MessageBubble extends StatelessWidget {
           ),
         );
       } else {
-        content = Text(
-          effective,
-          style: TextStyle(
+        final contactCard = parseContactCardBody(effective);
+        if (contactCard != null) {
+          content = _ContactCardContent(
+            name: contactCard['name']!,
+            handle: '@${contactCard['handle']!}',
             color: bubbleTextColor,
-            fontSize: 14.5,
-            height: 1.35,
-          ),
-        );
+            dark: dark,
+          );
+        } else {
+          content = Text(
+            effective,
+            style: TextStyle(
+              color: bubbleTextColor,
+              fontSize: 14.5,
+              height: 1.35,
+            ),
+          );
+        }
       }
     }
 
@@ -8878,6 +8888,117 @@ Color scheduleColor(_Cs scheme, DateTime closesAt) {
   if (left.inHours < 1) return palette.danger;
   if (left.inHours < 24) return palette.warningStrong;
   return scheme.onSurfaceVariant;
+}
+
+class _ContactCardContent extends StatelessWidget {
+  const _ContactCardContent({
+    required this.name,
+    required this.handle,
+    required this.color,
+    required this.dark,
+  });
+
+  final String name;
+  final String handle;
+  final Color color;
+  final bool dark;
+
+  String _initials() {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .toList();
+    final buffer = StringBuffer();
+    for (final part in parts) {
+      final runes = part.runes;
+      if (runes.isNotEmpty) {
+        buffer.write(String.fromCharCode(runes.first).toUpperCase());
+      }
+    }
+    return buffer.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = _initials();
+    return Semantics(
+      label: '${UiText.t(context, 'Kontak')}: $name $handle',
+      child: ExcludeSemantics(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 205),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: dark ? 0.13 : 0.10),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: color.withValues(alpha: dark ? 0.22 : 0.18),
+                width: 0.7,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: dark ? 0.20 : 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: initials.isEmpty
+                      ? Icon(FluentIcons.contact, size: 18, color: color)
+                      : Text(
+                          initials,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                            color: color,
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                          color: color,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        handle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.2,
+                          color: color.withValues(alpha: 0.76),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PollBubble extends StatelessWidget {

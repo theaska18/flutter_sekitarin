@@ -571,6 +571,24 @@ String orderActionText(
   }
 }
 
+/// Parses a shared contact card stored as text (`👤 Name\n@handle`).
+/// Returns `{name, handle}` without the leading `@`, or null for normal text.
+Map<String, String>? parseContactCardBody(String body) {
+  final lines = body
+      .trim()
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+  if (lines.length != 2 || !lines.first.startsWith('👤 ')) return null;
+  final name = lines.first.substring('👤 '.length).trim();
+  if (!lines.last.startsWith('@')) return null;
+  final handle = lines.last.substring(1).trim();
+  if (name.isEmpty || handle.isEmpty) return null;
+  if (name.length > 120 || handle.length > 60) return null;
+  return {'name': name, 'handle': handle};
+}
+
 String messagePreview(Map<String, dynamic>? message) {
   if (message == null) return UiText.global('Belum ada pesan');
   if (message['deleted_at'] != null) return UiText.global('Pesan ini dihapus');
@@ -612,6 +630,10 @@ String messagePreview(Map<String, dynamic>? message) {
       }
       if (body.startsWith('sticker:')) return body.substring(8);
       if (body.startsWith('gif:')) return 'GIF';
+      final contact = parseContactCardBody(body);
+      if (contact != null) {
+        return '${UiText.global('Kontak')}: ${contact['name']}';
+      }
       return body;
   }
 }
@@ -640,6 +662,9 @@ IconData? messagePreviewIcon(Map<String, dynamic>? message) {
           ? FluentIcons.video
           : FluentIcons.phone;
     default:
+      if (parseContactCardBody('${message['body'] ?? ''}') != null) {
+        return FluentIcons.contact;
+      }
       return null;
   }
 }
