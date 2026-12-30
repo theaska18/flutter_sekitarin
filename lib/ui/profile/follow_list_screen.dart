@@ -53,6 +53,32 @@ class _FollowListScreenState extends State<FollowListScreen> {
     return count == null ? label : '$label ($count)';
   }
 
+  Widget _tabButton(int index, String label) {
+    final selected = _tabIndex == index;
+    final style = ButtonStyle(
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 8),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+      ),
+    );
+    final child = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 12.5,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
+    );
+    final onPressed = () => setState(() => _tabIndex = index);
+    return selected
+        ? FilledButton(onPressed: onPressed, style: style, child: child)
+        : Button(onPressed: onPressed, style: style, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeLabel = UiText.t(
@@ -68,35 +94,36 @@ class _FollowListScreenState extends State<FollowListScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(44),
-          child: Row(
-            children: [
-              Expanded(
-                child: ToggleButton(
-                  checked: _tabIndex == 0,
-                  onChanged: (_) => setState(() => _tabIndex = 0),
-                  child: Text(
-                    _tabLabel('Pengikut', widget.followersCount),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          preferredSize: const Size.fromHeight(42),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: SizedBox(
+                  height: 34,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _tabButton(
+                          0,
+                          _tabLabel('Pengikut', widget.followersCount),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _tabButton(
+                          1,
+                          _tabLabel('Mengikuti', widget.followingCount),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              Expanded(
-                child: ToggleButton(
-                  checked: _tabIndex == 1,
-                  onChanged: (_) => setState(() => _tabIndex = 1),
-                  child: Text(
-                    _tabLabel('Mengikuti', widget.followingCount),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -104,10 +131,10 @@ class _FollowListScreenState extends State<FollowListScreen> {
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
-              final width = math.min(constraints.maxWidth, 800.0);
+              final width = math.min(constraints.maxWidth, 720.0);
               final side = math.max(0.0, (constraints.maxWidth - width) / 2);
               return Padding(
-                padding: EdgeInsets.fromLTRB(side + 12, 8, side + 12, 4),
+                padding: EdgeInsets.fromLTRB(side + 12, 6, side + 12, 4),
                 child: AppSearchField(
                   controller: _search,
                   hint: UiText.t(context, 'Cari nama atau username…'),
@@ -123,7 +150,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
           ),
           Expanded(
             child: _FollowList(
-              key: ValueKey('${_tabIndex}_$_query'),
+              key: ValueKey(_tabIndex),
               accountId: widget.accountId,
               type: _tabIndex == 0 ? 'followers' : 'following',
               query: _query,
@@ -338,28 +365,64 @@ class _FollowListState extends State<_FollowList> {
     if (mounted) await _load();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final muted = FluentTheme.of(context).resources.textFillColorSecondary;
-    final token = context.read<AuthStore>().api.accessToken;
-    if (_loading) {
-      return const Center(child: ProgressRing());
-    }
-    if (_error != null) {
-      return Center(
+  Widget _skeletonRow(BuildContext context) {
+    final color = FluentTheme.of(context).resources.controlFillColorSecondary;
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              bar(120, 12),
+              const SizedBox(height: 6),
+              bar(86, 10),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _errorState(BuildContext context, String message) {
+    final theme = FluentTheme.of(context);
+    final secondary = theme.resources.textFillColorSecondary;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_error!, textAlign: TextAlign.center),
+              Icon(FluentIcons.cloud_not_synced, size: 34, color: secondary),
+              const SizedBox(height: 10),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: secondary),
+              ),
               const SizedBox(height: 12),
-              Button(
+              FilledButton(
                 onPressed: _load,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(FluentIcons.refresh, size: 18),
+                    const Icon(FluentIcons.refresh, size: 16),
                     const SizedBox(width: 6),
                     Text(UiText.t(context, 'Muat ulang')),
                   ],
@@ -368,181 +431,322 @@ class _FollowListState extends State<_FollowList> {
             ],
           ),
         ),
-      );
-    }
-    final needle = widget.query.trim().toLowerCase();
-    final visibleRows = needle.isEmpty
-        ? _rows
-        : _rows.where((account) {
-            return '${account['display_name'] ?? ''} '
-                    '${account['handle'] ?? ''}'
-                .toLowerCase()
-                .contains(needle);
-          }).toList();
-    if (_rows.isEmpty || visibleRows.isEmpty) {
-      final message = needle.isNotEmpty
-          ? UiText.t(context, 'Tidak ada akun yang cocok')
-          : UiText.t(
-              context,
-              widget.type == 'followers'
-                  ? 'Belum ada pengikut'
-                  : 'Belum ada yang diikuti',
-            );
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: muted),
-          ),
+      ),
+    );
+  }
+
+  Widget _emptyState(BuildContext context, String message, bool search) {
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.11),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(
+                search ? FluentIcons.search : FluentIcons.people,
+                size: 23,
+                color: accent,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: theme.resources.textFillColorPrimary,
+              ),
+            ),
+          ],
         ),
-      );
-    }
-    final showFooter = _hasMore || _loadingMore;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = math.min(constraints.maxWidth, 800.0);
-        final side = math.max(0.0, (constraints.maxWidth - width) / 2);
-        return _Refreshable(
-          onRefresh: _load,
-          child: ListView.separated(
-            controller: _scroll,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(side, 6, side, 6),
-            itemCount: visibleRows.length + (showFooter ? 1 : 0),
-            separatorBuilder: (_, __) => Divider(),
-            itemBuilder: (context, index) {
-              if (index >= visibleRows.length) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Center(
-                    child: _loadingMore
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: ProgressRing(strokeWidth: 2),
-                          )
-                        : OutlinedButton(
-                            onPressed: _fetchMore,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(FluentIcons.chevron_down, size: 18),
-                                const SizedBox(width: 6),
-                                Text(
-                                  UiText.t(context, 'Muat lagi'),
-                                  style: const TextStyle(fontSize: 12.5),
-                                ),
-                              ],
-                            ),
-                          ),
-                  ),
-                );
-              }
-              final account = visibleRows[index];
-              final id = account['account_id'] as int? ?? 0;
-              final type = account['type_code'] as String?;
-              final name = accountName(account);
-              final handle = '${account['handle'] ?? ''}';
-              final typeLabel = businessTypeName(
-                context,
-                type,
-                '${account['type_label'] ?? ''}',
-              );
-              final showType = type != null && type != 'personal';
-              final displayLine = showType
-                  ? '@$handle · $typeLabel'
-                  : '@$handle';
-              final semanticLabel = showType
-                  ? '$name, @$handle, $typeLabel'
-                  : '$name, @$handle';
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+      ),
+    );
+  }
+
+  Widget _accountRow(
+    BuildContext context,
+    Map<String, dynamic> account, {
+    required String? token,
+    required Color muted,
+    required bool gridCard,
+  }) {
+    final theme = FluentTheme.of(context);
+    final id = account['account_id'] as int? ?? 0;
+    final type = account['type_code'] as String?;
+    final name = accountName(account);
+    final handle = '${account['handle'] ?? ''}';
+    final typeLabel = businessTypeName(
+      context,
+      type,
+      '${account['type_label'] ?? ''}',
+    );
+    final showType = type != null && type != 'personal';
+    final displayLine = showType ? '@$handle · $typeLabel' : '@$handle';
+    final semanticLabel = showType
+        ? '$name, @$handle, $typeLabel'
+        : '$name, @$handle';
+    final row = Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            container: true,
+            button: true,
+            label: semanticLabel,
+            excludeSemantics: true,
+            onTap: () => _open(account),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _open(account),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(gridCard ? 8 : 10, 7, 6, 7),
                 child: Row(
                   children: [
+                    AccountTypeAvatar(
+                      account: account,
+                      radius: 19,
+                      token: token,
+                      showBadge: true,
+                      showStatusDot: true,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Semantics(
-                        container: true,
-                        button: true,
-                        label: semanticLabel,
-                        excludeSemantics: true,
-                        onTap: () => _open(account),
-                        child: GestureDetector(
-                          onTap: () => _open(account),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                            child: Row(
-                              children: [
-                                AccountTypeAvatar(
-                                  account: account,
-                                  radius: 19,
-                                  token: token,
-                                  showBadge: true,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Flexible(
-                                            child: HighlightText(
-                                              name,
-                                              query: widget.query,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                          if (account['verified'] == true) ...[
-                                            const SizedBox(width: 4),
-                                            Icon(
-                                              FluentIcons.verified_brand,
-                                              size: 13,
-                                              color: context.sekitar.success,
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                      HighlightText(
-                                        displayLine,
-                                        query: widget.query,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: muted,
-                                        ),
-                                      ),
-                                    ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: HighlightText(
+                                  name,
+                                  query: widget.query,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
+                              ),
+                              if (account['verified'] == true) ...[
+                                const SizedBox(width: 4),
+                                Icon(
+                                  FluentIcons.verified_brand,
+                                  size: 13,
+                                  color: context.sekitar.success,
+                                ),
                               ],
-                            ),
+                            ],
                           ),
-                        ),
+                          HighlightText(
+                            displayLine,
+                            query: widget.query,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ],
                       ),
                     ),
-                    if (account['is_self'] != true)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: FollowButton(
-                          accountId: id,
-                          initialFollowing: account['is_following'] == true,
-                          showUndo: widget.type != 'following',
-                          onChanged: (result) => _applyFollow(id, result),
-                        ),
-                      ),
                   ],
                 ),
-              );
-            },
+              ),
+            ),
+          ),
+        ),
+        if (account['is_self'] != true)
+          Padding(
+            padding: EdgeInsets.only(right: gridCard ? 8 : 12),
+            child: FollowButton(
+              accountId: id,
+              initialFollowing: account['is_following'] == true,
+              showUndo: widget.type != 'following',
+              onChanged: (result) => _applyFollow(id, result),
+            ),
+          ),
+      ],
+    );
+    if (!gridCard) return row;
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.resources.cardBackgroundFillColorDefault,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: theme.resources.dividerStrokeColorDefault
+              .withValues(alpha: 0.6),
+          width: 0.6,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: row,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    final token = context.read<AuthStore>().api.accessToken;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 720 ? 2 : 1;
+        final maxWidth = columns == 2 ? 1120.0 : 800.0;
+        final width = math.min(constraints.maxWidth, maxWidth);
+        final side = math.max(0.0, (constraints.maxWidth - width) / 2);
+
+        if (_loading) {
+          if (columns == 2) {
+            return GridView.builder(
+              padding: EdgeInsets.fromLTRB(side + 8, 8, side + 8, 12),
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 8,
+                mainAxisExtent: 62,
+              ),
+              itemCount: 6,
+              itemBuilder: (context, _) => Container(
+                decoration: BoxDecoration(
+                  color: theme.resources.cardBackgroundFillColorDefault,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: _skeletonRow(context),
+              ),
+            );
+          }
+          return ListView.separated(
+            padding: EdgeInsets.fromLTRB(side + 12, 8, side + 12, 12),
+            itemCount: 6,
+            separatorBuilder: (_, __) => Container(
+              height: 0.6,
+              color: theme.resources.dividerStrokeColorDefault
+                  .withValues(alpha: 0.5),
+            ),
+            itemBuilder: (context, _) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: _skeletonRow(context),
+            ),
+          );
+        }
+        if (_error != null) return _errorState(context, _error!);
+        final needle = widget.query.trim().toLowerCase();
+        final visibleRows = needle.isEmpty
+            ? _rows
+            : _rows.where((account) {
+                return '${account['display_name'] ?? ''} '
+                        '${account['handle'] ?? ''}'
+                    .toLowerCase()
+                    .contains(needle);
+              }).toList();
+        if (_rows.isEmpty || visibleRows.isEmpty) {
+          final message = needle.isNotEmpty
+              ? UiText.t(context, 'Tidak ada akun yang cocok')
+              : UiText.t(
+                  context,
+                  widget.type == 'followers'
+                      ? 'Belum ada pengikut'
+                      : 'Belum ada yang diikuti',
+                );
+          return _emptyState(context, message, needle.isNotEmpty);
+        }
+        final showFooter = _hasMore || _loadingMore;
+        final rowCount = visibleRows.length;
+        final slivers = <Widget>[
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(side + 4, 6, side + 4, 6),
+            sliver: columns == 2
+                ? SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 8,
+                          mainAxisExtent: 62,
+                        ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _accountRow(
+                        context,
+                        visibleRows[index],
+                        token: token,
+                        muted: muted,
+                        gridCard: true,
+                      ),
+                      childCount: rowCount,
+                    ),
+                  )
+                : SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      return Column(
+                        children: [
+                          _accountRow(
+                            context,
+                            visibleRows[index],
+                            token: token,
+                            muted: muted,
+                            gridCard: false,
+                          ),
+                          if (index < rowCount - 1)
+                            Container(
+                              height: 0.6,
+                              margin: const EdgeInsetsDirectional.only(
+                                start: 54,
+                              ),
+                              color: theme.resources.dividerStrokeColorDefault
+                                  .withValues(alpha: 0.55),
+                            ),
+                        ],
+                      );
+                    }, childCount: rowCount),
+                  ),
+          ),
+          if (showFooter)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Center(
+                  child: _loadingMore
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: ProgressRing(strokeWidth: 2),
+                        )
+                      : OutlinedButton(
+                          onPressed: _fetchMore,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(FluentIcons.chevron_down, size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                UiText.t(context, 'Muat lagi'),
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        ];
+        return _Refreshable(
+          onRefresh: _load,
+          child: CustomScrollView(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: slivers,
           ),
         );
       },
