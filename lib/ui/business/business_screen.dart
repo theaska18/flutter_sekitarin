@@ -6742,170 +6742,210 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     required List<Map<String, dynamic>> businesses,
   }) {
     final amber = context.sekitar.warningBright;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        average.toStringAsFixed(1),
-                        style: const TextStyle(
-                          fontSize: 30,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(left: 3, bottom: 2),
-                        child: Icon(FluentIcons.favorite_star_fill, color: amber, size: 17),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      for (var i = 1; i <= 5; i++)
-                        Icon(
-                          average >= i
-                              ? FluentIcons.favorite_star_fill
-                              : (average >= i - 0.5
-                                  ? FluentIcons.favorite_star
-                                  : FluentIcons.favorite_star),
-                          size: 12,
-                          color: amber,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    UiText.t(context, '{0} ulasan', ['$count']),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+    final ratingBlock = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              average.toStringAsFixed(1),
+              style: const TextStyle(
+                fontSize: 27,
+                height: 1,
+                fontWeight: FontWeight.w800,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
+            ),
+            const Padding(
+              padding: EdgeInsets.only(left: 3, bottom: 2),
+              child: Icon(
+                FluentIcons.favorite_star_fill,
+                size: 16,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            for (var i = 1; i <= 5; i++)
+              Icon(
+                average >= i
+                    ? FluentIcons.favorite_star_fill
+                    : FluentIcons.favorite_star,
+                size: 12,
+                color: average >= i || average >= i - 0.5
+                    ? amber
+                    : scheme.onSurfaceVariant.withValues(alpha: 0.4),
+              ),
+          ],
+        ),
+        const SizedBox(height: 1),
+        Text(
+          UiText.t(context, '{0} ulasan', ['$count']),
+          style: TextStyle(
+            fontSize: 10.5,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    final distBlock = Column(
+      children: [
+        for (var star = 5; star >= 1; star--)
+          _distributionRow(
+            context,
+            scheme,
+            star: star,
+            value: distribution[star] ?? 0,
+            total: count,
+          ),
+      ],
+    );
+    final refreshButton = SizedBox(
+      width: 34,
+      height: 34,
+      child: Tooltip(
+        message: UiText.t(context, 'Muat ulang'),
+        child: Button(
+          onPressed: _load,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          ),
+          child: Icon(
+            FluentIcons.refresh,
+            size: 16,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked = constraints.maxWidth < 300;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (stacked) ...[
+                Row(
                   children: [
-                    for (var star = 5; star >= 1; star--)
-                      _distributionRow(
-                        context,
-                        scheme,
-                        star: star,
-                        value: distribution[star] ?? 0,
-                        total: count,
-                      ),
+                    Expanded(child: ratingBlock),
+                    refreshButton,
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _filterChip(
-                context,
-                label: UiText.t(context, 'Semua'),
-                selected: _starFilter == null && !_onlyUnreplied,
-                onTap: _clearFilters,
-              ),
-              _filterChip(
-                context,
-                label: unreplied > 0
-                    ? '${UiText.t(context, 'Belum dibalas')} ($unreplied)'
-                    : UiText.t(context, 'Belum dibalas'),
-                selected: _onlyUnreplied,
-                onTap: () => _setUnreplied(!_onlyUnreplied),
-              ),
-              if (_starFilter != null)
-                _filterChip(
-                  context,
-                  label: '★ $_starFilter',
-                  selected: true,
-                  onTap: () => _toggleStar(_starFilter!),
+                const SizedBox(height: 4),
+                distBlock,
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ratingBlock,
+                    const SizedBox(width: 12),
+                    Expanded(child: distBlock),
+                    const SizedBox(width: 4),
+                    refreshButton,
+                  ],
                 ),
-              if (businesses.length > 1)
-                Tooltip(
-                  message: UiText.t(context, 'Bisnis'),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () async {
-                      final value = await _showActionMenu<int>(context, [
-                        (
-                          value: 0,
-                          child: Text(UiText.t(context, 'Semua bisnis')),
-                        ),
-                        for (final account in businesses)
-                          (
-                            value: account['account_id'] as int,
-                            child: Text('${account['display_name'] ?? ''}'),
-                          ),
-                      ]);
-                      if (value != null) {
-                        setState(() =>
-                            _accountFilter = value == 0 ? null : value);
-                        _load();
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: _accountFilter != null
-                            ? scheme.primaryContainer
-                            : scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(FluentIcons.shop,
-                              size: 13, color: scheme.onSurfaceVariant),
-                          const SizedBox(width: 4),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 130),
-                            child: Text(
-                              _accountFilter == null
-                                  ? UiText.t(context, 'Semua bisnis')
-                                  : '${businesses.firstWhere(
-                                      (a) => a['account_id'] == _accountFilter,
-                                      orElse: () => const {},
-                                    )['display_name'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w600),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _filterChip(
+                    context,
+                    label: UiText.t(context, 'Semua'),
+                    selected: _starFilter == null && !_onlyUnreplied,
+                    onTap: _clearFilters,
+                  ),
+                  _filterChip(
+                    context,
+                    label: unreplied > 0
+                        ? '${UiText.t(context, 'Belum dibalas')} ($unreplied)'
+                        : UiText.t(context, 'Belum dibalas'),
+                    selected: _onlyUnreplied,
+                    onTap: () => _setUnreplied(!_onlyUnreplied),
+                  ),
+                  if (_starFilter != null)
+                    _filterChip(
+                      context,
+                      label: '★ $_starFilter',
+                      selected: true,
+                      onTap: () => _toggleStar(_starFilter!),
+                    ),
+                  if (businesses.length > 1)
+                    Tooltip(
+                      message: UiText.t(context, 'Bisnis'),
+                      child: ToggleButton(
+                        checked: _accountFilter != null,
+                        onChanged: (_) async {
+                          final value = await _showActionMenu<int>(context, [
+                            (
+                              value: 0,
+                              child: Text(UiText.t(context, 'Semua bisnis')),
                             ),
-                          ),
-                          const Icon(FluentIcons.chevron_down, size: 16),
-                        ],
+                            for (final account in businesses)
+                              (
+                                value: account['account_id'] as int,
+                                child: Text(
+                                    '${account['display_name'] ?? ''}'),
+                              ),
+                          ]);
+                          if (value != null) {
+                            setState(() =>
+                                _accountFilter = value == 0 ? null : value);
+                            _load();
+                          }
+                        },
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(FluentIcons.shop,
+                                size: 13, color: scheme.onSurfaceVariant),
+                            const SizedBox(width: 4),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 130),
+                              child: Text(
+                                _accountFilter == null
+                                    ? UiText.t(context, 'Semua bisnis')
+                                    : '${businesses.firstWhere(
+                                        (a) =>
+                                            a['account_id'] == _accountFilter,
+                                        orElse: () => const {},
+                                      )['display_name'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 11, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            const Icon(FluentIcons.chevron_down, size: 16),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -7056,12 +7096,12 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                     ),
                     const Spacer(),
                     SizedBox(
-                      height: 26,
+                      height: 34,
                       child: Button(
                         onPressed: () => _reply(review),
                         style: const ButtonStyle(
                           padding: WidgetStatePropertyAll(
-                            EdgeInsets.symmetric(horizontal: 6),
+                            EdgeInsets.symmetric(horizontal: 8),
                           ),
                         ),
                         child: Row(
@@ -7069,7 +7109,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                           children: [
                             Icon(
                               replied ? FluentIcons.edit : FluentIcons.reply,
-                              size: 14,
+                              size: 15,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -7078,7 +7118,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                                 replied ? 'Ubah balasan' : 'Balas',
                               ),
                               style: const TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -7170,7 +7210,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
             .length;
     final hasFilters = _starFilter != null || _onlyUnreplied;
     final header = Padding(
-      padding: EdgeInsets.fromLTRB(12, 6, 12, 6),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       child: _summaryCard(
         context,
         scheme,
@@ -7181,28 +7221,59 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
         businesses: businesses,
       ),
     );
-    final rows = <Widget>[
-      if (_reviews.isEmpty)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 40, 16, 20),
-          child: Column(
-            children: [
-              Icon(
-                FluentIcons.comment,
-                size: 38,
+    final emptyState = Padding(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(FluentIcons.comment, size: 26, color: scheme.primary),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasFilters
+                ? UiText.t(context, 'Tidak ada ulasan untuk filter ini.')
+                : UiText.t(context, 'Belum ada ulasan'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          if (!hasFilters) ...[
+            const SizedBox(height: 4),
+            Text(
+              UiText.t(context, 'Ulasan dari pelanggan akan muncul di sini.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.3,
                 color: scheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 8),
-              Text(
-                hasFilters
-                    ? UiText.t(context, 'Tidak ada ulasan untuk filter ini.')
-                    : UiText.t(context, 'Belum ada ulasan'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13),
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            FilledButton(
+              onPressed: _clearFilters,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.remove_filter, size: 16),
+                  const SizedBox(width: 6),
+                  Text(UiText.t(context, 'Hapus filter')),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          ],
+        ],
+      ),
+    );
+    final rows = <Widget>[
+      if (_reviews.isEmpty) emptyState,
       for (var index = 0; index < _reviews.length; index++) ...[
         if (index > 0) const Divider(),
         _reviewRow(context, scheme, token, _reviews[index], businessNames),
@@ -7224,52 +7295,52 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
           ),
         ),
     ];
-    final headerWithRefresh = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: header),
-        Tooltip(
-          message: UiText.t(context, 'Muat ulang'),
-          child: IconButton(
-            icon: const Icon(FluentIcons.refresh, size: 18),
-            onPressed: _load,
-          ),
-        ),
-      ],
-    );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
+        final wide = constraints.maxWidth >= 540 &&
+            constraints.maxWidth > constraints.maxHeight;
+        final bottomPad = 88.0 + MediaQuery.viewPaddingOf(context).bottom;
+        if (wide) {
+          final leftWidth = (constraints.maxWidth * 0.38).clamp(220.0, 340.0);
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 340,
+                width: leftWidth,
                 child: ListView(
-                  padding: const EdgeInsets.only(top: 56, bottom: 24),
-                  children: [headerWithRefresh],
+                  padding: EdgeInsets.only(top: 50, bottom: bottomPad),
+                  children: [header],
                 ),
               ),
               const Divider(direction: Axis.vertical),
               Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 860),
-                    child: ListView(
-                      controller: _scroll,
-                      padding: const EdgeInsets.only(top: 56, bottom: 120),
-                      children: rows,
-                    ),
-                  ),
-                ),
+                child: _reviews.isEmpty
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding:
+                              EdgeInsets.only(top: 50, bottom: bottomPad),
+                          child: emptyState,
+                        ),
+                      )
+                    : Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 860),
+                          child: ListView(
+                            controller: _scroll,
+                            padding: EdgeInsets.only(
+                                top: 50, bottom: bottomPad),
+                            children: rows,
+                          ),
+                        ),
+                      ),
               ),
             ],
           );
         }
         return ListView(
           controller: _scroll,
-          padding: const EdgeInsets.only(top: 54, bottom: 120),
-          children: [headerWithRefresh, ...rows],
+          padding: EdgeInsets.only(top: 50, bottom: bottomPad),
+          children: [header, ...rows],
         );
       },
     );
