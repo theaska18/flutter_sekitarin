@@ -1,4 +1,5 @@
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 
 /// ByDerr brand seed used when the platform does not provide a Material You
@@ -297,6 +298,156 @@ ThemeData buildSekitarTheme(Brightness brightness, {ColorScheme? colorScheme}) {
         shape: const StadiumBorder(),
         textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
       ),
+    ),
+  );
+}
+
+
+/// Material bridge themed with Fluent 2 resources while screens are migrated
+/// to native Fluent widgets. Uses square-ish corners, Fluent surfaces/accent,
+/// and Fluent typography/scale instead of Material 3 rounded styling.
+ThemeData buildFluentBridgeTheme(fluent.FluentThemeData fluentTheme) {
+  final brightness = fluentTheme.brightness;
+  final accent = fluentTheme.accentColor.normal;
+  final resources = fluentTheme.resources;
+  final dark = brightness == Brightness.dark;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: accent,
+    brightness: brightness,
+  ).copyWith(
+    primary: accent,
+    onPrimary: accent.basedOnLuminance(),
+    secondary: accent,
+    onSecondary: accent.basedOnLuminance(),
+    surface: fluentTheme.micaBackgroundColor,
+    onSurface: resources.textFillColorPrimary,
+    onSurfaceVariant: resources.textFillColorSecondary,
+    outline: resources.controlStrokeColorDefault,
+    outlineVariant: resources.dividerStrokeColorDefault,
+    surfaceContainerLowest: dark ? const Color(0xFF1C1C1C) : const Color(0xFFFBFBFB),
+    surfaceContainerLow: dark ? const Color(0xFF252525) : const Color(0xFFF6F6F6),
+    surfaceContainer: fluentTheme.cardColor,
+    surfaceContainerHigh: dark ? const Color(0xFF2D2D2D) : const Color(0xFFF0F0F0),
+    surfaceContainerHighest: dark ? const Color(0xFF333333) : const Color(0xFFE8E8E8),
+    error: resources.systemFillColorCritical,
+    onError: dark ? const Color(0xFF2B0000) : Colors.white,
+  );
+  final base = buildSekitarTheme(brightness, colorScheme: scheme);
+  final radius4 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(4));
+  final radius8 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+  final buttonStyle = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(0, 36)),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    ),
+    shape: WidgetStatePropertyAll(radius4),
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    ),
+  );
+  return base.copyWith(
+    visualDensity: VisualDensity.compact,
+    cardTheme: base.cardTheme.copyWith(
+      shape: radius4,
+      color: fluentTheme.cardColor.withValues(alpha: 0.82),
+      elevation: 0,
+    ),
+    dialogTheme: base.dialogTheme.copyWith(
+      shape: radius8,
+      backgroundColor: fluentTheme.micaBackgroundColor,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+    ),
+    popupMenuTheme: base.popupMenuTheme.copyWith(
+      shape: radius4,
+      color: fluentTheme.menuColor,
+      surfaceTintColor: Colors.transparent,
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      shape: radius4,
+      side: BorderSide(color: resources.controlStrokeColorDefault),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      isDense: true,
+      fillColor: resources.controlFillColorDefault,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: resources.controlStrokeColorDefault),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: resources.controlStrokeColorDefault),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: accent, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: resources.systemFillColorCritical),
+      ),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: fluentTheme.micaBackgroundColor.withValues(alpha: 0.94),
+      foregroundColor: resources.textFillColorPrimary,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+        color: resources.textFillColorPrimary,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: buttonStyle),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: buttonStyle),
+    textButtonTheme: TextButtonThemeData(style: buttonStyle),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonStyle),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: resources.textFillColorPrimary,
+        minimumSize: const Size(36, 36),
+        padding: const EdgeInsets.all(6),
+        shape: radius4,
+      ),
+    ),
+    navigationBarTheme: base.navigationBarTheme.copyWith(
+      backgroundColor: fluentTheme.micaBackgroundColor.withValues(alpha: 0.96),
+      indicatorColor: accent.withValues(alpha: 0.16),
+      elevation: 0,
+      height: 56,
+    ),
+    dividerTheme: DividerThemeData(
+      color: resources.dividerStrokeColorDefault,
+      thickness: 1,
+      space: 1,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: dark ? const Color(0xFF2D2D2D) : const Color(0xFFF0F0F0),
+      contentTextStyle: TextStyle(
+        color: resources.textFillColorPrimary,
+        fontSize: 13,
+      ),
+      shape: radius4,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: fluentTheme.micaBackgroundColor,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadiusDirectional.only(
+          topStart: Radius.circular(8),
+          topEnd: Radius.circular(8),
+        ),
+      ),
+      showDragHandle: true,
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: accent,
+      selectionColor: accent.withValues(alpha: 0.35),
+      selectionHandleColor: accent,
     ),
   );
 }

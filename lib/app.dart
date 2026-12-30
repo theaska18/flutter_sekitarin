@@ -100,18 +100,14 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
             themeMode: _fluentThemeMode(ThemeController.instance.mode),
             builder: (context, child) {
               final fluentTheme = f.FluentTheme.of(context);
-              final dark = fluentTheme.brightness == m.Brightness.dark;
               final accent = fluentTheme.accentColor.normal;
               final palette = ft.buildSekitarColors(
                 accent,
                 fluentTheme.brightness,
               );
-              // Compatibility bridge: screens not yet migrated to Fluent keep
-              // using the existing Material theme/colors inside FluentApp.
-              final materialTheme = buildSekitarTheme(
-                fluentTheme.brightness,
-                colorScheme: dark ? darkDynamic : lightDynamic,
-              );
+              // Compatibility bridge: unmigrated Material screens still work
+              // inside FluentApp and follow Fluent colors, radius and density.
+              final materialTheme = buildFluentBridgeTheme(fluentTheme);
               return ft.SekitarPaletteScope(
                 colors: palette,
                 child: m.Theme(
