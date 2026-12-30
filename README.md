@@ -1,11 +1,14 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.735+751** (APK rilis terbaru 0.12.735 build 2751) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.736+752** (APK rilis terbaru 0.12.736 build 2752) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
 
+- **Fitur utama rilis 0.12.736**:
+  - **Polesan UI Fluent 2 + landscape hemat ruang**: sheet detail bisnis, pilih titik & hasil titik di peta, bisnis sekitar, favorit; tab Bisnis (Pesanan, Laporan, Rating); Feed (filter/live/stories/header/media landscape); Start Live & layar siaran host (dua panel di landscape + kontrol lebih rapat).
+  - **Konsistensi & aksesibilitas**: ikon lokasi/fokus/rute/titik tujuan diseragamkan, tombol aksi 44 dp, kartu solid Fluent dengan radius 8, segmented control & ToggleButton standar, dukungan light/dark dan 16 bahasa.
 - **Fitur utama rilis 0.12.735**:
   - **Label filter Log Telepon**: `Missed / Incoming / Outgoing` memakai kunci terlokalisasi `Tidak dijawab / Panggilan masuk / Panggilan keluar` (sebelumnya label keluar memakai string “Sign out”).
 - **Fitur utama rilis 0.12.734**:
