@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../l10n/ui_text.dart';
+import '../theme.dart';
 
 /// Compact Instagram-style post / followers / following counters. Followers and
 /// following can be tapped to open the corresponding account list.
@@ -26,7 +27,6 @@ class ProfileStats extends StatelessWidget {
     String label, {
     VoidCallback? onTap,
   }) {
-    final scheme = Theme.of(context).colorScheme;
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44),
       child: Padding(
@@ -45,7 +45,7 @@ class ProfileStats extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 12, color: context.sekitar.muted),
             ),
           ],
         ),
@@ -60,8 +60,8 @@ class ProfileStats extends StatelessWidget {
         onTap: onTap,
         child: onTap == null
             ? content
-            : InkWell(
-                borderRadius: BorderRadius.circular(10),
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: onTap,
                 child: content,
               ),

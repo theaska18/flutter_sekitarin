@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+
+import '../theme.dart';
 
 /// Inline message box used for list errors and hints.
 ///
@@ -18,25 +20,26 @@ class InlineMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.sekitar;
+    final theme = FluentTheme.of(context);
     final background = isError
-        ? scheme.errorContainer.withValues(alpha: 0.45)
-        : scheme.surfaceContainerHighest.withValues(alpha: 0.6);
+        ? palette.dangerContainer.withValues(alpha: 0.45)
+        : theme.cardColor.withValues(alpha: 0.6);
     final foreground =
-        isError ? scheme.onErrorContainer : scheme.onSurfaceVariant;
-    final accent = isError ? scheme.error : scheme.onSurfaceVariant;
+        isError ? palette.onDangerContainer : palette.muted;
+    final accent = isError ? palette.danger : palette.muted;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(color: accent.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            icon ?? (isError ? Icons.error_outline : Icons.info_outline),
+            icon ?? (isError ? FluentIcons.error_badge : FluentIcons.info),
             size: 18,
             color: accent,
           ),

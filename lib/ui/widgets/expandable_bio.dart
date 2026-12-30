@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../l10n/ui_text.dart';
 
@@ -40,12 +40,12 @@ class _ExpandableBioState extends State<ExpandableBio> {
               style: style,
             ),
             if (overflows)
-              TextButton(
+              Button(
                 onPressed: () => setState(() => _expanded = !_expanded),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  visualDensity: VisualDensity.compact,
+                style: const ButtonStyle(
+                  padding: WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  ),
                 ),
                 child: Text(
                   UiText.t(

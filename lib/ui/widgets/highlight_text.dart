@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+
+import '../theme.dart';
 
 /// Draws [text] with every case-insensitive match of [query] emphasised.
 ///
@@ -57,12 +59,12 @@ class HighlightText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final accent = context.sekitar.info;
     final highlight = highlightStyle ??
         TextStyle(
           fontWeight: FontWeight.w800,
-          color: scheme.primary,
-          backgroundColor: scheme.primary.withValues(alpha: 0.14),
+          color: accent,
+          backgroundColor: accent.withValues(alpha: 0.14),
         );
     return Text.rich(
       TextSpan(
