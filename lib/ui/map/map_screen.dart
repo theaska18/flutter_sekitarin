@@ -2281,6 +2281,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     required String tooltip,
     required VoidCallback? onPressed,
     required IconData icon,
+    Color? color,
+    double size = 44,
+    double iconSize = 20,
   }) {
     final scheme = _schemeOf(context);
     final theme = FluentTheme.of(context);
@@ -2297,8 +2300,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               final pressed = states.isPressed;
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 100),
-                width: 44,
-                height: 44,
+                width: size,
+                height: size,
                 decoration: BoxDecoration(
                   color: pressed
                       ? scheme.primary.withValues(alpha: 0.14)
@@ -2306,65 +2309,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           ? theme.resources.subtleFillColorSecondary
                               .withValues(alpha: 0.6)
                           : Colors.transparent),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(size <= 38 ? 9 : 10),
                 ),
-                child: Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                child: Icon(
+                  icon,
+                  size: iconSize,
+                  color: color ?? scheme.onSurfaceVariant,
+                ),
               );
             },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _mapToolSurface(
-    BuildContext context, {
-    required String tooltip,
-    required VoidCallback? onPressed,
-    required IconData icon,
-  }) {
-    final scheme = _schemeOf(context);
-    return _Surface(elevation: 2, color: scheme.surface, clipBehavior: Clip.antiAlias, shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ), child: _mapToolButton(
-        context,
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: icon,
-      ));
-  }
-
-  Widget _mapFab(
-    BuildContext context, {
-    required String heroTag,
-    required String tooltip,
-    required VoidCallback? onPressed,
-    required IconData icon,
-  }) {
-    final scheme = _schemeOf(context);
-    return Semantics(
-      button: true,
-      label: tooltip,
-      child: Tooltip(
-        message: tooltip,
-        child: _Surface(
-          elevation: 2,
-          color: scheme.surface,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: IconButton(
-              icon: Icon(icon, size: 20),
-              style: const ButtonStyle(
-                padding: WidgetStatePropertyAll(EdgeInsets.zero),
-              ),
-              onPressed: onPressed,
-            ),
           ),
         ),
       ),
@@ -2379,7 +2332,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // the side rail instead of a bottom bar.
     final mediaSize = MediaQuery.sizeOf(context);
     final narrow = mediaSize.width < 700;
-    final compactHeight = mediaSize.height < 500;
     final navInset = (narrow ? 86.0 : 0.0) +
         MediaQuery.viewPaddingOf(context).bottom;
     final selfMarkerSize = (42 * _markerScale).clamp(24, 42).toDouble();
@@ -2828,96 +2780,66 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           Positioned(
             right: 12,
             bottom: 10 + navInset,
-            child: compactHeight
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _mapFab(
-                        context,
-                        heroTag: 'broadcast-order',
-                        onPressed: _openBroadcast,
-                        tooltip: UiText.t(context, 'Cari driver otomatis'),
-                        icon: FluentIcons.taxi,
-                      ),
-                      const SizedBox(height: 8),
-                      _mapToolSurface(
-                        context,
-                        tooltip: UiText.t(context, 'Titik favorit'),
-                        onPressed: _showFavorites,
-                        icon: FluentIcons.single_bookmark,
-                      ),
-                      const SizedBox(height: 8),
-                      _mapFab(
-                        context,
-                        heroTag: 'pick-destination',
-                        onPressed: () {
-                          setState(() {
-                            _pickingPoint = true;
-                            _pickedName = '';
-                            _pickedAddress = '';
-                          });
-                          _schedulePickResolve();
-                        },
-                        tooltip: UiText.t(context, 'Pilih tujuan'),
-                        icon: FluentIcons.location,
-                      ),
-                      const SizedBox(height: 8),
-                      _mapToolSurface(
-                        context,
-                        tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
-                        onPressed: _focusLocation,
-                        icon: FluentIcons.location,
-                      ),
-                    ],
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _mapFab(
-                        context,
-                        heroTag: 'broadcast-order',
-                        onPressed: _openBroadcast,
-                        tooltip: UiText.t(context, 'Cari driver otomatis'),
-                        icon: FluentIcons.taxi,
-                      ),
-                      _fabLabel(
-                        context,
-                        UiText.t(context, 'Cari driver otomatis'),
-                      ),
-                      const SizedBox(height: 10),
-                      _mapToolSurface(
-                        context,
-                        tooltip: UiText.t(context, 'Titik favorit'),
-                        onPressed: _showFavorites,
-                        icon: FluentIcons.single_bookmark,
-                      ),
-                      const SizedBox(height: 10),
-                      _mapFab(
-                        context,
-                        heroTag: 'pick-destination',
-                        onPressed: () {
-                          setState(() {
-                            _pickingPoint = true;
-                            _pickedName = '';
-                            _pickedAddress = '';
-                          });
-                          _schedulePickResolve();
-                        },
-                        tooltip: UiText.t(context, 'Pilih tujuan'),
-                        icon: FluentIcons.location,
-                      ),
-                      _fabLabel(context, UiText.t(context, 'Pilih tujuan')),
-                      const SizedBox(height: 10),
-                      _mapToolSurface(
-                        context,
-                        tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
-                        onPressed: _focusLocation,
-                        icon: FluentIcons.location,
-                      ),
-                    ],
-                  ),
+            child: _Surface(
+              elevation: 2,
+              color: scheme.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Cari driver otomatis'),
+                      onPressed: _openBroadcast,
+                      icon: FluentIcons.taxi,
+                      color: scheme.primary,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Titik favorit'),
+                      onPressed: _showFavorites,
+                      icon: FluentIcons.single_bookmark,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Pilih tujuan'),
+                      onPressed: () {
+                        setState(() {
+                          _pickingPoint = true;
+                          _pickedName = '';
+                          _pickedAddress = '';
+                        });
+                        _schedulePickResolve();
+                      },
+                      icon: FluentIcons.location,
+                      color: scheme.primary,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
+                      onPressed: _focusLocation,
+                      icon: FluentIcons.location,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         if (!_resultsVisible)
           Positioned(
@@ -2928,7 +2850,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               color: scheme.surface,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
                   color: scheme.outlineVariant.withValues(alpha: 0.6),
                 ),
@@ -2938,39 +2860,37 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _mapToolButton(
-                          context,
-                          tooltip: UiText.t(context, 'Perbesar'),
-                          onPressed: () => _zoomBy(1),
-                          icon: FluentIcons.add,
-                        ),
-                        _mapToolButton(
-                          context,
-                          tooltip: UiText.t(context, 'Perkecil'),
-                          onPressed: () => _zoomBy(-1),
-                          icon: FluentIcons.remove,
-                        ),
-                      ],
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Perbesar'),
+                      onPressed: () => _zoomBy(1),
+                      icon: FluentIcons.add,
+                      size: 36,
+                      iconSize: 18,
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _mapToolButton(
-                          context,
-                          tooltip: UiText.t(context, 'Legenda'),
-                          onPressed: _showLegend,
-                          icon: FluentIcons.list,
-                        ),
-                        _mapToolButton(
-                          context,
-                          tooltip: UiText.t(context, 'Unduh peta offline'),
-                          onPressed: _downloadOfflineMap,
-                          icon: FluentIcons.download,
-                        ),
-                      ],
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Perkecil'),
+                      onPressed: () => _zoomBy(-1),
+                      icon: FluentIcons.remove,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Legenda'),
+                      onPressed: _showLegend,
+                      icon: FluentIcons.list,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                    _mapToolButton(
+                      context,
+                      tooltip: UiText.t(context, 'Unduh peta offline'),
+                      onPressed: _downloadOfflineMap,
+                      icon: FluentIcons.download,
+                      size: 36,
+                      iconSize: 18,
                     ),
                   ],
                 ),
@@ -3070,40 +2990,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       final zoom = (camera.zoom + delta).clamp(4.0, 19.0);
       _mapController.move(camera.center, zoom);
     } catch (_) {}
-  }
-
-  Widget _fabLabel(BuildContext context, String text) {
-    final scheme = _schemeOf(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surface.withValues(alpha: 0.94),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: scheme.onSurface,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   void _showLegend() {
