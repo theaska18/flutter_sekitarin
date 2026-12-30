@@ -2983,68 +2983,287 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final places = [..._places]
       ..sort((a, b) => ((a['distance_m'] as num?) ?? double.infinity)
           .compareTo((b['distance_m'] as num?) ?? double.infinity));
-    showAppSheet(context: context, builder: (sheetContext) => SafeArea(
-        top: false,
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.62,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                child: Row(
-                  children: [
-                    Text(
-                      UiText.t(sheetContext, '{0} bisnis', ['${places.length}']),
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: places.isEmpty
-                    ? Center(
-                        child: Text(UiText.t(
-                            sheetContext, 'Tidak ada bisnis di sekitar')),
-                      )
-                    : ListView.separated(
-                        itemCount: places.length,
-                        separatorBuilder: (_, __) => const Divider(size: 1),
-                        itemBuilder: (context, index) {
-                          final place = places[index];
-                          final type =
-                              '${place['type_code'] ?? 'personal'}';
-                          return ListTile(leading: TypeGlyph(
-                              type: type,
-                              color: typeColor(context, type),
-                              size: 22,
-                            ), title: Text(
-                              '${place['display_name'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600),
-                            ), subtitle: Text(
-                              [
-                                businessTypeName(context, type, ''),
-                                if (place['distance_m'] != null)
-                                  formatDistance(place['distance_m']),
-                              ].where((part) => part.isNotEmpty).join(' · '),
-                              style: const TextStyle(fontSize: 11),
-                            ), trailing: const Icon(FluentIcons.chevron_right, size: 18), onPressed: () {
-                              Navigator.of(sheetContext).pop();
-                              _openPlace(place);
-                            });
-                        },
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ));
+    final media = MediaQuery.sizeOf(context);
+    final landscape = media.width > media.height;
+    showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      maxWidth: landscape ? 760 : 620,
+      builder: (sheetContext) => _NearbyPlacesSheet(
+        places: places,
+        token: context.read<AuthStore>().api.accessToken,
+        onPick: (place) {
+          Navigator.of(sheetContext).pop();
+          _openPlace(place);
+        },
+      ),
+    );
   }
 }
 
+class _NearbyPlacesSheet extends StatefulWidget {
+  const _NearbyPlacesSheet({
+    required this.places,
+    required this.token,
+    required this.onPick,
+  });
+
+  final List<Map<String, dynamic>> places;
+  final String? token;
+  final ValueChanged<Map<String, dynamic>> onPick;
+
+  @override
+  State<_NearbyPlacesSheet> createState() => _NearbyPlacesSheetState();
+}
+
+class _NearbyPlacesSheetState extends State<_NearbyPlacesSheet> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<Map<String, dynamic>> get _filtered {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return widget.places;
+    return widget.places.where((place) {
+      final type = '${place['type_code'] ?? ''}';
+      final haystack = '${place['display_name'] ?? ''} '
+              '${place['handle'] ?? ''} '
+              '${place['bio'] ?? ''} '
+              '$type '
+              '${businessTypeName(context, type, type)}'
+          .toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.sizeOf(context);
+    final landscape = media.width > media.height;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final primary = theme.resources.textFillColorPrimary;
+    final secondary = theme.resources.textFillColorSecondary;
+    final divider = theme.resources.dividerStrokeColorDefault;
+    final maxHeight = media.height * (landscape ? 0.86 : 0.72);
+    final rows = _filtered;
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 3),
+              child: Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: divider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, 2, 8, landscape ? 4 : 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(FluentIcons.shop, size: 16, color: accent),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, '{0} bisnis', [
+                        '${widget.places.length}',
+                      ]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
+                        color: primary,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Tooltip(
+                      message: UiText.t(context, 'Tutup'),
+                      child: IconButton(
+                        iconButtonMode: IconButtonMode.small,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(
+                          FluentIcons.chrome_close,
+                          size: 17,
+                          color: secondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.places.length > 3)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                child: AppSearchField(
+                  controller: _search,
+                  hint: UiText.t(context, 'Cari bisnis atau alamat'),
+                  showClear: _query.isNotEmpty,
+                  onClear: () {
+                    _search.clear();
+                    setState(() => _query = '');
+                  },
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              ),
+            Container(height: 0.6, color: divider.withValues(alpha: 0.6)),
+            if (widget.places.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 28,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.11),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        FluentIcons.shop,
+                        size: 22,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      UiText.t(context, 'Tidak ada bisnis di sekitar'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: primary,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 24,
+                ),
+                child: Text(
+                  UiText.t(context, 'Tidak ada bisnis yang cocok'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: secondary,
+                  ),
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                  itemCount: rows.length,
+                  separatorBuilder: (_, __) => Container(
+                    height: 0.6,
+                    margin: const EdgeInsetsDirectional.only(
+                      start: 56,
+                      end: 12,
+                    ),
+                    color: divider.withValues(alpha: 0.55),
+                  ),
+                  itemBuilder: (context, index) {
+                    final place = rows[index];
+                    final type =
+                        '${place['type_code'] ?? 'personal'}';
+                    final distance = place['distance_m'] != null
+                        ? formatDistance(place['distance_m'])
+                        : '';
+                    final meta = [
+                      businessTypeName(context, type, type),
+                      if (distance.isNotEmpty) distance,
+                    ].where((part) => part.isNotEmpty).join(' · ');
+                    return ListTile(
+                      contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                        10,
+                        2,
+                        8,
+                        2,
+                      ),
+                      leading: AccountTypeAvatar(
+                        account: place,
+                        radius: 19,
+                        token: widget.token,
+                        showBadge: true,
+                        showStatusDot: true,
+                      ),
+                      title: Text(
+                        '${place['display_name'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: primary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: secondary,
+                        ),
+                      ),
+                      trailing: Icon(
+                        FluentIcons.chevron_right,
+                        size: 16,
+                        color: secondary,
+                      ),
+                      onPressed: () => widget.onPick(place),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _FavoritesSheet extends StatefulWidget {
   const _FavoritesSheet({required this.favorites, required this.onPick});
